@@ -551,6 +551,7 @@
   "ui.about.source": "Código fuente",
   "ui.about.feedback": "Comentarios y sugerencias",
   "ui.about.feedback_help": "Genera un informe de diagnóstico (versión, sistema, pantallas, resumen de ajustes, registro reciente) y lo copia al portapapeles. Puedes revisarlo y editarlo antes de enviarlo.",
+  "ui.about.portable": "Portátil",
   "ui.about.open_link": "Abrir",
   "ui.about.feedback_github": "Informar en GitHub",
   "ui.about.feedback_email": "Enviar correo",

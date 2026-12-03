@@ -535,6 +535,7 @@ struct AppInfo {
     exe_path: String,
     config_path: String,
     log_path: String,
+    portable: bool,
 }
 
 /// 关于页：版本与文件位置。
@@ -545,6 +546,7 @@ fn app_info(paths: State<AppPaths>) -> AppInfo {
         exe_path: engine_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
         config_path: paths.config.to_string_lossy().into_owned(),
         log_path: platform::log_path().to_string_lossy().into_owned(),
+        portable: mousetroke_core::schema::portable_data_dir().is_some(),
     }
 }
 
@@ -629,8 +631,9 @@ fn export_diagnostics(target: String, window: WebviewWindow, paths: State<AppPat
             format!("{} {}x{} @ ({},{}) scale {}", m.name().map(String::as_str).unwrap_or("?"), size.width, size.height, pos.x, pos.y, m.scale_factor())
         })
         .collect();
+    let portable = if mousetroke_core::schema::portable_data_dir().is_some() { " portable" } else { "" };
     let env = diagnostics::Env {
-        version: env!("CARGO_PKG_VERSION").into(),
+        version: format!("{}{portable}", env!("CARGO_PKG_VERSION")),
         os: platform::os_version(),
         arch: std::env::consts::ARCH.into(),
         engine_running: status.running,
@@ -807,6 +810,10 @@ async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> Ms
 pub fn run(config: Option<PathBuf>) {
     // 启动时按配置确定语言：窗口标题等少量原生文字依赖它
     let config = config.unwrap_or_else(platform::default_config_path);
+    // 便携版：设置窗口的 WebView2 缓存也放进数据目录，不写 %LOCALAPPDATA%（环境变量优先于 Tauri 的默认目录）
+    if let Some(dir) = mousetroke_core::schema::portable_data_dir() {
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("webview"));
+    }
     mousetroke_core::i18n::init_from_config(&config, &platform::system_langs());
     ABOUT.store(std::env::args().any(|s| s == "--about"), Ordering::Release);
     #[cfg(target_os = "macos")]

@@ -551,6 +551,7 @@
   "ui.about.source": "原始碼",
   "ui.about.feedback": "反饋",
   "ui.about.feedback_help": "會產生診斷資訊（版本、系統、顯示器、設定摘要、最近的日誌）並複製到剪貼簿，提交前可以檢視和修改。",
+  "ui.about.portable": "可攜版",
   "ui.about.open_link": "開啟",
   "ui.about.feedback_github": "在 GitHub 提交",
   "ui.about.feedback_email": "發送郵件",

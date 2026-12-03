@@ -551,6 +551,7 @@
   "ui.about.source": "Quellcode",
   "ui.about.feedback": "Feedback",
   "ui.about.feedback_help": "Erstellt einen Diagnosebericht (Version, System, Bildschirme, Einstellungsübersicht, aktuelles Protokoll) und kopiert ihn in die Zwischenablage. Du kannst ihn vor dem Absenden prüfen und bearbeiten.",
+  "ui.about.portable": "Portable Version",
   "ui.about.open_link": "Öffnen",
   "ui.about.feedback_github": "Auf GitHub melden",
   "ui.about.feedback_email": "E-Mail senden",

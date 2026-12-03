@@ -35,7 +35,9 @@ Mac 卸载：从菜单栏退出，删除应用、`~/Library/Application Support/
 系统要求：Windows 10 1809 及以上或 Windows 11，64 位。设置界面使用 Microsoft Edge WebView2（Windows 11 自带）。
 exe 暂未做代码签名，首次运行时 SmartScreen 可能提示，点 **更多信息 → 仍要运行**。
 
-卸载：在偏好设置里关掉开机自启，右键托盘图标选「退出」，再删除 `mousetroke.exe` 和 `%APPDATA%\mousetroke` 文件夹。
+便携版：改为下载 `mousetroke-portable.zip`，解压到一个可写的文件夹。设置、统计和日志保存在 `mousetroke.exe` 旁的 `data` 文件夹，不写入 `%APPDATA%`，自动更新照常可用。详见[便携版](docs/guide/zh-CN/config.md#便携版windows)。
+
+卸载：在偏好设置里关掉开机自启，右键托盘图标选「退出」，再删除 `mousetroke.exe` 和 `%APPDATA%\mousetroke` 文件夹（便携版删除整个文件夹即可）。
 
 ## 从源码构建
 

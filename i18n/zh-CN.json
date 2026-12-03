@@ -551,6 +551,7 @@
   "ui.about.source": "源代码",
   "ui.about.feedback": "反馈",
   "ui.about.feedback_help": "提交时会生成诊断信息（版本、系统、显示器、设置摘要、最近的日志）并复制到剪贴板，提交前可以查看和删改。",
+  "ui.about.portable": "便携版",
   "ui.about.open_link": "打开",
   "ui.about.feedback_github": "在 GitHub 提交",
   "ui.about.feedback_email": "发邮件",

@@ -15,6 +15,24 @@ order: 11
 
 Logs rotate to `mousetroke.log.old` after exceeding 1 MB. **About → File locations** displays the actual paths. **Open folder** opens the config directory; **Open log** opens the runtime log, and **Export diagnostics** saves the version, OS, a settings summary and the recent log as one file next to the log and copies it to the clipboard, to attach when reporting a problem. Under **Import & export**, **Show in File Explorer** on Windows or **Show in Finder** on Mac reveals the configuration.
 
+## Portable edition (Windows)
+
+If you want the program and its data together (on a USB drive or a synced folder, or without writing to `%APPDATA%`), download [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) and extract it to a writable folder. Besides `mousetroke.exe`, the archive contains a `mousetroke.ini`:
+
+```ini
+[mousetroke]
+edition=portable
+data=data
+```
+
+When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portable`, the config, statistics, runtime log, update state and the settings window cache are all stored in the `data` folder next to the exe. `data=` can be changed to a path relative to the exe's folder, or an absolute path (for example `D:\Sync\mousetroke`). **About** shows **Portable** after the version number, and **File locations** shows the actual paths.
+
+- Auto-update replaces only `mousetroke.exe`; `mousetroke.ini` and your data are left alone.
+- The folder must be writable. In a protected location such as `C:\Program Files`, data cannot be saved and auto-update fails.
+- Turning on **Enable gestures automatically at startup** still writes a startup entry to the registry, and the first system notification registers the app name that notifications need. Both are per user and need no administrator rights.
+- To switch from the regular edition, copy the files from `%APPDATA%\mousetroke` into the `data` folder, or use **Import & export**. Delete `mousetroke.ini` to go back to the regular edition.
+- Do not let Mousetroke on two computers use the same data at once (for example the same `data` folder on a synced drive); settings saved later overwrite earlier ones.
+
 ## Fullscreen pause configuration
 
 `settings.pause_on_fullscreen` is a boolean, defaulting to `true`. An app scope’s `fullscreen_policy` accepts `"inherit"` (default, follow global), `"allow"` (keep enabled in fullscreen) or `"pause"` (pause in fullscreen). Both settings apply to mouse gestures and screen-edge triggers. Missing fields preserve the previous fullscreen pause behavior.
@@ -45,7 +63,7 @@ On Mac, **Update now** downloads the DMG, checks SHA-256, bundle identity, versi
 
 ## Uninstall
 
-Windows: turn off **Enable gestures automatically at startup** in Preferences, **Quit** from the tray, close settings, then delete the executable and `%APPDATA%\mousetroke` if you no longer need settings or logs.
+Windows: turn off **Enable gestures automatically at startup** in Preferences, **Quit** from the tray, close settings, then delete the executable and `%APPDATA%\mousetroke` if you no longer need settings or logs. For the portable edition, after turning off start at login, just delete the whole folder.
 
 Mac: **Quit** from the menu bar, close settings and delete `Mousetroke.app`. To remove data too, delete `~/Library/Application Support/mousetroke` and `~/Library/Logs/mousetroke`. Remove Mousetroke from login items in System Settings. Keep an exported backup if you may reinstall.
 

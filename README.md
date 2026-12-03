@@ -37,8 +37,12 @@ Requirements: Windows 10 1809+ or Windows 11, 64-bit. The settings window uses M
 WebView2 (built into Windows 11). The exe is not code-signed yet, so SmartScreen may warn on
 first run — choose **More info → Run anyway**.
 
+Portable: download `mousetroke-portable.zip` instead and unzip it to a writable folder. Settings,
+stats and logs are kept in a `data` folder next to `mousetroke.exe` instead of `%APPDATA%`, and
+updates keep working. See [Portable edition](docs/guide/en/config.md#portable-edition-windows).
+
 Uninstall: turn off *Start with Windows* in preferences, quit from the tray menu, then delete
-`mousetroke.exe` and `%APPDATA%\mousetroke`.
+`mousetroke.exe` and `%APPDATA%\mousetroke` (portable: the whole folder).
 
 ## Build from source
 

@@ -15,6 +15,24 @@ order: 11
 
 Les journaux tournent vers `mousetroke.log.old` après avoir dépassé 1 Mo. **À propos → Emplacements des fichiers** affiche les chemins réels. **Ouvrir le dossier** ouvre le répertoire de configuration ; **Ouvrir le journal** ouvre le journal d’exécution, et **Exporter le diagnostic** enregistre la version, le système, un résumé des réglages et le journal récent dans un seul fichier à côté du journal et le copie dans le presse-papiers, à joindre lors d’un signalement. Sous **Importer et exporter**, **Afficher dans l’Explorateur de fichiers** sous Windows ou **Afficher dans le Finder** sur Mac révèle la configuration.
 
+## Édition portable (Windows)
+
+Pour garder le programme et ses données ensemble (sur une clé USB ou un dossier synchronisé, ou sans écrire dans `%APPDATA%`), téléchargez [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) et extrayez-le dans un dossier accessible en écriture. En plus de `mousetroke.exe`, l’archive contient un `mousetroke.ini` :
+
+```ini
+[mousetroke]
+edition=portable
+data=data
+```
+
+Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `edition=portable`, la configuration, les statistiques, le journal d’exécution, l’état des mises à jour et le cache de la fenêtre des paramètres sont tous enregistrés dans le dossier `data` à côté de l’exe. `data=` peut être remplacé par un chemin relatif au dossier de l’exe ou par un chemin absolu (par exemple `D:\Sync\mousetroke`). **À propos** affiche **Portable** après le numéro de version, et **Emplacements des fichiers** affiche les chemins réels.
+
+- La mise à jour automatique ne remplace que `mousetroke.exe` ; `mousetroke.ini` et vos données ne sont pas touchés.
+- Le dossier doit être accessible en écriture. Dans un emplacement protégé comme `C:\Program Files`, les données ne peuvent pas être enregistrées et la mise à jour automatique échoue.
+- Activer **Activer les gestes au démarrage de Windows** écrit toujours une entrée de démarrage dans le registre, et la première notification système enregistre le nom d’application dont les notifications ont besoin. Les deux se font par utilisateur et ne demandent pas de droits d’administrateur.
+- Pour passer de l’édition normale à l’édition portable, copiez les fichiers de `%APPDATA%\mousetroke` dans le dossier `data`, ou utilisez **Importer et exporter**. Supprimez `mousetroke.ini` pour revenir à l’édition normale.
+- Ne laissez pas Mousetroke sur deux ordinateurs utiliser en même temps les mêmes données (par exemple le même dossier `data` sur un disque synchronisé) ; les réglages enregistrés en dernier écrasent les précédents.
+
 ## Configuration de la pause en plein écran
 
 `settings.pause_on_fullscreen` est un booléen valant `true` par défaut. Le champ `fullscreen_policy` d’une application accepte `"inherit"` (par défaut, réglage global), `"allow"` (garder actifs) ou `"pause"` (mettre en pause en plein écran). Les deux réglages concernent les gestes de souris et les déclencheurs de bord. L’absence de ces champs conserve le comportement précédent.
@@ -43,7 +61,7 @@ Sur Mac, **Mettre à jour** télécharge le DMG, vérifie le SHA-256, l’identi
 
 ## Désinstallation
 
-Sous Windows : désactivez **Activer les gestes au démarrage de Windows** dans les Préférences, **Quittez** depuis la zone de notification, fermez les paramètres, puis supprimez l’exécutable et `%APPDATA%\mousetroke` si vous n’avez plus besoin des paramètres ou des journaux.
+Sous Windows : désactivez **Activer les gestes au démarrage de Windows** dans les Préférences, **Quittez** depuis la zone de notification, fermez les paramètres, puis supprimez l’exécutable et `%APPDATA%\mousetroke` si vous n’avez plus besoin des paramètres ou des journaux. Pour l’édition portable, après avoir désactivé le démarrage avec Windows, il suffit de supprimer le dossier entier.
 
 Sur Mac : **Quittez** depuis la barre des menus, fermez les paramètres et supprimez `Mousetroke.app`. Pour aussi supprimer les données, supprimez `~/Library/Application Support/mousetroke` et `~/Library/Logs/mousetroke`. Retirez Mousetroke des éléments d’ouverture à la connexion dans les Réglages Système. Conservez une sauvegarde exportée si vous êtes susceptible de réinstaller.
 

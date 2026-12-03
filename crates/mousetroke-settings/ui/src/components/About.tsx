@@ -99,7 +99,7 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
 
       <div className="pref-group update-group" aria-busy={busy !== null}>
         <div className="pref-row">
-          <span className="pref-label">{t("ui.update.version")}<small>{info?.version ?? "…"}</small></span>
+          <span className="pref-label">{t("ui.update.version")}<small>{info?.version ?? "…"}{info?.portable && ` · ${t("ui.about.portable")}`}</small></span>
           <button type="button" className="btn small update-check" disabled={busy !== null} onClick={checkUpdate}>
             {busy === "check" && <span className="update-spinner" aria-hidden />}
             {t(busy === "check" ? "ui.update.checking" : error ? "ui.update.retry" : "ui.update.check")}

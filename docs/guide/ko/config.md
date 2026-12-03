@@ -15,6 +15,24 @@ order: 11
 
 로그는 1 MB를 넘으면 `mousetroke.log.old`로 순환합니다. **정보 → 파일 위치**는 실제 경로를 표시합니다. **폴더 열기**는 설정 디렉터리를 열고, **로그 열기**는 런타임 로그를 열고, **진단 정보 내보내기**는 버전, 시스템, 설정 요약, 최근 로그를 하나의 파일로 로그 옆에 저장하고 클립보드에 복사합니다. 문제를 제보할 때 첨부할 수 있습니다. **가져오기와 내보내기** 아래에서 Windows의 **파일 탐색기에서 표시** 또는 Mac의 **Finder에서 보기**는 설정 파일을 표시합니다.
 
+## 포터블 버전(Windows)
+
+프로그램과 데이터를 함께 두고 싶다면(USB 드라이브나 동기화 폴더에 두거나 `%APPDATA%`에 쓰고 싶지 않을 때) [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip)을 내려받아 쓰기 가능한 폴더에 압축을 풀면 됩니다. 압축 파일에는 `mousetroke.exe` 외에 `mousetroke.ini`가 들어 있습니다.
+
+```ini
+[mousetroke]
+edition=portable
+data=data
+```
+
+`mousetroke.ini`가 `mousetroke.exe`와 같은 폴더에 있고 `edition=portable`이 적혀 있으면, 설정, 통계, 런타임 로그, 업데이트 상태, 설정 창 캐시가 모두 exe 옆의 `data` 폴더에 저장됩니다. `data=`는 exe가 있는 폴더 기준의 상대 경로나 절대 경로(예: `D:\Sync\mousetroke`)로 바꿀 수 있습니다. **정보**에는 버전 번호 뒤에 **포터블 버전**이 표시되고, **파일 위치**에는 실제 경로가 표시됩니다.
+
+- 자동 업데이트는 `mousetroke.exe`만 교체하며, `mousetroke.ini`와 데이터는 그대로 유지됩니다.
+- 프로그램이 있는 폴더는 쓰기가 가능해야 합니다. `C:\Program Files` 같은 보호된 폴더에서는 데이터를 저장할 수 없고 자동 업데이트도 실패합니다.
+- **Windows 시작 시 제스처 자동 켜기**를 켜면 이전과 같이 레지스트리에 시작 항목이 기록되며, 첫 시스템 알림 때 알림에 필요한 앱 이름이 등록됩니다. 둘 다 현재 사용자 범위이므로 관리자 권한이 필요하지 않습니다.
+- 일반 버전에서 포터블 버전으로 바꾸려면 `%APPDATA%\mousetroke`의 파일을 `data` 폴더로 복사하거나 **가져오기와 내보내기**를 사용하세요. `mousetroke.ini`를 삭제하면 일반 버전으로 돌아갑니다.
+- 두 대의 컴퓨터에서 Mousetroke가 같은 데이터(예: 동기화 드라이브의 같은 `data`)를 동시에 쓰지 않게 하세요. 나중에 저장한 설정이 먼저 저장한 설정을 덮어씁니다.
+
 ## 전체 화면 일시 정지 설정
 
 `settings.pause_on_fullscreen`은 기본값이 `true`인 불리언 값입니다. 앱 범위의 `fullscreen_policy`는 `"inherit"`(기본값, 전역 설정 따르기), `"allow"`(전체 화면에서도 활성), `"pause"`(전체 화면에서 일시 정지)를 받습니다. 두 설정은 마우스 제스처와 화면 가장자리 트리거에 적용됩니다. 필드가 없는 기존 설정은 이전 동작을 유지합니다.
@@ -43,7 +61,7 @@ Mac에서 **지금 업데이트**는 DMG를 다운로드하고, SHA-256, 번들 
 
 ## 제거
 
-Windows: 기본 설정에서 **Windows 시작 시 제스처 자동 켜기**를 끄고, 트레이에서 **종료**하고, 설정을 닫은 다음, 설정이나 로그가 더 이상 필요 없으면 실행 파일과 `%APPDATA%\mousetroke`를 삭제하세요.
+Windows: 기본 설정에서 **Windows 시작 시 제스처 자동 켜기**를 끄고, 트레이에서 **종료**하고, 설정을 닫은 다음, 설정이나 로그가 더 이상 필요 없으면 실행 파일과 `%APPDATA%\mousetroke`를 삭제하세요. 포터블 버전은 시작 시 자동 켜기를 끈 뒤 폴더 전체를 삭제하면 됩니다.
 
 Mac: 메뉴 막대에서 **종료**하고, 설정을 닫고, `Mousetroke.app`을 삭제하세요. 데이터도 제거하려면 `~/Library/Application Support/mousetroke`와 `~/Library/Logs/mousetroke`를 삭제하세요. 시스템 설정의 로그인 항목에서 Mousetroke를 제거하세요. 다시 설치할 수 있다면 내보낸 백업을 보관하세요.
 

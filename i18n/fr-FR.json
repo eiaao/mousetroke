@@ -551,6 +551,7 @@
   "ui.about.source": "Code source",
   "ui.about.feedback": "Retours et suggestions",
   "ui.about.feedback_help": "Génère un rapport de diagnostic (version, système, écrans, résumé des réglages, journal récent) et le copie dans le presse-papiers. Vous pouvez le relire et le modifier avant l’envoi.",
+  "ui.about.portable": "Portable",
   "ui.about.open_link": "Ouvrir",
   "ui.about.feedback_github": "Signaler sur GitHub",
   "ui.about.feedback_email": "Envoyer un e-mail",

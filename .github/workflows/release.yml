@@ -47,11 +47,18 @@ jobs:
       - name: Build
         shell: cmd
         run: scripts\build.cmd
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/portable | Out-Null
+          Copy-Item dist/mousetroke.exe, scripts/portable/mousetroke.ini dist/portable/
+          Compress-Archive -Path dist/portable/* -DestinationPath dist/mousetroke-portable.zip -Force
       - uses: actions/upload-artifact@v7
         with:
           name: windows-release
           path: |
             dist/mousetroke.exe
+            dist/mousetroke-portable.zip
             dist/release-notes.md
           if-no-files-found: error
 
@@ -176,7 +183,7 @@ jobs:
         run: |
           printf '%s\n' "$RELEASE_TAG" > latest.txt
           printf '%s\n' "$RELEASE_TAG" | cmp latest.txt -
-          sha256sum mousetroke.exe Mousetroke.dmg latest.txt > SHA256SUMS.txt
+          sha256sum mousetroke.exe mousetroke-portable.zip Mousetroke.dmg latest.txt > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
-          gh release create "$RELEASE_TAG" mousetroke.exe Mousetroke.dmg latest.txt SHA256SUMS.txt \
+          gh release create "$RELEASE_TAG" mousetroke.exe mousetroke-portable.zip Mousetroke.dmg latest.txt SHA256SUMS.txt \
             --title "Mousetroke $RELEASE_TAG" --notes-file release-notes.md
