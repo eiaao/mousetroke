@@ -15,6 +15,24 @@ order: 11
 
 Protokolle wechseln nach dem Überschreiten von 1 MB zu `mousetroke.log.old`. **Über → Dateispeicherorte** zeigt die tatsächlichen Pfade an. **Ordner öffnen** öffnet den Konfigurationsordner; **Protokoll öffnen** das Laufzeitprotokoll, und **Diagnose exportieren** speichert Version, System, Einstellungsübersicht und letztes Protokoll als eine Datei neben dem Protokoll und kopiert sie in die Zwischenablage, damit Sie sie bei einer Fehlermeldung anhängen können. Unter **Import und Export** zeigt **Im Datei-Explorer anzeigen** unter Windows oder **Im Finder anzeigen** auf dem Mac die Konfiguration an.
 
+## Portable Version (Windows)
+
+Wenn Sie das Programm und seine Daten beieinander halten möchten (auf einem USB-Stick oder in einem synchronisierten Ordner, oder ohne in `%APPDATA%` zu schreiben), laden Sie [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) herunter und entpacken Sie es in einen beschreibbaren Ordner. Neben `mousetroke.exe` enthält das Archiv eine `mousetroke.ini`:
+
+```ini
+[mousetroke]
+edition=portable
+data=data
+```
+
+Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, werden Konfiguration, Statistik, Laufzeitprotokoll, Update-Status und der Cache des Einstellungsfensters im Ordner `data` neben der exe gespeichert. `data=` kann auf einen Pfad relativ zum Ordner der exe oder auf einen absoluten Pfad (zum Beispiel `D:\Sync\mousetroke`) geändert werden. **Über** zeigt hinter der Versionsnummer **Portable Version** an, und **Dateispeicherorte** zeigt die tatsächlichen Pfade.
+
+- Die automatische Aktualisierung ersetzt nur `mousetroke.exe`; `mousetroke.ini` und Ihre Daten bleiben unberührt.
+- Der Ordner muss beschreibbar sein. In einem geschützten Verzeichnis wie `C:\Program Files` lassen sich keine Daten speichern, und die automatische Aktualisierung schlägt fehl.
+- Wenn Sie **Gesten beim Windows-Start automatisch aktivieren** einschalten, wird weiterhin ein Autostart-Eintrag in die Registrierung geschrieben, und die erste Systembenachrichtigung registriert den App-Namen, den Benachrichtigungen benötigen. Beides gilt pro Benutzer und erfordert keine Administratorrechte.
+- Beim Wechsel von der normalen zur portablen Version beenden Sie zuerst Mousetroke über den Infobereich (**Beenden**) und schließen Sie die Einstellungen. Kopieren Sie dann die Dateien aus `%APPDATA%\mousetroke` in den Ordner `data`, oder starten Sie die portable Version und nutzen **Import und Export**. Löschen Sie `mousetroke.ini`, um zur normalen Version zurückzukehren. Nach dem Ändern oder Löschen von `mousetroke.ini` beenden Sie Mousetroke, schließen die Einstellungen und starten es erneut, damit die Änderung wirksam wird.
+- Lassen Sie Mousetroke auf zwei Computern nicht gleichzeitig dieselben Daten verwenden (zum Beispiel denselben `data`-Ordner auf einem synchronisierten Laufwerk); später gespeicherte Einstellungen überschreiben frühere.
+
 ## Konfiguration der Vollbild-Pause
 
 `settings.pause_on_fullscreen` ist ein boolescher Wert mit Standard `true`. `fullscreen_policy` im App-Bereich akzeptiert `"inherit"` (Standard, globale Einstellung), `"allow"` (im Vollbild aktiv lassen) oder `"pause"` (im Vollbild pausieren). Beide Einstellungen gelten für Mausgesten und Rand-Auslöser. Fehlende Felder erhalten das bisherige Pausenverhalten.
@@ -43,7 +61,7 @@ Auf dem Mac lädt **Jetzt aktualisieren** das DMG herunter, prüft SHA-256, Bund
 
 ## Deinstallation
 
-Windows: Deaktivieren Sie **Gesten beim Windows-Start automatisch aktivieren** in den Einstellungen, wählen Sie im Infobereich **Beenden**, schließen Sie die Einstellungen und löschen Sie anschließend die ausführbare Datei sowie `%APPDATA%\mousetroke`, wenn Sie Einstellungen oder Protokolle nicht mehr brauchen.
+Windows: Deaktivieren Sie **Gesten beim Windows-Start automatisch aktivieren** in den Einstellungen, wählen Sie im Infobereich **Beenden**, schließen Sie die Einstellungen und löschen Sie anschließend die ausführbare Datei sowie `%APPDATA%\mousetroke`, wenn Sie Einstellungen oder Protokolle nicht mehr brauchen. Bei der portablen Version genügt es, nach dem Ausschalten des Autostarts den gesamten Ordner zu löschen; zeigt `data=` auf einen anderen Ort, löschen Sie auch diesen Ordner separat.
 
 Mac: Wählen Sie in der Menüleiste **Beenden**, schließen Sie die Einstellungen und löschen Sie `Mousetroke.app`. Um auch die Daten zu entfernen, löschen Sie `~/Library/Application Support/mousetroke` und `~/Library/Logs/mousetroke`. Entfernen Sie Mousetroke aus den Anmeldeobjekten in den Systemeinstellungen. Bewahren Sie ein exportiertes Backup auf, falls Sie später neu installieren möchten.
 

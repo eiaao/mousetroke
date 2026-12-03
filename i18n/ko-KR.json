@@ -533,6 +533,7 @@
   "ui.about.source": "소스 코드",
   "ui.about.feedback": "피드백",
   "ui.about.feedback_help": "진단 보고서(버전, 시스템, 디스플레이, 설정 요약, 최근 로그)를 만들어 클립보드에 복사합니다. 보내기 전에 내용을 확인하고 수정할 수 있습니다.",
+  "ui.about.portable": "포터블 버전",
   "ui.about.open_link": "열기",
   "ui.about.feedback_github": "GitHub에 제보",
   "ui.about.feedback_email": "이메일 보내기",

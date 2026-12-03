@@ -15,6 +15,24 @@ order: 11
 
 日志超过 1 MB 后轮转为 `mousetroke.log.old`。“关于 → 文件位置”显示实际路径，“打开文件夹”打开配置目录，“打开日志”打开运行日志，“导出诊断信息”把版本、系统、设置摘要和最近的日志存成一个文件放在日志旁边，并复制到剪贴板，供反馈问题时附上。“导入与导出”中，Windows 的“在资源管理器中显示”或 Mac 的“在 Finder 中显示”可定位配置。
 
+## 便携版（Windows）
+
+想让程序和数据放在一起（例如放在 U 盘或同步盘里，或者不想写入 `%APPDATA%`），下载 [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip)，解压到一个可写的文件夹即可。压缩包里除了 `mousetroke.exe`，还有一个 `mousetroke.ini`：
+
+```ini
+[mousetroke]
+edition=portable
+data=data
+```
+
+`mousetroke.ini` 与 `mousetroke.exe` 在同一个文件夹并写有 `edition=portable` 时，配置、统计、运行日志、更新状态和设置窗口的缓存都保存在 exe 旁的 `data` 文件夹。`data=` 可以改成相对 exe 所在目录的路径，或绝对路径（例如 `D:\Sync\mousetroke`）。“关于”页的版本号后显示“便携版”，“文件位置”显示实际路径。
+
+- 自动更新只替换 `mousetroke.exe`，`mousetroke.ini` 和数据不受影响。
+- 程序所在的文件夹需要可写。放在 `C:\Program Files` 等受保护的目录时，数据写不进去，自动更新也会失败。
+- 打开“开机时自动启用手势”仍会在注册表写入启动项；第一次弹出系统通知时会登记通知所需的应用名称。两者都在当前用户下，不需要管理员权限。
+- 从普通版换成便携版：先从托盘退出 Mousetroke 并关闭设置，再把 `%APPDATA%\mousetroke` 里的文件复制到 `data` 文件夹；也可以启动便携版后用“导入与导出”。删除 `mousetroke.ini` 即回到普通版。修改或删除 `mousetroke.ini` 后，要退出 Mousetroke、关闭设置再重新启动才会生效。
+- 不要让两台电脑上的 Mousetroke 同时使用同一份数据（例如同步盘里的同一个 `data`），后保存的设置会覆盖先保存的。
+
 ## 全屏暂停配置
 
 `settings.pause_on_fullscreen` 为布尔值，缺省为 `true`。程序作用域的 `fullscreen_policy` 可取 `"inherit"`（默认，跟随全局）、`"allow"`（全屏保持启用）或 `"pause"`（全屏暂停）。这两个设置同时作用于鼠标手势和触发角，旧配置缺字段时保持原来的全屏暂停行为。
@@ -45,7 +63,7 @@ Mac 点“立即更新”后下载 DMG，校验 SHA-256、应用身份、版本�
 
 ## 卸载
 
-Windows：在偏好设置关闭“开机时自动启用手势”，从托盘“退出”，关闭设置，再删除程序文件；不再需要设置和日志时也可删除 `%APPDATA%\mousetroke`。
+Windows：在偏好设置关闭“开机时自动启用手势”，从托盘“退出”，关闭设置，再删除程序文件；不再需要设置和日志时也可删除 `%APPDATA%\mousetroke`。便携版关闭开机启动后，直接删除整个文件夹即可；`data=` 指向其他位置时，那个文件夹也要另外删除。
 
 Mac：从菜单栏“退出”，关闭设置，删除 `Mousetroke.app`。需要清理数据时，删除 `~/Library/Application Support/mousetroke` 和 `~/Library/Logs/mousetroke`，并从系统设置登录项中移除 Mousetroke。可能重装时请保留导出备份。
 

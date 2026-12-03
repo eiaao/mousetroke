@@ -899,7 +899,49 @@ fn fnv1a(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3))
 }
 
+/// 便携版标记文件，放在 exe 旁边。
+pub const PORTABLE_INI: &str = "mousetroke.ini";
+
+/// 便携版数据目录（仅 Windows）：exe 旁的 `mousetroke.ini` 写有 `edition=portable` 时启用，
+/// 默认是 exe 旁的 `data` 文件夹，`data=` 可改为相对 exe 目录或绝对的路径。进程内只读一次。
+pub fn portable_data_dir() -> Option<&'static std::path::Path> {
+    static DIR: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        if !cfg!(windows) {
+            return None;
+        }
+        let exe = std::env::current_exe().ok()?;
+        let dir = exe.parent()?;
+        let text = std::fs::read_to_string(dir.join(PORTABLE_INI)).ok()?;
+        parse_portable_ini(&text, dir)
+    })
+    .as_deref()
+}
+
+/// 解析便携版标记：忽略节名、注释和未知键；键名不区分大小写，值可加引号。
+fn parse_portable_ini(text: &str, exe_dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    let mut portable = false;
+    let mut data = None;
+    for line in text.lines() {
+        let line = line.trim_start_matches('\u{feff}').trim();
+        let Some((key, value)) = line.split_once('=') else { continue };
+        if line.starts_with([';', '#', '[']) {
+            continue;
+        }
+        let (key, value) = (key.trim(), value.trim().trim_matches('"').trim());
+        if key.eq_ignore_ascii_case("edition") {
+            portable = value.eq_ignore_ascii_case("portable");
+        } else if key.eq_ignore_ascii_case("data") && !value.is_empty() {
+            data = Some(std::path::PathBuf::from(value));
+        }
+    }
+    portable.then(|| exe_dir.join(data.unwrap_or_else(|| "data".into())))
+}
+
 pub fn default_config_path() -> std::path::PathBuf {
+    if let Some(dir) = portable_data_dir() {
+        return dir.join("config.json");
+    }
     #[cfg(windows)]
     let base = std::env::var_os("APPDATA")
         .map(std::path::PathBuf::from)
@@ -958,6 +1000,21 @@ mod builtin_tests {
             let expected = if platform == Platform::Macos { "desktop.task_view" } else { "desktop.switch_app" };
             assert!(matches!(&corner(crate::edge::LEFT_TOP).action, Action::Preset { id, .. } if id == expected));
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn portable_ini_selects_the_data_folder() {
+        let exe = std::path::Path::new(r"D:\Tools\Mousetroke");
+        let parse = |text: &str| parse_portable_ini(text, exe);
+        assert_eq!(parse("[mousetroke]\nedition=portable\n"), Some(exe.join("data")));
+        assert_eq!(parse("\u{feff}[mousetroke]\r\nEdition = Portable\r\n; data=ignored\r\n"), Some(exe.join("data")));
+        assert_eq!(parse("edition=portable\ndata=\"..\\shared\""), Some(exe.join(r"..\shared")));
+        assert_eq!(parse("edition=portable\ndata=E:\\Sync\\mousetroke"), Some(std::path::PathBuf::from(r"E:\Sync\mousetroke")));
+        assert_eq!(parse("edition=portable\ndata="), Some(exe.join("data")));
+        assert_eq!(parse("edition=standard\ndata=x"), None);
+        assert_eq!(parse("; edition=portable"), None);
+        assert_eq!(parse(""), None);
     }
 
     #[test]

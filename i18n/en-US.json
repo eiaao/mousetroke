@@ -551,6 +551,7 @@
   "ui.about.source": "Source code",
   "ui.about.feedback": "Feedback",
   "ui.about.feedback_help": "Creates a diagnostics report (version, system, displays, settings summary, recent log) and copies it to the clipboard. You can review and edit it before sending.",
+  "ui.about.portable": "Portable",
   "ui.about.open_link": "Open",
   "ui.about.feedback_github": "Report on GitHub",
   "ui.about.feedback_email": "Send email",

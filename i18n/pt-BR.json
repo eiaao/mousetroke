@@ -551,6 +551,7 @@
   "ui.about.source": "Código-fonte",
   "ui.about.feedback": "Comentários e sugestões",
   "ui.about.feedback_help": "Cria um relatório de diagnóstico (versão, sistema, monitores, resumo das configurações, log recente) e o copia para a área de transferência. Você pode revisar e editar antes de enviar.",
+  "ui.about.portable": "Portátil",
   "ui.about.open_link": "Abrir",
   "ui.about.feedback_github": "Relatar no GitHub",
   "ui.about.feedback_email": "Enviar e-mail",

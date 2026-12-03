@@ -551,6 +551,7 @@
   "ui.about.source": "Codice sorgente",
   "ui.about.feedback": "Commenti e suggerimenti",
   "ui.about.feedback_help": "Crea un rapporto diagnostico (versione, sistema, schermi, riepilogo delle impostazioni, registro recente) e lo copia negli appunti. Puoi rivederlo e modificarlo prima dell’invio.",
+  "ui.about.portable": "Portatile",
   "ui.about.open_link": "Apri",
   "ui.about.feedback_github": "Segnala su GitHub",
   "ui.about.feedback_email": "Invia e-mail",

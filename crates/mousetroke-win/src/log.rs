@@ -1,4 +1,4 @@
-//! 运行日志：`%APPDATA%\mousetroke\mousetroke.log`（超过 1MB 轮转为 `.log.old`）。
+//! 运行日志：`%APPDATA%\mousetroke\mousetroke.log`，便携版在数据目录（超过 1MB 轮转为 `.log.old`）。
 //! 队列、写盘与控制台输出见 `mousetroke_engine::log`；这里只提供路径和本地时间格式。
 
 /// 日志文件路径（与配置同目录）。
