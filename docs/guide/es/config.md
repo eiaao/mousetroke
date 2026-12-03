@@ -30,7 +30,7 @@ Cuando `mousetroke.ini` está junto a `mousetroke.exe` y contiene `edition=porta
 - La actualización automática solo reemplaza `mousetroke.exe`; `mousetroke.ini` y tus datos no se tocan.
 - La carpeta debe tener permiso de escritura. En una ubicación protegida como `C:\Program Files`, los datos no se pueden guardar y la actualización automática falla.
 - Activar **Activar los gestos automáticamente al arrancar** sigue escribiendo una entrada de inicio en el registro, y la primera notificación del sistema registra el nombre de la aplicación que necesitan las notificaciones. Ambas cosas son por usuario y no requieren permisos de administrador.
-- Para pasar de la edición normal a la portátil, copia los archivos de `%APPDATA%\mousetroke` a la carpeta `data` o usa **Importar y exportar**. Elimina `mousetroke.ini` para volver a la edición normal.
+- Para pasar de la edición normal a la portátil, primero elige **Salir** en la bandeja para cerrar Mousetroke y cierra la configuración; después copia los archivos de `%APPDATA%\mousetroke` a la carpeta `data`, o inicia la edición portátil y usa **Importar y exportar**. Elimina `mousetroke.ini` para volver a la edición normal. Tras modificar o eliminar `mousetroke.ini`, sal de Mousetroke, cierra la configuración y vuelve a iniciarlo para que el cambio surta efecto.
 - No dejes que Mousetroke en dos equipos use los mismos datos a la vez (por ejemplo, la misma carpeta `data` en una unidad sincronizada); los ajustes guardados después sobrescriben los anteriores.
 
 ## Configuración de la pausa a pantalla completa
@@ -61,7 +61,7 @@ En Mac, **Actualizar ahora** descarga el DMG, comprueba el SHA-256, la identidad
 
 ## Desinstalar
 
-Windows: desactiva **Activar los gestos automáticamente al arrancar** en Preferencias, elige **Salir** en la bandeja, cierra la configuración y luego elimina el ejecutable y `%APPDATA%\mousetroke` si ya no necesitas los ajustes ni los registros. En la edición portátil, tras desactivar el inicio con Windows, basta con eliminar la carpeta completa.
+Windows: desactiva **Activar los gestos automáticamente al arrancar** en Preferencias, elige **Salir** en la bandeja, cierra la configuración y luego elimina el ejecutable y `%APPDATA%\mousetroke` si ya no necesitas los ajustes ni los registros. En la edición portátil, tras desactivar el inicio con Windows, basta con eliminar la carpeta completa; si `data=` apunta a otra ubicación, elimina también esa carpeta por separado.
 
 Mac: elige **Salir** en la barra de menús, cierra la configuración y elimina `Mousetroke.app`. Para eliminar también los datos, borra `~/Library/Application Support/mousetroke` y `~/Library/Logs/mousetroke`. Quita Mousetroke de los ítems de inicio de sesión en Ajustes del Sistema. Conserva una copia exportada por si vuelves a instalarlo.
 

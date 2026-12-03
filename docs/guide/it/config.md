@@ -30,7 +30,7 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 - L'aggiornamento automatico sostituisce solo `mousetroke.exe`; `mousetroke.ini` e i tuoi dati non vengono toccati.
 - La cartella deve essere scrivibile. In una posizione protetta come `C:\Program Files` i dati non possono essere salvati e l'aggiornamento automatico fallisce.
 - Attivare **Attiva i gesti all'avvio di Windows** scrive comunque una voce di avvio nel registro, e la prima notifica di sistema registra il nome dell'app necessario alle notifiche. Entrambe le operazioni riguardano l'utente corrente e non richiedono privilegi di amministratore.
-- Per passare dall'edizione normale a quella portatile, copia i file di `%APPDATA%\mousetroke` nella cartella `data` oppure usa **Importa ed esporta**. Elimina `mousetroke.ini` per tornare all'edizione normale.
+- Per passare dall'edizione normale a quella portatile, prima scegli **Esci** dall'area di notifica per chiudere Mousetroke e chiudi le impostazioni, poi copia i file di `%APPDATA%\mousetroke` nella cartella `data`; oppure avvia l'edizione portatile e usa **Importa ed esporta**. Elimina `mousetroke.ini` per tornare all'edizione normale. Dopo aver modificato o eliminato `mousetroke.ini`, esci da Mousetroke, chiudi le impostazioni e riavvialo perché la modifica abbia effetto.
 - Non far usare a Mousetroke su due computer gli stessi dati contemporaneamente (per esempio la stessa cartella `data` su un'unità sincronizzata): le impostazioni salvate dopo sovrascrivono le precedenti.
 
 ## Configurazione della pausa a schermo intero
@@ -61,7 +61,7 @@ Su Mac, **Aggiorna ora** scarica il DMG, verifica SHA-256, identità del bundle,
 
 ## Disinstallazione
 
-Windows: disattiva **Attiva i gesti all'avvio di Windows** nelle Preferenze, **Esci** dall'area di notifica, chiudi le impostazioni, poi elimina l'eseguibile e `%APPDATA%\mousetroke` se non ti servono più impostazioni o log. Per l'edizione portatile, dopo aver disattivato l'avvio con Windows, basta eliminare l'intera cartella.
+Windows: disattiva **Attiva i gesti all'avvio di Windows** nelle Preferenze, **Esci** dall'area di notifica, chiudi le impostazioni, poi elimina l'eseguibile e `%APPDATA%\mousetroke` se non ti servono più impostazioni o log. Per l'edizione portatile, dopo aver disattivato l'avvio con Windows, basta eliminare l'intera cartella; se `data=` punta a un'altra posizione, elimina separatamente anche quella cartella.
 
 Mac: **Esci** dalla barra dei menu, chiudi le impostazioni ed elimina `Mousetroke.app`. Per rimuovere anche i dati, elimina `~/Library/Application Support/mousetroke` e `~/Library/Logs/mousetroke`. Rimuovi Mousetroke dagli elementi login nelle Impostazioni di Sistema. Conserva un backup esportato se potresti reinstallare.
 

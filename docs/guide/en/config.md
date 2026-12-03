@@ -30,7 +30,7 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 - Auto-update replaces only `mousetroke.exe`; `mousetroke.ini` and your data are left alone.
 - The folder must be writable. In a protected location such as `C:\Program Files`, data cannot be saved and auto-update fails.
 - Turning on **Enable gestures automatically at startup** still writes a startup entry to the registry, and the first system notification registers the app name that notifications need. Both are per user and need no administrator rights.
-- To switch from the regular edition, copy the files from `%APPDATA%\mousetroke` into the `data` folder, or use **Import & export**. Delete `mousetroke.ini` to go back to the regular edition.
+- To switch from the regular edition, first **Quit** Mousetroke from the tray and close settings, then copy the files from `%APPDATA%\mousetroke` into the `data` folder; or start the portable edition and use **Import & export**. Delete `mousetroke.ini` to go back to the regular edition. After changing or deleting `mousetroke.ini`, quit Mousetroke, close settings and start it again for the change to take effect.
 - Do not let Mousetroke on two computers use the same data at once (for example the same `data` folder on a synced drive); settings saved later overwrite earlier ones.
 
 ## Fullscreen pause configuration
@@ -63,7 +63,7 @@ On Mac, **Update now** downloads the DMG, checks SHA-256, bundle identity, versi
 
 ## Uninstall
 
-Windows: turn off **Enable gestures automatically at startup** in Preferences, **Quit** from the tray, close settings, then delete the executable and `%APPDATA%\mousetroke` if you no longer need settings or logs. For the portable edition, after turning off start at login, just delete the whole folder.
+Windows: turn off **Enable gestures automatically at startup** in Preferences, **Quit** from the tray, close settings, then delete the executable and `%APPDATA%\mousetroke` if you no longer need settings or logs. For the portable edition, after turning off start at login, just delete the whole folder; if `data=` points to another location, delete that folder separately too.
 
 Mac: **Quit** from the menu bar, close settings and delete `Mousetroke.app`. To remove data too, delete `~/Library/Application Support/mousetroke` and `~/Library/Logs/mousetroke`. Remove Mousetroke from login items in System Settings. Keep an exported backup if you may reinstall.
 

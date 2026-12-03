@@ -30,7 +30,7 @@ data=data
 - 自动更新只替换 `mousetroke.exe`，`mousetroke.ini` 和数据不受影响。
 - 程序所在的文件夹需要可写。放在 `C:\Program Files` 等受保护的目录时，数据写不进去，自动更新也会失败。
 - 打开“开机时自动启用手势”仍会在注册表写入启动项；第一次弹出系统通知时会登记通知所需的应用名称。两者都在当前用户下，不需要管理员权限。
-- 从普通版换成便携版：把 `%APPDATA%\mousetroke` 里的文件复制到 `data` 文件夹，或者用“导入与导出”。删除 `mousetroke.ini` 即回到普通版。
+- 从普通版换成便携版：先从托盘退出 Mousetroke 并关闭设置，再把 `%APPDATA%\mousetroke` 里的文件复制到 `data` 文件夹；也可以启动便携版后用“导入与导出”。删除 `mousetroke.ini` 即回到普通版。修改或删除 `mousetroke.ini` 后，要退出 Mousetroke、关闭设置再重新启动才会生效。
 - 不要让两台电脑上的 Mousetroke 同时使用同一份数据（例如同步盘里的同一个 `data`），后保存的设置会覆盖先保存的。
 
 ## 全屏暂停配置
@@ -63,7 +63,7 @@ Mac 点“立即更新”后下载 DMG，校验 SHA-256、应用身份、版本�
 
 ## 卸载
 
-Windows：在偏好设置关闭“开机时自动启用手势”，从托盘“退出”，关闭设置，再删除程序文件；不再需要设置和日志时也可删除 `%APPDATA%\mousetroke`。便携版关闭开机启动后，直接删除整个文件夹即可。
+Windows：在偏好设置关闭“开机时自动启用手势”，从托盘“退出”，关闭设置，再删除程序文件；不再需要设置和日志时也可删除 `%APPDATA%\mousetroke`。便携版关闭开机启动后，直接删除整个文件夹即可；`data=` 指向其他位置时，那个文件夹也要另外删除。
 
 Mac：从菜单栏“退出”，关闭设置，删除 `Mousetroke.app`。需要清理数据时，删除 `~/Library/Application Support/mousetroke` 和 `~/Library/Logs/mousetroke`，并从系统设置登录项中移除 Mousetroke。可能重装时请保留导出备份。
 
