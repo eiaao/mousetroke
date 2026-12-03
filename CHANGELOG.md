@@ -2,6 +2,16 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.3.9 — 2026-12-03
+
+### English
+
+- Windows: new **portable edition**. Download `mousetroke-portable.zip` and unzip it to a writable folder: settings, stats, the run log and the settings window's cache are kept in a `data` folder next to `mousetroke.exe` instead of `%APPDATA%`. Change `data=` in `mousetroke.ini` to use another folder, for example on a synced drive. Updates replace only `mousetroke.exe` and keep your data. **About** shows **Portable** after the version. (#132, #133)
+
+### 中文
+
+- Windows：新增便携版。下载 `mousetroke-portable.zip`，解压到一个可写的文件夹即可使用：设置、统计、运行日志和设置窗口的缓存都保存在 `mousetroke.exe` 旁的 `data` 文件夹，不写入 `%APPDATA%`。修改 `mousetroke.ini` 里的 `data=` 可以换到其他文件夹，例如同步盘。自动更新只替换 `mousetroke.exe`，数据保持不变。“关于”页的版本号后显示“便携版”。（#132、#133）
+
 ## 0.3.8 — 2026-11-26
 
 ### English
