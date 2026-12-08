@@ -27,11 +27,11 @@ L'editor dei gesti mostra dove è salvata l'associazione. Fai clic con il tasto 
 
 ## Desktop (Windows)
 
-**Desktop** nella barra laterale contiene i gesti disegnati su una parte vuota del desktop. Funziona come l'ambito di un'app: puoi dargli gesti propri, scegliere **Usa anche i gesti globali** o disattivare **Usa i gesti**. Per impostazione predefinita usa i gesti globali e i bordi dello schermo, più due gesti del desktop: il disegno di **Nuova scheda** crea una nuova cartella, e tenere premuto il tasto destro premendo R rinomina. Questi due gesti attivano il desktop prima di inviare i tasti.
+**Desktop** nella barra laterale contiene i gesti disegnati su una parte vuota del desktop. Funziona come l'ambito di un'app: puoi dargli gesti propri, scegliere **Usa anche i gesti globali** o disattivare **Usa i gesti**. Per impostazione predefinita usa i gesti globali e i bordi dello schermo, più due gesti del desktop: il disegno di **Nuova scheda** crea una nuova cartella, e tenere premuto il tasto destro mentre si fa clic con il tasto sinistro rinomina l'icona selezionata. Questi due gesti attivano il desktop prima di inviare i tasti.
 
 Sul desktop, chiudere, ridurre a icona, ingrandire o fissare una finestra, uscire da un'app e forzarne l'uscita vengono ignorati, così non possono aprire la finestra di spegnimento né terminare Esplora file.
 
-Se rimuovi **Desktop**, aggiungilo di nuovo dalla parte alta dell'elenco **Aggiungi app…**, oppure usa **Scegli una finestra** e clicca sul desktop. Con **Usa anche i gesti globali** disattivato, anche i bordi dello schermo smettono di rispondere sul desktop. Il Mac non distingue ancora il desktop; i gesti disegnati lì valgono per l'app in primo piano.
+Le impostazioni provenienti da una versione precedente non hanno **Desktop**, e nemmeno quelle in cui lo hai rimosso: scegli **Desktop** in cima all'elenco **Aggiungi app…**, oppure usa **Scegli una finestra** e clicca sul desktop. Aggiungendolo arrivano i due gesti integrati. Con **Usa anche i gesti globali** disattivato, i bordi dello schermo globali ereditati smettono di rispondere sul desktop; i bordi dello schermo impostati in **Desktop** stesso continuano a funzionare. Il Mac non distingue ancora il desktop; i gesti disegnati lì valgono per l'app in primo piano.
 
 ## Disattivare i gesti in un'app
 

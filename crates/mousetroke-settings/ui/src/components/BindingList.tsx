@@ -172,7 +172,8 @@ export function BindingList({
   }, [tab, classes.length]);
   const off = isApp && !!scope.disabled;
   const where = scope.kind === "app" ? fileName(scope.app?.exe ?? "") : t("scope.desktop");
-  const removeKey = scope.kind === "app" ? "ui.list.remove_app" : "ui.list.remove_desktop";
+  const isDesktop = scope.kind === "special" && scope.special === "desktop";
+  const removeKey = scope.kind === "app" ? "ui.list.remove_app" : isDesktop ? "ui.list.remove_desktop" : "common.delete";
   const setOff = (v: boolean) => onScopeChange((s) => ({ ...s, disabled: v ? true : undefined }));
 
   return (
@@ -223,7 +224,7 @@ export function BindingList({
           <label className="scope-prop">
             <span className="scope-prop-text">
               <b>{t("ui.list.inherit_global")}</b>
-              <small>{t(scope.kind === "special" ? "ui.list.inherit_global_help_desktop" : "ui.list.inherit_global_help")}</small>
+              <small>{t(isDesktop ? "ui.list.inherit_global_help_desktop" : "ui.list.inherit_global_help")}</small>
             </span>
             <input
               type="checkbox"

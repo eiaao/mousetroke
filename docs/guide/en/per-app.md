@@ -27,11 +27,11 @@ The gesture editor shows where the binding is stored. Right-click the gesture in
 
 ## Desktop (Windows)
 
-**Desktop** in the sidebar holds gestures drawn on an empty part of the desktop. It works like an app scope: give it its own gestures, choose **Also use global gestures**, or turn off **Use gestures**. By default it uses the global gestures and screen edges, plus two desktop gestures: the **New tab** drawing creates a new folder, and holding the right button while pressing R renames. These two activate the desktop before sending keys.
+**Desktop** in the sidebar holds gestures drawn on an empty part of the desktop. It works like an app scope: give it its own gestures, choose **Also use global gestures**, or turn off **Use gestures**. By default it uses the global gestures and screen edges, plus two desktop gestures: the **New tab** drawing creates a new folder, and holding the right button while clicking the left button renames the selected icon. These two activate the desktop before sending keys.
 
 On the desktop, closing, minimizing, maximizing or pinning a window, quitting an app and force-quitting an app are skipped, so they cannot open the shutdown dialog or end File Explorer.
 
-If you remove **Desktop**, add it again from the top of the **Add app…** list, or use **Pick a window** and click the desktop. With **Also use global gestures** turned off, screen edges stop responding on the desktop too. Mac does not distinguish the desktop yet; gestures drawn there apply to the frontmost app.
+Settings carried over from an earlier version have no **Desktop**, and neither do settings where you removed it: choose **Desktop** at the top of the **Add app…** list, or use **Pick a window** and click the desktop. Adding it brings the two built-in gestures. With **Also use global gestures** turned off, the inherited global screen edges stop responding on the desktop; screen edges set in **Desktop** itself still work. Mac does not distinguish the desktop yet; gestures drawn there apply to the frontmost app.
 
 ## Turn gestures off in an app
 

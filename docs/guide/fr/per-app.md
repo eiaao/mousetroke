@@ -27,11 +27,11 @@ L’éditeur de gestes indique où la liaison est enregistrée. Faites un clic d
 
 ## Bureau (Windows)
 
-**Bureau** dans la barre latérale regroupe les gestes tracés sur une zone vide du bureau. Il fonctionne comme la portée d’une appli : vous pouvez lui donner ses propres gestes, choisir **Utiliser aussi les gestes globaux** ou désactiver **Utiliser les gestes**. Par défaut, il utilise les gestes globaux et les bords d’écran, plus deux gestes de bureau : le tracé de **Nouvel onglet** crée un nouveau dossier, et maintenir le bouton droit en appuyant sur R renomme. Ces deux gestes activent le bureau avant d’envoyer les touches.
+**Bureau** dans la barre latérale regroupe les gestes tracés sur une zone vide du bureau. Il fonctionne comme la portée d’une appli : vous pouvez lui donner ses propres gestes, choisir **Utiliser aussi les gestes globaux** ou désactiver **Utiliser les gestes**. Par défaut, il utilise les gestes globaux et les bords d’écran, plus deux gestes de bureau : le tracé de **Nouvel onglet** crée un nouveau dossier, et maintenir le bouton droit en cliquant avec le bouton gauche renomme l’icône sélectionnée. Ces deux gestes activent le bureau avant d’envoyer les touches.
 
 Sur le bureau, fermer, réduire, agrandir ou épingler une fenêtre, quitter une appli et la forcer à quitter sont ignorés, afin qu’ils ne puissent pas ouvrir la boîte de dialogue d’arrêt ni terminer l’Explorateur de fichiers.
 
-Si vous retirez **Bureau**, ajoutez-le de nouveau en haut de la liste **Ajouter une appli…**, ou utilisez **Choisir une fenêtre** et cliquez sur le bureau. Si **Utiliser aussi les gestes globaux** est désactivé, les bords d’écran ne répondent plus non plus sur le bureau. Le Mac ne distingue pas encore le bureau ; les gestes qui y sont tracés s’appliquent à l’appli au premier plan.
+Les réglages issus d’une version antérieure n’ont pas de **Bureau**, pas plus que ceux où vous l’avez retiré : choisissez **Bureau** en haut de la liste **Ajouter une appli…**, ou utilisez **Choisir une fenêtre** et cliquez sur le bureau. Son ajout apporte les deux gestes intégrés. Si **Utiliser aussi les gestes globaux** est désactivé, les bords d’écran globaux hérités ne répondent plus sur le bureau ; les bords d’écran définis dans **Bureau** lui-même continuent de fonctionner. Le Mac ne distingue pas encore le bureau ; les gestes qui y sont tracés s’appliquent à l’appli au premier plan.
 
 ## Désactiver les gestes dans une appli
 

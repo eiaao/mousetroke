@@ -27,11 +27,11 @@ Der Gesten-Editor zeigt an, wo die Bindung gespeichert ist. Klicken Sie in der L
 
 ## Desktop (Windows)
 
-**Desktop** in der Seitenleiste enthält Gesten, die auf einer leeren Stelle des Desktops gezeichnet werden. Der Bereich funktioniert wie ein App-Bereich: Sie können eigene Gesten festlegen, **Auch globale Gesten verwenden** wählen oder **Gesten verwenden** ausschalten. Standardmäßig gelten die globalen Gesten und die Bildschirmränder, dazu zwei Desktop-Gesten: Die Zeichnung für **Neuer Tab** erstellt einen neuen Ordner, und das Halten der rechten Taste beim Drücken von R benennt um. Diese beiden aktivieren zuerst den Desktop und senden dann die Tasten.
+**Desktop** in der Seitenleiste enthält Gesten, die auf einer leeren Stelle des Desktops gezeichnet werden. Der Bereich funktioniert wie ein App-Bereich: Sie können eigene Gesten festlegen, **Auch globale Gesten verwenden** wählen oder **Gesten verwenden** ausschalten. Standardmäßig gelten die globalen Gesten und die Bildschirmränder, dazu zwei Desktop-Gesten: Die Zeichnung für **Neuer Tab** erstellt einen neuen Ordner, und das Halten der rechten Taste beim Klicken mit der linken Taste benennt das ausgewählte Symbol um. Diese beiden aktivieren zuerst den Desktop und senden dann die Tasten.
 
 Auf dem Desktop werden Schließen, Minimieren, Maximieren und Anheften von Fenstern sowie Beenden und Erzwingen des Beendens einer App übersprungen, damit weder der Herunterfahren-Dialog erscheint noch der Datei-Explorer beendet wird.
 
-Wenn Sie **Desktop** entfernen, fügen Sie ihn oben in der Liste **App hinzufügen…** wieder hinzu oder verwenden Sie **Fenster auswählen** und klicken auf den Desktop. Ist **Auch globale Gesten verwenden** ausgeschaltet, reagieren auch die Bildschirmränder auf dem Desktop nicht mehr. Der Mac unterscheidet den Desktop noch nicht; dort gezeichnete Gesten gelten für die vorderste App.
+Einstellungen aus einer früheren Version enthalten keinen **Desktop**, ebenso Einstellungen, in denen Sie ihn entfernt haben: Wählen Sie **Desktop** oben in der Liste **App hinzufügen…** oder verwenden Sie **Fenster auswählen** und klicken auf den Desktop. Beim Hinzufügen kommen die beiden eingebauten Gesten dazu. Ist **Auch globale Gesten verwenden** ausgeschaltet, reagieren die übernommenen globalen Bildschirmränder auf dem Desktop nicht mehr; im **Desktop** selbst festgelegte Bildschirmränder funktionieren weiterhin. Der Mac unterscheidet den Desktop noch nicht; dort gezeichnete Gesten gelten für die vorderste App.
 
 ## Gesten in einer App deaktivieren
 

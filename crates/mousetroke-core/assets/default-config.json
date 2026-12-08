@@ -1419,7 +1419,7 @@
             },
             {
               "type": "press",
-              "key": "kb:82"
+              "key": "mouse:left"
             }
           ],
           "action": {
