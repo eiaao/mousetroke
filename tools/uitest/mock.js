@@ -138,6 +138,9 @@
         ];
         case "export_diagnostics": return "mousetroke-diagnostics-20261125-024116.txt";
         case "app_info": return { version: "0.1.0", exePath: "D:\\Mousetroke\\mousetroke.exe", configPath: "C:\\Users\\me\\AppData\\Roaming\\mousetroke\\config.json", logPath: "C:\\Users\\me\\AppData\\Roaming\\mousetroke\\mousetroke.log", portable: false };
+        case "desktop_scope": return { id: "desktop", name: "桌面", name_key: "builtin.scope.desktop", kind: "special", special: "desktop", bindings: [
+          { name: "新建文件夹", name_key: "builtin.gesture.new_folder", pattern: [{ type: "press", key: "mouse:right" }, { type: "trace", points: [0, 0, 50, 0, 50, 50] }], action: { type: "key_sequence", keys: "^+n", activate_target: true }, execute_on_match: false, hide_label: false, secured: false },
+        ] };
         case "pick_window": return { exe: "C:\\Program Files\\Mozilla Firefox\\firefox.exe", title: "Firefox" };
         default: return null;
       }

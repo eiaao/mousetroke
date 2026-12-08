@@ -39,6 +39,7 @@ export function AppPicker({
   scopes,
   setupOnly = false,
   onPick,
+  onPickDesktop,
   onPickMany,
   onClose,
 }: {
@@ -46,6 +47,8 @@ export function AppPicker({
   /** Adding a destination from a gesture transfer always creates an enabled app scope. */
   setupOnly?: boolean;
   onPick: (exe: string, disable: boolean, name?: string) => void;
+  /** 选中桌面（仅 Windows 提供）。 */
+  onPickDesktop?: (disable: boolean) => void;
   /** 一次禁用多个（建议清单「全部禁用」）。 */
   onPickMany: (apps: PresetApp[]) => void;
   onClose: () => void;
@@ -66,7 +69,8 @@ export function AppPicker({
     setPickError(null);
     try {
       const p = await api.pickWindow();
-      if (p) onPick(p.exe, disable);
+      if (p?.desktop) onPickDesktop?.(disable);
+      else if (p) onPick(p.exe, disable);
     } catch (e) {
       setPickError(errText(e));
     } finally {
@@ -74,6 +78,9 @@ export function AppPicker({
     }
   };
   const k = q.trim().toLowerCase();
+  const desktopScope = scopes.find((s) => s.kind === "special" && s.special === "desktop");
+  const showDesktop = !!onPickDesktop && !isMac() && (!k || t("scope.desktop").toLowerCase().includes(k) || "desktop".includes(k));
+  const desktopDone = disable ? !!desktopScope?.disabled : !!desktopScope;
   const shown = useMemo(() => (apps ?? []).filter((a) => !k || a.exe.toLowerCase().includes(k) || a.title.toLowerCase().includes(k)), [apps, k]);
   const scopeOf = (exe: string) => scopes.find((s) => s.kind === "app" && appIdentity(s.app?.exe ?? "").toLowerCase() === appIdentity(exe).toLowerCase());
   const taken = (exe: string) => !!scopeOf(exe);
@@ -126,6 +133,17 @@ export function AppPicker({
                 <span>{t("ui.picker.running_group")}</span>
               </li>
             </>
+          )}
+          {showDesktop && (
+            <li>
+              <button type="button" disabled={desktopDone} onClick={() => onPickDesktop!(disable)}>
+                <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><NavIcon kind="desktop" /></span>
+                <strong>{t("scope.desktop")}</strong>
+                <span className="muted">
+                  {desktopDone ? (disable ? t("ui.picker.already_off") : t("ui.picker.added")) : t("ui.picker.desktop_sub")}
+                </span>
+              </button>
+            </li>
           )}
           {apps === null && <li className="muted">{t("ui.picker.loading")}</li>}
           {apps !== null && shown.length === 0 && <li className="muted">{t("ui.picker.no_match")}</li>}

@@ -780,9 +780,9 @@ fn preset_defaults_serialization_includes_default_settings() {
         (hash ^ byte as u64).wrapping_mul(0x100000001b3)
     });
     println!("preset defaults: {} bytes, FNV-1a {fingerprint:016x}", json.len());
-    // 冻结默认配置（含 update_check、update_notify、scribble_bomb、pause_on_fullscreen、label.font_size 和绑定 id）的序列化基线。
-    assert_eq!(json.len(), 38_233);
-    assert_eq!(fingerprint, 0x3168d0c46ab722f5);
+    // 冻结默认配置（含 update_check、update_notify、scribble_bomb、pause_on_fullscreen、label.font_size、绑定 id 和桌面作用域）的序列化基线。
+    assert_eq!(json.len(), 39_840);
+    assert_eq!(fingerprint, 0x222be16b0b9b6fda);
     assert_eq!(Config::from_json(&json).unwrap().to_json(), json);
 }
 

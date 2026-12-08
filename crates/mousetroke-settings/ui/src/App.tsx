@@ -399,6 +399,35 @@ function Main({ init }: { init: InitState }) {
     addApps([exe], disable, true, nameKey ? { [exe]: nameKey } : {});
   };
 
+  /**
+   * 添加“桌面”作用域（Windows）：已有的直接跳过去；新建时带上内置的桌面手势。
+   * `navigate = false` 时只返回位置（手势库“在其他程序中使用”、转移手势的目标）。
+   */
+  const addDesktop = async (disable: boolean, navigate = true): Promise<number> => {
+    setPicking(false);
+    const isDesk = (s: Scope) => s.kind === "special" && s.special === "desktop";
+    let idx = config.scopes.findIndex(isDesk);
+    if (idx < 0) {
+      const builtin = await api.desktopScope(config).catch(() => null);
+      const base: Scope = builtin ?? { id: "desktop", name: t("scope.desktop"), name_key: "builtin.scope.desktop", kind: "special", special: "desktop", bindings: [] };
+      const scope: Scope = {
+        ...base,
+        id: config.scopes.some((s) => s.id === base.id) ? uid() : base.id,
+        ...(disable ? { disabled: true } : {}),
+        bindings: base.bindings.map((b) => ({ ...b, id: undefined, uiId: uid(), loaded: true })),
+      };
+      idx = config.scopes.length;
+      edit((c) => (c.scopes.some(isDesk) ? c : { ...c, scopes: [...c.scopes, scope] }), `add-desktop-${uid()}`);
+    } else if (disable && !config.scopes[idx].disabled) {
+      edit((c) => ({ ...c, scopes: c.scopes.map((s) => (isDesk(s) ? { ...s, disabled: true } : s)) }));
+    }
+    if (navigate) {
+      setView({ kind: "scope", index: idx });
+      setSelected(null);
+    }
+    return idx;
+  };
+
   // ---- 把程序或快捷方式拖进窗口 → 添加
   const [dropping, setDropping] = useState(false);
   const addAppsRef = useRef(addApps);
@@ -780,6 +809,15 @@ function Main({ init }: { init: InitState }) {
               setTransferAddingApp(false);
               setPicking(false);
             } else addApp(exe, disable, nameKey);
+          }}
+          onPickDesktop={async (disable) => {
+            if (transferAddingApp) {
+              await addDesktop(false, false);
+              setTransferAddingApp(false);
+            } else if (pendingAssign) {
+              setPendingAssign(false);
+              setAssignScope(await addDesktop(false, false));
+            } else await addDesktop(disable);
           }}
           onPickMany={(apps) => {
             addApps(apps.map((a) => a.exe), true, true, Object.fromEntries(apps.flatMap((a) => (a.name_key ? [[a.exe, a.name_key]] : []))) as Record<string, string>);

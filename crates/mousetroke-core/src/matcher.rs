@@ -158,7 +158,7 @@ pub fn pause_in_fullscreen(cfg: &Config, foreground_exe: Option<&str>) -> bool {
 /// 特定作用域 `inherit_global = false` 时不回落到 global。
 pub fn resolve_scopes<'a>(cfg: &'a Config, is_desktop: bool, exe: Option<&str>) -> Vec<&'a Scope> {
     let specific = is_desktop
-        .then(|| cfg.scopes.iter().find(|s| s.kind == ScopeKind::Special))
+        .then(|| cfg.scopes.iter().find(|s| s.kind == ScopeKind::Special && s.special == Some(crate::schema::SpecialArea::Desktop)))
         .flatten()
         .or_else(|| {
             let exe = exe?;
@@ -430,11 +430,15 @@ mod tests {
         let mut bare = scope(ScopeKind::App, vec![]);
         bare.name = "code".into();
         bare.app = Some(AppMatch::new("Code.exe"));
+        let mut bar = scope(ScopeKind::Special, vec![]);
+        bar.name = "taskbar".into();
+        bar.special = Some(crate::schema::SpecialArea::Taskbar);
         let mut desk = scope(ScopeKind::Special, vec![]);
         desk.name = "desk".into();
+        desk.special = Some(crate::schema::SpecialArea::Desktop);
         let mut glob = scope(ScopeKind::Global, vec![]);
         glob.name = "global".into();
-        let cfg = Config { scopes: vec![app, bare, desk, glob], ..Default::default() };
+        let cfg = Config { scopes: vec![app, bare, bar, desk, glob], ..Default::default() };
 
         let chain = |d, e| resolve_scopes(&cfg, d, e).iter().map(|s| s.name.clone()).collect::<Vec<_>>();
         assert_eq!(chain(false, Some(r"c:\apps\chrome\CHROME.EXE")), ["chrome", "global"]);

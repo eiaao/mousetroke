@@ -25,6 +25,14 @@ Per esempio, aggiungi un browser, crea un gesto `↓→` col pulsante destro e a
 
 L'editor dei gesti mostra dove è salvata l'associazione. Fai clic con il tasto destro sul gesto nell'elenco e scegli **Copia in / Sposta in…**, seleziona le app di destinazione, poi clicca **Copia** o **Sposta**. Puoi scegliere più app già aggiunte contemporaneamente o aggiungere un'app dalla finestra. Le copie hanno impostazioni indipendenti; lo spostamento rimuove l'associazione dall'ambito originale. Se una destinazione ha già lo stesso tracciato, scegli se saltarlo o sostituirlo. L'intera operazione può essere annullata dalla notifica. Un'associazione copiata in un'app con i gesti disattivati viene conservata, ma non verrà eseguita finché i gesti non vengono attivati per quell'app.
 
+## Desktop (Windows)
+
+**Desktop** nella barra laterale contiene i gesti disegnati su una parte vuota del desktop. Funziona come l'ambito di un'app: puoi dargli gesti propri, scegliere **Usa anche i gesti globali** o disattivare **Usa i gesti**. Per impostazione predefinita usa i gesti globali e i bordi dello schermo, più due gesti del desktop: il disegno di **Nuova scheda** crea una nuova cartella, e tenere premuto il tasto destro premendo R rinomina. Questi due gesti attivano il desktop prima di inviare i tasti.
+
+Sul desktop, chiudere, ridurre a icona, ingrandire o fissare una finestra, uscire da un'app e forzarne l'uscita vengono ignorati, così non possono aprire la finestra di spegnimento né terminare Esplora file.
+
+Se rimuovi **Desktop**, aggiungilo di nuovo dalla parte alta dell'elenco **Aggiungi app…**, oppure usa **Scegli una finestra** e clicca sul desktop. Con **Usa anche i gesti globali** disattivato, anche i bordi dello schermo smettono di rispondere sul desktop. Il Mac non distingue ancora il desktop; i gesti disegnati lì valgono per l'app in primo piano.
+
 ## Disattivare i gesti in un'app
 
 Seleziona l'app nella barra laterale e disattiva **Usa i gesti**. Questo disattiva i gesti propri dell'app, i gesti globali e gli attivatori di bordo. I pulsanti destro, centrale e laterali passano normalmente. Le associazioni salvate restano; riattivando **Usa i gesti** si ripristinano. Il pulsante cestino **Rimuovi questa app**, in alto a destra nella pagina dell'app, elimina l'ambito specifico dell'app.

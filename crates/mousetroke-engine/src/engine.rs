@@ -1140,6 +1140,10 @@ impl Engine {
             push_toast(mousetroke_core::i18n::t("preset.cheatsheet.empty").into(), 1600);
             return;
         }
+        if self.target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
+            crate::log!("桌面上跳过窗口操作、退出与结束程序");
+            return;
+        }
         let target = self.target.clone();
         let (vars, pos) = (self.vars.clone(), self.last_pos);
         self.host.execute(action, target, vars, pos);

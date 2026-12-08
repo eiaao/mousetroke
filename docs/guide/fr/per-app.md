@@ -25,6 +25,14 @@ Par exemple, ajoutez un navigateur, créez un geste `↓→` au bouton droit et 
 
 L’éditeur de gestes indique où la liaison est enregistrée. Faites un clic droit sur le geste dans la liste et choisissez **Copier vers / Déplacer vers…**, sélectionnez les applications de destination, puis cliquez sur **Copier** ou **Déplacer**. Vous pouvez cibler plusieurs applications déjà ajoutées à la fois, ou ajouter une application depuis la boîte de dialogue. Les copies ont des réglages indépendants ; un déplacement retire la liaison de sa portée d’origine. Si une destination contient déjà le même tracé, choisissez de l’ignorer ou de le remplacer. L’opération entière peut être annulée depuis la notification. Une liaison copiée dans une application dont les gestes sont désactivés est conservée, mais ne s’exécutera qu’une fois les gestes réactivés pour cette application.
 
+## Bureau (Windows)
+
+**Bureau** dans la barre latérale regroupe les gestes tracés sur une zone vide du bureau. Il fonctionne comme la portée d’une appli : vous pouvez lui donner ses propres gestes, choisir **Utiliser aussi les gestes globaux** ou désactiver **Utiliser les gestes**. Par défaut, il utilise les gestes globaux et les bords d’écran, plus deux gestes de bureau : le tracé de **Nouvel onglet** crée un nouveau dossier, et maintenir le bouton droit en appuyant sur R renomme. Ces deux gestes activent le bureau avant d’envoyer les touches.
+
+Sur le bureau, fermer, réduire, agrandir ou épingler une fenêtre, quitter une appli et la forcer à quitter sont ignorés, afin qu’ils ne puissent pas ouvrir la boîte de dialogue d’arrêt ni terminer l’Explorateur de fichiers.
+
+Si vous retirez **Bureau**, ajoutez-le de nouveau en haut de la liste **Ajouter une appli…**, ou utilisez **Choisir une fenêtre** et cliquez sur le bureau. Si **Utiliser aussi les gestes globaux** est désactivé, les bords d’écran ne répondent plus non plus sur le bureau. Le Mac ne distingue pas encore le bureau ; les gestes qui y sont tracés s’appliquent à l’appli au premier plan.
+
 ## Désactiver les gestes dans une appli
 
 Sélectionnez l’application dans la barre latérale et désactivez **Utiliser les gestes**. Cela désactive ses propres gestes, les gestes globaux et les déclencheurs de bords d’écran. Les boutons droit, du milieu et latéraux passent normalement. Les liaisons enregistrées sont conservées ; réactiver **Utiliser les gestes** les rétablit. Le bouton corbeille **Retirer cette application**, en haut à droite de la page de l’application, supprime la portée propre à l’application.

@@ -25,6 +25,9 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 pub struct PickedApp {
     pub exe: String,
     pub title: String,
+    /// 点在桌面上：界面改为添加“桌面”作用域，`exe` 为空。
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub desktop: bool,
 }
 
 // ---------------------------------------------------------------- 拖入
@@ -222,15 +225,23 @@ fn pick_on_this_thread() -> Result<Option<PickedApp>, String> {
     }
 }
 
-/// 根窗口 → 程序。桌面不算程序。
+/// 根窗口 → 程序；桌面单独标记。
 fn app_of(root: HWND) -> Option<PickedApp> {
+    if is_desktop_class(&targeting::class_name(root)) {
+        return Some(PickedApp { exe: String::new(), title: String::new(), desktop: true });
+    }
     let mut pid = 0u32;
     unsafe { GetWindowThreadProcessId(root, Some(&mut pid)) };
     let exe = targeting::exe_of(pid)?;
-    Some(PickedApp { exe, title: targeting::window_title(root) })
+    Some(PickedApp { exe, title: targeting::window_title(root), desktop: false })
 }
 
-/// 点 (x, y) 下的可选根窗口（排除桌面与本程序自己的窗口）。
+/// 与引擎的桌面判定一致（`targeting::resolve_under_cursor`）。
+fn is_desktop_class(class: &str) -> bool {
+    matches!(class, "Progman" | "WorkerW" | "SHELLDLL_DefView")
+}
+
+/// 点 (x, y) 下的可选根窗口（含桌面，排除本程序自己的窗口）。
 fn root_at(pt: POINT) -> Option<HWND> {
     unsafe {
         let hwnd = WindowFromPoint(pt);
@@ -239,11 +250,9 @@ fn root_at(pt: POINT) -> Option<HWND> {
         }
         let root = GetAncestor(hwnd, GA_ROOT);
         let root = if root.0.is_null() { hwnd } else { root };
-        let class = targeting::class_name(root);
         let mut pid = 0u32;
         GetWindowThreadProcessId(root, Some(&mut pid));
-        let desktop = matches!(class.as_str(), "Progman" | "WorkerW");
-        (!desktop && pid != std::process::id()).then_some(root)
+        (pid != std::process::id()).then_some(root)
     }
 }
 

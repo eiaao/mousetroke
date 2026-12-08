@@ -1,6 +1,6 @@
 import { persistedConfig } from "./store";
 import { invoke } from "@tauri-apps/api/core";
-import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp } from "./types";
+import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope } from "./types";
 import type { UsageStats } from "./stats";
 import { t, type MsgKey } from "./i18n";
 import zh from "../../../../i18n/zh-CN.json";
@@ -46,7 +46,10 @@ export const api = {
   /** 已安装的程序（Windows 开始菜单快捷方式；mac“应用程序”文件夹）。title 为显示名。 */
   installedApps: () => invoke<RunningApp[]>("installed_apps"),
   resolveApp: (path: string) => invoke<string>("resolve_app", { path }),
-  pickWindow: () => invoke<{ exe: string; title: string } | null>("pick_window"),
+  /** desktop = 点在了桌面上（仅 Windows），此时 exe 为空。 */
+  pickWindow: () => invoke<{ exe: string; title: string; desktop?: boolean } | null>("pick_window"),
+  /** 内置的“桌面”作用域（mac 为 null）；手势按画法对上当前手势库。 */
+  desktopScope: (config: Config) => invoke<Scope | null>("desktop_scope", { config: persistedConfig(config) }),
   presetApps: () => invoke<PresetApp[]>("preset_apps"),
   appInfo: () => invoke<AppInfo>("app_info"),
   /** 生成诊断信息（保存并复制），再按 target 选中文件、打开预填 issue 或邮件程序。 */
