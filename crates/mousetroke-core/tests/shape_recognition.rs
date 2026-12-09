@@ -592,7 +592,7 @@ fn binding(name: &str, pattern: Vec<Step>) -> Binding {
 
 fn scope(bindings: Vec<Binding>) -> Scope {
     Scope { id: "test".into(), name: "test".into(), name_key: None, kind: ScopeKind::Global,
-        app: None, special: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, bindings }
+        app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, bindings }
 }
 
 const RIGHT: Step = Step::Press { key: PatternKey::Mouse(MouseButton::Right) };
