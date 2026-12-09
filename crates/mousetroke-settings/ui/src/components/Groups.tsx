@@ -202,7 +202,7 @@ export function IconPicker({ value, members: all, onPick, onClose }: { value?: s
             <p className="muted icon-grid-sub">{t("ui.groups.icon_from_app")}</p>
             <div className="icon-grid">
               {members.map((exe) => (
-                <button key={exe} type="button" className={`icon-cell ${value === `app:${exe}` ? "on" : ""}`} data-tip={exe} onClick={() => onPick(`app:${exe}`)}>
+                <button key={exe} type="button" className={`icon-cell ${value === `app:${exe}` ? "on" : ""}`} aria-label={exe} data-tip={exe} onClick={() => onPick(`app:${exe}`)}>
                   <AppIcon exe={exe} size={22} />
                 </button>
               ))}

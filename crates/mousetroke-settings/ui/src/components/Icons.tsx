@@ -265,7 +265,8 @@ export function GroupIcon({ icon, size = 16 }: { icon?: string | null; size?: nu
   if (icon?.startsWith("app:")) return <AppIcon exe={icon.slice(4)} size={size} />;
   return (
     <svg className="ico" width={size} height={size} viewBox="0 0 16 16" aria-hidden>
-      {GROUP_ICON_PATHS[icon ?? ""] ?? GROUP_ICON_PATHS.folder}
+      {/* 只认自己定义的图标名：手改配置里的 "__proto__" 等不会取到原型对象 */}
+      {(icon && Object.hasOwn(GROUP_ICON_PATHS, icon) ? GROUP_ICON_PATHS[icon] : null) ?? GROUP_ICON_PATHS.folder}
     </svg>
   );
 }
