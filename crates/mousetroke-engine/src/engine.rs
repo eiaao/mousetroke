@@ -947,23 +947,25 @@ impl Engine {
                 return;
             }
         }
-        // 没命中时显示已识别出的方向（→ ↓ →），让人知道引擎"看到"了什么。
-        // 边缘捕获在按下附加键之前只是沿边移动，不提示
         let drawing = cap.moved && (matches!(cap.trigger, Trigger::Button(_)) || !cap.presses.is_empty());
+        let (names, arrows) = (self.cfg.settings.label.show, self.cfg.settings.label.arrows);
         match hit {
-            Some(b) => self.show_label(&b, false),
-            None if drawing && !segs.is_empty() && self.cfg.settings.label.show => {
+            // 对上了且显示手势名：显示名称
+            Some(b) if names && !b.hide_label => self.show_label(&b, false),
+            // 否则显示已识别出的方向（→ ↓ →），让人知道引擎"看到"了什么；
+            // 边缘捕获在按下附加键之前只是沿边移动，不提示
+            _ if drawing && !segs.is_empty() && arrows => {
                 let text = recognizer::arrows(&segs);
                 if self.live_label.as_deref() != Some(text.as_str()) {
                     let color = self.cfg.settings.label.color_normal.clone();
                     self.show_text(&text, &color, None);
                 }
             }
-            None if self.live_label.is_some() => {
+            _ if self.live_label.is_some() => {
                 self.overlay.clear_label();
                 self.live_label = None;
             }
-            None => {}
+            _ => {}
         }
     }
 
@@ -1041,7 +1043,8 @@ impl Engine {
                     crate::log!("手势未识别（{} 段轨迹，{} 个附加键）", segs.len(), cap.presses.len());
                     self.end_visuals(false);
                     if self.cfg.settings.label.show {
-                        let text = match recognizer::arrows(&segs) {
+                        let arrows = if self.cfg.settings.label.arrows { recognizer::arrows(&segs) } else { String::new() };
+                        let text = match arrows {
                             a if a.is_empty() => mousetroke_core::i18n::t(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED).to_string(),
                             a => mousetroke_core::i18n::tf(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED_ARROWS, &[("arrows", &a)]),
                         };

@@ -1523,3 +1523,38 @@ fn builtin_defaults_are_drawable() {
         assert!(t.replays().is_empty(), "第 {i} 个手势被当成了普通点击");
     }
 }
+
+#[test]
+fn trail_arrows_and_names_are_independent() {
+    for (names, arrows) in [(true, true), (false, false), (true, false), (false, true)] {
+        let mut cfg = config(false);
+        cfg.settings.label.show = names;
+        cfg.settings.label.arrows = arrows;
+        let arrows_on = arrows;
+        let mut t = T::with_config(cfg);
+        let case = format!("names={names} arrows={arrows}");
+        t.to(500, 500);
+        assert_eq!(t.down(B::Right), Verdict::Swallow);
+        t.drag(700, 500); // → 不对应任何手势
+        let live = t.log.borrow().labels.clone();
+        assert_eq!(live.iter().any(|l| l == "→"), arrows_on, "{case} 画的过程中：{live:?}");
+        assert_eq!(t.up(B::Right), Verdict::Swallow);
+        let last = t.log.borrow().labels.last().cloned();
+        let expected_end = match (names, arrows_on) {
+            (true, true) => Some("未识别  →"),
+            (true, false) => Some("未识别"),
+            (false, _) => last.as_deref().filter(|l| *l == "→"), // 不显示结束提示
+        };
+        assert_eq!(last.as_deref(), expected_end, "{case} 结束时");
+        // 对上手势：显示手势名时显示名称，否则（开着箭头时）显示箭头
+        t.log.borrow_mut().labels.clear();
+        t.to(500, 500);
+        t.down(B::Right);
+        t.drag(500, 700);
+        let live = t.log.borrow().labels.clone();
+        assert_eq!(live.iter().any(|l| l == "down"), names, "{case} 对上时：{live:?}");
+        assert_eq!(live.iter().any(|l| l == "↓"), arrows_on && !names, "{case} 对上时：{live:?}");
+        t.up(B::Right);
+        assert_eq!(t.executed().last().map(String::as_str), Some("down"), "{case}");
+    }
+}

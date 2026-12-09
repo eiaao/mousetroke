@@ -608,7 +608,10 @@ pub struct Trail {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "snake_case")]
 pub struct Label {
+    /// 显示手势名：对上手势时的名称，以及“未识别”等结束时的提示。
     pub show: bool,
+    /// 画的过程中用 → ↓ 显示已识别出的方向（#152），与手势名、轨迹各自独立；旧配置没有这一项时为默认的开。
+    pub arrows: bool,
     /// 提示文字大小（逻辑像素；平台渲染端限制在 16..96）。
     pub font_size: u32,
     /// 标签在轨迹上的位置（0..1）。
@@ -644,6 +647,7 @@ impl Default for Settings {
             },
             label: Label {
                 show: true,
+                arrows: true,
                 font_size: 24,
                 pos: 0.25,
                 border: 1,
@@ -1267,6 +1271,7 @@ mod update_schema_tests {
         let old: Config = serde_json::from_str(r#"{"settings":{"label":{"show":false}}}"#).unwrap();
         assert_eq!(old.settings.label.font_size, 24);
         assert!(!old.settings.label.show);
+        assert!(old.settings.label.arrows, "旧配置没有箭头开关时按默认显示（#152）");
 
         let mut changed = old;
         changed.settings.label.font_size = 96;

@@ -15,7 +15,7 @@ First test a simple built-in gesture in a normal, non-fullscreen browser window.
 - On Windows, some UWP windows belong to `ApplicationFrameHost.exe`, so exceptions for the actual app do not match. The global setting applies unless a rule matches the host.
 - Select the app in settings and check that **Use gestures** is on. Also check the individual binding's **On** / **Off** switch, **Also use global gestures**, the trigger button and any extra steps.
 - Move promptly after pressing the button and draw a longer stroke. Tune **Hold-still time before treating it as a click** and **Stroke sensitivity** under Preferences.
-- If feedback is missing, check **Show the trail** and **Show the gesture name while drawing**. A hidden trail does not itself mean recognition is off.
+- If feedback is missing, check **Show the trail**, **Show direction arrows** and **Show the gesture name**. A hidden trail does not itself mean recognition is off.
 
 On Windows, input uses `SendInput`. A normally launched instance may be unable to send keys/clicks into an elevated app because of Windows UIPI. Test against a non-elevated app first; if you need to control an administrator window, run Mousetroke at the corresponding elevation. This does not enable sending to the secure desktop. When Mousetroke is not elevated, the first time an administrator window comes to the front it shows a system notification; click “Restart as administrator” to switch. While elevated, actions that open apps, run commands or open URLs still start with normal privileges unless “Run as administrator” is checked on that action.
 
