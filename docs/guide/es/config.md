@@ -17,7 +17,7 @@ Los registros rotan a `mousetroke.log.old` tras superar 1 MB. **Acerca de → Ub
 
 ## Edición portátil (Windows)
 
-Si quieres tener el programa y sus datos juntos (en una unidad USB o una carpeta sincronizada, o sin escribir en `%APPDATA%`), descarga [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) y extráelo en una carpeta con permiso de escritura. Además de `mousetroke.exe`, el archivo contiene un `mousetroke.ini`:
+Si quieres tener el programa y sus datos juntos (en una unidad USB o una carpeta sincronizada, o sin escribir en `%APPDATA%`), descarga [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) y extráelo en una carpeta con permiso de escritura. Además de `mousetroke.exe`, el archivo contiene una plantilla, `mousetroke.ini.sample`. En el primer inicio, el programa la copia como `mousetroke.ini`:
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 Cuando `mousetroke.ini` está junto a `mousetroke.exe` y contiene `edition=portable`, la configuración, las estadísticas, el registro del tiempo de ejecución, el estado de las actualizaciones y la caché de la ventana de ajustes se guardan en la carpeta `data` junto al exe. `data=` puede cambiarse por una ruta relativa a la carpeta del exe o por una ruta absoluta (por ejemplo `D:\Sync\mousetroke`). **Acerca de** muestra **Portátil** tras el número de versión, y **Ubicaciones de archivos** muestra las rutas reales.
 
-- La actualización automática solo reemplaza `mousetroke.exe`; `mousetroke.ini` y tus datos no se tocan.
+- La actualización automática solo reemplaza `mousetroke.exe`; `mousetroke.ini` y tus datos no se tocan. Si extraes un archivo más reciente sobre la carpeta, solo se reemplaza la plantilla, no tu `mousetroke.ini` editado. Haz los cambios en `mousetroke.ini`, no en la plantilla.
 - La carpeta debe tener permiso de escritura. En una ubicación protegida como `C:\Program Files`, los datos no se pueden guardar y la actualización automática falla.
 - Activar **Activar los gestos automáticamente al arrancar** sigue escribiendo una entrada de inicio en el registro, y la primera notificación del sistema registra el nombre de la aplicación que necesitan las notificaciones. Ambas cosas son por usuario y no requieren permisos de administrador.
-- Para pasar de la edición normal a la portátil, primero elige **Salir** en la bandeja para cerrar Mousetroke y cierra la configuración; después copia los archivos de `%APPDATA%\mousetroke` a la carpeta `data`, o inicia la edición portátil y usa **Importar y exportar**. Elimina `mousetroke.ini` para volver a la edición normal. Tras modificar o eliminar `mousetroke.ini`, sal de Mousetroke, cierra la configuración y vuelve a iniciarlo para que el cambio surta efecto.
+- Para pasar de la edición normal a la portátil, primero elige **Salir** en la bandeja para cerrar Mousetroke y cierra la configuración; después copia los archivos de `%APPDATA%\mousetroke` a la carpeta `data`, o inicia la edición portátil y usa **Importar y exportar**. Elimina tanto `mousetroke.ini` como `mousetroke.ini.sample` para volver a la edición normal (si eliminas solo `mousetroke.ini`, se vuelve a crear a partir de la plantilla en el siguiente inicio). Tras modificar o eliminar `mousetroke.ini`, sal de Mousetroke, cierra la configuración y vuelve a iniciarlo para que el cambio surta efecto.
 - No dejes que Mousetroke en dos equipos use los mismos datos a la vez (por ejemplo, la misma carpeta `data` en una unidad sincronizada); los ajustes guardados después sobrescriben los anteriores.
 
 ## Configuración de la pausa a pantalla completa

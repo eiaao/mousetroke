@@ -17,7 +17,7 @@ Les journaux tournent vers `mousetroke.log.old` après avoir dépassé 1 Mo. **�
 
 ## Édition portable (Windows)
 
-Pour garder le programme et ses données ensemble (sur une clé USB ou un dossier synchronisé, ou sans écrire dans `%APPDATA%`), téléchargez [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) et extrayez-le dans un dossier accessible en écriture. En plus de `mousetroke.exe`, l’archive contient un `mousetroke.ini` :
+Pour garder le programme et ses données ensemble (sur une clé USB ou un dossier synchronisé, ou sans écrire dans `%APPDATA%`), téléchargez [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) et extrayez-le dans un dossier accessible en écriture. En plus de `mousetroke.exe`, l’archive contient un modèle, `mousetroke.ini.sample`. Au premier démarrage, le programme le copie en `mousetroke.ini` :
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `edition=portable`, la configuration, les statistiques, le journal d’exécution, l’état des mises à jour et le cache de la fenêtre des paramètres sont tous enregistrés dans le dossier `data` à côté de l’exe. `data=` peut être remplacé par un chemin relatif au dossier de l’exe ou par un chemin absolu (par exemple `D:\Sync\mousetroke`). **À propos** affiche **Portable** après le numéro de version, et **Emplacements des fichiers** affiche les chemins réels.
 
-- La mise à jour automatique ne remplace que `mousetroke.exe` ; `mousetroke.ini` et vos données ne sont pas touchés.
+- La mise à jour automatique ne remplace que `mousetroke.exe` ; `mousetroke.ini` et vos données ne sont pas touchés. Extraire une archive plus récente par-dessus le dossier ne remplace que le modèle, pas votre `mousetroke.ini` modifié. Faites vos modifications dans `mousetroke.ini`, pas dans le modèle.
 - Le dossier doit être accessible en écriture. Dans un emplacement protégé comme `C:\Program Files`, les données ne peuvent pas être enregistrées et la mise à jour automatique échoue.
 - Activer **Activer les gestes au démarrage de Windows** écrit toujours une entrée de démarrage dans le registre, et la première notification système enregistre le nom d’application dont les notifications ont besoin. Les deux se font par utilisateur et ne demandent pas de droits d’administrateur.
-- Pour passer de l’édition normale à l’édition portable, commencez par **Quitter** Mousetroke depuis la zone de notification et fermez les paramètres, puis copiez les fichiers de `%APPDATA%\mousetroke` dans le dossier `data` ; vous pouvez aussi lancer l’édition portable et utiliser **Importer et exporter**. Supprimez `mousetroke.ini` pour revenir à l’édition normale. Après avoir modifié ou supprimé `mousetroke.ini`, quittez Mousetroke, fermez les paramètres et relancez-le pour que le changement soit pris en compte.
+- Pour passer de l’édition normale à l’édition portable, commencez par **Quitter** Mousetroke depuis la zone de notification et fermez les paramètres, puis copiez les fichiers de `%APPDATA%\mousetroke` dans le dossier `data` ; vous pouvez aussi lancer l’édition portable et utiliser **Importer et exporter**. Supprimez à la fois `mousetroke.ini` et `mousetroke.ini.sample` pour revenir à l’édition normale (si vous ne supprimez que `mousetroke.ini`, il est recréé à partir du modèle au prochain démarrage). Après avoir modifié ou supprimé `mousetroke.ini`, quittez Mousetroke, fermez les paramètres et relancez-le pour que le changement soit pris en compte.
 - Ne laissez pas Mousetroke sur deux ordinateurs utiliser en même temps les mêmes données (par exemple le même dossier `data` sur un disque synchronisé) ; les réglages enregistrés en dernier écrasent les précédents.
 
 ## Configuration de la pause en plein écran

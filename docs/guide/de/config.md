@@ -17,7 +17,7 @@ Protokolle wechseln nach dem Überschreiten von 1 MB zu `mousetroke.log.old`. **
 
 ## Portable Version (Windows)
 
-Wenn Sie das Programm und seine Daten beieinander halten möchten (auf einem USB-Stick oder in einem synchronisierten Ordner, oder ohne in `%APPDATA%` zu schreiben), laden Sie [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) herunter und entpacken Sie es in einen beschreibbaren Ordner. Neben `mousetroke.exe` enthält das Archiv eine `mousetroke.ini`:
+Wenn Sie das Programm und seine Daten beieinander halten möchten (auf einem USB-Stick oder in einem synchronisierten Ordner, oder ohne in `%APPDATA%` zu schreiben), laden Sie [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) herunter und entpacken Sie es in einen beschreibbaren Ordner. Neben `mousetroke.exe` enthält das Archiv die Vorlage `mousetroke.ini.sample`. Beim ersten Start kopiert das Programm sie nach `mousetroke.ini`:
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, werden Konfiguration, Statistik, Laufzeitprotokoll, Update-Status und der Cache des Einstellungsfensters im Ordner `data` neben der exe gespeichert. `data=` kann auf einen Pfad relativ zum Ordner der exe oder auf einen absoluten Pfad (zum Beispiel `D:\Sync\mousetroke`) geändert werden. **Über** zeigt hinter der Versionsnummer **Portable Version** an, und **Dateispeicherorte** zeigt die tatsächlichen Pfade.
 
-- Die automatische Aktualisierung ersetzt nur `mousetroke.exe`; `mousetroke.ini` und Ihre Daten bleiben unberührt.
+- Die automatische Aktualisierung ersetzt nur `mousetroke.exe`; `mousetroke.ini` und Ihre Daten bleiben unberührt. Wenn Sie ein neueres Archiv über den Ordner entpacken, wird nur die Vorlage ersetzt, nicht Ihre bearbeitete `mousetroke.ini`. Nehmen Sie Änderungen in `mousetroke.ini` vor, nicht in der Vorlage.
 - Der Ordner muss beschreibbar sein. In einem geschützten Verzeichnis wie `C:\Program Files` lassen sich keine Daten speichern, und die automatische Aktualisierung schlägt fehl.
 - Wenn Sie **Gesten beim Windows-Start automatisch aktivieren** einschalten, wird weiterhin ein Autostart-Eintrag in die Registrierung geschrieben, und die erste Systembenachrichtigung registriert den App-Namen, den Benachrichtigungen benötigen. Beides gilt pro Benutzer und erfordert keine Administratorrechte.
-- Beim Wechsel von der normalen zur portablen Version beenden Sie zuerst Mousetroke über den Infobereich (**Beenden**) und schließen Sie die Einstellungen. Kopieren Sie dann die Dateien aus `%APPDATA%\mousetroke` in den Ordner `data`, oder starten Sie die portable Version und nutzen **Import und Export**. Löschen Sie `mousetroke.ini`, um zur normalen Version zurückzukehren. Nach dem Ändern oder Löschen von `mousetroke.ini` beenden Sie Mousetroke, schließen die Einstellungen und starten es erneut, damit die Änderung wirksam wird.
+- Beim Wechsel von der normalen zur portablen Version beenden Sie zuerst Mousetroke über den Infobereich (**Beenden**) und schließen Sie die Einstellungen. Kopieren Sie dann die Dateien aus `%APPDATA%\mousetroke` in den Ordner `data`, oder starten Sie die portable Version und nutzen **Import und Export**. Löschen Sie sowohl `mousetroke.ini` als auch `mousetroke.ini.sample`, um zur normalen Version zurückzukehren (wenn Sie nur `mousetroke.ini` löschen, wird sie beim nächsten Start aus der Vorlage neu erstellt). Nach dem Ändern oder Löschen von `mousetroke.ini` beenden Sie Mousetroke, schließen die Einstellungen und starten es erneut, damit die Änderung wirksam wird.
 - Lassen Sie Mousetroke auf zwei Computern nicht gleichzeitig dieselben Daten verwenden (zum Beispiel denselben `data`-Ordner auf einem synchronisierten Laufwerk); später gespeicherte Einstellungen überschreiben frühere.
 
 ## Konfiguration der Vollbild-Pause

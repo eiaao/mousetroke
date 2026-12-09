@@ -1,0 +1,14 @@
+; Mousetroke portable edition. On first start, mousetroke.exe copies this file to mousetroke.ini
+; and stores settings, stats and logs in the folder below instead of %APPDATA%.
+; Edit mousetroke.ini, not this file: extracting a newer zip replaces only this sample.
+; Delete both mousetroke.ini and mousetroke.ini.sample to use the standard edition (data in %APPDATA%\mousetroke).
+; Mousetroke 便携版：首次启动时 mousetroke.exe 把本文件复制为 mousetroke.ini，设置、统计和日志
+; 保存在下面的文件夹，不写入 %APPDATA%。请修改 mousetroke.ini 而不是本文件：解压新版 zip 只会覆盖本模板。
+; 同时删除 mousetroke.ini 和 mousetroke.ini.sample 即恢复普通版。
+
+[mousetroke]
+edition=portable
+
+; Data folder: relative to mousetroke.exe, or an absolute path such as D:\Sync\mousetroke.
+; 数据文件夹：相对 mousetroke.exe 所在目录，也可以写绝对路径，例如 D:\Sync\mousetroke。
+data=data

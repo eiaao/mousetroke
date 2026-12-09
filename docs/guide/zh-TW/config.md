@@ -17,7 +17,7 @@ order: 11
 
 ## 可攜版（Windows）
 
-想讓程式和資料放在一起（例如放在隨身碟或同步資料夾裡，或者不想寫入 `%APPDATA%`），下載 [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip)，解壓縮到一個可寫入的資料夾即可。壓縮檔裡除了 `mousetroke.exe`，還有一個 `mousetroke.ini`：
+想讓程式和資料放在一起（例如放在隨身碟或同步資料夾裡，或者不想寫入 `%APPDATA%`），下載 [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip)，解壓縮到一個可寫入的資料夾即可。壓縮檔裡除了 `mousetroke.exe`，還有一個範本 `mousetroke.ini.sample`。第一次啟動時，程式會把它複製為 `mousetroke.ini`：
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 `mousetroke.ini` 與 `mousetroke.exe` 在同一個資料夾並寫有 `edition=portable` 時，設定、統計、執行日誌、更新狀態和設定視窗的快取都儲存在 exe 旁的 `data` 資料夾。`data=` 可以改成相對於 exe 所在目錄的路徑，或絕對路徑（例如 `D:\Sync\mousetroke`）。「關於」頁的版本號後顯示「可攜版」，「檔案位置」顯示實際路徑。
 
-- 自動更新只會取代 `mousetroke.exe`，`mousetroke.ini` 和資料不受影響。
+- 自動更新只會取代 `mousetroke.exe`，`mousetroke.ini` 和資料不受影響。手動解壓縮新版壓縮檔覆蓋時，只會覆蓋範本，不會沖掉改過的 `mousetroke.ini`。要改設定請改 `mousetroke.ini`，不要改範本。
 - 程式所在的資料夾需要可寫入。放在 `C:\Program Files` 等受保護的目錄時，資料寫不進去，自動更新也會失敗。
 - 開啟「開機時自動啟用手勢」仍會在登錄檔寫入啟動項；第一次彈出系統通知時會登記通知所需的應用程式名稱。兩者都在目前使用者之下，不需要系統管理員權限。
-- 從一般版換成可攜版：先從系統匣「結束」Mousetroke 並關閉設定，再把 `%APPDATA%\mousetroke` 裡的檔案複製到 `data` 資料夾；也可以啟動可攜版後用「匯入與匯出」。刪除 `mousetroke.ini` 即回到一般版。修改或刪除 `mousetroke.ini` 後，要結束 Mousetroke、關閉設定再重新啟動才會生效。
+- 從一般版換成可攜版：先從系統匣「結束」Mousetroke 並關閉設定，再把 `%APPDATA%\mousetroke` 裡的檔案複製到 `data` 資料夾；也可以啟動可攜版後用「匯入與匯出」。同時刪除 `mousetroke.ini` 和 `mousetroke.ini.sample` 即回到一般版（只刪 `mousetroke.ini` 時，下次啟動會由範本重新產生）。修改或刪除 `mousetroke.ini` 後，要結束 Mousetroke、關閉設定再重新啟動才會生效。
 - 不要讓兩台電腦上的 Mousetroke 同時使用同一份資料（例如同步碟裡的同一個 `data`），後儲存的設定會覆蓋先儲存的。
 
 ## 全螢幕暫停設定

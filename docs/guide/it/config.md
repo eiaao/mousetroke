@@ -17,7 +17,7 @@ I log ruotano su `mousetroke.log.old` dopo aver superato 1 MB. **Informazioni �
 
 ## Edizione portatile (Windows)
 
-Se vuoi tenere insieme programma e dati (su una chiavetta USB o in una cartella sincronizzata, oppure senza scrivere in `%APPDATA%`), scarica [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) ed estrailo in una cartella scrivibile. Oltre a `mousetroke.exe`, l'archivio contiene un `mousetroke.ini`:
+Se vuoi tenere insieme programma e dati (su una chiavetta USB o in una cartella sincronizzata, oppure senza scrivere in `%APPDATA%`), scarica [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) ed estrailo in una cartella scrivibile. Oltre a `mousetroke.exe`, l'archivio contiene un modello, `mousetroke.ini.sample`. Al primo avvio il programma lo copia in `mousetroke.ini`:
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=portable`, configurazione, statistiche, log di runtime, stato degli aggiornamenti e cache della finestra delle impostazioni vengono salvati nella cartella `data` accanto all'exe. `data=` può essere cambiato in un percorso relativo alla cartella dell'exe o in un percorso assoluto (per esempio `D:\Sync\mousetroke`). **Informazioni** mostra **Portatile** dopo il numero di versione, e **Posizioni dei file** mostra i percorsi effettivi.
 
-- L'aggiornamento automatico sostituisce solo `mousetroke.exe`; `mousetroke.ini` e i tuoi dati non vengono toccati.
+- L'aggiornamento automatico sostituisce solo `mousetroke.exe`; `mousetroke.ini` e i tuoi dati non vengono toccati. Estraendo un archivio più recente sulla cartella viene sostituito solo il modello, non il tuo `mousetroke.ini` modificato. Fai le modifiche in `mousetroke.ini`, non nel modello.
 - La cartella deve essere scrivibile. In una posizione protetta come `C:\Program Files` i dati non possono essere salvati e l'aggiornamento automatico fallisce.
 - Attivare **Attiva i gesti all'avvio di Windows** scrive comunque una voce di avvio nel registro, e la prima notifica di sistema registra il nome dell'app necessario alle notifiche. Entrambe le operazioni riguardano l'utente corrente e non richiedono privilegi di amministratore.
-- Per passare dall'edizione normale a quella portatile, prima scegli **Esci** dall'area di notifica per chiudere Mousetroke e chiudi le impostazioni, poi copia i file di `%APPDATA%\mousetroke` nella cartella `data`; oppure avvia l'edizione portatile e usa **Importa ed esporta**. Elimina `mousetroke.ini` per tornare all'edizione normale. Dopo aver modificato o eliminato `mousetroke.ini`, esci da Mousetroke, chiudi le impostazioni e riavvialo perché la modifica abbia effetto.
+- Per passare dall'edizione normale a quella portatile, prima scegli **Esci** dall'area di notifica per chiudere Mousetroke e chiudi le impostazioni, poi copia i file di `%APPDATA%\mousetroke` nella cartella `data`; oppure avvia l'edizione portatile e usa **Importa ed esporta**. Elimina sia `mousetroke.ini` sia `mousetroke.ini.sample` per tornare all'edizione normale (se elimini solo `mousetroke.ini`, viene ricreato dal modello al prossimo avvio). Dopo aver modificato o eliminato `mousetroke.ini`, esci da Mousetroke, chiudi le impostazioni e riavvialo perché la modifica abbia effetto.
 - Non far usare a Mousetroke su due computer gli stessi dati contemporaneamente (per esempio la stessa cartella `data` su un'unità sincronizzata): le impostazioni salvate dopo sovrascrivono le precedenti.
 
 ## Configurazione della pausa a schermo intero

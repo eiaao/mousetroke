@@ -901,9 +901,12 @@ fn fnv1a(s: &str) -> u64 {
 
 /// 便携版标记文件，放在 exe 旁边。
 pub const PORTABLE_INI: &str = "mousetroke.ini";
+/// 便携版 zip 附带的模板。zip 不直接带 `mousetroke.ini`，解压覆盖升级时就不会冲掉用户改过的 `data=`（#143）。
+pub const PORTABLE_INI_SAMPLE: &str = "mousetroke.ini.sample";
 
 /// 便携版数据目录（仅 Windows）：exe 旁的 `mousetroke.ini` 写有 `edition=portable` 时启用，
 /// 默认是 exe 旁的 `data` 文件夹，`data=` 可改为相对 exe 目录或绝对的路径。进程内只读一次。
+/// 只有模板、没有 `mousetroke.ini` 时（首次解压），先由模板生成 `mousetroke.ini`。
 pub fn portable_data_dir() -> Option<&'static std::path::Path> {
     static DIR: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
@@ -912,10 +915,62 @@ pub fn portable_data_dir() -> Option<&'static std::path::Path> {
         }
         let exe = std::env::current_exe().ok()?;
         let dir = exe.parent()?;
-        let text = std::fs::read_to_string(dir.join(PORTABLE_INI)).ok()?;
+        let text = portable_ini_text(dir)?;
         parse_portable_ini(&text, dir)
     })
     .as_deref()
+}
+
+/// 读取 exe 目录下的便携版配置。`mousetroke.ini` 存在就只认它；
+/// 否则有模板时复制一份成为 `mousetroke.ini`，目录不可写时直接按模板运行。
+fn portable_ini_text(dir: &std::path::Path) -> Option<String> {
+    let ini = dir.join(PORTABLE_INI);
+    if ini.exists() {
+        return decode_ini(&std::fs::read(ini).ok()?);
+    }
+    let bytes = std::fs::read(dir.join(PORTABLE_INI_SAMPLE)).ok()?;
+    // 先写临时文件再改名：中途失败不会留下空的或写了一半的 mousetroke.ini（下次启动会把它当成用户配置）
+    let tmp = dir.join(format!("{PORTABLE_INI}.{}.tmp", std::process::id()));
+    if std::fs::write(&tmp, &bytes).is_ok() && !ini.exists() {
+        let _ = std::fs::rename(&tmp, &ini);
+    }
+    let _ = std::fs::remove_file(&tmp);
+    decode_ini(&bytes)
+}
+
+/// UTF-8（可带 BOM）照常解码；否则按系统 ANSI 代码页解码（记事本另存为 ANSI，`data=` 里可能有中文路径）。
+/// 两种都解不了时返回 None，不猜测路径。
+fn decode_ini(bytes: &[u8]) -> Option<String> {
+    match std::str::from_utf8(bytes) {
+        Ok(text) => Some(text.to_owned()),
+        Err(_) => decode_ansi(bytes),
+    }
+}
+
+#[cfg(windows)]
+fn decode_ansi(bytes: &[u8]) -> Option<String> {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn MultiByteToWideChar(code_page: u32, flags: u32, src: *const u8, src_len: i32, dst: *mut u16, dst_len: i32) -> i32;
+    }
+    const CP_ACP: u32 = 0;
+    const MB_ERR_INVALID_CHARS: u32 = 8;
+    let len = i32::try_from(bytes.len()).ok()?;
+    // SAFETY: 输入输出缓冲区长度与传入的长度一致；第一次调用只取所需长度。
+    unsafe {
+        let n = MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, bytes.as_ptr(), len, std::ptr::null_mut(), 0);
+        if n <= 0 {
+            return None;
+        }
+        let mut wide = vec![0u16; n as usize];
+        let n = MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, bytes.as_ptr(), len, wide.as_mut_ptr(), n);
+        (n > 0).then(|| String::from_utf16_lossy(&wide[..n as usize]))
+    }
+}
+
+#[cfg(not(windows))]
+fn decode_ansi(_bytes: &[u8]) -> Option<String> {
+    None
 }
 
 /// 解析便携版标记：忽略节名、注释和未知键；键名不区分大小写，值可加引号。
@@ -1022,6 +1077,46 @@ mod builtin_tests {
         assert_eq!(parse("edition=standard\ndata=x"), None);
         assert_eq!(parse("; edition=portable"), None);
         assert_eq!(parse(""), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn portable_sample_becomes_the_ini_once() {
+        let dir = std::env::temp_dir().join(format!("mousetroke-portable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(portable_ini_text(&dir), None);
+        // 首次解压：只有模板 → 生成 mousetroke.ini
+        std::fs::write(dir.join(PORTABLE_INI_SAMPLE), "edition=portable\ndata=data\n").unwrap();
+        assert_eq!(portable_ini_text(&dir).as_deref(), Some("edition=portable\ndata=data\n"));
+        assert_eq!(std::fs::read_to_string(dir.join(PORTABLE_INI)).unwrap(), "edition=portable\ndata=data\n");
+        // 用户改了 data=，再解压覆盖模板：仍按用户的 mousetroke.ini
+        std::fs::write(dir.join(PORTABLE_INI), "edition=portable\ndata=E:\\Sync\n").unwrap();
+        std::fs::write(dir.join(PORTABLE_INI_SAMPLE), "edition=portable\ndata=data\n").unwrap();
+        assert_eq!(portable_ini_text(&dir).as_deref(), Some("edition=portable\ndata=E:\\Sync\n"));
+        // 另存为 ANSI：非 ASCII 的 data= 路径按系统代码页还原（é 在 1252 与 936 里都有）
+        std::fs::write(dir.join(PORTABLE_INI), ansi("edition=portable\r\ndata=D:\\Café\\同步\r\n").unwrap_or_else(|| ansi("edition=portable\r\ndata=D:\\Café\r\n").unwrap())).unwrap();
+        let path = parse_portable_ini(&portable_ini_text(&dir).unwrap(), &dir).unwrap();
+        assert!(path.starts_with(r"D:\Café"), "{path:?}");
+        assert!(!dir.read_dir().unwrap().any(|e| e.unwrap().file_name().to_string_lossy().ends_with(".tmp")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// 按系统 ANSI 代码页编码（模拟记事本另存为 ANSI）；有字符编码不了时返回 None。
+    #[cfg(windows)]
+    fn ansi(text: &str) -> Option<Vec<u8>> {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn WideCharToMultiByte(cp: u32, flags: u32, src: *const u16, src_len: i32, dst: *mut u8, dst_len: i32, default: *const u8, used_default: *mut i32) -> i32;
+        }
+        let wide: Vec<u16> = text.encode_utf16().collect();
+        let mut used = 0;
+        unsafe {
+            let n = WideCharToMultiByte(0, 0, wide.as_ptr(), wide.len() as i32, std::ptr::null_mut(), 0, std::ptr::null(), &mut used);
+            let mut out = vec![0u8; n as usize];
+            WideCharToMultiByte(0, 0, wide.as_ptr(), wide.len() as i32, out.as_mut_ptr(), n, std::ptr::null(), &mut used);
+            (used == 0).then_some(out)
+        }
     }
 
     #[test]
