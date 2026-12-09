@@ -15,7 +15,7 @@ Prova prima un gesto integrato semplice in una normale finestra del browser non 
 - Su Windows alcune finestre UWP appartengono a `ApplicationFrameHost.exe`, quindi le eccezioni per l’app effettiva non corrispondono. Senza una regola per l’host si usa l’impostazione globale.
 - Seleziona l'app nelle impostazioni e controlla che **Usa i gesti** sia attivo. Controlla anche l'interruttore **Attivo** / **Disattivato** della singola associazione, **Usa anche i gesti globali**, il pulsante di attivazione ed eventuali passaggi extra.
 - Muoviti prontamente dopo aver premuto il pulsante e disegna un tracciato più lungo. Regola **Quanto restare fermo perché diventi un clic** e **Sensibilità del tracciato** nelle Preferenze.
-- Se manca il feedback, controlla **Mostra la scia**, **Mostra le frecce di direzione** e **Mostra il nome del gesto**. Una scia nascosta non significa di per sé che il riconoscimento sia spento.
+- Se manca il feedback, controlla in **Preferenze** → **Feedback durante il disegno** i tre interruttori **Scia**, **Frecce di direzione** e **Nome del gesto**. Una scia nascosta non significa di per sé che il riconoscimento sia spento.
 
 Su Windows l'input usa `SendInput`. Un'istanza avviata normalmente può non riuscire a inviare tasti/clic a un'app elevata a causa di UIPI di Windows. Prova prima con un'app non elevata; se devi controllare una finestra di amministratore, esegui Mousetroke alla stessa elevazione. Questo non abilita l'invio al desktop protetto.
 

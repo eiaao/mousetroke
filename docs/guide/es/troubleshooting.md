@@ -15,7 +15,7 @@ Prueba primero un gesto integrado sencillo en una ventana normal del navegador, 
 - En Windows, algunas ventanas UWP pertenecen a `ApplicationFrameHost.exe`, por lo que las excepciones de la aplicación real no coinciden. Sin una regla para el proceso anfitrión, se usa el ajuste global.
 - Selecciona la aplicación en la configuración y comprueba que **Usar gestos** esté activado. Revisa también el conmutador **Activado** / **Desactivado** de cada asignación, **Usar también los gestos globales**, el botón disparador y cualquier paso adicional.
 - Muévete con presteza tras pulsar el botón y dibuja un trazo más largo. Ajusta el **Tiempo de espera antes de tratarlo como clic** y la **Sensibilidad del trazado** en Preferencias.
-- Si falta la respuesta visual, comprueba **Mostrar el rastro**, **Mostrar las flechas de dirección** y **Mostrar el nombre del gesto**. Que el rastro esté oculto no significa por sí solo que el reconocimiento esté desactivado.
+- Si falta la respuesta visual, comprueba en **Preferencias** → **Respuesta al dibujar** los tres interruptores **Rastro**, **Flechas de dirección** y **Nombre del gesto**. Que el rastro esté oculto no significa por sí solo que el reconocimiento esté desactivado.
 
 En Windows, la entrada usa `SendInput`. Una instancia iniciada con normalidad puede no poder enviar teclas o clics a una aplicación elevada por la UIPI de Windows. Prueba primero contra una aplicación no elevada; si necesitas controlar una ventana de administrador, ejecuta Mousetroke con la elevación correspondiente. Esto no habilita el envío al escritorio seguro.
 
