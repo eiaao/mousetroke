@@ -600,9 +600,9 @@ pub struct Trail {
     pub border: u32,
     /// 执行后淡出。
     pub fade_out: bool,
-    /// "#RRGGBBAA"（6 位视为不透明）。
+    /// "#RRGGBBAA"（6 位视为不透明）。识别成功不另换颜色：Windows 的绘制层不会重画已有轨迹，
+    /// 两个平台都只用这一种（旧配置里的 `color_matched` 解析时忽略）。
     pub color_normal: String,
-    pub color_matched: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -641,9 +641,8 @@ impl Default for Settings {
                 width: 2.0,
                 border: 1,
                 fade_out: true,
-                // #RRGGBBAA：绘制中亮青蓝、命中橙色
+                // #RRGGBBAA：亮青蓝
                 color_normal: "#00C2FFE0".into(),
-                color_matched: "#FF7A00F2".into(),
             },
             label: Label {
                 show: true,

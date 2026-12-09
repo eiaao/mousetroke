@@ -698,8 +698,7 @@
       "width": 2,
       "border": 1,
       "fade_out": true,
-      "color_normal": "#00C2FFE0",
-      "color_matched": "#FF7A00F2"
+      "color_normal": "#00C2FFE0"
     },
     "label": {
       "show": true,

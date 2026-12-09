@@ -139,7 +139,6 @@ pub(crate) struct LegacyPrefs {
     show_gesture_name: Option<bool>,
     show_status_icon: Option<bool>,
     path_color_normal: Option<String>,
-    path_color_recognized: Option<String>,
     label_color_normal: Option<String>,
     label_color_executed: Option<String>,
     target_mode: Option<String>,
@@ -243,7 +242,6 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
     if let Some(v) = prefs.path_border_width { settings.trail.border = v as u32; }
     if let Some(v) = prefs.fade_out_executed { settings.trail.fade_out = v; }
     if let Some(v) = prefs.path_color_normal.filter(custom) { settings.trail.color_normal = v; }
-    if let Some(v) = prefs.path_color_recognized { settings.trail.color_matched = v; }
     if let Some(v) = prefs.show_gesture_name { settings.label.show = v; }
     if let Some(v) = prefs.gesture_name_pos { settings.label.pos = v; }
     if let Some(v) = prefs.label_border_width { settings.label.border = v as u32; }

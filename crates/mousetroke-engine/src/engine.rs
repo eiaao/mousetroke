@@ -932,7 +932,6 @@ impl Engine {
                 let cap = self.capture.as_mut().unwrap();
                 cap.state = CaptureState::Done;
                 let edge_idle = matches!(cap.trigger, Trigger::Edge(_)) && cap.held.is_empty();
-                self.overlay.set_color(&self.cfg.settings.trail.color_matched);
                 self.show_label(b, true);
                 self.run_binding(b);
                 if edge_idle {
@@ -1002,9 +1001,6 @@ impl Engine {
 
     /// 结束一次捕获的视觉：命中 → 命中色淡出；否则淡出/清除并清掉标签。
     fn end_visuals(&mut self, matched: bool) {
-        if matched {
-            self.overlay.set_color(&self.cfg.settings.trail.color_matched);
-        }
         if self.cfg.settings.trail.fade_out {
             self.overlay.fade_out();
         } else {

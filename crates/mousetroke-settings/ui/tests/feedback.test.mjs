@@ -58,19 +58,22 @@ test("trail, arrows and names switch independently; text style disables only whe
   } finally { await view.close(); }
 });
 
-test("one opacity slider sets both the drawing and the matched colour alpha", async () => {
+test("trail has one colour; the text opacity slider sets both text colours", async () => {
   let s = load();
-  s.trail.color_normal = "#00C2FFE0";
-  s.trail.color_matched = "#FF7A00F2";
+  s.label.color_normal = "#FFFFFFE6";
+  s.label.color_matched = "#FF7A00F2";
   const view = await mountPrefs(() => s, (v) => { s = v; });
   try {
-    const slider = view.el.querySelector("fieldset.fb-col").querySelector(`input[type="range"][aria-label="${t("ui.prefs.opacity")}"]`);
+    const [trailCol, textCol] = view.el.querySelectorAll("fieldset.fb-col");
+    assert.equal(trailCol.querySelectorAll('input[type="color"]').length, 1);
+    assert.equal(textCol.querySelectorAll('input[type="color"]').length, 2);
+    const slider = textCol.querySelector(`input[type="range"][aria-label="${t("ui.prefs.opacity")}"]`);
     const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set;
     await act(async () => {
       setter.call(slider, "0.5");
       slider.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
     });
-    assert.equal(s.trail.color_normal, "#00C2FF80");
-    assert.equal(s.trail.color_matched, "#FF7A0080");
+    assert.equal(s.label.color_normal, "#FFFFFF80");
+    assert.equal(s.label.color_matched, "#FF7A0080");
   } finally { await view.close(); }
 });

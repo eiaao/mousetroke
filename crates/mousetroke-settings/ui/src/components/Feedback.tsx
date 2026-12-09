@@ -46,7 +46,7 @@ function frameAt(t: number) {
   return { pts, seg, matched: seg === 2 && d > TOTAL * 0.8, released, fade, gone: t >= fadeStart + FADE };
 }
 
-/** 循环播放：画 ↓ 再 →，对上“关闭标签页”，松开后变成识别成功的颜色并淡出。显示规则与引擎一致。 */
+/** 循环播放：画 ↓ 再 →，对上“关闭标签页”，松开后手势名变成识别成功的颜色，一起淡出。显示规则与引擎一致。 */
 function Preview({ s }: { s: Settings }) {
   // 预览就是为了看动画，不跟随系统的“减弱动态效果”（Windows 关掉动画效果时 WebView 会报 reduce）
   const [t0, setT0] = useState(() => performance.now());
@@ -68,7 +68,7 @@ function Preview({ s }: { s: Settings }) {
   const names = s.label.show;
   const none = !showTrail && !arrows && !names;
 
-  const trailColor = css(f.released ? s.trail.color_matched : s.trail.color_normal);
+  const trailColor = css(s.trail.color_normal);
   const trailOpacity = f.gone ? 0 : s.trail.fade_out ? f.fade : 1;
   const arrowText = f.seg === 0 ? "" : f.seg === 1 ? "↓" : "↓ →";
   const name = t("builtin.gesture.close_tab");
@@ -169,8 +169,8 @@ function ColorPair({ what, normal, matched, onNormal, onMatched }: { what: strin
   );
 }
 
-/** 一对颜色共用的不透明度：显示“画的时候”的值，拖动时两种颜色一起改。 */
-function Opacity({ normal, matched, onChange }: { normal: string; matched: string; onChange: (normal: string, matched: string) => void }) {
+/** 不透明度：显示“画的时候”的值；给了 matched 时两种颜色一起改。 */
+function Opacity({ normal, matched, onChange }: { normal: string; matched?: string; onChange: (normal: string, matched?: string) => void }) {
   const a = splitColor(normal)[1];
   return (
     <Range
@@ -180,7 +180,7 @@ function Opacity({ normal, matched, onChange }: { normal: string; matched: strin
       max={1}
       step={0.05}
       text={`${Math.round(a * 100)}%`}
-      onChange={(v) => onChange(joinColor(splitColor(normal)[0], v), joinColor(splitColor(matched)[0], v))}
+      onChange={(v) => onChange(joinColor(splitColor(normal)[0], v), matched === undefined ? undefined : joinColor(splitColor(matched)[0], v))}
     />
   );
 }
@@ -214,8 +214,10 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
         <fieldset className="fb-col" disabled={!s.trail.show}>
           <h3>{t("ui.prefs.trail_style")}</h3>
           <Range label={t("ui.prefs.width")} value={s.trail.width} min={1} max={10} step={0.5} text={`${s.trail.width} px`} onChange={(v) => trail({ width: v }, "tw")} />
-          <ColorPair what={t("ui.prefs.layer_trail")} normal={s.trail.color_normal} matched={s.trail.color_matched} onNormal={(c) => trail({ color_normal: c }, "tc")} onMatched={(c) => trail({ color_matched: c }, "tm")} />
-          <Opacity normal={s.trail.color_normal} matched={s.trail.color_matched} onChange={(n, m) => trail({ color_normal: n, color_matched: m }, "ta")} />
+          <Field label={t("ui.prefs.color")}>
+            <Swatch value={s.trail.color_normal} label={`${t("ui.prefs.layer_trail")} · ${t("ui.prefs.color")}`} onChange={(rgb) => trail({ color_normal: joinColor(rgb, splitColor(s.trail.color_normal)[1]) }, "tc")} />
+          </Field>
+          <Opacity normal={s.trail.color_normal} onChange={(n) => trail({ color_normal: n }, "ta")} />
           <Field label={t("ui.prefs.fade_out")}>
             <input type="checkbox" className="switch small" aria-label={t("ui.prefs.fade_out")} checked={s.trail.fade_out} onChange={(e) => trail({ fade_out: e.target.checked })} />
           </Field>
@@ -226,7 +228,7 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
           </h3>
           <Range label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} text={`${s.label.font_size ?? 24} px`} onChange={(v) => label({ font_size: v }, "lfs")} />
           <ColorPair what={t("ui.prefs.text_style")} normal={s.label.color_normal} matched={s.label.color_matched} onNormal={(c) => label({ color_normal: c }, "lc")} onMatched={(c) => label({ color_matched: c }, "lm")} />
-          <Opacity normal={s.label.color_normal} matched={s.label.color_matched} onChange={(n, m) => label({ color_normal: n, color_matched: m }, "la")} />
+          <Opacity normal={s.label.color_normal} matched={s.label.color_matched} onChange={(n, m) => label({ color_normal: n, color_matched: m ?? s.label.color_matched }, "la")} />
           {textOff && <p className="fb-note">{t("ui.prefs.text_style_off")}</p>}
         </fieldset>
       </div>
