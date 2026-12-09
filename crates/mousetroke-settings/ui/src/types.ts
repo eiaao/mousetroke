@@ -178,8 +178,8 @@ export interface Settings {
   pause_hotkey: string;
   pause_on_fullscreen?: boolean;
   show_tray: boolean;
-  trail: { show: boolean; width: number; border: number; fade_out: boolean; color_normal: string; color_matched: string };
-  label: { show: boolean; font_size: number; pos: number; border: number; color_normal: string; color_matched: string };
+  trail: { show: boolean; width: number; border: number; fade_out: boolean; color_normal: string };
+  label: { show: boolean; /** 画的过程中显示方向箭头（#152），缺省为开。 */ arrows?: boolean; font_size: number; pos: number; border: number; color_normal: string };
 }
 
 /** 手势库中的一个手势：可被多个程序的绑定共享。 */

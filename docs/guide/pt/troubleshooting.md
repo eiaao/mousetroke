@@ -15,7 +15,7 @@ Primeiro teste um gesto integrado simples em uma janela de navegador normal, for
 - No Windows, algumas janelas UWP pertencem a `ApplicationFrameHost.exe`, então as exceções do aplicativo real não correspondem. Sem uma regra para o host, vale o ajuste global.
 - Selecione o aplicativo nas configurações e confira se **Usar gestos** está ativado. Verifique também o interruptor **Ativado** / **Desativado** do vínculo individual, **Usar também os gestos globais**, o botão de disparo e quaisquer etapas extras.
 - Mova-se logo após pressionar o botão e desenhe um traçado mais longo. Ajuste o **Tempo parado até tratar como clique** e a **Sensibilidade do traçado** nas Preferências.
-- Se faltar retorno visual, confira **Mostrar o rastro** e **Mostrar o nome do gesto ao desenhar**. Um rastro oculto, por si só, não significa que o reconhecimento esteja desligado.
+- Se faltar retorno visual, confira em **Preferências** → **Retorno ao desenhar** as três chaves **Rastro**, **Setas de direção** e **Nome do gesto**. Um rastro oculto, por si só, não significa que o reconhecimento esteja desligado.
 
 No Windows, a entrada usa `SendInput`. Uma instância iniciada normalmente pode não conseguir enviar teclas/cliques para um aplicativo elevado por causa da UIPI do Windows. Teste primeiro em um aplicativo sem elevação; se precisar controlar uma janela de administrador, execute o Mousetroke com a elevação correspondente. Isso não permite o envio para a área de trabalho segura.
 

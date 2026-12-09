@@ -15,7 +15,7 @@ Testez d’abord un geste intégré simple dans une fenêtre de navigateur norma
 - Sous Windows, certaines fenêtres UWP appartiennent à `ApplicationFrameHost.exe` : les exceptions de l’application réelle ne correspondent pas. Sans règle pour cet hôte, le réglage global s’applique.
 - Sélectionnez l’application dans les paramètres et vérifiez que **Utiliser les gestes** est activé. Vérifiez aussi l’interrupteur **Activé** / **Désactivé** de la liaison concernée, **Utiliser aussi les gestes globaux**, le bouton déclencheur et les éventuelles étapes supplémentaires.
 - Bougez rapidement après avoir enfoncé le bouton et tracez un tracé plus long. Réglez **Durée d’immobilité avant de traiter en clic** et **Sensibilité du tracé** dans les Préférences.
-- Si le retour visuel manque, vérifiez **Afficher la traînée** et **Afficher le nom du geste pendant le tracé**. Une traînée masquée ne signifie pas en soi que la reconnaissance est désactivée.
+- Si le retour visuel manque, vérifiez dans **Préférences** → **Retour pendant le tracé** les trois interrupteurs **Traînée**, **Flèches de direction** et **Nom du geste**. Une traînée masquée ne signifie pas en soi que la reconnaissance est désactivée.
 
 Sous Windows, l’entrée utilise `SendInput`. Une instance lancée normalement peut être incapable d’envoyer des touches/clics à une application élevée à cause de l’UIPI de Windows. Testez d’abord sur une application non élevée ; si vous devez contrôler une fenêtre d’administrateur, lancez Mousetroke avec l’élévation correspondante. Cela n’active pas l’envoi vers le bureau sécurisé.
 

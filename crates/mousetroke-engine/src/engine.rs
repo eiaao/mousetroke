@@ -932,7 +932,6 @@ impl Engine {
                 let cap = self.capture.as_mut().unwrap();
                 cap.state = CaptureState::Done;
                 let edge_idle = matches!(cap.trigger, Trigger::Edge(_)) && cap.held.is_empty();
-                self.overlay.set_color(&self.cfg.settings.trail.color_matched);
                 self.show_label(b, true);
                 self.run_binding(b);
                 if edge_idle {
@@ -947,23 +946,25 @@ impl Engine {
                 return;
             }
         }
-        // 没命中时显示已识别出的方向（→ ↓ →），让人知道引擎"看到"了什么。
-        // 边缘捕获在按下附加键之前只是沿边移动，不提示
         let drawing = cap.moved && (matches!(cap.trigger, Trigger::Button(_)) || !cap.presses.is_empty());
+        let (names, arrows) = (self.cfg.settings.label.show, self.cfg.settings.label.arrows);
         match hit {
-            Some(b) => self.show_label(&b, false),
-            None if drawing && !segs.is_empty() && self.cfg.settings.label.show => {
+            // 对上了且显示手势名：显示名称
+            Some(b) if names && !b.hide_label => self.show_label(&b, false),
+            // 否则显示已识别出的方向（→ ↓ →），让人知道引擎"看到"了什么；
+            // 边缘捕获在按下附加键之前只是沿边移动，不提示
+            _ if drawing && !segs.is_empty() && arrows => {
                 let text = recognizer::arrows(&segs);
                 if self.live_label.as_deref() != Some(text.as_str()) {
                     let color = self.cfg.settings.label.color_normal.clone();
                     self.show_text(&text, &color, None);
                 }
             }
-            None if self.live_label.is_some() => {
+            _ if self.live_label.is_some() => {
                 self.overlay.clear_label();
                 self.live_label = None;
             }
-            None => {}
+            _ => {}
         }
     }
 
@@ -977,7 +978,7 @@ impl Engine {
         }
     }
 
-    /// 显示手势名标签。`matched` = 已执行（用命中色并定时消失）。
+    /// 显示手势名标签。`matched` = 已执行（定时消失）。
     /// 内置名称（有 name_key 且未被改名）按当前语言显示。
     fn show_label(&mut self, b: &Binding, matched: bool) {
         use mousetroke_core::i18n::display_name;
@@ -988,10 +989,9 @@ impl Engine {
         if !matched && self.live_label.as_deref() == Some(name) {
             return;
         }
-        let l = &self.cfg.settings.label;
-        let color = if matched { &l.color_matched } else { &l.color_normal };
+        let color = self.cfg.settings.label.color_normal.clone();
         let (x, y) = self.label_at;
-        self.overlay.draw_label(name, x, y, color);
+        self.overlay.draw_label(name, x, y, &color);
         self.live_label = Some(name.to_string());
         if matched {
             self.label_deadline = Some(Instant::now() + HIT_LABEL);
@@ -1000,9 +1000,6 @@ impl Engine {
 
     /// 结束一次捕获的视觉：命中 → 命中色淡出；否则淡出/清除并清掉标签。
     fn end_visuals(&mut self, matched: bool) {
-        if matched {
-            self.overlay.set_color(&self.cfg.settings.trail.color_matched);
-        }
         if self.cfg.settings.trail.fade_out {
             self.overlay.fade_out();
         } else {
@@ -1041,7 +1038,8 @@ impl Engine {
                     crate::log!("手势未识别（{} 段轨迹，{} 个附加键）", segs.len(), cap.presses.len());
                     self.end_visuals(false);
                     if self.cfg.settings.label.show {
-                        let text = match recognizer::arrows(&segs) {
+                        let arrows = if self.cfg.settings.label.arrows { recognizer::arrows(&segs) } else { String::new() };
+                        let text = match arrows {
                             a if a.is_empty() => mousetroke_core::i18n::t(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED).to_string(),
                             a => mousetroke_core::i18n::tf(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED_ARROWS, &[("arrows", &a)]),
                         };

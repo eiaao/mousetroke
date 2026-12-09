@@ -149,7 +149,6 @@ fn imports_prefs_to_settings() {
     assert_eq!(s.trail.color_normal, d.trail.color_normal);
     assert_eq!(s.label.color_normal, d.label.color_normal);
     // 命中色是用户可见的强调色，照常导入
-    assert_eq!(s.trail.color_matched, "#2E9BFFFF");
 }
 
 #[test]

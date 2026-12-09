@@ -2,33 +2,7 @@ import type { EngineStatus, Settings } from "../types";
 import { KeysInput } from "./KeysInput";
 import { LANGS, t, useLang, type Lang, type LangSetting, type MsgKey } from "../i18n";
 import { isMac } from "../platform";
-
-/** #RRGGBBAA ⇄ (#RRGGBB, alpha 0..1) */
-function splitColor(c: string): [string, number] {
-  const hex = c.replace("#", "");
-  const rgb = `#${hex.slice(0, 6).padEnd(6, "0")}`;
-  const a = hex.length >= 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1;
-  return [rgb, a];
-}
-function joinColor(rgb: string, a: number): string {
-  return `${rgb}${Math.round(a * 255).toString(16).padStart(2, "0")}`.toUpperCase();
-}
-
-function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const [rgb, a] = splitColor(value);
-  return (
-    <div className="pref-row">
-      <span className="pref-label">{label}</span>
-      <span className="color-field">
-        <span className="swatch" style={{ background: `rgba(${parseInt(rgb.slice(1, 3), 16)},${parseInt(rgb.slice(3, 5), 16)},${parseInt(rgb.slice(5, 7), 16)},${a})` }}>
-          <input type="color" value={rgb} aria-label={`${label} · ${t("ui.prefs.color_aria")}`} onChange={(e) => onChange(joinColor(e.target.value, a))} />
-        </span>
-        <input type="range" min={0.1} max={1} step={0.05} value={a} aria-label={`${label} · ${t("ui.prefs.opacity_aria")}`} onChange={(e) => onChange(joinColor(rgb, Number(e.target.value)))} />
-        <span className="num">{Math.round(a * 100)}%</span>
-      </span>
-    </div>
-  );
-}
+import { FeedbackSettings } from "./Feedback";
 
 function Toggle({ label, help, checked, disabled, onChange }: { label: string; help?: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -56,35 +30,6 @@ function Slider({ label, help, value, min, max, step, unit, onChange }: { label:
           {unit}
         </span>
       </span>
-    </div>
-  );
-}
-
-/** 轨迹与标签的实时预览（手势名固定在屏幕中下方）。 */
-function TrailPreview({ s }: { s: Settings }) {
-  const [rgb, a] = splitColor(s.trail.color_normal);
-  const [lrgb, la] = splitColor(s.label.color_normal);
-  // 預覽採 50% 比例，讓 96 px 的上限仍能完整放進設定卡片。
-  const labelFontSize = (s.label.font_size ?? 24) / 2;
-  const labelHeight = labelFontSize * 1.2 + 10;
-  const labelWidth = Math.min(180, 88 + Math.max(0, labelFontSize - 12) * 2.5);
-  const labelX = (240 - labelWidth) / 2;
-  const labelY = 88 - labelHeight;
-  return (
-    <div className="trail-preview" aria-hidden>
-      <svg viewBox="0 0 240 90" width="240" height="90">
-        {s.trail.show && (
-          <polyline points="70,50 70,12 170,12 170,50" fill="none" stroke={rgb} strokeOpacity={a} strokeWidth={Math.max(1, s.trail.width)} strokeLinecap="round" strokeLinejoin="round" />
-        )}
-        {s.label.show && (
-          <g>
-            <rect x={labelX} y={labelY} width={labelWidth} height={labelHeight} rx="7" fill="rgba(20,24,28,.78)" />
-            <text x="120" y={labelY + labelHeight / 2} dominantBaseline="central" textAnchor="middle" fontSize={labelFontSize} fontWeight="600" fill={lrgb} fillOpacity={la}>
-              {t("ui.prefs.preview_label")}
-            </text>
-          </g>
-        )}
-      </svg>
     </div>
   );
 }
@@ -214,7 +159,10 @@ export function Prefs({
       <div className="pref-group">
         <h2>{t("ui.prefs.group_appearance")}</h2>
         <div className="pref-row">
-          <span className="pref-label" id="pref-theme-label">{t("ui.prefs.theme")}</span>
+          <span className="pref-label" id="pref-theme-label">
+            {t("ui.prefs.theme")}
+            <small>{t("ui.prefs.theme_help")}</small>
+          </span>
           <div className="segmented" role="radiogroup" aria-labelledby="pref-theme-label">
             {(
               [
@@ -229,16 +177,8 @@ export function Prefs({
             ))}
           </div>
         </div>
-        <TrailPreview s={s} />
-        <Toggle label={t("ui.prefs.show_trail")} checked={s.trail.show} onChange={(v) => onChange((x) => ({ ...x, trail: { ...x.trail, show: v } }))} />
-        <Slider label={t("ui.prefs.trail_width")} value={s.trail.width} min={1} max={10} step={0.5} unit=" px" onChange={(v) => onChange((x) => ({ ...x, trail: { ...x.trail, width: v } }), "tw")} />
-        <ColorField label={t("ui.prefs.trail_color")} value={s.trail.color_normal} onChange={(v) => onChange((x) => ({ ...x, trail: { ...x.trail, color_normal: v } }), "tc")} />
-        <ColorField label={t("ui.prefs.trail_matched")} value={s.trail.color_matched} onChange={(v) => onChange((x) => ({ ...x, trail: { ...x.trail, color_matched: v } }), "tm")} />
-        <Toggle label={t("ui.prefs.fade_out")} checked={s.trail.fade_out} onChange={(v) => onChange((x) => ({ ...x, trail: { ...x.trail, fade_out: v } }))} />
-        <Toggle label={t("ui.prefs.show_label")} checked={s.label.show} onChange={(v) => onChange((x) => ({ ...x, label: { ...x.label, show: v } }))} />
+        <FeedbackSettings settings={s} onChange={onChange} />
         <Toggle label={t("ui.prefs.scribble_bomb")} help={t("ui.prefs.scribble_bomb_help")} checked={s.scribble_bomb ?? true} onChange={(v) => onChange((x) => ({ ...x, scribble_bomb: v }))} />
-        <Slider label={t("ui.prefs.label_font_size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} unit=" px" onChange={(v) => onChange((x) => ({ ...x, label: { ...x.label, font_size: v } }), "lfs")} />
-        <ColorField label={t("ui.prefs.label_color")} value={s.label.color_normal} onChange={(v) => onChange((x) => ({ ...x, label: { ...x.label, color_normal: v } }), "lc")} />
       </div>
     </section>
   );

@@ -15,7 +15,7 @@ Testen Sie zuerst eine einfache integrierte Geste in einem normalen, nicht-vollb
 - Unter Windows gehören manche UWP-Fenster zu `ApplicationFrameHost.exe`; Ausnahmen für die eigentliche App greifen dann nicht. Ohne passende Regel für den Host gilt die globale Einstellung.
 - Wählen Sie die App in den Einstellungen und prüfen Sie, ob **Gesten verwenden** eingeschaltet ist. Prüfen Sie außerdem den Schalter **Ein** / **Aus** der einzelnen Bindung, **Auch globale Gesten verwenden**, die Auslösertaste und zusätzliche Schritte.
 - Bewegen Sie sich zügig, nachdem Sie die Taste gedrückt haben, und zeichnen Sie eine längere Zeichenfolge. Justieren Sie **Wartezeit bis zur Behandlung als Klick** und **Empfindlichkeit der Zeichenfolge** in den Einstellungen.
-- Fehlt das Feedback, prüfen Sie **Spur anzeigen** und **Gestenname beim Zeichnen anzeigen**. Eine ausgeblendete Spur bedeutet nicht von selbst, dass die Erkennung aus ist.
+- Fehlt das Feedback, prüfen Sie unter **Einstellungen** → **Feedback beim Zeichnen** die drei Schalter **Spur**, **Richtungspfeile** und **Gestenname**. Eine ausgeblendete Spur bedeutet nicht von selbst, dass die Erkennung aus ist.
 
 Unter Windows verwendet die Eingabe `SendInput`. Eine normal gestartete Instanz kann unter Umständen wegen Windows UIPI keine Tasten/Klicks an eine App mit erhöhten Rechten senden. Testen Sie zuerst gegen eine App ohne Rechteerhöhung; wenn Sie ein Administrator-Fenster steuern müssen, starten Sie Mousetroke mit der entsprechenden Rechteerhöhung. Das ermöglicht kein Senden an den sicheren Desktop.
 
