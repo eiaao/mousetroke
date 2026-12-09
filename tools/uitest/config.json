@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "scopes": [
     {
       "id": "general",
@@ -529,6 +529,25 @@
         }
       ],
       "name_key": "builtin.scope.desktop"
+    },
+    {
+      "id": "group-browsers",
+      "name": "浏览器",
+      "name_key": "builtin.group.browsers",
+      "kind": "group",
+      "icon": "browser",
+      "members": [
+        {
+          "exe": "chrome.exe"
+        },
+        {
+          "exe": "msedge.exe"
+        },
+        {
+          "exe": "firefox.exe"
+        }
+      ],
+      "bindings": []
     },
     {
       "id": "app-chrome",

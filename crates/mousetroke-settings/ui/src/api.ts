@@ -1,6 +1,6 @@
 import { persistedConfig } from "./store";
 import { invoke } from "@tauri-apps/api/core";
-import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope } from "./types";
+import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate } from "./types";
 import type { UsageStats } from "./stats";
 import { t, type MsgKey } from "./i18n";
 import zh from "../../../../i18n/zh-CN.json";
@@ -51,6 +51,10 @@ export const api = {
   /** 内置的“桌面”作用域（mac 为 null）；手势按画法对上当前手势库。 */
   desktopScope: (config: Config) => invoke<Scope | null>("desktop_scope", { config: persistedConfig(config) }),
   presetApps: () => invoke<PresetApp[]>("preset_apps"),
+  /** 新建分组的推荐模板（成员带本机安装检测）。 */
+  groupTemplates: () => invoke<GroupTemplate[]>("group_templates"),
+  /** 一批程序是否在本机找得到。 */
+  appsInstalled: (exes: string[]) => invoke<Record<string, boolean>>("apps_installed", { exes }),
   appInfo: () => invoke<AppInfo>("app_info"),
   /** 生成诊断信息（保存并复制），再按 target 选中文件、打开预填 issue 或邮件程序。 */
   exportDiagnostics: (target: "file" | "github" | "email") => invoke<string>("export_diagnostics", { target }),

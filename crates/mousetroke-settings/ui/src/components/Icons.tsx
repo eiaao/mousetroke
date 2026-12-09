@@ -167,3 +167,45 @@ export function AppIcon({ exe, size = 16 }: { exe?: string | null; size?: number
     </span>
   );
 }
+
+/** 分组可选的内置图标（键写进配置 `icon`）。 */
+export const GROUP_ICONS = [
+  "browser", "code", "office", "chat", "media", "design", "game", "terminal",
+  "folder", "mail", "note", "star", "work", "study", "tool", "heart",
+] as const;
+
+const GROUP_ICON_PATHS: Record<string, React.ReactNode> = {
+  browser: <><rect className="ico-line" x="1.5" y="2.5" width="13" height="11" rx="2" /><path className="ico-line" d="M1.5 6h13M4 4.3h.01M6 4.3h.01" /></>,
+  code: <path className="ico-line" d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9.2 3 6.8 13" />,
+  office: <path className="ico-line" d="M4 1.5h5.5l3 3v10h-8.5ZM9.5 1.5v3h3M6 8h4.5M6 10.5h4.5" />,
+  chat: <path className="ico-line" d="M2.5 3h11v7.5H7.5L4.5 13v-2.5h-2ZM5.5 6.8h.01M8 6.8h.01M10.5 6.8h.01" />,
+  media: <><rect className="ico-line" x="1.5" y="3" width="13" height="10" rx="2" /><path className="ico-line" d="M6.5 5.8v4.4L10.3 8Z" /></>,
+  design: <path className="ico-line" d="M10.5 2.5 13.5 5.5 6 13H3v-3ZM9 4l3 3" />,
+  game: <><rect className="ico-line" x="1.5" y="4.5" width="13" height="7.5" rx="3.5" /><path className="ico-line" d="M4.5 8.2h3M6 6.7v3M10.2 7.4h.01M11.6 8.9h.01" /></>,
+  terminal: <><rect className="ico-line" x="1.5" y="2.5" width="13" height="11" rx="2" /><path className="ico-line" d="m4.5 6 2 2-2 2M8.5 10.5h3" /></>,
+  folder: <path className="ico-line" d="M1.5 4V13h13V5.5H8L6.5 3.5h-5Z" />,
+  mail: <><rect className="ico-line" x="1.5" y="3.5" width="13" height="9" rx="1.5" /><path className="ico-line" d="m2 4.5 6 4.5 6-4.5" /></>,
+  note: <path className="ico-line" d="M3.5 1.5h9v13h-9ZM6 1.5v13M8 5h2.5M8 7.5h2.5" />,
+  star: <path className="ico-line" d="m8 1.5 2 4.1 4.5.7-3.3 3.2.8 4.5-4-2.1L4 14l.8-4.5L1.5 6.3l4.5-.7Z" />,
+  work: <><rect className="ico-line" x="1.5" y="4.5" width="13" height="9" rx="1.5" /><path className="ico-line" d="M5.5 4.5v-2h5v2M1.5 8.5h13" /></>,
+  study: <path className="ico-line" d="M1.5 3.5c2.5 0 4.6.4 6.5 1.8 1.9-1.4 4-1.8 6.5-1.8v9c-2.5 0-4.6.4-6.5 1.8-1.9-1.4-4-1.8-6.5-1.8ZM8 5.3v8.5" />,
+  tool: <path className="ico-line" d="M10.5 1.8a3.3 3.3 0 0 0-3.2 4.3L2 11.4 4.6 14l5.3-5.3a3.3 3.3 0 0 0 4.3-3.2l-1.9 1.9-2.1-.6-.6-2.1Z" />,
+  heart: <path className="ico-line" d="M8 13.5S1.8 10 1.8 5.8A3 3 0 0 1 8 4.3a3 3 0 0 1 6.2 1.5C14.2 10 8 13.5 8 13.5Z" />,
+};
+
+/** 分组图标：内置图标键，或 "app:<程序身份>" 用成员程序的图标；未知键回落为文件夹。 */
+export function GroupIcon({ icon, size = 16 }: { icon?: string | null; size?: number }) {
+  if (icon?.startsWith("app:")) return <AppIcon exe={icon.slice(4)} size={size} />;
+  return (
+    <svg className="ico" width={size} height={size} viewBox="0 0 16 16" aria-hidden>
+      {GROUP_ICON_PATHS[icon ?? ""] ?? GROUP_ICON_PATHS.folder}
+    </svg>
+  );
+}
+
+/** 作用域图标：程序用自己的图标，分组用所选图标，其他用侧栏图标。 */
+export function ScopeIcon({ scope, size = 16 }: { scope: { kind: string; app?: { exe: string } | null; icon?: string | null }; size?: number }) {
+  if (scope.kind === "app") return <AppIcon exe={scope.app?.exe} size={size} />;
+  if (scope.kind === "group") return <GroupIcon icon={scope.icon} size={size} />;
+  return <NavIcon kind={scope.kind === "global" ? "global" : "desktop"} />;
+}

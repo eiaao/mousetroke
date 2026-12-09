@@ -38,6 +38,7 @@ export function Modal({ title, onClose, children, wide, onEscape }: { title: str
 export function AppPicker({
   scopes,
   setupOnly = false,
+  memberOf,
   onPick,
   onPickDesktop,
   onPickMany,
@@ -46,6 +47,8 @@ export function AppPicker({
   scopes: Scope[];
   /** Adding a destination from a gesture transfer always creates an enabled app scope. */
   setupOnly?: boolean;
+  /** 给分组添加成员：标题改为“添加到分组”，已在本组的置灰。 */
+  memberOf?: Scope;
   onPick: (exe: string, disable: boolean, name?: string) => void;
   /** 选中桌面（仅 Windows 提供）。 */
   onPickDesktop?: (disable: boolean) => void;
@@ -83,7 +86,8 @@ export function AppPicker({
   const desktopDone = disable ? !!desktopScope?.disabled : !!desktopScope;
   const shown = useMemo(() => (apps ?? []).filter((a) => !k || a.exe.toLowerCase().includes(k) || a.title.toLowerCase().includes(k)), [apps, k]);
   const scopeOf = (exe: string) => scopes.find((s) => s.kind === "app" && appIdentity(s.app?.exe ?? "").toLowerCase() === appIdentity(exe).toLowerCase());
-  const taken = (exe: string) => !!scopeOf(exe);
+  const inGroup = (exe: string) => !!memberOf?.members?.some((m) => appIdentity(m.exe).toLowerCase() === appIdentity(exe).toLowerCase());
+  const taken = (exe: string) => (memberOf ? inGroup(exe) : !!scopeOf(exe));
   const isOff = (exe: string) => !!scopeOf(exe)?.disabled;
   // 建议清单：已安装的在前；搜索时一起过滤
   const suggestions = useMemo(
@@ -95,7 +99,7 @@ export function AppPicker({
   );
   const installedToDisable = suggestions.filter((p) => p.path && !isOff(p.exe));
   return (
-    <Modal title={t("ui.picker.title")} onClose={onClose}>
+    <Modal title={memberOf ? t("ui.groups.add_member_title", { group: displayName(memberOf.name, memberOf.name_key) }) : t("ui.picker.title")} onClose={onClose}>
       <div className="modal-body">
         {!setupOnly && <div className="segmented picker-mode" role="radiogroup" aria-label={t("ui.picker.mode_aria")}>
           <button type="button" role="radio" aria-checked={!disable} className={!disable ? "on" : ""} onClick={() => setDisable(false)}>
@@ -153,7 +157,7 @@ export function AppPicker({
                 <AppIcon exe={a.exe} size={24} />
                 <strong>{isMac() ? a.title || a.exe : fileName(a.exe)}</strong>
                 <span className="muted">
-                  {disable && isOff(a.exe) ? t("ui.picker.already_off") : taken(a.exe) ? (disable ? t("ui.picker.added_switch_off") : t("ui.picker.added")) : a.title}
+                  {disable && isOff(a.exe) ? t("ui.picker.already_off") : taken(a.exe) ? (memberOf ? t("ui.groups.already_member") : disable ? t("ui.picker.added_switch_off") : t("ui.picker.added")) : a.title}
                 </span>
               </button>
             </li>

@@ -4,7 +4,7 @@ import { EDGE, actionSummary, buttonName, decompose, describePattern, edgeName, 
 import { currentLang, displayName, t } from "../i18n";
 import { categoryOf, gestureById, gestureConflicts, gestureUses, gesturesOf, libraryReady, type BindingRef } from "../library";
 import { PatternGlyph } from "./Glyph";
-import { AppIcon, EdgeIcon, MouseIcon, NavIcon } from "./Icons";
+import { EdgeIcon, MouseIcon, NavIcon, ScopeIcon } from "./Icons";
 import { PatternEditor } from "./PatternEditor";
 import { scopeTitle } from "./Sidebar";
 import { Modal } from "./Dialogs";
@@ -336,7 +336,7 @@ export function GestureDetail({
               return (
                 <li key={`${ref.scope}-${ref.binding}`} className={highlight && b.uiId === highlight ? "just-added" : undefined} ref={highlight && b.uiId === highlight ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}>
                   <button type="button" onClick={() => onJump(ref)}>
-                    {scope.kind === "app" ? <AppIcon exe={scope.app?.exe} /> : <NavIcon kind={scope.kind === "global" ? "global" : "desktop"} />}
+                    <ScopeIcon scope={scope} />
                     <span className="use-scope">{scopeTitle(scope)}</span>
                     <span className="use-name">{displayName(b.name, b.name_key)}</span>
                     <span className="use-action muted">{b.secured ? "••••" : actionKeys(b.action) ? <Caps keys={actionKeys(b.action)!} compact /> : actionKeys(b.action) === "" ? t("ui.action.no_keys") : actionSummary(b.action)}</span>
@@ -368,7 +368,7 @@ export function GestureDetail({
                 return (
                   <li key={scope.id}>
                     <button type="button" disabled={used} onClick={() => pickScope(i)}>
-                      {scope.kind === "app" ? <AppIcon exe={scope.app?.exe} /> : <NavIcon kind={scope.kind === "global" ? "global" : "desktop"} />}
+                      <ScopeIcon scope={scope} />
                       <span className="app-name">{scopeTitle(scope)}</span>
                       {hint && <span className={`assign-hint ${clash || scope.disabled ? "warn" : ""}`}>{hint}</span>}
                     </button>
