@@ -52,6 +52,8 @@ export function NewGroupDialog({
   const [picked, setPicked] = useState<GroupTemplate | "blank" | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
+  const [icon, setIcon] = useState("folder");
+  const [iconPicking, setIconPicking] = useState(false);
   useEffect(() => {
     api.groupTemplates().then(setTemplates, () => setTemplates([]));
   }, []);
@@ -60,9 +62,11 @@ export function NewGroupDialog({
     setPicked(tp);
     if (tp === "blank") {
       setName(t("ui.groups.new_name"));
+      setIcon("folder");
       setChecked(new Set());
     } else {
       setName(displayName(tp.name, tp.name_key));
+      setIcon(tp.icon);
       setChecked(new Set(tp.members.filter((m) => m.installed).map((m) => m.exe)));
     }
   };
@@ -112,10 +116,26 @@ export function NewGroupDialog({
   return (
     <Modal title={t("ui.groups.new_title")} onClose={onClose}>
       <div className="modal-body">
-        <label className="group-name-field">
+        <div className="group-name-field">
           <span>{t("ui.groups.name_label")}</span>
-          <input className="group-name-input" value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
+          <div className="group-name-row">
+            <button type="button" className="icon-cell group-new-icon" aria-label={t("ui.groups.icon_title")} data-tip={t("ui.groups.icon_title")} onClick={() => setIconPicking(true)}>
+              <GroupIcon icon={icon} size={22} />
+            </button>
+            <input className="group-name-input" aria-label={t("ui.groups.name_label")} value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+        </div>
+        {iconPicking && (
+          <IconPicker
+            value={icon}
+            members={members.map((m) => m.exe).filter((e) => checked.has(e))}
+            onClose={() => setIconPicking(false)}
+            onPick={(k) => {
+              setIcon(k);
+              setIconPicking(false);
+            }}
+          />
+        )}
         {members.length > 0 && (
           <ul className="app-list group-members-pick">
             {members.map((m) => {
@@ -146,7 +166,7 @@ export function NewGroupDialog({
           onClick={() => {
             const tp = picked === "blank" ? null : picked;
             const keepKey = tp && name === displayName(tp.name, tp.name_key);
-            onCreate({ name: name.trim(), nameKey: keepKey ? tp!.name_key : undefined, icon: tp?.icon ?? "folder", members: members.map((m) => m.exe).filter((e) => checked.has(e)) });
+            onCreate({ name: name.trim(), nameKey: keepKey ? tp!.name_key : undefined, icon, members: members.map((m) => m.exe).filter((e) => checked.has(e)) });
           }}
         >
           {t("ui.groups.create")}

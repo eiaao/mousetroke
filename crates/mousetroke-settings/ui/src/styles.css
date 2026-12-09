@@ -4326,3 +4326,13 @@ button.stats-bar:hover {
   max-height: min(560px, 70vh);
   overflow-y: auto;
 }
+
+.group-name-row {
+  display: flex;
+  gap: 8px;
+}
+
+.group-name-row .group-name-input {
+  flex: 1;
+  height: 40px;
+}
