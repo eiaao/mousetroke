@@ -141,6 +141,13 @@
         case "desktop_scope": return { id: "desktop", name: "桌面", name_key: "builtin.scope.desktop", kind: "special", special: "desktop", bindings: [
           { name: "新建文件夹", name_key: "builtin.gesture.new_folder", pattern: [{ type: "press", key: "mouse:right" }, { type: "trace", points: [0, 0, 50, 0, 50, 50] }], action: { type: "key_sequence", keys: "^+n", activate_target: true }, execute_on_match: false, hide_label: false, secured: false },
         ] };
+        case "group_templates": return [
+          { id: "browsers", name: "浏览器", name_key: "builtin.group.browsers", icon: "browser", members: [{ exe: "chrome.exe", installed: true }, { exe: "msedge.exe", installed: true }, { exe: "firefox.exe", installed: false }] },
+          { id: "code", name: "代码编辑器", name_key: "builtin.group.code", icon: "code", members: [{ exe: "Code.exe", installed: true }, { exe: "idea64.exe", installed: false }] },
+          { id: "office", name: "办公", name_key: "builtin.group.office", icon: "office", members: [{ exe: "WINWORD.EXE", installed: false }] },
+          { id: "chat", name: "聊天", name_key: "builtin.group.chat", icon: "chat", members: [{ exe: "WeChat.exe", installed: true }] },
+        ];
+        case "apps_installed": return Object.fromEntries(args.exes.map((e) => [e, !/firefox|idea/i.test(e)]));
         case "pick_window": return { exe: "C:\\Program Files\\Mozilla Firefox\\firefox.exe", title: "Firefox" };
         default: return null;
       }

@@ -528,6 +528,50 @@ fn preset_apps() -> Vec<PresetApp> {
         .collect()
 }
 
+/// 分组模板（#148）。字段 snake_case，与作用域一致。
+#[derive(Serialize)]
+struct GroupTemplateInfo {
+    id: String,
+    /// 后端当前语言的分组名（回落用；界面按 name_key 自己翻译）。
+    name: String,
+    name_key: String,
+    icon: String,
+    members: Vec<GroupTemplateMember>,
+}
+
+#[derive(Serialize)]
+struct GroupTemplateMember {
+    exe: String,
+    /// 在这台电脑上找到（新建分组时默认勾选）。
+    installed: bool,
+}
+
+/// 新建分组时推荐的模板，成员带本机安装检测。
+#[cfg_attr(windows, tauri::command(async))]
+#[cfg_attr(target_os = "macos", tauri::command)]
+fn group_templates() -> Vec<GroupTemplateInfo> {
+    mousetroke_core::presets::group_templates_for(caps::Platform::CURRENT)
+        .iter()
+        .map(|g| GroupTemplateInfo {
+            id: g.id.into(),
+            name: mousetroke_core::i18n::t(g.name_key).into(),
+            name_key: g.name_key.into(),
+            icon: g.icon.into(),
+            members: g.members.iter().map(|exe| GroupTemplateMember { exe: (*exe).into(), installed: icons::resolve_exe(exe).is_some() }).collect(),
+        })
+        .collect()
+}
+
+/// 一批程序是否在这台电脑上找得到（分组成员灰显“未检测到”用）。
+#[cfg_attr(windows, tauri::command(async))]
+#[cfg_attr(target_os = "macos", tauri::command)]
+fn apps_installed(exes: Vec<String>) -> std::collections::HashMap<String, bool> {
+    exes.into_iter().map(|e| {
+        let found = icons::resolve_exe(&e).is_some();
+        (e, found)
+    }).collect()
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
@@ -876,6 +920,8 @@ pub fn run(config: Option<PathBuf>) {
             app_icons,
             resolve_app,
             preset_apps,
+            group_templates,
+            apps_installed,
             app_info,
             check_update,
             install_update,

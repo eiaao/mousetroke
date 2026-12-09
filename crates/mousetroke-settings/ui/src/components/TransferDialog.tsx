@@ -3,6 +3,7 @@ import type { Config } from "../types";
 import { displayName, t } from "../i18n";
 import { transferConflicts, transferTargets, type ConflictChoice, type TransferMode, type TransferSource } from "../transfer";
 import { Modal } from "./Dialogs";
+import { ScopeIcon } from "./Icons";
 import { scopeTitle } from "./Sidebar";
 
 export function TransferDialog({ config, source, onApply, onAddApp, onClose }: {
@@ -39,6 +40,7 @@ export function TransferDialog({ config, source, onApply, onAddApp, onClose }: {
               <div key={scope.id} className="transfer-destination">
                 <label className="check">
                   <input type="checkbox" checked={checked} onChange={() => toggle(scope.id)} />
+                  <ScopeIcon scope={scope} />
                   <span className="transfer-destination-name">{scopeTitle(scope)}</span>
                   {scope.disabled && <small className="transfer-destination-off">{t("ui.transfer.off")}</small>}
                 </label>

@@ -1,7 +1,8 @@
 import type { EngineStatus, Scope } from "../types";
 import { fileName } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
-import { AppIcon, NavIcon } from "./Icons";
+import { NavIcon, ScopeIcon } from "./Icons";
+import { groupIndexOf } from "../groups";
 import { useUpdateHint } from "../updateHint";
 
 export type View = { kind: "scope"; index: number } | { kind: "gestures" } | { kind: "prefs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
@@ -9,6 +10,7 @@ export type View = { kind: "scope"; index: number } | { kind: "gestures" } | { k
 export function scopeTitle(s: Scope): string {
   if (s.kind === "global") return t("scope.global");
   if (s.kind === "special") return s.special === "taskbar" ? t("scope.taskbar") : t("scope.desktop");
+  if (s.kind === "group") return displayName(s.name, s.name_key) || t("ui.groups.unnamed");
   return displayName(s.name, s.name_key) || fileName(s.app?.exe ?? "") || t("scope.unnamed_app");
 }
 
@@ -26,6 +28,7 @@ export function Sidebar({
   view,
   onView,
   onAddApp,
+  onAddGroup,
   engine,
   onStartEngine,
   saveState,
@@ -40,16 +43,18 @@ export function Sidebar({
   view: View;
   onView: (v: View) => void;
   onAddApp: () => void;
+  onAddGroup: () => void;
   engine: EngineStatus;
   onStartEngine: () => void;
   saveState: "idle" | "saving" | "saved" | "error" | "incomplete";
 }) {
   const updateHint = useUpdateHint();
-  // 通用在最前，其次特殊区域，再按名称排列应用（排序跟随当前语言）
+  // 通用在最前，其次特殊区域，然后分组（按配置顺序，与引擎取第一个命中的分组一致），再按名称排列应用（排序跟随当前语言）
   const order = scopes
     .map((s, i) => ({ s, i }))
     .sort((a, b) => {
-      const rank = (s: Scope) => (s.kind === "global" ? 0 : s.kind === "special" ? 1 : 2);
+      const rank = (s: Scope) => (s.kind === "global" ? 0 : s.kind === "special" ? 1 : s.kind === "group" ? 2 : 3);
+      if (a.s.kind === "group" && b.s.kind === "group") return a.i - b.i;
       return rank(a.s) - rank(b.s) || scopeTitle(a.s).localeCompare(scopeTitle(b.s), currentLang());
     });
   return (
@@ -61,6 +66,16 @@ export function Sidebar({
 
       <div className="nav-group">
         <div className="nav-heading">{t("ui.sidebar.where")}</div>
+        <div className="nav-actions" role="group" aria-label={t("ui.sidebar.where")}>
+          <button type="button" className="nav-action" onClick={onAddApp} aria-label={t("ui.sidebar.add_app")} data-tip={t("ui.sidebar.add_app")}>
+            <NavIcon kind="add-app" />
+            <span>{t("ui.sidebar.add_app_short")}</span>
+          </button>
+          <button type="button" className="nav-action" onClick={onAddGroup} aria-label={t("ui.sidebar.add_group")} data-tip={t("ui.sidebar.add_group")}>
+            <NavIcon kind="add-group" />
+            <span>{t("ui.sidebar.add_group_short")}</span>
+          </button>
+        </div>
         {order.map(({ s, i }) => (
           <button
             key={s.id}
@@ -69,15 +84,15 @@ export function Sidebar({
             onClick={() => onView({ kind: "scope", index: i })}
             data-tip={[scopeTitle(s), s.app?.exe].filter(Boolean).join("\n")}
           >
-            {s.kind === "app" ? <AppIcon exe={s.app?.exe} /> : <NavIcon kind={s.kind === "global" ? "global" : "desktop"} />}
+            <ScopeIcon scope={s} />
             <span className="nav-label">{scopeTitle(s)}</span>
+            {s.kind === "app" && s.app && (() => {
+              const g = groupIndexOf({ scopes }, s.app.exe);
+              return g >= 0 ? <span className="nav-group-tag" data-tip={t("ui.groups.tag_tip", { group: scopeTitle(scopes[g]) })}>{scopeTitle(scopes[g])}</span> : null;
+            })()}
             {s.disabled ? <span className="nav-count nav-off" data-tip={t("ui.sidebar.disabled_badge")}>{t("ui.sidebar.disabled_badge")}</span> : <span className="nav-count">{s.bindings.length}</span>}
           </button>
         ))}
-        <button type="button" className="nav-item nav-add" onClick={onAddApp} data-tip={t("ui.sidebar.add_app")}>
-          <NavIcon kind="add" />
-          <span className="nav-label">{t("ui.sidebar.add_app")}</span>
-        </button>
       </div>
 
       <div className="nav-group nav-bottom">

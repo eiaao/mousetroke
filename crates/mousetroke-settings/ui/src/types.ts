@@ -271,3 +271,12 @@ export interface RunningApp {
   exe: string;
   title: string;
 }
+
+/** 新建分组的推荐模板（后端 group_templates）。 */
+export interface GroupTemplate {
+  id: string;
+  name: string;
+  name_key: string;
+  icon: string;
+  members: { exe: string; installed: boolean }[];
+}

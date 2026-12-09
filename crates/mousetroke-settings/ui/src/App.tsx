@@ -26,6 +26,8 @@ import { transferBinding, transferTargets, type ConflictChoice, type TransferMod
 import { Prefs } from "./components/Prefs";
 import { AppPicker, DataPage, Toast, type ToastExtra } from "./components/Dialogs";
 import { NavIcon } from "./components/Icons";
+import { AppGroupSelect, DeleteGroupDialog, GroupMembers, IconPicker, NewGroupDialog } from "./components/Groups";
+import { addMembers, groupIndexOf, newGroupScope, removeMembers, setAppGroup } from "./groups";
 import { TipLayer } from "./components/Tip";
 import { Guide, guideUnseen, permissionsReady } from "./components/Guide";
 import { About } from "./components/About";
@@ -151,6 +153,11 @@ function Main({ init }: { init: InitState }) {
     return () => clearTimeout(timer);
   }, [justAssigned]);
   const [picking, setPicking] = useState(false);
+  // 程序分组（#148）：新建分组弹窗、图标选择、给分组添加成员（分组的位置）
+  const [newGroup, setNewGroup] = useState(false);
+  const [iconPicking, setIconPicking] = useState(false);
+  const [memberPicking, setMemberPicking] = useState<number | null>(null);
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false);
   const [loadError, setLoadError] = useState(init.loadError);
   const [recovering, setRecovering] = useState(false);
   const [setup, setSetup] = useState(() => isMac() && (!!init.setup || !!init.permissions && !permissionsReady(init.permissions)));
@@ -659,6 +666,7 @@ function Main({ init }: { init: InitState }) {
         gestureCount={gesturesOf(config).length}
         gesturesNew={!seen && gesturesOf(config).length === 0}
         onAddApp={() => setPicking(true)}
+        onAddGroup={() => setNewGroup(true)}
         engine={engine}
         onStartEngine={() => api.startEngine().then(setEngine, (e) => notify(errText(e)))}
         saveState={saveState}
@@ -715,8 +723,24 @@ function Main({ init }: { init: InitState }) {
             }}
             onToggle={toggleBinding}
             onScopeChange={(f, k) => edit((c) => updateScope(c, scopeIdx, f), k)}
-            onDeleteScope={deleteScope}
+            onDeleteScope={() => (scope.kind === "group" && scope.bindings.length > 0 ? setConfirmDeleteGroup(true) : deleteScope())}
             clash={clash}
+            onIconClick={() => setIconPicking(true)}
+            inGroup={scope.kind === "app" && !!scope.app && groupIndexOf(config, scope.app.exe) >= 0}
+            groupPanel={scope.kind === "group" ? (
+              <GroupMembers
+                config={config}
+                index={scopeIdx}
+                onAdd={() => setMemberPicking(scopeIdx)}
+                onRemove={(exes) => {
+                  edit((c) => removeMembers(c, scopeIdx, exes));
+                  notify(t("ui.groups.members_removed", { count: exes.length }), t("common.undo"), undo);
+                }}
+              />
+            ) : undefined}
+            scopeExtra={scope.kind === "app" && scope.app ? (
+              <AppGroupSelect config={config} exe={scope.app.exe} onChange={(g) => edit((c) => setAppGroup(c, scope.app!.exe, g))} />
+            ) : undefined}
           />
         )}
         {view.kind === "gestures" && (
@@ -813,6 +837,63 @@ function Main({ init }: { init: InitState }) {
         />
       )}
       {wizard && <ImportWizard config={config} onApply={applyImport} onClose={() => setWizard(false)} />}
+      {newGroup && (
+        <NewGroupDialog
+          config={config}
+          onClose={() => setNewGroup(false)}
+          onCreate={({ name, nameKey, icon, members }) => {
+            setNewGroup(false);
+            const idx = config.scopes.length;
+            const fresh = newGroupScope(uid(), name, icon, nameKey);
+            edit((c) => addMembers({ ...c, scopes: [...c.scopes, fresh] }, c.scopes.length, members), `new-group-${fresh.id}`);
+            setView({ kind: "scope", index: idx });
+            setSelected(null);
+            notify(t("ui.groups.created", { name }), t("common.undo"), undo);
+          }}
+        />
+      )}
+      {confirmDeleteGroup && scope?.kind === "group" && (
+        <DeleteGroupDialog
+          config={config}
+          index={scopeIdx}
+          onClose={() => setConfirmDeleteGroup(false)}
+          onConfirm={() => {
+            setConfirmDeleteGroup(false);
+            deleteScope();
+          }}
+        />
+      )}
+      {iconPicking && scope?.kind === "group" && (
+        <IconPicker
+          value={scope.icon}
+          members={(scope.members ?? []).map((m) => m.exe)}
+          onClose={() => setIconPicking(false)}
+          onPick={(icon) => {
+            setIconPicking(false);
+            edit((c) => updateScope(c, scopeIdx, (s) => ({ ...s, icon })));
+          }}
+        />
+      )}
+      {memberPicking !== null && config.scopes[memberPicking]?.kind === "group" && (
+        <AppPicker
+          scopes={config.scopes}
+          setupOnly
+          memberOf={config.scopes[memberPicking]}
+          onPick={(exe) => {
+            const g = memberPicking;
+            setMemberPicking(null);
+            const from = groupIndexOf(config, exe);
+            edit((c) => addMembers(c, g, [exe]));
+            if (from >= 0 && from !== g) notify(t("ui.groups.moved", { group: scopeTitle(config.scopes[from]) }), t("common.undo"), undo);
+          }}
+          onPickMany={(apps) => {
+            const g = memberPicking;
+            setMemberPicking(null);
+            edit((c) => addMembers(c, g, apps.map((a) => a.exe)));
+          }}
+          onClose={() => setMemberPicking(null)}
+        />
+      )}
       {picking && (
         <AppPicker
           scopes={config.scopes}
