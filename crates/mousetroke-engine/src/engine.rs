@@ -898,8 +898,12 @@ impl Engine {
     /// 轨迹追踪；分段变化时重新匹配。
     fn track(&mut self, x: i32, y: i32, draw: bool) {
         let before = self.tracker.segments().len();
+        let last_before = self.tracker.segments().last().copied();
         self.tracker.add_point(x as f64, y as f64);
         let after = self.tracker.segments().len();
+        // 最后一段变长也要重新匹配（#151）：去噪会丢掉 1 格的收笔段、轨迹按比例比较，
+        // 只在段数变化时匹配会让提示停在上一个手势或箭头上，直到松开才对。
+        let grew = after == before && self.tracker.segments().last().copied() != last_before;
         if after > MAX_STROKE_SEGMENTS {
             self.cancel_long_stroke(x, y);
             return;
@@ -914,6 +918,8 @@ impl Engine {
             if let Some(cap) = &mut self.capture {
                 cap.trace_at.get_or_insert(cap.presses.len());
             }
+            self.after_input();
+        } else if grew {
             self.after_input();
         }
     }

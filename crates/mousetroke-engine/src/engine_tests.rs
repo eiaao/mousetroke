@@ -1558,3 +1558,35 @@ fn trail_arrows_and_names_are_independent() {
         assert_eq!(t.executed().last().map(String::as_str), Some("down"), "{case}");
     }
 }
+
+/// #151：画的过程中，提示要跟着最后一段变长重新匹配，而不是停在上一个手势或箭头上。
+#[test]
+fn live_label_follows_the_growing_last_segment() {
+    let mut cfg = config(false);
+    let g = &mut cfg.scopes[0].bindings;
+    g.push(bind("forward", vec![RIGHT, trace(&[0, 0, 50, 0])]));
+    g.push(bind("refresh", vec![RIGHT, trace(&[0, 0, 50, 0, 50, 50])]));
+    g.push(bind("topmost", vec![RIGHT, trace(&[0, 50, 0, 0, 50, 0, 0, 0])]));
+    let mut t = T::with_config(cfg);
+
+    // 刷新 = → ↓：画完 ↓ 之前显示“forward”没问题，画完 ↓ 后应显示“refresh”
+    t.to(300, 300);
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    t.drag(500, 300);
+    assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some("forward"));
+    t.drag(500, 500);
+    assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some("refresh"), "画完 ↓ 还停在上一个手势：{:?}", t.log.borrow().labels);
+    t.up(B::Right);
+    assert_eq!(t.executed().last().map(String::as_str), Some("refresh"));
+
+    // 窗口置顶 = ↑ → ←：← 刚出现时比例还不对，画够长后应显示“topmost”
+    t.log.borrow_mut().labels.clear();
+    t.to(300, 500);
+    t.down(B::Right);
+    t.drag(300, 300);
+    t.drag(500, 300);
+    t.drag(300, 300);
+    assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some("topmost"), "画完 ← 仍显示箭头：{:?}", t.log.borrow().labels);
+    t.up(B::Right);
+    assert_eq!(t.executed().last().map(String::as_str), Some("topmost"));
+}
