@@ -9,6 +9,7 @@ import { PatternGlyph } from "./Glyph";
 import { AppIcon, EdgeIcon, GroupIcon, MouseIcon, TrashIcon } from "./Icons";
 import { Caps } from "./KeysInput";
 import { scopeTitle } from "./Sidebar";
+import { useShownMembers } from "./Groups";
 
 /** 列表分类：鼠标手势（按住某个键画）/ 触发角（推到屏幕边角）。 */
 export type ListTab = "gesture" | "edge";
@@ -186,6 +187,7 @@ export function BindingList({
   const where = scope.kind === "app" ? fileName(scope.app?.exe ?? "") : scope.kind === "group" ? scopeTitle(scope) : t("scope.desktop");
   const isDesktop = scope.kind === "special" && scope.special === "desktop";
   const isGroupScope = scope.kind === "group";
+  const { shown: shownMembers } = useShownMembers(isGroupScope ? (scope.members ?? []).map((m) => m.exe) : []);
   const removeKey = scope.kind === "app" ? "ui.list.remove_app" : isGroupScope ? "ui.groups.delete" : isDesktop ? "ui.list.remove_desktop" : "common.delete";
   const inheritHelp = isDesktop ? "ui.list.inherit_global_help_desktop" : isGroupScope ? "ui.groups.inherit_help" : inGroup ? "ui.groups.app_inherit_help" : "ui.list.inherit_global_help";
   const setOff = (v: boolean) => onScopeChange((s) => ({ ...s, disabled: v ? true : undefined }));
@@ -218,7 +220,7 @@ export function BindingList({
             {scope.kind === "global"
               ? t("ui.list.sub_global")
               : isGroupScope
-                ? (off ? t("ui.groups.sub_off") : t("ui.groups.sub", { count: scope.members?.length ?? 0 }))
+                ? (off ? t("ui.groups.sub_off") : t("ui.groups.sub", { count: shownMembers.length }))
               : scope.kind === "special"
                 ? t("ui.list.sub_special")
                 : off

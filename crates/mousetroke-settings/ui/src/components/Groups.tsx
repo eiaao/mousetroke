@@ -74,7 +74,7 @@ export function NewGroupDialog({
   if (picked === null) {
     return (
       <Modal title={t("ui.groups.new_title")} onClose={onClose}>
-        <div className="modal-body">
+        <div className="modal-body group-templates-body">
           <p className="muted">{t("ui.groups.new_hint")}</p>
           <ul className="app-list group-templates">
             {templates === null && <li className="muted">{t("ui.picker.loading")}</li>}
@@ -106,7 +106,8 @@ export function NewGroupDialog({
     );
   }
 
-  const members = picked === "blank" ? [] : picked.members;
+  // 本机未检测到的不列出、也不加入：装了以后可以再从分组页添加
+  const members = picked === "blank" ? [] : picked.members.filter((m) => m.installed);
   const toggle = (exe: string) => setChecked((c) => {
     const n = new Set(c);
     if (n.has(exe)) n.delete(exe);
@@ -141,13 +142,13 @@ export function NewGroupDialog({
             {members.map((m) => {
               const other = groupIndexOf(config, m.exe);
               return (
-                <li key={m.exe} className={m.installed ? "" : "not-installed"}>
+                <li key={m.exe}>
                   <label className="group-member-check">
                     <input type="checkbox" checked={checked.has(m.exe)} onChange={() => toggle(m.exe)} />
                     <AppIcon exe={m.exe} size={20} />
                     <strong><AppName exe={m.exe} /></strong>
                     <span className="muted">
-                      {other >= 0 ? t("ui.groups.in_another", { group: scopeTitle(config.scopes[other]) }) : m.installed ? "" : t("ui.groups.not_found")}
+                      {other >= 0 ? t("ui.groups.in_another", { group: scopeTitle(config.scopes[other]) }) : ""}
                     </span>
                   </label>
                 </li>
@@ -155,7 +156,7 @@ export function NewGroupDialog({
             })}
           </ul>
         )}
-        {picked === "blank" && <p className="muted">{t("ui.groups.blank_members_hint")}</p>}
+        {members.length === 0 && <p className="muted">{t("ui.groups.blank_members_hint")}</p>}
       </div>
       <footer className="modal-foot btn-row">
         <button type="button" className="btn" onClick={() => setPicked(null)}>{t("ui.groups.back")}</button>
@@ -178,7 +179,8 @@ export function NewGroupDialog({
 
 // ---------------------------------------------------------------- 图标选择
 
-export function IconPicker({ value, members, onPick, onClose }: { value?: string; members: string[]; onPick: (icon: string) => void; onClose: () => void }) {
+export function IconPicker({ value, members: all, onPick, onClose }: { value?: string; members: string[]; onPick: (icon: string) => void; onClose: () => void }) {
+  const { shown: members } = useShownMembers(all);
   return (
     <Modal title={t("ui.groups.icon_title")} onClose={onClose}>
       <div className="modal-body icon-picker-body">
@@ -213,6 +215,50 @@ export function IconPicker({ value, members, onPick, onClose }: { value?: string
 
 // ---------------------------------------------------------------- 分组页：成员
 
+let templateKeys: Promise<Set<string>> | null = null;
+
+/** 所有内置模板成员的 identityKey（只取一次；没有成员要判断时不取）。 */
+function useTemplateKeys(needed: boolean): Set<string> | null {
+  const [keys, setKeys] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!needed) return;
+    templateKeys ??= api.groupTemplates().then(
+      (ts) => new Set((ts ?? []).flatMap((tp) => tp.members.map((m) => identityKey(m.exe)))),
+      () => new Set<string>(),
+    );
+    let live = true;
+    templateKeys.then((k) => live && setKeys(k));
+    return () => {
+      live = false;
+    };
+  }, [needed]);
+  return needed ? keys : EMPTY;
+}
+
+const EMPTY = new Set<string>();
+
+/**
+ * 分组里要列出的成员。模板带来的成员（默认分组、按模板新建的）本机没装就不列出，装了以后自动生效；
+ * 用户自己加的程序即使检测不到（便携版没在运行）也照常列出，以便查看和移除。
+ * 模板成员在检测出已安装之前不列出，避免未安装的闪一下；增删成员时其余行不跟着重排。
+ */
+export function useShownMembers(exes: string[]) {
+  const [found, setFound] = useState<Record<string, boolean>>({});
+  const tplKeys = useTemplateKeys(exes.length > 0);
+  const key = exes.join("\n");
+  useEffect(() => {
+    if (!exes.length) return;
+    let live = true;
+    api.appsInstalled(exes).then((r) => live && setFound((f) => ({ ...f, ...r })), () => {});
+    return () => {
+      live = false;
+    };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = tplKeys !== null;
+  const shown = ready ? exes.filter((e) => found[e] || !tplKeys.has(identityKey(e))) : [];
+  return { shown, found, ready };
+}
+
 export function GroupMembers({
   config,
   index,
@@ -224,26 +270,18 @@ export function GroupMembers({
   onAdd: () => void;
   onRemove: (exes: string[]) => void;
 }) {
-  const members = config.scopes[index]?.members ?? [];
-  const exes = members.map((m) => m.exe);
-  const [found, setFound] = useState<Record<string, boolean>>({});
+  const exes = (config.scopes[index]?.members ?? []).map((m) => m.exe);
   const key = exes.join("\n");
-  useEffect(() => {
-    if (!exes.length) return;
-    let live = true;
-    api.appsInstalled(exes).then((r) => live && setFound(r), () => {});
-    return () => {
-      live = false;
-    };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const missing = exes.filter((e) => found[e] === false);
+  const { shown, found, ready } = useShownMembers(exes);
+  const members = shown.map((exe) => ({ exe }));
+  const missing = shown.filter((e) => found[e] === false);
   // 同一程序也在别的分组（手改或导入的配置）：按侧栏顺序以第一个为准
   const conflicts = useMemo(() => new Map(exes.map((e) => [e, otherGroupsOf(config, e, index)])), [config, index, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="group-members" aria-label={t("ui.groups.members")}>
       <header className="group-members-head">
         <b>{t("ui.groups.members")}</b>
-        <span className="muted">{t("ui.groups.members_count", { count: members.length })}</span>
+        {ready && <span className="muted">{t("ui.groups.members_count", { count: members.length })}</span>}
         <span className="spacer" />
         {missing.length > 0 && (
           <button type="button" className="btn small subtle" onClick={() => onRemove(missing)}>
@@ -252,7 +290,7 @@ export function GroupMembers({
         )}
         <button type="button" className="btn small" onClick={onAdd}>{t("ui.groups.add_member")}</button>
       </header>
-      {members.length === 0 ? (
+      {!ready ? null : members.length === 0 ? (
         <p className="muted group-members-empty">{t("ui.groups.members_empty")}</p>
       ) : (
         <ul className="group-member-list">
@@ -315,7 +353,7 @@ export function appGroupName(config: Config, exe: string | undefined): string | 
 /** 分组里有手势时，删除前确认：说明会删掉多少手势，并列出受影响的组内程序。 */
 export function DeleteGroupDialog({ config, index, onConfirm, onClose }: { config: Config; index: number; onConfirm: () => void; onClose: () => void }) {
   const group = config.scopes[index];
-  const members = group?.members ?? [];
+  const { shown: members } = useShownMembers((group?.members ?? []).map((m) => m.exe));
   const own = (exe: string) => config.scopes.some((s) => s.kind === "app" && !!s.app && identityKey(s.app.exe) === identityKey(exe));
   return (
     <Modal title={t("ui.groups.delete_title", { name: scopeTitle(group) })} onClose={onClose}>
@@ -325,11 +363,11 @@ export function DeleteGroupDialog({ config, index, onConfirm, onClose }: { confi
           <>
             <p className="muted">{t("ui.groups.delete_members", { count: members.length })}</p>
             <ul className="group-member-list delete-group-members">
-              {members.map((m) => (
-                <li key={m.exe}>
-                  <AppIcon exe={m.exe} size={20} />
-                  <span className="group-member-name" data-tip={m.exe}><AppName exe={m.exe} /></span>
-                  {own(m.exe) && <span className="muted">{t("ui.groups.delete_has_own")}</span>}
+              {members.map((exe) => (
+                <li key={exe}>
+                  <AppIcon exe={exe} size={20} />
+                  <span className="group-member-name" data-tip={exe}><AppName exe={exe} /></span>
+                  {own(exe) && <span className="muted">{t("ui.groups.delete_has_own")}</span>}
                 </li>
               ))}
             </ul>

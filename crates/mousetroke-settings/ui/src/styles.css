@@ -1952,6 +1952,10 @@ select.lang-select {
   padding: 4px 20px 0;
 }
 
+.modal-body.group-templates-body {
+  padding-bottom: 20px;
+}
+
 .modal-body .search {
   flex: none;
 }
