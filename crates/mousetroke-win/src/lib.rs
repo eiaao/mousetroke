@@ -45,7 +45,8 @@ pub fn run(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), Stri
 
 pub use hooks::engine_running;
 
-/// GUI 子系统下挂接父进程控制台（从终端启动时 CLI 输出可见；双击/自启时无操作）。
+/// GUI 子系统下挂接父进程控制台（从终端执行命令行命令时输出可见；双击/自启时无操作）。
+/// 只给命令行命令用：常驻的引擎与设置界面附着后会占住调用方的终端窗口（#144）。
 pub fn attach_parent_console() {
     use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
     unsafe {

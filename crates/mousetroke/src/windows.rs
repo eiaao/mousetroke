@@ -17,9 +17,13 @@ use mousetroke_core::i18n::{keys, t, tf};
 use mousetroke_core::schema::{default_config_path, Config};
 
 pub(super) fn main() {
-    mousetroke_win::attach_parent_console();
-    init_lang();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // 只有命令行命令附着到调用方的控制台输出结果。引擎和设置界面常驻后台：附着后会占住
+    // 启动它的终端窗口（批处理结束了窗口也关不掉），关掉窗口还会连带退出 Mousetroke（#144）
+    if !runs_in_background(args.first().map(String::as_str)) {
+        mousetroke_win::attach_parent_console();
+    }
+    init_lang();
     match args.first().map(String::as_str) {
         None => cmd_run(&[]),
         Some("--config") => cmd_run(&args),
@@ -150,6 +154,11 @@ fn cmd_autostart(args: &[String]) {
     }
 }
 
+/// 启动常驻的引擎或设置界面（不附着控制台）的命令。
+fn runs_in_background(first: Option<&str>) -> bool {
+    matches!(first, None | Some("--config" | "--after-update" | "run" | "settings" | "--settings"))
+}
+
 fn cmd_run(args: &[String]) {
     let mut path = default_config_path();
     let mut i = 0;
@@ -219,6 +228,19 @@ fn cmd_diag() {
     for (hwnd, title) in targeting::visible_windows() {
         if targeting::is_fullscreen_window(hwnd) {
             println!("  [{}] {}", targeting::class_name(hwnd), title);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_cli_commands_attach_to_the_console() {
+        for first in [None, Some("--config"), Some("--after-update"), Some("run"), Some("settings"), Some("--settings")] {
+            assert!(super::runs_in_background(first), "{first:?}");
+        }
+        for first in ["import", "autostart", "lua", "diag", "-h", "--help", "bogus"] {
+            assert!(!super::runs_in_background(Some(first)), "{first}");
         }
     }
 }
