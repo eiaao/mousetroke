@@ -2,6 +2,22 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.3.10 — 2026-12-09
+
+### English
+
+- Windows: new **Desktop** in the sidebar for gestures drawn on an empty part of the desktop. It uses the global gestures and screen edges by default, and adds two of its own: the **New tab** drawing creates a new folder, and holding the right button while clicking the left button renames the selected icon. Settings from earlier versions don't have it yet: choose **Desktop** at the top of **Add app…**, or use **Pick a window** and click the desktop. (#141, #142)
+- Windows: closing, minimizing, maximizing or pinning a window, quitting an app and force-quitting an app are now skipped on the desktop. Drawing **Close window** there used to open the shutdown dialog, and force-quitting could end File Explorer. (#141, #142)
+- Windows portable edition: the zip now contains `mousetroke.ini.sample` instead of `mousetroke.ini`. On first start it is copied to `mousetroke.ini`, so extracting a newer zip over the folder no longer resets your `data=` setting. A `mousetroke.ini` saved in ANSI encoding, for example with a Chinese `data=` path, is now read correctly instead of falling back to the standard edition. (#143, #145)
+- Windows: starting Mousetroke from a batch file or script no longer keeps the script's console window open, and closing that window no longer quits Mousetroke. (#144, #146)
+
+### 中文
+
+- Windows：侧栏新增“桌面”，用于在桌面空白处画的手势。默认沿用通用手势和触发角，另有两个桌面手势：用“新建标签页”的画法新建文件夹，按住右键再点左键重命名选中的图标。从旧版本升级的设置里还没有它：在“添加程序…”列表顶部选择“桌面”，或用“点选窗口”点一下桌面。（#141、#142）
+- Windows：在桌面上画关闭、最小化、最大化、置顶窗口，以及退出程序、强制结束程序时都会跳过。之前在桌面上画“关闭窗口”会弹出关机对话框，强制结束可能结束资源管理器。（#141、#142）
+- Windows 便携版：压缩包里改为 `mousetroke.ini.sample`，首次启动时复制为 `mousetroke.ini`。解压新版压缩包覆盖时，不再冲掉改过的 `data=`。另存为 ANSI 编码的 `mousetroke.ini`（例如 `data=` 里有中文路径）现在也能正确读取，不再退回普通版。（#143、#145）
+- Windows：用批处理或脚本启动 Mousetroke 后，脚本的命令行窗口不再一直开着，关闭这个窗口也不会再让 Mousetroke 退出。（#144、#146）
+
 ## 0.3.9 — 2026-12-03
 
 ### English
