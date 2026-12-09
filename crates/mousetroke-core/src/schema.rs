@@ -617,8 +617,8 @@ pub struct Label {
     /// 标签在轨迹上的位置（0..1）。
     pub pos: f64,
     pub border: u32,
+    /// 箭头和手势名共用的文字颜色；识别成功时不变色（旧配置中的 `color_matched` 解析时忽略）。
     pub color_normal: String,
-    pub color_matched: String,
 }
 
 impl Default for Settings {
@@ -651,7 +651,6 @@ impl Default for Settings {
                 pos: 0.25,
                 border: 1,
                 color_normal: "#FFFFFFE6".into(),
-                color_matched: "#FF7A00F2".into(),
             },
         }
     }

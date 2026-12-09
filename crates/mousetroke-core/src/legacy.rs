@@ -140,7 +140,6 @@ pub(crate) struct LegacyPrefs {
     show_status_icon: Option<bool>,
     path_color_normal: Option<String>,
     label_color_normal: Option<String>,
-    label_color_executed: Option<String>,
     target_mode: Option<String>,
     path_line_width: Option<f64>,
     gesture_name_pos: Option<f64>,
@@ -246,7 +245,6 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
     if let Some(v) = prefs.gesture_name_pos { settings.label.pos = v; }
     if let Some(v) = prefs.label_border_width { settings.label.border = v as u32; }
     if let Some(v) = prefs.label_color_normal.filter(custom) { settings.label.color_normal = v; }
-    if let Some(v) = prefs.label_color_executed { settings.label.color_matched = v; }
 
     let mut cfg = Config { version: 1, scopes, settings, ..Config::default() };
     cfg.migrate();

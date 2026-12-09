@@ -704,8 +704,7 @@
       "show": true,
       "pos": 0.25,
       "border": 1,
-      "color_normal": "#FFFFFFE6",
-      "color_matched": "#FF7A00F2"
+      "color_normal": "#FFFFFFE6"
     }
   }
 }

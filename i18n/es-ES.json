@@ -488,8 +488,6 @@
   "ui.prefs.size": "Tamaño",
   "ui.prefs.color": "Color",
   "ui.prefs.opacity": "Opacidad",
-  "ui.prefs.while_drawing": "Al dibujar",
-  "ui.prefs.on_match": "Reconocido",
   "ui.prefs.show_trail": "Mostrar el rastro",
   "ui.prefs.fade_out": "Desvanecer al terminar",
   "ui.prefs.show_arrows": "Mostrar las flechas de dirección",

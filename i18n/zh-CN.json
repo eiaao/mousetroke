@@ -488,8 +488,6 @@
   "ui.prefs.size": "大小",
   "ui.prefs.color": "颜色",
   "ui.prefs.opacity": "不透明度",
-  "ui.prefs.while_drawing": "画的时候",
-  "ui.prefs.on_match": "识别成功",
   "ui.prefs.show_trail": "显示轨迹",
   "ui.prefs.fade_out": "完成后淡出",
   "ui.prefs.show_arrows": "显示方向箭头",

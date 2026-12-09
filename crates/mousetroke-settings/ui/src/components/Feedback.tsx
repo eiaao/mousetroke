@@ -40,13 +40,16 @@ function frameAt(t: number) {
   const d = Math.min(1, t / DRAW) * TOTAL;
   const pts: [number, number][] = d <= L1 ? [PATH[0], [PATH[0][0], PATH[0][1] + d]] : [PATH[0], PATH[1], [PATH[1][0] + d - L1, PATH[1][1]]];
   const seg = d <= L1 ? (d > 24 ? 1 : 0) : d - L1 > 24 ? 2 : 1;
-  const released = t >= DRAW + HOLD;
-  const fadeStart = DRAW + HOLD + SHOW;
+  const release = DRAW + HOLD;
+  const released = t >= release;
+  // 轨迹松开就淡出（引擎同样在松开时淡出或清空）；手势名再停一会儿
+  const trailFade = released ? Math.max(0, 1 - (t - release) / FADE) : 1;
+  const fadeStart = release + SHOW;
   const fade = t < fadeStart ? 1 : Math.max(0, 1 - (t - fadeStart) / FADE);
-  return { pts, seg, matched: seg === 2 && d > TOTAL * 0.8, released, fade, gone: t >= fadeStart + FADE };
+  return { pts, seg, matched: seg === 2 && d > TOTAL * 0.8, released, trailFade, fade, gone: t >= fadeStart + FADE };
 }
 
-/** 循环播放：画 ↓ 再 →，对上“关闭标签页”，松开后手势名变成识别成功的颜色，一起淡出。显示规则与引擎一致。 */
+/** 循环播放：画 ↓ 再 →，对上“关闭标签页”，松开后轨迹淡出、手势名稍后淡出。显示规则与引擎一致。 */
 function Preview({ s }: { s: Settings }) {
   // 预览就是为了看动画，不跟随系统的“减弱动态效果”（Windows 关掉动画效果时 WebView 会报 reduce）
   const [t0, setT0] = useState(() => performance.now());
@@ -69,42 +72,42 @@ function Preview({ s }: { s: Settings }) {
   const none = !showTrail && !arrows && !names;
 
   const trailColor = css(s.trail.color_normal);
-  const trailOpacity = f.gone ? 0 : s.trail.fade_out ? f.fade : 1;
+  // 关掉“完成后淡出”时，引擎松开即清空轨迹
+  const trailOpacity = !f.released ? 1 : s.trail.fade_out ? f.trailFade : 0;
   const arrowText = f.seg === 0 ? "" : f.seg === 1 ? "↓" : "↓ →";
   const name = t("builtin.gesture.close_tab");
   const text = f.released ? (names ? name : "") : f.matched && names ? name : arrows ? arrowText : "";
-  const textColor = css(f.released ? s.label.color_matched : s.label.color_normal);
+  const textColor = css(s.label.color_normal);
   const tip = f.pts[f.pts.length - 1];
 
   return (
-    <div className="fb-stage" aria-hidden>
-      <span className="fb-stage-tag">{t("ui.prefs.preview")}</span>
-      <button type="button" className="fb-replay" onClick={() => setT0(performance.now())} tabIndex={-1}>
+    <div className="fb-stage">
+      <div className="fb-stage-art" aria-hidden>
+        <span className="fb-stage-tag">{t("ui.prefs.preview")}</span>
+        <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid meet">
+          {showTrail && (
+            <polyline
+              points={f.pts.map((p) => p.join(",")).join(" ")}
+              fill="none"
+              stroke={trailColor}
+              strokeOpacity={trailOpacity}
+              strokeWidth={s.trail.width}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+          <circle cx={tip[0]} cy={tip[1]} r={5} className="fb-cursor" opacity={f.released ? 0.35 : 1} />
+        </svg>
+        {text && !f.gone && (
+          <span className="fb-bubble" style={{ color: textColor, fontSize: (s.label.font_size ?? 24) / 2, opacity: f.released ? f.fade : 1 }}>
+            {text}
+          </span>
+        )}
+        {none && <span className="fb-empty">{t("ui.prefs.preview_none")}</span>}
+      </div>
+      <button type="button" className="fb-replay" onClick={() => setT0(performance.now())}>
         ↻ {t("ui.prefs.replay")}
       </button>
-      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid meet">
-        {showTrail && (
-          <polyline
-            points={f.pts.map((p) => p.join(",")).join(" ")}
-            fill="none"
-            stroke={trailColor}
-            strokeOpacity={trailOpacity}
-            strokeWidth={s.trail.width}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
-        <circle cx={tip[0]} cy={tip[1]} r={5} className="fb-cursor" opacity={f.released ? 0.35 : 1} />
-      </svg>
-      {text && !f.gone && (
-        <span
-          className="fb-bubble"
-          style={{ color: textColor, fontSize: (s.label.font_size ?? 24) / 2, opacity: f.released ? f.fade : 1 }}
-        >
-          {text}
-        </span>
-      )}
-      {none && <span className="fb-empty">{t("ui.prefs.preview_none")}</span>}
     </div>
   );
 }
@@ -152,36 +155,11 @@ function Swatch({ value, label, onChange }: { value: string; label: string; onCh
   );
 }
 
-/** 一对颜色：画的时候 → 识别成功。只改颜色，不透明度由下面的滑块统一设置。 */
-function ColorPair({ what, normal, matched, onNormal, onMatched }: { what: string; normal: string; matched: string; onNormal: (c: string) => void; onMatched: (c: string) => void }) {
-  const drawing = t("ui.prefs.while_drawing");
-  const hit = t("ui.prefs.on_match");
+/** 颜色的不透明度（#RRGGBBAA 的 AA）。 */
+function Opacity({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  const [rgb, a] = splitColor(value);
   return (
-    <Field label={t("ui.prefs.color")}>
-      <span className="fb-pair">
-        <Swatch value={normal} label={`${what} · ${drawing}`} onChange={(rgb) => onNormal(joinColor(rgb, splitColor(normal)[1]))} />
-        {drawing}
-        <span aria-hidden>→</span>
-        <Swatch value={matched} label={`${what} · ${hit}`} onChange={(rgb) => onMatched(joinColor(rgb, splitColor(matched)[1]))} />
-        {hit}
-      </span>
-    </Field>
-  );
-}
-
-/** 不透明度：显示“画的时候”的值；给了 matched 时两种颜色一起改。 */
-function Opacity({ normal, matched, onChange }: { normal: string; matched?: string; onChange: (normal: string, matched?: string) => void }) {
-  const a = splitColor(normal)[1];
-  return (
-    <Range
-      label={t("ui.prefs.opacity")}
-      value={Math.round(a * 20) / 20}
-      min={0.1}
-      max={1}
-      step={0.05}
-      text={`${Math.round(a * 100)}%`}
-      onChange={(v) => onChange(joinColor(splitColor(normal)[0], v), matched === undefined ? undefined : joinColor(splitColor(matched)[0], v))}
-    />
+    <Range label={t("ui.prefs.opacity")} value={Math.round(a * 20) / 20} min={0.1} max={1} step={0.05} text={`${Math.round(a * 100)}%`} onChange={(v) => onChange(joinColor(rgb, v))} />
   );
 }
 
@@ -217,7 +195,7 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
           <Field label={t("ui.prefs.color")}>
             <Swatch value={s.trail.color_normal} label={`${t("ui.prefs.layer_trail")} · ${t("ui.prefs.color")}`} onChange={(rgb) => trail({ color_normal: joinColor(rgb, splitColor(s.trail.color_normal)[1]) }, "tc")} />
           </Field>
-          <Opacity normal={s.trail.color_normal} onChange={(n) => trail({ color_normal: n }, "ta")} />
+          <Opacity value={s.trail.color_normal} onChange={(c) => trail({ color_normal: c }, "ta")} />
           <Field label={t("ui.prefs.fade_out")}>
             <input type="checkbox" className="switch small" aria-label={t("ui.prefs.fade_out")} checked={s.trail.fade_out} onChange={(e) => trail({ fade_out: e.target.checked })} />
           </Field>
@@ -227,8 +205,10 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
             {t("ui.prefs.text_style")} <span className="fb-shared">· {t("ui.prefs.text_style_shared")}</span>
           </h3>
           <Range label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} text={`${s.label.font_size ?? 24} px`} onChange={(v) => label({ font_size: v }, "lfs")} />
-          <ColorPair what={t("ui.prefs.text_style")} normal={s.label.color_normal} matched={s.label.color_matched} onNormal={(c) => label({ color_normal: c }, "lc")} onMatched={(c) => label({ color_matched: c }, "lm")} />
-          <Opacity normal={s.label.color_normal} matched={s.label.color_matched} onChange={(n, m) => label({ color_normal: n, color_matched: m ?? s.label.color_matched }, "la")} />
+          <Field label={t("ui.prefs.color")}>
+            <Swatch value={s.label.color_normal} label={`${t("ui.prefs.text_style")} · ${t("ui.prefs.color")}`} onChange={(rgb) => label({ color_normal: joinColor(rgb, splitColor(s.label.color_normal)[1]) }, "lc")} />
+          </Field>
+          <Opacity value={s.label.color_normal} onChange={(c) => label({ color_normal: c }, "la")} />
           {textOff && <p className="fb-note">{t("ui.prefs.text_style_off")}</p>}
         </fieldset>
       </div>

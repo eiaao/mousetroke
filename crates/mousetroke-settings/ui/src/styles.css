@@ -2023,6 +2023,13 @@ select.lang-select {
   overflow: hidden;
 }
 
+/* 画面层不接收点击，“重播”按钮在它上面 */
+.fb-stage-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .fb-stage svg {
   position: absolute;
   inset: 0;
@@ -2046,6 +2053,7 @@ select.lang-select {
 
 .fb-replay {
   position: absolute;
+  z-index: 1;
   right: 8px;
   top: 6px;
   padding: 2px 8px;
@@ -2054,6 +2062,11 @@ select.lang-select {
   background: none;
   font-size: 12px;
   color: var(--muted);
+}
+
+.fb-replay:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
 }
 
 .fb-replay:hover {

@@ -488,8 +488,6 @@
   "ui.prefs.size": "Taille",
   "ui.prefs.color": "Couleur",
   "ui.prefs.opacity": "Opacité",
-  "ui.prefs.while_drawing": "Pendant le tracé",
-  "ui.prefs.on_match": "Reconnu",
   "ui.prefs.show_trail": "Afficher la traînée",
   "ui.prefs.fade_out": "Estomper à la fin",
   "ui.prefs.show_arrows": "Afficher les flèches de direction",

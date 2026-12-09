@@ -520,8 +520,6 @@
   "ui.prefs.size": "Размер",
   "ui.prefs.color": "Цвет",
   "ui.prefs.opacity": "Прозрачность",
-  "ui.prefs.while_drawing": "При рисовании",
-  "ui.prefs.on_match": "Распознан",
   "ui.prefs.show_trail": "Показывать след",
   "ui.prefs.fade_out": "Растворять по завершении",
   "ui.prefs.show_arrows": "Показывать стрелки направлений",

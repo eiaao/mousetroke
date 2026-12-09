@@ -488,8 +488,6 @@
   "ui.prefs.size": "Dimensione",
   "ui.prefs.color": "Colore",
   "ui.prefs.opacity": "Opacità",
-  "ui.prefs.while_drawing": "Durante il disegno",
-  "ui.prefs.on_match": "Riconosciuto",
   "ui.prefs.show_trail": "Mostra la scia",
   "ui.prefs.fade_out": "Sfuma al termine",
   "ui.prefs.show_arrows": "Mostra le frecce di direzione",

@@ -11,6 +11,9 @@ after(() => server.close());
 const { Prefs } = await server.ssrLoadModule("/src/components/Prefs.tsx");
 const { initLang, t } = await server.ssrLoadModule("/src/i18n/index.ts");
 const { initPlatform } = await server.ssrLoadModule("/src/platform.ts");
+const { api } = await server.ssrLoadModule("/src/api.ts");
+// 偏好设置里的暂停热键输入框 200ms 后会调用后端校验：测试里没有后端，直接视为有效
+api.validateKeys = async () => null;
 initPlatform("windows");
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
@@ -58,15 +61,14 @@ test("trail, arrows and names switch independently; text style disables only whe
   } finally { await view.close(); }
 });
 
-test("trail has one colour; the text opacity slider sets both text colours", async () => {
+test("trail and text each have one colour; opacity changes only that colour's alpha", async () => {
   let s = load();
   s.label.color_normal = "#FFFFFFE6";
-  s.label.color_matched = "#FF7A00F2";
   const view = await mountPrefs(() => s, (v) => { s = v; });
   try {
     const [trailCol, textCol] = view.el.querySelectorAll("fieldset.fb-col");
     assert.equal(trailCol.querySelectorAll('input[type="color"]').length, 1);
-    assert.equal(textCol.querySelectorAll('input[type="color"]').length, 2);
+    assert.equal(textCol.querySelectorAll('input[type="color"]').length, 1);
     const slider = textCol.querySelector(`input[type="range"][aria-label="${t("ui.prefs.opacity")}"]`);
     const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set;
     await act(async () => {
@@ -74,6 +76,17 @@ test("trail has one colour; the text opacity slider sets both text colours", asy
       slider.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
     });
     assert.equal(s.label.color_normal, "#FFFFFF80");
-    assert.equal(s.label.color_matched, "#FF7A0080");
+    assert.equal("color_matched" in s.label, false);
+  } finally { await view.close(); }
+});
+
+test("replay is a reachable button outside the hidden preview art", async () => {
+  let s = load();
+  const view = await mountPrefs(() => s, (v) => { s = v; });
+  try {
+    const replay = view.el.querySelector(".fb-replay");
+    assert.ok(replay);
+    assert.equal(replay.closest("[aria-hidden]"), null);
+    assert.notEqual(replay.getAttribute("tabindex"), "-1");
   } finally { await view.close(); }
 });

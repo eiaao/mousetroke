@@ -978,7 +978,7 @@ impl Engine {
         }
     }
 
-    /// 显示手势名标签。`matched` = 已执行（用命中色并定时消失）。
+    /// 显示手势名标签。`matched` = 已执行（定时消失）。
     /// 内置名称（有 name_key 且未被改名）按当前语言显示。
     fn show_label(&mut self, b: &Binding, matched: bool) {
         use mousetroke_core::i18n::display_name;
@@ -989,10 +989,9 @@ impl Engine {
         if !matched && self.live_label.as_deref() == Some(name) {
             return;
         }
-        let l = &self.cfg.settings.label;
-        let color = if matched { &l.color_matched } else { &l.color_normal };
+        let color = self.cfg.settings.label.color_normal.clone();
         let (x, y) = self.label_at;
-        self.overlay.draw_label(name, x, y, color);
+        self.overlay.draw_label(name, x, y, &color);
         self.live_label = Some(name.to_string());
         if matched {
             self.label_deadline = Some(Instant::now() + HIT_LABEL);

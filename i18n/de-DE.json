@@ -488,8 +488,6 @@
   "ui.prefs.size": "Größe",
   "ui.prefs.color": "Farbe",
   "ui.prefs.opacity": "Deckkraft",
-  "ui.prefs.while_drawing": "Beim Zeichnen",
-  "ui.prefs.on_match": "Erkannt",
   "ui.prefs.show_trail": "Spur anzeigen",
   "ui.prefs.fade_out": "Am Ende ausblenden",
   "ui.prefs.show_arrows": "Richtungspfeile anzeigen",
