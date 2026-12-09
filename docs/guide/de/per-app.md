@@ -1,6 +1,6 @@
 ---
 title: "App-spezifische Regeln"
-description: "Apps hinzufügen, globale Gesten überschreiben, Apps ausschließen und die Vollbild-Pause global oder pro App einstellen."
+description: "Apps hinzufügen, App-Gruppen, globale Gesten überschreiben, Apps ausschließen und die Vollbild-Pause global oder pro App einstellen."
 order: 6
 ---
 
@@ -32,6 +32,18 @@ Der Gesten-Editor zeigt an, wo die Bindung gespeichert ist. Klicken Sie in der L
 Auf dem Desktop werden Schließen, Minimieren, Maximieren und Anheften von Fenstern sowie Beenden und Erzwingen des Beendens einer App übersprungen, damit weder der Herunterfahren-Dialog erscheint noch der Datei-Explorer beendet wird.
 
 Einstellungen aus einer früheren Version enthalten keinen **Desktop**, ebenso Einstellungen, in denen Sie ihn entfernt haben: Wählen Sie **Desktop** oben in der Liste **App hinzufügen…** oder verwenden Sie **Fenster auswählen** und klicken auf den Desktop. Beim Hinzufügen kommen die beiden eingebauten Gesten dazu. Ist **Auch globale Gesten verwenden** ausgeschaltet, reagieren die übernommenen globalen Bildschirmränder auf dem Desktop nicht mehr; im **Desktop** selbst festgelegte Bildschirmränder funktionieren weiterhin. Der Mac unterscheidet den Desktop noch nicht; dort gezeichnete Gesten gelten für die vorderste App.
+
+## App-Gruppen
+
+Fassen Sie eine Art von Apps in einer Gruppe zusammen; die Gesten der Gruppe gelten für alle Apps darin, und Sie müssen sie nicht für jede App einzeln einrichten. Klicken Sie oben in der Seitenleiste auf **Gruppe**, um eine anzulegen: Beginnen Sie mit den Vorschlägen **Browser**, **Code-Editoren**, **Office** und **Chat** (aufgelistet werden nur auf diesem Rechner erkannte Apps; Sie können Apps hinzufügen oder entfernen) oder legen Sie eine leere Gruppe an. Name und Symbol lassen sich ändern; als Symbol dient ein eingebautes oder das Symbol einer App der Gruppe. Eine Neuinstallation (erster Start, noch keine Konfigurationsdatei) bringt diese 4 Gruppen ohne Gesten mit, das Verhalten ist also wie ohne Gruppen.
+
+Auf der Gruppenseite können Sie Apps hinzufügen und entfernen, **Gesten verwenden**, **Auch globale Gesten verwenden** und **Im Vollbild** einstellen und Gesten sowie Auslöseecken wie bei einer App hinzufügen. Eine App kann nur zu einer Gruppe gehören: Wechseln Sie unter **Gruppe** auf der App-Seite, oder fügen Sie sie auf einer Gruppenseite hinzu, um sie aus der alten Gruppe zu verschieben. Das kleine Label neben dem App-Namen in der Seitenleiste zeigt ihre Gruppe.
+
+Die Reihenfolge beim Abgleich ist App → Gruppe → **Alle Apps**: Zuerst gelten die eigenen Gesten der App, dann die der Gruppe, zuletzt die globalen. Schaltet eine App **Auch globale Gesten verwenden** aus, werden weder Gruppen- noch globale Gesten verwendet; schaltet eine Gruppe **Auch globale Gesten verwenden** aus, nutzen ihre Apps nur ihre eigenen Gesten und die der Gruppe. Schaltet eine Gruppe **Gesten verwenden** aus, reagieren Apps ohne eigene Einstellungen nicht auf Gesten, Apps mit eigenen Einstellungen folgen diesen. **Im Vollbild** richtet sich nach der Einstellung der App; wählt die App „Globale Einstellung“, zählt danach die Gruppe.
+
+Beim Löschen einer Gruppe werden auch ihre Gesten gelöscht, die eigenen Einstellungen der Apps bleiben erhalten. Enthält die Gruppe Gesten, wird zuvor nachgefragt und die betroffenen Apps werden aufgelistet. Das Löschen lässt sich rückgängig machen.
+
+Beim ersten Speichern einer Konfiguration mit Gruppen wird die bisherige als `config.v2.bak.json` gesichert. Versionen bis 0.3.10 können eine Konfiguration mit Gruppen nicht lesen; führen Sie nach der Nutzung von Gruppen kein Downgrade durch. Müssen Sie zurück, löschen Sie zuerst die Gruppen und wechseln dann zurück, oder verwenden Sie diese Sicherung.
 
 ## Gesten in einer App deaktivieren
 

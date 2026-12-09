@@ -1,6 +1,6 @@
 ---
 title: "Regole per app"
-description: "Aggiungi app, personalizza gesti, escludi app e configura la pausa a schermo intero con eccezioni per app."
+description: "Aggiungi app, gruppi di app, personalizza gesti, escludi app e configura la pausa a schermo intero con eccezioni per app."
 order: 6
 ---
 
@@ -32,6 +32,18 @@ L'editor dei gesti mostra dove è salvata l'associazione. Fai clic con il tasto 
 Sul desktop, chiudere, ridurre a icona, ingrandire o fissare una finestra, uscire da un'app e forzarne l'uscita vengono ignorati, così non possono aprire la finestra di spegnimento né terminare Esplora file.
 
 Le impostazioni provenienti da una versione precedente non hanno **Desktop**, e nemmeno quelle in cui lo hai rimosso: scegli **Desktop** in cima all'elenco **Aggiungi app…**, oppure usa **Scegli una finestra** e clicca sul desktop. Aggiungendolo arrivano i due gesti integrati. Con **Usa anche i gesti globali** disattivato, i bordi dello schermo globali ereditati smettono di rispondere sul desktop; i bordi dello schermo impostati in **Desktop** stesso continuano a funzionare. Il Mac non distingue ancora il desktop; i gesti disegnati lì valgono per l'app in primo piano.
+
+## Gruppi di app
+
+Metti un tipo di app in uno stesso gruppo: i gesti del gruppo valgono per tutte le app al suo interno, senza configurarli app per app. Fai clic su **Gruppo** in cima alla barra laterale per crearne uno: parti dai suggeriti **Browser**, **Editor di codice**, **Ufficio** e **Chat** (sono elencate solo le app rilevate su questo computer; puoi aggiungerne o toglierne) oppure crea un gruppo vuoto. Nome e icona si possono cambiare; l’icona può essere una integrata o quella di un’app del gruppo. Un’installazione nuova (primo avvio, ancora nessun file di configurazione) include questi 4 gruppi senza gesti, quindi il comportamento è lo stesso che senza gruppi.
+
+La pagina del gruppo permette di aggiungere e rimuovere le sue app, impostare **Usa i gesti**, **Usa anche i gesti globali** e **A schermo intero**, e aggiungere gesti e angoli di attivazione come per un’app. Un’app può appartenere a un solo gruppo: cambialo in **Gruppo** nella pagina dell’app, oppure aggiungila dalla pagina di un gruppo per spostarla dal vecchio gruppo. La piccola etichetta accanto al nome dell’app nella barra laterale mostra il suo gruppo.
+
+L’ordine di corrispondenza è app → gruppo → **Tutte le app**: prima i gesti propri dell’app, poi quelli del gruppo, infine quelli globali. Se un’app disattiva **Usa anche i gesti globali**, non vengono usati né i gesti del gruppo né quelli globali; se un gruppo disattiva **Usa anche i gesti globali**, le sue app usano solo i propri gesti e quelli del gruppo. Se un gruppo disattiva **Usa i gesti**, le app del gruppo senza impostazioni proprie non rispondono ai gesti, mentre quelle con impostazioni proprie seguono le loro. **A schermo intero** segue l’impostazione dell’app; quando l’app sceglie «Segui impostazione globale», si guarda poi il gruppo.
+
+Eliminare un gruppo elimina anche i suoi gesti, ma le impostazioni proprie delle app restano. Se il gruppo contiene gesti, prima viene chiesta conferma, con l’elenco delle app interessate. L’eliminazione si può annullare.
+
+Al primo salvataggio di una configurazione con gruppi, la precedente viene salvata come `config.v2.bak.json`. Le versioni 0.3.10 e precedenti non possono leggere una configurazione con gruppi: dopo aver usato i gruppi non tornare a una versione precedente. Se devi tornare indietro, elimina prima i gruppi oppure ripristina questo backup.
 
 ## Disattivare i gesti in un'app
 

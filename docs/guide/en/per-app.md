@@ -1,6 +1,6 @@
 ---
 title: "Per-app rules"
-description: "Add apps, override global gestures, exclude apps, and configure global fullscreen pause with per-app exceptions."
+description: "Add apps, app groups, override global gestures, exclude apps, and configure global fullscreen pause with per-app exceptions."
 order: 6
 ---
 
@@ -32,6 +32,18 @@ The gesture editor shows where the binding is stored. Right-click the gesture in
 On the desktop, closing, minimizing, maximizing or pinning a window, quitting an app and force-quitting an app are skipped, so they cannot open the shutdown dialog or end File Explorer.
 
 Settings carried over from an earlier version have no **Desktop**, and neither do settings where you removed it: choose **Desktop** at the top of the **Add app…** list, or use **Pick a window** and click the desktop. Adding it brings the two built-in gestures. With **Also use global gestures** turned off, the inherited global screen edges stop responding on the desktop; screen edges set in **Desktop** itself still work. Mac does not distinguish the desktop yet; gestures drawn there apply to the frontmost app.
+
+## App groups
+
+Put a kind of app into one group and the gestures in the group apply to every app in it, so you do not have to set them up app by app. Click **Group** at the top of the sidebar to create one: start from the suggested **Browsers**, **Code editors**, **Office** and **Chat** (only apps detected on this computer are listed; you can add or remove apps), or create an empty group. Name and icon can both be changed; the icon can be a built-in one or the icon of one of the group's apps. A fresh install (first run, no config file yet) comes with these 4 groups, with no gestures in them, so behavior is the same as without groups.
+
+A group page lets you add and remove its apps, set **Use gestures**, **Also use global gestures** and **In fullscreen**, and add gestures and trigger corners just as for an app. An app can belong to only one group: switch it under **Group** on the app page, or add it on a group page to move it from its old group. The small label next to an app name in the sidebar shows its group.
+
+The matching order is app → group → **All apps**: the app's own gestures come first, then the group's, then the global ones. If an app turns off **Also use global gestures**, neither group nor global gestures are used; if a group turns off **Also use global gestures**, its apps use only their own gestures and the group's. If a group turns off **Use gestures**, apps in it without their own settings do not respond to gestures, while apps with their own settings follow those. **In fullscreen** follows the app's setting; when the app chooses Follow global, the group is consulted next.
+
+Deleting a group also deletes the gestures in it, while the apps' own settings are kept. If the group has gestures you are asked to confirm first, with the affected apps listed. A deletion can be undone.
+
+The first time a configuration containing groups is saved, the previous one is backed up as `config.v2.bak.json`. Versions 0.3.10 and earlier cannot read a configuration with groups, so do not downgrade after using groups; if you must go back, delete the groups first and then downgrade, or switch back to this backup.
 
 ## Turn gestures off in an app
 
