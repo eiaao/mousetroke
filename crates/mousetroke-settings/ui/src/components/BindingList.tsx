@@ -10,6 +10,7 @@ import { AppIcon, EdgeIcon, GroupIcon, MouseIcon, TrashIcon } from "./Icons";
 import { Caps } from "./KeysInput";
 import { scopeTitle } from "./Sidebar";
 import { useShownMembers } from "./Groups";
+import { InfoTip } from "./Tip";
 
 /** 列表分类：鼠标手势（按住某个键画）/ 触发角（推到屏幕边角）。 */
 export type ListTab = "gesture" | "edge";
@@ -189,7 +190,6 @@ export function BindingList({
   const isGroupScope = scope.kind === "group";
   const { shown: shownMembers } = useShownMembers(isGroupScope ? (scope.members ?? []).map((m) => m.exe) : []);
   const removeKey = scope.kind === "app" ? "ui.list.remove_app" : isGroupScope ? "ui.groups.delete" : isDesktop ? "ui.list.remove_desktop" : "common.delete";
-  const inheritHelp = isDesktop ? "ui.list.inherit_global_help_desktop" : isGroupScope ? "ui.groups.inherit_help" : inGroup ? "ui.groups.app_inherit_help" : "ui.list.inherit_global_help";
   const setOff = (v: boolean) => onScopeChange((s) => ({ ...s, disabled: v ? true : undefined }));
 
   return (
@@ -240,14 +240,12 @@ export function BindingList({
           <label className="scope-prop scope-prop-main">
             <span className="scope-prop-text">
               <b>{t("ui.list.use_gestures")}</b>
-              <small>{off ? t("ui.list.use_gestures_off", { where }) : t("ui.list.use_gestures_on")}</small>
             </span>
             <input type="checkbox" className="switch" checked={!off} onChange={(e) => setOff(!e.target.checked)} />
           </label>
           <label className="scope-prop">
             <span className="scope-prop-text">
               <b>{t("ui.list.inherit_global")}</b>
-              <small>{t(inheritHelp)}</small>
             </span>
             <input
               type="checkbox"
@@ -260,8 +258,10 @@ export function BindingList({
           {(scope.kind === "app" || isGroupScope) && (
             <label className="scope-prop">
               <span className="scope-prop-text">
-                <b>{t("ui.list.fullscreen")}</b>
-                <small>{t(scope.fullscreen_policy ? "ui.list.fullscreen_help_custom" : "ui.list.fullscreen_help_inherit")}</small>
+                <b>
+                  {t("ui.list.fullscreen")}
+                  <InfoTip text={t(scope.fullscreen_policy ? "ui.list.fullscreen_help_custom" : "ui.list.fullscreen_help_inherit")} />
+                </b>
               </span>
               <select
                 className="scope-select"
@@ -345,7 +345,11 @@ export function BindingList({
               ? t("ui.list.empty_edges")
               : scope.kind === "global"
                 ? t("ui.list.empty_gestures")
-                : t("ui.list.empty_app", { scope: scopeTitle(scope) })}
+                : (() => {
+                    // 作用域名用强调色：按占位符切开译文，名称单独包一层
+                    const [before, after = ""] = t("ui.list.empty_app", { scope: "\u0000" }).split("\u0000");
+                    return <>{before}<span className="empty-scope">{scopeTitle(scope)}</span>{after}</>;
+                  })()}
           </p>
           <p className="muted">
             {tab === "edge"

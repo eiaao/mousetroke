@@ -9,6 +9,7 @@ import { groupIndexOf, identityKey, isGroup, otherGroupsOf } from "../groups";
 import { Modal } from "./Dialogs";
 import { AppIcon, GROUP_ICON_CATEGORIES, GroupIcon, TrashIcon } from "./Icons";
 import { scopeTitle } from "./Sidebar";
+import { InfoTip } from "./Tip";
 
 // ---------------------------------------------------------------- 成员显示名
 
@@ -327,8 +328,10 @@ export function AppGroupSelect({ config, exe, onChange }: { config: Config; exe:
   return (
     <label className="scope-prop">
       <span className="scope-prop-text">
-        <b>{t("ui.groups.app_group")}</b>
-        <small>{current >= 0 ? t("ui.groups.app_group_help") : t("ui.groups.app_group_none_help")}</small>
+        <b>
+          {t("ui.groups.app_group")}
+          <InfoTip text={current >= 0 ? t("ui.groups.app_group_help") : t("ui.groups.app_group_none_help")} />
+        </b>
       </span>
       <select className="scope-select" value={current} onChange={(e) => onChange(Number(e.target.value))}>
         <option value={-1}>{t("ui.groups.no_group")}</option>

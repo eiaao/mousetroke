@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
  * 统一的提示气泡：给任意元素加 `data-tip="…"` 即可（替代原生 title 的系统小黄框）。
  * 悬停 0.4 秒出现，已有气泡时移到相邻元素立即切换；键盘聚焦也会显示。
  * 默认在上方，贴近窗口顶部时翻到下方；左右贴边时自动内收（箭头仍指向元素）。
+ * 带 `data-tip-click` 的元素点击时也立即显示（说明图标用：触屏和不想等悬停的人）。
  */
 export function TipLayer() {
   const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
@@ -47,8 +48,17 @@ export function TipLayer() {
         place(el);
       }
     };
+    const onClick = (e: Event) => {
+      const el = target(e);
+      if (el?.hasAttribute("data-tip-click")) {
+        clearTimeout(timer);
+        current = el;
+        place(el);
+      }
+    };
     document.addEventListener("mouseover", onOver);
     document.addEventListener("focusin", onFocus);
+    document.addEventListener("click", onClick);
     document.addEventListener("focusout", hide);
     document.addEventListener("mousedown", hide, true);
     document.addEventListener("keydown", hide, true);
@@ -58,6 +68,7 @@ export function TipLayer() {
       clearTimeout(timer);
       document.removeEventListener("mouseover", onOver);
       document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("click", onClick);
       document.removeEventListener("focusout", hide);
       document.removeEventListener("mousedown", hide, true);
       document.removeEventListener("keydown", hide, true);
@@ -88,5 +99,18 @@ export function TipLayer() {
     >
       {tip.text}
     </div>
+  );
+}
+
+/** 标题旁的说明图标：悬停或点击显示说明。 */
+export function InfoTip({ text }: { text: string }) {
+  return (
+    <button type="button" className="info-tip" data-tip={text} data-tip-click aria-label={text}>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+        <circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M8 7.2v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        <circle cx="8" cy="4.9" r=".85" fill="currentColor" />
+      </svg>
+    </button>
   );
 }

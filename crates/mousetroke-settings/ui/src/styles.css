@@ -555,9 +555,10 @@ input.title-input:focus {
 }
 
 /* 程序设置属性栏：使用手势 / 通用手势 / 全屏时 */
+/* 按内容分宽度：开关格窄、下拉格宽，剩余空间均分；放不下时换行 */
 .scope-props {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   margin: 0 28px 16px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-l);
@@ -567,12 +568,14 @@ input.title-input:focus {
 }
 
 .scope-prop {
+  flex: 1 1 auto;
+  min-width: 150px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   min-height: 60px;
-  padding: 10px 16px;
+  padding: 10px 14px;
   /* 换行时也保持分隔线：每格画左边线和上边线，再用负边距藏到容器边框下 */
   margin: -1px 0 0 -1px;
   border-top: 1px solid var(--line-soft);
@@ -584,9 +587,38 @@ input.title-input:focus {
 }
 
 .scope-prop-text b {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-weight: 600;
   font-size: 13px;
+  white-space: nowrap;
+}
+
+.info-tip {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--faint);
+  cursor: help;
+  transition: color 0.12s, background 0.12s;
+}
+
+.info-tip:hover,
+.info-tip:focus-visible {
+  color: var(--trail);
+  background: var(--trail-soft);
+  outline: none;
+}
+
+.empty-scope {
+  color: var(--trail-ink);
+  font-weight: 600;
 }
 
 .scope-prop-text small {
@@ -605,7 +637,8 @@ input.title-input:focus {
 
 .scope-select {
   height: 32px;
-  max-width: 60%;
+  min-width: 0;
+  max-width: 100%;
   padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius-m);

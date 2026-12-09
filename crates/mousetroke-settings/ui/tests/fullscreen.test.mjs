@@ -105,7 +105,7 @@ test("app settings bar updates only that scope", async () => {
     await act(async () => use.click());
     assert.equal(scope.disabled, true);
     await rerender();
-    assert.ok(view.el.textContent.includes(t("ui.list.use_gestures_off", { where: "chrome.exe" })));
+    assert.ok(view.el.textContent.includes(t("ui.list.sub_off", { where: "chrome.exe" })));
     assert.equal(switches()[1].disabled, true);
     assert.equal(select().disabled, true);
     assert.equal(select().value, "allow");
