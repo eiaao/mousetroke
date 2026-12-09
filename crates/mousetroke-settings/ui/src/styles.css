@@ -367,27 +367,50 @@ h3 {
 .nav-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin: 0 0 8px;
+  gap: 3px;
+  margin: 0 2px 10px;
+  padding: 3px;
   flex-shrink: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  box-shadow: var(--shadow-card);
 }
 
 .nav-action {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  height: 32px;
+  height: 30px;
   padding: 0 4px;
-  border: 1px dashed color-mix(in srgb, var(--trail) 45%, var(--line));
-  border-radius: var(--radius-m);
-  background: color-mix(in srgb, var(--panel) 50%, transparent);
-  color: var(--trail-ink);
-  font-size: 13px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
   font-weight: 500;
+  letter-spacing: 0.01em;
   cursor: default;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out);
+}
+
+/* 两段之间的细分隔线；悬停任一段时隐去，避免和底色叠在一起 */
+.nav-action + .nav-action::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line);
+  transition: opacity 0.15s;
+}
+
+.nav-actions:hover .nav-action + .nav-action::before {
+  opacity: 0;
 }
 
 .nav-action span {
@@ -398,17 +421,27 @@ h3 {
 
 .nav-action .ico {
   flex-shrink: 0;
-  color: var(--trail);
+  color: var(--faint);
+  transition: color 0.15s var(--ease-out), transform 0.2s var(--ease-spring);
 }
 
 .nav-action:hover {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--trail) 55%, transparent);
   background: var(--trail-soft);
+  color: var(--trail-ink);
+}
+
+.nav-action:hover .ico {
+  color: var(--trail);
+  transform: scale(1.08);
 }
 
 .nav-action:active {
-  background: color-mix(in srgb, var(--trail) 18%, transparent);
+  background: color-mix(in srgb, var(--trail) 16%, transparent);
+}
+
+.nav-action:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
 }
 
 .status {

@@ -57,7 +57,7 @@ export function EdgeIcon({ edge, size = 16 }: { edge?: number; size?: number }) 
 }
 
 /** 侧栏图标。 */
-export function NavIcon({ kind }: { kind: "global" | "desktop" | "app" | "gestures" | "prefs" | "data" | "stats" | "add" | "pick" | "about" }) {
+export function NavIcon({ kind }: { kind: "global" | "desktop" | "app" | "gestures" | "prefs" | "data" | "stats" | "add" | "add-app" | "add-group" | "pick" | "about" }) {
   const p = {
     global: (
       <>
@@ -95,6 +95,18 @@ export function NavIcon({ kind }: { kind: "global" | "desktop" | "app" | "gestur
     data: <path className="ico-line" d="M8 2v8M4.8 6.8 8 10l3.2-3.2M2.5 11.5v1.2c0 .7.6 1.3 1.3 1.3h8.4c.7 0 1.3-.6 1.3-1.3v-1.2" />,
     stats: <path className="ico-line" d="M2.5 13.5h11M4.5 11V8M8 11V3.5M11.5 11V6" />,
     add: <path className="ico-line" d="M8 3v10M3 8h10" />,
+    "add-app": (
+      <>
+        <rect className="ico-line" x="1.5" y="2.5" width="13" height="11" rx="1.8" />
+        <path className="ico-line" d="M1.5 5.5h13M8 7.7v3.8M6.1 9.6h3.8" />
+      </>
+    ),
+    "add-group": (
+      <>
+        <path className="ico-line" d="M1.5 4.4c0-.8.6-1.4 1.4-1.4h3.2l1.6 1.7h5.4c.8 0 1.4.6 1.4 1.4v6.5c0 .8-.6 1.4-1.4 1.4H2.9c-.8 0-1.4-.6-1.4-1.4z" />
+        <path className="ico-line" d="M8 7.2v4M6 9.2h4" />
+      </>
+    ),
     about: (
       <>
         <circle className="ico-line" cx="8" cy="8" r="6.2" />

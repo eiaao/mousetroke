@@ -66,13 +66,13 @@ export function Sidebar({
 
       <div className="nav-group">
         <div className="nav-heading">{t("ui.sidebar.where")}</div>
-        <div className="nav-actions">
+        <div className="nav-actions" role="group" aria-label={t("ui.sidebar.where")}>
           <button type="button" className="nav-action" onClick={onAddApp} aria-label={t("ui.sidebar.add_app")} data-tip={t("ui.sidebar.add_app")}>
-            <NavIcon kind="add" />
+            <NavIcon kind="add-app" />
             <span>{t("ui.sidebar.add_app_short")}</span>
           </button>
           <button type="button" className="nav-action" onClick={onAddGroup} aria-label={t("ui.sidebar.add_group")} data-tip={t("ui.sidebar.add_group")}>
-            <NavIcon kind="add" />
+            <NavIcon kind="add-group" />
             <span>{t("ui.sidebar.add_group_short")}</span>
           </button>
         </div>
