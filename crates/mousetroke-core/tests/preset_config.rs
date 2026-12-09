@@ -1,5 +1,5 @@
 use mousetroke_core::caps::Platform;
-use mousetroke_core::schema::{Action, Config};
+use mousetroke_core::schema::{Action, Config, Scope};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -128,6 +128,25 @@ fn v1_is_preserved_until_a_preset_save_and_backup_is_created_once() {
     std::fs::write(&path, "{\"version\":1}").unwrap();
     upgraded.save_live(&path).unwrap();
     assert_eq!(std::fs::read_to_string(&backup).unwrap(), original);
+}
+
+#[test]
+fn first_group_save_backs_up_the_v2_file_once() {
+    let dir = Temp::new();
+    let path = dir.config();
+    let original = "{ \"version\": 2, \"scopes\": [] }\n";
+    std::fs::write(&path, original).unwrap();
+    let mut cfg = Config::load(&path).unwrap();
+    cfg.scopes.push(Scope::from_template(&mousetroke_core::presets::GROUP_TEMPLATES[0]));
+    cfg.save_live(&path).unwrap();
+    let backup = dir.0.join("config.v2.bak.json");
+    assert_eq!(std::fs::read_to_string(&backup).unwrap(), original);
+    assert_eq!(Config::load(&path).unwrap().version, 3);
+    // 之后的保存不再改备份
+    cfg.settings.language = "en-US".into();
+    cfg.save_live(&path).unwrap();
+    assert_eq!(std::fs::read_to_string(&backup).unwrap(), original);
+    assert!(!dir.0.join("config.v1.bak.json").exists());
 }
 
 #[test]

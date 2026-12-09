@@ -130,7 +130,7 @@ export interface Binding {
   disabled?: boolean;
 }
 
-export type ScopeKind = "global" | "app" | "special";
+export type ScopeKind = "global" | "app" | "special" | "group";
 
 export interface AppMatch {
   exe: string;
@@ -149,6 +149,10 @@ export interface Scope {
   kind: ScopeKind;
   app?: AppMatch;
   special?: "desktop" | "taskbar";
+  /** 分组成员（kind = group）。 */
+  members?: AppMatch[];
+  /** 分组图标：内置图标键，或 "app:<成员程序身份>"。 */
+  icon?: string;
   /** 缺省 = true */
   inherit_global?: boolean;
   fullscreen_policy?: FullscreenPolicy;

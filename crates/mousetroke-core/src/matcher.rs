@@ -142,11 +142,25 @@ fn step_equal(pattern: &Step, built: &Step) -> bool {
     }
 }
 
-/// 已确认前台全屏时，按前台程序例外或全局设置决定是否暂停。
+/// 命中目标程序的程序作用域（按配置顺序第一个）。
+fn find_app<'a>(cfg: &'a Config, exe: &str) -> Option<&'a Scope> {
+    cfg.scopes.iter().find(|s| s.kind == ScopeKind::App && s.app.as_ref().is_some_and(|m| exe_matches(&m.exe, exe)))
+}
+
+/// 成员里有目标程序的分组（按配置顺序第一个；界面保证一个程序只在一个分组里）。
+fn find_group<'a>(cfg: &'a Config, exe: &str) -> Option<&'a Scope> {
+    cfg.scopes.iter().find(|s| s.kind == ScopeKind::Group && s.members.iter().any(|m| exe_matches(&m.exe, exe)))
+}
+
+/// 已确认前台全屏时，按前台程序例外、所在分组或全局设置决定是否暂停（程序的设置优先）。
 pub fn pause_in_fullscreen(cfg: &Config, foreground_exe: Option<&str>) -> bool {
     let policy = foreground_exe.and_then(|exe| {
-        cfg.scopes.iter().find(|s| s.kind == ScopeKind::App && s.app.as_ref().is_some_and(|m| exe_matches(&m.exe, exe)))
-    }).map(|s| s.fullscreen_policy).unwrap_or_default();
+        [find_app(cfg, exe), find_group(cfg, exe)]
+            .into_iter()
+            .flatten()
+            .map(|s| s.fullscreen_policy)
+            .find(|p| *p != FullscreenPolicy::Inherit)
+    }).unwrap_or_default();
     match policy {
         FullscreenPolicy::Inherit => cfg.settings.pause_on_fullscreen,
         FullscreenPolicy::Allow => false,
@@ -154,28 +168,50 @@ pub fn pause_in_fullscreen(cfg: &Config, foreground_exe: Option<&str>) -> bool {
     }
 }
 
-/// 根据目标窗口选择作用域链（按优先级）：桌面 → special；exe 命中 → app；最后 global。
-/// 特定作用域 `inherit_global = false` 时不回落到 global。
+/// 根据目标窗口选择作用域链（按优先级）：桌面 → special；否则 程序 → 分组 → global。
+/// - 程序禁用 → 空；程序不沿用 → 只有程序。
+/// - 分组禁用：没有程序作用域时为空；有程序作用域时以程序为准，跳过分组的手势。
+/// - 分组不沿用 → 链在分组处结束。
 pub fn resolve_scopes<'a>(cfg: &'a Config, is_desktop: bool, exe: Option<&str>) -> Vec<&'a Scope> {
-    let specific = is_desktop
-        .then(|| cfg.scopes.iter().find(|s| s.kind == ScopeKind::Special && s.special == Some(crate::schema::SpecialArea::Desktop)))
-        .flatten()
-        .or_else(|| {
-            let exe = exe?;
-            cfg.scopes
-                .iter()
-                .find(|s| s.kind == ScopeKind::App && s.app.as_ref().is_some_and(|m| exe_matches(&m.exe, exe)))
-        });
     let global = cfg.scopes.iter().find(|s| s.kind == ScopeKind::Global);
-    match specific {
-        Some(s) if s.disabled => vec![], // 该程序禁用了手势
-        Some(s) if !s.inherit_global => vec![s],
-        Some(s) => std::iter::once(s).chain(global).collect(),
-        None => global.into_iter().collect(),
+    if is_desktop {
+        if let Some(desk) = cfg.scopes.iter().find(|s| s.kind == ScopeKind::Special && s.special == Some(crate::schema::SpecialArea::Desktop)) {
+            return match desk {
+                s if s.disabled => vec![],
+                s if !s.inherit_global => vec![s],
+                s => std::iter::once(s).chain(global).collect(),
+            };
+        }
     }
+    let app = exe.and_then(|e| find_app(cfg, e));
+    let group = exe.and_then(|e| find_group(cfg, e));
+    let mut chain = Vec::new();
+    if let Some(a) = app {
+        if a.disabled {
+            return chain;
+        }
+        chain.push(a);
+        if !a.inherit_global {
+            return chain;
+        }
+    }
+    match group {
+        // 分组禁用：没有程序设置的成员全禁用；有程序设置的以程序为准，只跳过分组
+        Some(g) if g.disabled && app.is_none() => return chain,
+        Some(g) if g.disabled => {}
+        Some(g) => {
+            chain.push(g);
+            if !g.inherit_global {
+                return chain;
+            }
+        }
+        None => {}
+    }
+    chain.extend(global);
+    chain
 }
 
-/// 目标程序（或桌面）是否被设为"禁用所有手势"。
+/// 目标程序（或桌面）是否被设为"禁用所有手势"（程序或其所在分组）。
 pub fn gestures_off(cfg: &Config, is_desktop: bool, exe: Option<&str>) -> bool {
     resolve_scopes(cfg, is_desktop, exe).is_empty() && cfg.scopes.iter().any(|s| s.disabled)
 }
@@ -282,7 +318,7 @@ mod tests {
     }
 
     fn scope(kind: ScopeKind, bindings: Vec<Binding>) -> Scope {
-        Scope { id: "s".into(), name: "s".into(), name_key: None, kind, app: None, special: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, bindings }
+        Scope { id: "s".into(), name: "s".into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, bindings }
     }
 
     const RIGHT: Step = Step::Press { key: PatternKey::Mouse(MouseButton::Right) };
@@ -420,6 +456,58 @@ mod tests {
         );
         let b = build_steps(Trigger::Button(MouseButton::Right), &[LEFT_KEY], None);
         assert_eq!(match_binding(&s, &b, &[]).unwrap().name, "b");
+    }
+
+    #[test]
+    fn group_resolution_follows_app_then_group_then_global() {
+        let named = |kind, name: &str| { let mut s = scope(kind, vec![]); s.name = name.into(); s.id = name.into(); s };
+        let mut glob = named(ScopeKind::Global, "global");
+        glob.fullscreen_policy = FullscreenPolicy::Inherit;
+        let mut chrome = named(ScopeKind::App, "chrome");
+        chrome.app = Some(AppMatch::new(r"C:\Apps\chrome.exe"));
+        let mut browsers = named(ScopeKind::Group, "browsers");
+        browsers.members = vec![AppMatch::new("chrome.exe"), AppMatch::new("firefox.exe")];
+        let mut other = named(ScopeKind::Group, "other");
+        other.members = vec![AppMatch::new("firefox.exe")];
+        let base = Config { scopes: vec![glob, chrome, browsers, other], ..Default::default() };
+        let chain = |cfg: &Config, exe: &str| resolve_scopes(cfg, false, Some(exe)).iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+        let edit = |f: &dyn Fn(&mut Config)| { let mut c = base.clone(); f(&mut c); c };
+
+        // 程序 → 分组 → 所有程序；成员按文件名匹配完整路径；多个分组按配置顺序取第一个
+        assert_eq!(chain(&base, r"C:\Apps\chrome.exe"), ["chrome", "browsers", "global"]);
+        assert_eq!(chain(&base, r"D:\x\Firefox.EXE"), ["browsers", "global"]);
+        assert_eq!(chain(&base, "notepad.exe"), ["global"]);
+        // 程序不沿用：分组和所有程序都不用
+        assert_eq!(chain(&edit(&|c| c.scopes[1].inherit_global = false), r"C:\Apps\chrome.exe"), ["chrome"]);
+        // 程序禁用
+        assert!(chain(&edit(&|c| c.scopes[1].disabled = true), r"C:\Apps\chrome.exe").is_empty());
+        // 分组不沿用：链在分组处结束
+        assert_eq!(chain(&edit(&|c| c.scopes[2].inherit_global = false), r"C:\Apps\chrome.exe"), ["chrome", "browsers"]);
+        assert_eq!(chain(&edit(&|c| c.scopes[2].inherit_global = false), "firefox.exe"), ["browsers"]);
+        // 分组禁用：没有程序设置的成员全禁用；有程序设置的以程序为准（跳过分组）
+        let off = edit(&|c| c.scopes[2].disabled = true);
+        assert!(chain(&off, "firefox.exe").is_empty());
+        assert!(gestures_off(&off, false, Some("firefox.exe")));
+        assert_eq!(chain(&off, r"C:\Apps\chrome.exe"), ["chrome", "global"]);
+        assert!(!gestures_off(&off, false, Some(r"C:\Apps\chrome.exe")));
+        // 桌面不受分组影响
+        assert_eq!(resolve_scopes(&base, true, None).iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["global"]);
+    }
+
+    #[test]
+    fn fullscreen_policy_prefers_app_then_group() {
+        let mut app = scope(ScopeKind::App, vec![]);
+        app.app = Some(AppMatch::new("chrome.exe"));
+        let mut group = scope(ScopeKind::Group, vec![]);
+        group.members = vec![AppMatch::new("chrome.exe"), AppMatch::new("firefox.exe")];
+        group.fullscreen_policy = FullscreenPolicy::Allow;
+        let mut cfg = Config { scopes: vec![app, group], ..Default::default() };
+        cfg.settings.pause_on_fullscreen = true;
+        assert!(!pause_in_fullscreen(&cfg, Some("firefox.exe")), "分组允许");
+        assert!(!pause_in_fullscreen(&cfg, Some("chrome.exe")), "程序跟随 → 用分组的");
+        cfg.scopes[0].fullscreen_policy = FullscreenPolicy::Pause;
+        assert!(pause_in_fullscreen(&cfg, Some("chrome.exe")), "程序的设置优先");
+        assert!(pause_in_fullscreen(&cfg, Some("notepad.exe")), "不在分组 → 全局");
     }
 
     #[test]

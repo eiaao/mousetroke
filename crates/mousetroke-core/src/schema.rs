@@ -74,6 +74,13 @@ pub struct Scope {
     /// `kind == special` 时必填：特殊区域。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub special: Option<SpecialArea>,
+    /// `kind == group` 时的成员程序（匹配规则与程序作用域相同）。一个程序只应属于一个分组；
+    /// 运行时多个分组都命中时按配置顺序取第一个。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<AppMatch>,
+    /// 分组图标：内置图标键（如 "browser"），或 "app:<成员程序身份>" 表示用该程序的图标。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     /// 本作用域未命中时是否回落到通用（global）手势。默认是。
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub inherit_global: bool,
@@ -84,6 +91,26 @@ pub struct Scope {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub disabled: bool,
     pub bindings: Vec<Binding>,
+}
+
+impl Scope {
+    /// 由内置模板生成分组（成员为模板里的全部程序）。
+    pub fn from_template(t: &crate::presets::GroupTemplate) -> Self {
+        Self {
+            id: format!("group-{}", t.id),
+            name: crate::i18n::t(t.name_key).into(),
+            name_key: Some(t.name_key.into()),
+            kind: ScopeKind::Group,
+            app: None,
+            special: None,
+            members: t.members.iter().map(|m| AppMatch::new(*m)).collect(),
+            icon: Some(t.icon.into()),
+            inherit_global: true,
+            fullscreen_policy: FullscreenPolicy::Inherit,
+            disabled: false,
+            bindings: Vec::new(),
+        }
+    }
 }
 
 fn yes() -> bool {
@@ -108,6 +135,8 @@ pub enum ScopeKind {
     Global,
     App,
     Special,
+    /// 程序分组（#148）：成员程序共用的手势，优先级在程序与所有程序之间。
+    Group,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -707,6 +736,10 @@ impl Config {
     /// 菜单里的预置动作也要求 v2；保留未来版本号。
     pub fn saved_version(&self) -> u32 {
         let mut version = self.version;
+        // 分组（#148）旧版本不认识，写 3 便于识别
+        if self.scopes.iter().any(|s| s.kind == ScopeKind::Group) {
+            version = version.max(3);
+        }
         for binding in self.all_bindings() {
             binding.action.visit(&mut |a| {
                 if matches!(a, Action::Preset { .. }) || matches!(a, Action::Unknown(raw) if raw.get("type").and_then(serde_json::Value::as_str) == Some("preset")) {
@@ -748,6 +781,9 @@ impl Config {
         } else {
             cfg.scopes.retain(|scope| !scope.app.as_ref().is_some_and(|app| crate::presets::MAC_DISABLE_SUGGESTIONS.iter().any(|(identity, _, _)| app.exe == *identity)));
         }
+        // 新用户自带的程序分组：不放手势、沿用通用手势，行为与没有分组时一致（#148）
+        cfg.scopes.extend(crate::presets::group_templates_for(platform).iter().map(Scope::from_template));
+        cfg.version = cfg.saved_version();
         crate::names::localize_builtin(&mut cfg);
         // 在按平台裁剪分组之后建库，被裁掉的分组不会留下未使用的手势。
         crate::library::adopt_exact(&mut cfg, crate::library::AdoptSource::Global);
@@ -801,8 +837,10 @@ impl Config {
             let text = std::str::from_utf8(&original).map_err(|e| e.to_string())?;
             Self::from_json(text)?;
             let raw: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
-            if raw.get("version").and_then(serde_json::Value::as_u64).unwrap_or(1) == 1 && self.saved_version() >= 2 {
-                backup_v1(path, &original)?;
+            // 版本升级（1 → 2 预置动作；2 → 3 程序分组）前保留原始字节，旧版本仍能用备份
+            let old = raw.get("version").and_then(serde_json::Value::as_u64).unwrap_or(1);
+            if old < u64::from(self.saved_version()) {
+                backup_version(path, &original, old)?;
             }
         }
         self.write_atomic(path)
@@ -876,9 +914,9 @@ impl Serialize for Config {
 }
 
 /// 使用独占创建，已有备份绝不覆盖；保留原文件的字节（含 BOM 和格式）。
-fn backup_v1(path: &std::path::Path, original: &[u8]) -> Result<(), String> {
+fn backup_version(path: &std::path::Path, original: &[u8], version: u64) -> Result<(), String> {
     use std::io::Write;
-    let backup = path.with_file_name("config.v1.bak.json");
+    let backup = path.with_file_name(format!("config.v{version}.bak.json"));
     let file = std::fs::OpenOptions::new().write(true).create_new(true).open(&backup);
     let mut file = match file {
         Ok(file) => file,
@@ -1023,8 +1061,16 @@ mod builtin_tests {
         use crate::presets::actions::{expand, find, Params};
         for platform in [Platform::Windows, Platform::Macos] {
             let cfg = Config::builtin_for(platform);
-            assert_eq!(cfg.version, 2);
-            assert_eq!(cfg.scopes.len(), if platform == Platform::Macos { 1 + crate::presets::MAC_DISABLE_SUGGESTIONS.len() } else { 4 });
+            assert_eq!(cfg.version, 3);
+            assert_eq!(cfg.scopes.len(), if platform == Platform::Macos { 1 + crate::presets::MAC_DISABLE_SUGGESTIONS.len() } else { 4 } + 4);
+            // 新用户自带 4 个分组：不放手势、沿用通用手势；成员按平台
+            let groups: Vec<_> = cfg.scopes.iter().filter(|s| s.kind == ScopeKind::Group).collect();
+            assert_eq!(groups.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(), ["group-browsers", "group-code", "group-office", "group-chat"]);
+            for g in &groups {
+                assert!(g.bindings.is_empty() && g.inherit_global && !g.disabled && g.icon.is_some() && !g.members.is_empty());
+                assert!(g.members.iter().all(|m| m.exe.to_ascii_lowercase().ends_with(".exe") == (platform == Platform::Windows)));
+            }
+            assert_eq!(cfg.saved_version(), 3);
             // 桌面作用域只在 Windows（mac 暂不识别桌面）；默认沿用通用手势与触发角。
             let desktop = cfg.scopes.iter().find(|s| s.kind == ScopeKind::Special && s.special == Some(SpecialArea::Desktop));
             assert_eq!(desktop.is_some(), platform == Platform::Windows);

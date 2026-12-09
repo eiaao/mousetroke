@@ -70,6 +70,37 @@ pub const MAC_DISABLE_SUGGESTIONS: &[(&str, &str, PresetCategory)] = &[
     ("com.epicgames.UnrealEditor", keys::PRESET_APP_UNREALEDITOR, PresetCategory::GameDev),
 ];
 
+/// 内置分组模板（#148）：新用户的默认配置带这 4 个分组；“新建分组”时作为推荐。
+pub struct GroupTemplate {
+    /// 模板 id，也是默认配置里分组的作用域 id（`group-<id>`）。
+    pub id: &'static str,
+    /// 分组名词条键（`builtin.group.*`）。
+    pub name_key: &'static str,
+    /// 内置图标键。
+    pub icon: &'static str,
+    /// 成员程序身份：Windows 为 exe 文件名，macOS 为 bundle id。
+    pub members: &'static [&'static str],
+}
+
+pub const GROUP_TEMPLATES: &[GroupTemplate] = &[
+    GroupTemplate { id: "browsers", name_key: keys::BUILTIN_GROUP_BROWSERS, icon: "browser", members: &["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe"] },
+    GroupTemplate { id: "code", name_key: keys::BUILTIN_GROUP_CODE, icon: "code", members: &["Code.exe", "Cursor.exe", "idea64.exe", "pycharm64.exe", "devenv.exe", "sublime_text.exe", "notepad++.exe"] },
+    GroupTemplate { id: "office", name_key: keys::BUILTIN_GROUP_OFFICE, icon: "office", members: &["WINWORD.EXE", "EXCEL.EXE", "POWERPNT.EXE", "wps.exe", "et.exe", "wpp.exe"] },
+    GroupTemplate { id: "chat", name_key: keys::BUILTIN_GROUP_CHAT, icon: "chat", members: &["WeChat.exe", "Weixin.exe", "QQ.exe", "Telegram.exe", "slack.exe", "Discord.exe", "ms-teams.exe", "DingTalk.exe", "Feishu.exe"] },
+];
+
+pub const MAC_GROUP_TEMPLATES: &[GroupTemplate] = &[
+    GroupTemplate { id: "browsers", name_key: keys::BUILTIN_GROUP_BROWSERS, icon: "browser", members: &["com.google.Chrome", "com.microsoft.edgemac", "org.mozilla.firefox", "com.brave.Browser", "com.operasoftware.Opera", "com.vivaldi.Vivaldi", "com.apple.Safari"] },
+    GroupTemplate { id: "code", name_key: keys::BUILTIN_GROUP_CODE, icon: "code", members: &["com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "com.jetbrains.intellij", "com.jetbrains.intellij.ce", "com.jetbrains.pycharm", "com.jetbrains.pycharm.ce", "com.sublimetext.4", "com.apple.dt.Xcode"] },
+    GroupTemplate { id: "office", name_key: keys::BUILTIN_GROUP_OFFICE, icon: "office", members: &["com.microsoft.Word", "com.microsoft.Excel", "com.microsoft.Powerpoint", "com.apple.iWork.Pages", "com.apple.iWork.Numbers", "com.apple.iWork.Keynote"] },
+    GroupTemplate { id: "chat", name_key: keys::BUILTIN_GROUP_CHAT, icon: "chat", members: &["com.tencent.xinWeChat", "com.tencent.qq", "ru.keepcoder.Telegram", "com.tdesktop.Telegram", "com.tinyspeck.slackmacgap", "com.hnc.Discord", "com.microsoft.teams2", "com.alibaba.DingTalkMac"] },
+];
+
+/// 指定平台的分组模板。
+pub fn group_templates_for(platform: crate::caps::Platform) -> &'static [GroupTemplate] {
+    if platform == crate::caps::Platform::Macos { MAC_GROUP_TEMPLATES } else { GROUP_TEMPLATES }
+}
+
 pub fn disable_suggestions() -> &'static [(&'static str, &'static str, PresetCategory)] {
     if cfg!(target_os = "macos") { MAC_DISABLE_SUGGESTIONS } else { DISABLE_SUGGESTIONS }
 }

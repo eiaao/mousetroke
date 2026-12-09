@@ -171,7 +171,7 @@ export function BindingList({
     if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth });
   }, [tab, classes.length]);
   const off = isApp && !!scope.disabled;
-  const where = scope.kind === "app" ? fileName(scope.app?.exe ?? "") : t("scope.desktop");
+  const where = scope.kind === "app" ? fileName(scope.app?.exe ?? "") : scope.kind === "group" ? scopeTitle(scope) : t("scope.desktop");
   const isDesktop = scope.kind === "special" && scope.special === "desktop";
   const removeKey = scope.kind === "app" ? "ui.list.remove_app" : isDesktop ? "ui.list.remove_desktop" : "common.delete";
   const setOff = (v: boolean) => onScopeChange((s) => ({ ...s, disabled: v ? true : undefined }));

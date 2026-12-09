@@ -62,6 +62,8 @@ fn config_summary(c: &Config) -> String {
             ScopeKind::Global => "global".to_string(),
             ScopeKind::App => format!("app {}", s.app.as_ref().map(|a| a.exe.as_str()).unwrap_or("?")),
             ScopeKind::Special => format!("special {}", s.special.as_ref().map(|a| format!("{a:?}").to_lowercase()).unwrap_or_default()),
+            // 分组名是用户写的，不列出；只列成员程序
+            ScopeKind::Group => format!("group [{}]", s.members.iter().map(|m| m.exe.as_str()).collect::<Vec<_>>().join(", ")),
         };
         let total = s.bindings.len();
         let off = s.bindings.iter().filter(|b| b.disabled).count();

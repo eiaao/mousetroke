@@ -50,7 +50,7 @@ fn scope(id: &str, kind: ScopeKind, bindings: Vec<Binding>) -> Scope {
         name_key: None,
         kind,
         app: (kind == ScopeKind::App).then(|| AppMatch::new(format!("{id}.exe"))),
-        special: None,
+        special: None, members: Vec::new(), icon: None,
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: false,
