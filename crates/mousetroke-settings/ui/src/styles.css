@@ -364,10 +364,51 @@ h3 {
   flex-shrink: 0;
 }
 
-.nav-add,
-.nav-add .ico {
+.nav-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0 0 8px;
+  flex-shrink: 0;
+}
+
+.nav-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  border: 1px dashed color-mix(in srgb, var(--trail) 45%, var(--line));
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
   color: var(--trail-ink);
   font-size: 13px;
+  font-weight: 500;
+  cursor: default;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.nav-action span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nav-action .ico {
+  flex-shrink: 0;
+  color: var(--trail);
+}
+
+.nav-action:hover {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--trail) 55%, transparent);
+  background: var(--trail-soft);
+}
+
+.nav-action:active {
+  background: color-mix(in srgb, var(--trail) 18%, transparent);
 }
 
 .status {

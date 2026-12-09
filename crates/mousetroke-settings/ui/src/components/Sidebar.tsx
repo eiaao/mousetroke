@@ -66,6 +66,16 @@ export function Sidebar({
 
       <div className="nav-group">
         <div className="nav-heading">{t("ui.sidebar.where")}</div>
+        <div className="nav-actions">
+          <button type="button" className="nav-action" onClick={onAddApp} aria-label={t("ui.sidebar.add_app")} data-tip={t("ui.sidebar.add_app")}>
+            <NavIcon kind="add" />
+            <span>{t("ui.sidebar.add_app_short")}</span>
+          </button>
+          <button type="button" className="nav-action" onClick={onAddGroup} aria-label={t("ui.sidebar.add_group")} data-tip={t("ui.sidebar.add_group")}>
+            <NavIcon kind="add" />
+            <span>{t("ui.sidebar.add_group_short")}</span>
+          </button>
+        </div>
         {order.map(({ s, i }) => (
           <button
             key={s.id}
@@ -83,14 +93,6 @@ export function Sidebar({
             {s.disabled ? <span className="nav-count nav-off" data-tip={t("ui.sidebar.disabled_badge")}>{t("ui.sidebar.disabled_badge")}</span> : <span className="nav-count">{s.bindings.length}</span>}
           </button>
         ))}
-        <button type="button" className="nav-item nav-add" onClick={onAddApp} data-tip={t("ui.sidebar.add_app")}>
-          <NavIcon kind="add" />
-          <span className="nav-label">{t("ui.sidebar.add_app")}</span>
-        </button>
-        <button type="button" className="nav-item nav-add" onClick={onAddGroup} data-tip={t("ui.groups.new_title")}>
-          <NavIcon kind="add" />
-          <span className="nav-label">{t("ui.sidebar.add_group")}</span>
-        </button>
       </div>
 
       <div className="nav-group nav-bottom">

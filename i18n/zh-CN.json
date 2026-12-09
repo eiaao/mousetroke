@@ -50,6 +50,8 @@
   "ui.sidebar.where": "在哪里生效",
   "ui.sidebar.add_app": "添加程序…",
   "ui.sidebar.add_group": "新建分组…",
+  "ui.sidebar.add_app_short": "程序",
+  "ui.sidebar.add_group_short": "分组",
   "ui.sidebar.prefs": "偏好设置",
   "ui.sidebar.data": "导入与导出",
   "ui.sidebar.about": "关于",

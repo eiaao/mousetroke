@@ -50,6 +50,8 @@
   "ui.sidebar.where": "Where it applies",
   "ui.sidebar.add_app": "Add app…",
   "ui.sidebar.add_group": "New group…",
+  "ui.sidebar.add_app_short": "App",
+  "ui.sidebar.add_group_short": "Group",
   "ui.sidebar.prefs": "Preferences",
   "ui.sidebar.data": "Import & export",
   "ui.sidebar.about": "About",

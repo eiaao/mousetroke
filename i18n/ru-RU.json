@@ -50,6 +50,8 @@
   "ui.sidebar.where": "Где применяются",
   "ui.sidebar.add_app": "Добавить программу…",
   "ui.sidebar.add_group": "Новая группа…",
+  "ui.sidebar.add_app_short": "Программа",
+  "ui.sidebar.add_group_short": "Группа",
   "ui.sidebar.prefs": "Параметры",
   "ui.sidebar.data": "Импорт и экспорт",
   "ui.sidebar.about": "О программе",

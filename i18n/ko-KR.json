@@ -50,6 +50,8 @@
   "ui.sidebar.where": "적용되는 곳",
   "ui.sidebar.add_app": "앱 추가…",
   "ui.sidebar.add_group": "새 그룹…",
+  "ui.sidebar.add_app_short": "앱",
+  "ui.sidebar.add_group_short": "그룹",
   "ui.sidebar.prefs": "기본 설정",
   "ui.sidebar.data": "가져오기와 내보내기",
   "ui.sidebar.about": "정보",

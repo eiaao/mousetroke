@@ -50,6 +50,8 @@
   "ui.sidebar.where": "どこで有効か",
   "ui.sidebar.add_app": "アプリを追加…",
   "ui.sidebar.add_group": "新規グループ…",
+  "ui.sidebar.add_app_short": "アプリ",
+  "ui.sidebar.add_group_short": "グループ",
   "ui.sidebar.prefs": "環境設定",
   "ui.sidebar.data": "インポートとエクスポート",
   "ui.sidebar.about": "このアプリについて",

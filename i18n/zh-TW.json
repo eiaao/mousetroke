@@ -50,6 +50,8 @@
   "ui.sidebar.where": "在哪裡生效",
   "ui.sidebar.add_app": "新增程式…",
   "ui.sidebar.add_group": "新增群組…",
+  "ui.sidebar.add_app_short": "程式",
+  "ui.sidebar.add_group_short": "群組",
   "ui.sidebar.prefs": "偏好設定",
   "ui.sidebar.data": "匯入與匯出",
   "ui.sidebar.about": "關於",
