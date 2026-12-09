@@ -17,7 +17,7 @@ order: 11
 
 ## ポータブル版（Windows）
 
-プログラムとデータをまとめておきたい場合（USB メモリや同期フォルダーに置く、`%APPDATA%` に書き込みたくないなど）は、[`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) をダウンロードし、書き込み可能なフォルダーに展開してください。アーカイブには `mousetroke.exe` のほか、`mousetroke.ini` が入っています。
+プログラムとデータをまとめておきたい場合（USB メモリや同期フォルダーに置く、`%APPDATA%` に書き込みたくないなど）は、[`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) をダウンロードし、書き込み可能なフォルダーに展開してください。アーカイブには `mousetroke.exe` のほか、テンプレートの `mousetroke.ini.sample` が入っています。初回起動時に、プログラムがこれを `mousetroke.ini` にコピーします。
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 `mousetroke.ini` が `mousetroke.exe` と同じフォルダーにあり `edition=portable` と書かれている場合、設定、統計、ランタイムログ、更新の状態、設定画面のキャッシュはすべて exe の隣の `data` フォルダーに保存されます。`data=` は exe のあるフォルダーからの相対パスか、絶対パス（例：`D:\Sync\mousetroke`）に変更できます。**このアプリについて**ではバージョン番号の後ろに**ポータブル版**と表示され、**ファイルの場所**には実際のパスが表示されます。
 
-- 自動更新で置き換えられるのは `mousetroke.exe` だけで、`mousetroke.ini` とデータには影響しません。
+- 自動更新で置き換えられるのは `mousetroke.exe` だけで、`mousetroke.ini` とデータには影響しません。新しいアーカイブをフォルダーに上書き展開しても、置き換えられるのはテンプレートだけで、編集済みの `mousetroke.ini` は上書きされません。変更はテンプレートではなく `mousetroke.ini` に加えてください。
 - プログラムのあるフォルダーは書き込み可能である必要があります。`C:\Program Files` などの保護されたフォルダーに置くと、データを保存できず、自動更新も失敗します。
 - **Windows 起動時にジェスチャを自動で有効にする**をオンにすると、これまでどおりレジストリにスタートアップ項目が書き込まれ、最初のシステム通知のときに通知に必要なアプリ名が登録されます。どちらも現在のユーザーに対するもので、管理者権限は不要です。
-- 通常版からポータブル版に切り替えるには、まずトレイから Mousetroke を**終了**して設定画面を閉じ、`%APPDATA%\mousetroke` のファイルを `data` フォルダーにコピーします。ポータブル版を起動して**インポートとエクスポート**を使うこともできます。`mousetroke.ini` を削除すると通常版に戻ります。`mousetroke.ini` を変更または削除した後は、Mousetroke を終了して設定画面を閉じ、もう一度起動すると反映されます。
+- 通常版からポータブル版に切り替えるには、まずトレイから Mousetroke を**終了**して設定画面を閉じ、`%APPDATA%\mousetroke` のファイルを `data` フォルダーにコピーします。ポータブル版を起動して**インポートとエクスポート**を使うこともできます。`mousetroke.ini` と `mousetroke.ini.sample` の両方を削除すると通常版に戻ります（`mousetroke.ini` だけを削除した場合は、次回起動時にテンプレートから再作成されます）。`mousetroke.ini` を変更または削除した後は、Mousetroke を終了して設定画面を閉じ、もう一度起動すると反映されます。
 - 2 台のコンピューターの Mousetroke で同じデータ（例：同期フォルダー内の同じ `data`）を同時に使わないでください。後から保存した設定が先の設定を上書きします。
 
 ## 全画面一時停止の設定

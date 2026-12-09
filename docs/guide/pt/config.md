@@ -17,7 +17,7 @@ Os logs são rotacionados para `mousetroke.log.old` após exceder 1 MB. **Sobre 
 
 ## Edição portátil (Windows)
 
-Se você quer manter o programa e os dados juntos (em um pen drive ou em uma pasta sincronizada, ou sem gravar em `%APPDATA%`), baixe [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) e extraia em uma pasta com permissão de gravação. Além de `mousetroke.exe`, o arquivo contém um `mousetroke.ini`:
+Se você quer manter o programa e os dados juntos (em um pen drive ou em uma pasta sincronizada, ou sem gravar em `%APPDATA%`), baixe [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) e extraia em uma pasta com permissão de gravação. Além de `mousetroke.exe`, o arquivo contém um modelo, `mousetroke.ini.sample`. Na primeira inicialização, o programa o copia para `mousetroke.ini`:
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=portable`, a configuração, as estatísticas, o log do tempo de execução, o estado das atualizações e o cache da janela de configurações ficam na pasta `data` ao lado do exe. `data=` pode ser alterado para um caminho relativo à pasta do exe ou para um caminho absoluto (por exemplo, `D:\Sync\mousetroke`). **Sobre** mostra **Portátil** depois do número da versão, e **Locais dos arquivos** mostra os caminhos reais.
 
-- A atualização automática substitui apenas o `mousetroke.exe`; o `mousetroke.ini` e os seus dados não são afetados.
+- A atualização automática substitui apenas o `mousetroke.exe`; o `mousetroke.ini` e os seus dados não são afetados. Extrair um arquivo mais novo sobre a pasta substitui apenas o modelo, não o seu `mousetroke.ini` editado. Faça as alterações no `mousetroke.ini`, não no modelo.
 - A pasta precisa permitir gravação. Em um local protegido como `C:\Program Files`, os dados não podem ser salvos e a atualização automática falha.
 - Ativar **Ativar os gestos junto com o Windows** continua gravando uma entrada de inicialização no registro, e a primeira notificação do sistema registra o nome do aplicativo de que as notificações precisam. Ambos valem para o usuário atual e não exigem direitos de administrador.
-- Para trocar da edição normal para a portátil, primeiro use **Sair** pela área de notificação para encerrar o Mousetroke e feche as configurações; depois copie os arquivos de `%APPDATA%\mousetroke` para a pasta `data`, ou inicie a edição portátil e use **Importar e exportar**. Exclua o `mousetroke.ini` para voltar à edição normal. Depois de alterar ou excluir o `mousetroke.ini`, saia do Mousetroke, feche as configurações e inicie-o novamente para que a mudança tenha efeito.
+- Para trocar da edição normal para a portátil, primeiro use **Sair** pela área de notificação para encerrar o Mousetroke e feche as configurações; depois copie os arquivos de `%APPDATA%\mousetroke` para a pasta `data`, ou inicie a edição portátil e use **Importar e exportar**. Exclua o `mousetroke.ini` e o `mousetroke.ini.sample` para voltar à edição normal (se você excluir apenas o `mousetroke.ini`, ele é recriado a partir do modelo na próxima inicialização). Depois de alterar ou excluir o `mousetroke.ini`, saia do Mousetroke, feche as configurações e inicie-o novamente para que a mudança tenha efeito.
 - Não deixe o Mousetroke de dois computadores usar os mesmos dados ao mesmo tempo (por exemplo, a mesma pasta `data` em uma unidade sincronizada); as configurações salvas depois sobrescrevem as anteriores.
 
 ## Configuração da pausa em tela cheia

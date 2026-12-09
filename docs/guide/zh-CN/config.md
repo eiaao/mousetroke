@@ -17,7 +17,7 @@ order: 11
 
 ## 便携版（Windows）
 
-想让程序和数据放在一起（例如放在 U 盘或同步盘里，或者不想写入 `%APPDATA%`），下载 [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip)，解压到一个可写的文件夹即可。压缩包里除了 `mousetroke.exe`，还有一个 `mousetroke.ini`：
+想让程序和数据放在一起（例如放在 U 盘或同步盘里，或者不想写入 `%APPDATA%`），下载 [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip)，解压到一个可写的文件夹即可。压缩包里除了 `mousetroke.exe`，还有一个模板 `mousetroke.ini.sample`。第一次启动时，程序把它复制为 `mousetroke.ini`：
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 `mousetroke.ini` 与 `mousetroke.exe` 在同一个文件夹并写有 `edition=portable` 时，配置、统计、运行日志、更新状态和设置窗口的缓存都保存在 exe 旁的 `data` 文件夹。`data=` 可以改成相对 exe 所在目录的路径，或绝对路径（例如 `D:\Sync\mousetroke`）。“关于”页的版本号后显示“便携版”，“文件位置”显示实际路径。
 
-- 自动更新只替换 `mousetroke.exe`，`mousetroke.ini` 和数据不受影响。
+- 自动更新只替换 `mousetroke.exe`，`mousetroke.ini` 和数据不受影响。手动解压新版压缩包覆盖时，只会覆盖模板，不会冲掉改过的 `mousetroke.ini`。要改设置请改 `mousetroke.ini`，不要改模板。
 - 程序所在的文件夹需要可写。放在 `C:\Program Files` 等受保护的目录时，数据写不进去，自动更新也会失败。
 - 打开“开机时自动启用手势”仍会在注册表写入启动项；第一次弹出系统通知时会登记通知所需的应用名称。两者都在当前用户下，不需要管理员权限。
-- 从普通版换成便携版：先从托盘退出 Mousetroke 并关闭设置，再把 `%APPDATA%\mousetroke` 里的文件复制到 `data` 文件夹；也可以启动便携版后用“导入与导出”。删除 `mousetroke.ini` 即回到普通版。修改或删除 `mousetroke.ini` 后，要退出 Mousetroke、关闭设置再重新启动才会生效。
+- 从普通版换成便携版：先从托盘退出 Mousetroke 并关闭设置，再把 `%APPDATA%\mousetroke` 里的文件复制到 `data` 文件夹；也可以启动便携版后用“导入与导出”。同时删除 `mousetroke.ini` 和 `mousetroke.ini.sample` 即回到普通版（只删 `mousetroke.ini` 时，下次启动会由模板重新生成）。修改或删除 `mousetroke.ini` 后，要退出 Mousetroke、关闭设置再重新启动才会生效。
 - 不要让两台电脑上的 Mousetroke 同时使用同一份数据（例如同步盘里的同一个 `data`），后保存的设置会覆盖先保存的。
 
 ## 全屏暂停配置

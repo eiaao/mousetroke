@@ -901,9 +901,12 @@ fn fnv1a(s: &str) -> u64 {
 
 /// 便携版标记文件，放在 exe 旁边。
 pub const PORTABLE_INI: &str = "mousetroke.ini";
+/// 便携版 zip 附带的模板。zip 不直接带 `mousetroke.ini`，解压覆盖升级时就不会冲掉用户改过的 `data=`（#143）。
+pub const PORTABLE_INI_SAMPLE: &str = "mousetroke.ini.sample";
 
 /// 便携版数据目录（仅 Windows）：exe 旁的 `mousetroke.ini` 写有 `edition=portable` 时启用，
 /// 默认是 exe 旁的 `data` 文件夹，`data=` 可改为相对 exe 目录或绝对的路径。进程内只读一次。
+/// 只有模板、没有 `mousetroke.ini` 时（首次解压），先由模板生成 `mousetroke.ini`。
 pub fn portable_data_dir() -> Option<&'static std::path::Path> {
     static DIR: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
@@ -912,10 +915,24 @@ pub fn portable_data_dir() -> Option<&'static std::path::Path> {
         }
         let exe = std::env::current_exe().ok()?;
         let dir = exe.parent()?;
-        let text = std::fs::read_to_string(dir.join(PORTABLE_INI)).ok()?;
+        let text = portable_ini_text(dir)?;
         parse_portable_ini(&text, dir)
     })
     .as_deref()
+}
+
+/// 读取 exe 目录下的便携版配置。`mousetroke.ini` 存在就只认它；
+/// 否则有模板时复制一份成为 `mousetroke.ini`，目录不可写时直接按模板运行。
+fn portable_ini_text(dir: &std::path::Path) -> Option<String> {
+    // 按字节读、非 UTF-8 宽松解码：记事本另存为 ANSI 后中文注释不是 UTF-8，键值仍是 ASCII，照样能读
+    let read = |p: std::path::PathBuf| std::fs::read(p).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
+    let ini = dir.join(PORTABLE_INI);
+    if ini.exists() {
+        return read(ini);
+    }
+    let bytes = std::fs::read(dir.join(PORTABLE_INI_SAMPLE)).ok()?;
+    let _ = std::fs::write(&ini, &bytes);
+    Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 /// 解析便携版标记：忽略节名、注释和未知键；键名不区分大小写，值可加引号。
@@ -1015,6 +1032,26 @@ mod builtin_tests {
         assert_eq!(parse("edition=standard\ndata=x"), None);
         assert_eq!(parse("; edition=portable"), None);
         assert_eq!(parse(""), None);
+    }
+
+    #[test]
+    fn portable_sample_becomes_the_ini_once() {
+        let dir = std::env::temp_dir().join(format!("mousetroke-portable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(portable_ini_text(&dir), None);
+        // 首次解压：只有模板 → 生成 mousetroke.ini
+        std::fs::write(dir.join(PORTABLE_INI_SAMPLE), "edition=portable\ndata=data\n").unwrap();
+        assert_eq!(portable_ini_text(&dir).as_deref(), Some("edition=portable\ndata=data\n"));
+        assert_eq!(std::fs::read_to_string(dir.join(PORTABLE_INI)).unwrap(), "edition=portable\ndata=data\n");
+        // 用户改了 data=，再解压覆盖模板：仍按用户的 mousetroke.ini
+        std::fs::write(dir.join(PORTABLE_INI), "edition=portable\ndata=E:\\Sync\n").unwrap();
+        std::fs::write(dir.join(PORTABLE_INI_SAMPLE), "edition=portable\ndata=data\n").unwrap();
+        assert_eq!(portable_ini_text(&dir).as_deref(), Some("edition=portable\ndata=E:\\Sync\n"));
+        // 另存为 ANSI（GBK 注释）也照样识别
+        std::fs::write(dir.join(PORTABLE_INI), b"; \xb1\xe3\xd0\xaf\xb0\xe6\r\nedition=portable\r\ndata=x\r\n").unwrap();
+        assert_eq!(parse_portable_ini(&portable_ini_text(&dir).unwrap(), &dir), Some(dir.join("x")));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

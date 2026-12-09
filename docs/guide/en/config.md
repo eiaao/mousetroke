@@ -17,7 +17,7 @@ Logs rotate to `mousetroke.log.old` after exceeding 1 MB. **About → File locat
 
 ## Portable edition (Windows)
 
-If you want the program and its data together (on a USB drive or a synced folder, or without writing to `%APPDATA%`), download [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) and extract it to a writable folder. Besides `mousetroke.exe`, the archive contains a `mousetroke.ini`:
+If you want the program and its data together (on a USB drive or a synced folder, or without writing to `%APPDATA%`), download [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip) and extract it to a writable folder. Besides `mousetroke.exe`, the archive contains a template, `mousetroke.ini.sample`. On first start, the program copies it to `mousetroke.ini`:
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portable`, the config, statistics, runtime log, update state and the settings window cache are all stored in the `data` folder next to the exe. `data=` can be changed to a path relative to the exe's folder, or an absolute path (for example `D:\Sync\mousetroke`). **About** shows **Portable** after the version number, and **File locations** shows the actual paths.
 
-- Auto-update replaces only `mousetroke.exe`; `mousetroke.ini` and your data are left alone.
+- Auto-update replaces only `mousetroke.exe`; `mousetroke.ini` and your data are left alone. Extracting a newer archive over the folder replaces only the template, not your edited `mousetroke.ini`. Make changes in `mousetroke.ini`, not in the template.
 - The folder must be writable. In a protected location such as `C:\Program Files`, data cannot be saved and auto-update fails.
 - Turning on **Enable gestures automatically at startup** still writes a startup entry to the registry, and the first system notification registers the app name that notifications need. Both are per user and need no administrator rights.
-- To switch from the regular edition, first **Quit** Mousetroke from the tray and close settings, then copy the files from `%APPDATA%\mousetroke` into the `data` folder; or start the portable edition and use **Import & export**. Delete `mousetroke.ini` to go back to the regular edition. After changing or deleting `mousetroke.ini`, quit Mousetroke, close settings and start it again for the change to take effect.
+- To switch from the regular edition, first **Quit** Mousetroke from the tray and close settings, then copy the files from `%APPDATA%\mousetroke` into the `data` folder; or start the portable edition and use **Import & export**. Delete both `mousetroke.ini` and `mousetroke.ini.sample` to go back to the regular edition (if you delete only `mousetroke.ini`, it is recreated from the template on the next start). After changing or deleting `mousetroke.ini`, quit Mousetroke, close settings and start it again for the change to take effect.
 - Do not let Mousetroke on two computers use the same data at once (for example the same `data` folder on a synced drive); settings saved later overwrite earlier ones.
 
 ## Fullscreen pause configuration

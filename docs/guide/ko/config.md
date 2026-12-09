@@ -17,7 +17,7 @@ order: 11
 
 ## 포터블 버전(Windows)
 
-프로그램과 데이터를 함께 두고 싶다면(USB 드라이브나 동기화 폴더에 두거나 `%APPDATA%`에 쓰고 싶지 않을 때) [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip)을 내려받아 쓰기 가능한 폴더에 압축을 풀면 됩니다. 압축 파일에는 `mousetroke.exe` 외에 `mousetroke.ini`가 들어 있습니다.
+프로그램과 데이터를 함께 두고 싶다면(USB 드라이브나 동기화 폴더에 두거나 `%APPDATA%`에 쓰고 싶지 않을 때) [`mousetroke-portable.zip`](https://github.com/eiaao/mousetroke/releases/latest/download/mousetroke-portable.zip)을 내려받아 쓰기 가능한 폴더에 압축을 풀면 됩니다. 압축 파일에는 `mousetroke.exe` 외에 템플릿 `mousetroke.ini.sample`이 들어 있습니다. 처음 실행하면 프로그램이 이 파일을 `mousetroke.ini`로 복사합니다.
 
 ```ini
 [mousetroke]
@@ -27,10 +27,10 @@ data=data
 
 `mousetroke.ini`가 `mousetroke.exe`와 같은 폴더에 있고 `edition=portable`이 적혀 있으면, 설정, 통계, 런타임 로그, 업데이트 상태, 설정 창 캐시가 모두 exe 옆의 `data` 폴더에 저장됩니다. `data=`는 exe가 있는 폴더 기준의 상대 경로나 절대 경로(예: `D:\Sync\mousetroke`)로 바꿀 수 있습니다. **정보**에는 버전 번호 뒤에 **포터블 버전**이 표시되고, **파일 위치**에는 실제 경로가 표시됩니다.
 
-- 자동 업데이트는 `mousetroke.exe`만 교체하며, `mousetroke.ini`와 데이터는 그대로 유지됩니다.
+- 자동 업데이트는 `mousetroke.exe`만 교체하며, `mousetroke.ini`와 데이터는 그대로 유지됩니다. 폴더에 새 압축 파일을 덮어써서 풀면 템플릿만 교체되고, 수정한 `mousetroke.ini`는 그대로 남습니다. 설정은 템플릿이 아니라 `mousetroke.ini`에서 바꾸세요.
 - 프로그램이 있는 폴더는 쓰기가 가능해야 합니다. `C:\Program Files` 같은 보호된 폴더에서는 데이터를 저장할 수 없고 자동 업데이트도 실패합니다.
 - **Windows 시작 시 제스처 자동 켜기**를 켜면 이전과 같이 레지스트리에 시작 항목이 기록되며, 첫 시스템 알림 때 알림에 필요한 앱 이름이 등록됩니다. 둘 다 현재 사용자 범위이므로 관리자 권한이 필요하지 않습니다.
-- 일반 버전에서 포터블 버전으로 바꾸려면 먼저 트레이에서 Mousetroke를 **종료**하고 설정을 닫은 다음 `%APPDATA%\mousetroke`의 파일을 `data` 폴더로 복사하세요. 포터블 버전을 실행한 뒤 **가져오기와 내보내기**를 사용해도 됩니다. `mousetroke.ini`를 삭제하면 일반 버전으로 돌아갑니다. `mousetroke.ini`를 수정하거나 삭제한 후에는 Mousetroke를 종료하고 설정을 닫은 다음 다시 실행해야 적용됩니다.
+- 일반 버전에서 포터블 버전으로 바꾸려면 먼저 트레이에서 Mousetroke를 **종료**하고 설정을 닫은 다음 `%APPDATA%\mousetroke`의 파일을 `data` 폴더로 복사하세요. 포터블 버전을 실행한 뒤 **가져오기와 내보내기**를 사용해도 됩니다. `mousetroke.ini`와 `mousetroke.ini.sample`을 모두 삭제하면 일반 버전으로 돌아갑니다(`mousetroke.ini`만 삭제하면 다음 실행 때 템플릿에서 다시 만들어집니다). `mousetroke.ini`를 수정하거나 삭제한 후에는 Mousetroke를 종료하고 설정을 닫은 다음 다시 실행해야 적용됩니다.
 - 두 대의 컴퓨터에서 Mousetroke가 같은 데이터(예: 동기화 드라이브의 같은 `data`)를 동시에 쓰지 않게 하세요. 나중에 저장한 설정이 먼저 저장한 설정을 덮어씁니다.
 
 ## 전체 화면 일시 정지 설정

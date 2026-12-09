@@ -51,7 +51,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist/portable | Out-Null
-          Copy-Item dist/mousetroke.exe, scripts/portable/mousetroke.ini dist/portable/
+          # 带模板而不是 mousetroke.ini：解压覆盖升级不会冲掉用户改过的 data=（#143）
+          Copy-Item dist/mousetroke.exe, scripts/portable/mousetroke.ini.sample dist/portable/
           Compress-Archive -Path dist/portable/* -DestinationPath dist/mousetroke-portable.zip -Force
       - uses: actions/upload-artifact@v7
         with:
