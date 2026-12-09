@@ -1,4 +1,4 @@
-// 偏好设置 · 画手势时的反馈：动态预览、三个互相独立的图层（轨迹、方向箭头、手势名）、两栏样式。
+// 偏好设置 · 外观里的“画手势时的反馈”小节：动态预览、三个互相独立的图层（轨迹、方向箭头、手势名）、两栏样式。
 import { useEffect, useRef, useState } from "react";
 import type { Settings } from "../types";
 import { t } from "../i18n";
@@ -48,21 +48,20 @@ function frameAt(t: number) {
 
 /** 循环播放：画 ↓ 再 →，对上“关闭标签页”，松开后变成识别成功的颜色并淡出。显示规则与引擎一致。 */
 function Preview({ s }: { s: Settings }) {
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // 预览就是为了看动画，不跟随系统的“减弱动态效果”（Windows 关掉动画效果时 WebView 会报 reduce）
   const [t0, setT0] = useState(() => performance.now());
   const [now, setNow] = useState(() => performance.now());
   const raf = useRef(0);
   useEffect(() => {
-    if (reduced || typeof requestAnimationFrame !== "function") return;
+    if (typeof requestAnimationFrame !== "function") return;
     const tick = (n: number) => {
       setNow(n);
       raf.current = requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf.current);
-  }, [reduced]);
-  // 减弱动态效果：固定显示“对上手势、还没松开”的一帧
-  const elapsed = reduced ? DRAW + HOLD - 1 : (now - t0) % CYCLE;
+  }, []);
+  const elapsed = (now - t0) % CYCLE;
   const f = frameAt(elapsed);
   const showTrail = s.trail.show;
   const arrows = s.label.arrows ?? true;
@@ -80,11 +79,9 @@ function Preview({ s }: { s: Settings }) {
   return (
     <div className="fb-stage" aria-hidden>
       <span className="fb-stage-tag">{t("ui.prefs.preview")}</span>
-      {!reduced && (
-        <button type="button" className="fb-replay" onClick={() => setT0(performance.now())} tabIndex={-1}>
-          ↻ {t("ui.prefs.replay")}
-        </button>
-      )}
+      <button type="button" className="fb-replay" onClick={() => setT0(performance.now())} tabIndex={-1}>
+        ↻ {t("ui.prefs.replay")}
+      </button>
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid meet">
         {showTrail && (
           <polyline
@@ -202,9 +199,9 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
   const arrows = s.label.arrows ?? true;
   const textOff = !arrows && !s.label.show;
   return (
-    <div className="pref-group fb">
+    <div className="fb">
       <div className="fb-head">
-        <h2>{t("ui.prefs.group_feedback")}</h2>
+        <h3>{t("ui.prefs.group_feedback")}</h3>
         <span className="muted">{t("ui.prefs.feedback_sub")}</span>
       </div>
       <Preview s={s} />
