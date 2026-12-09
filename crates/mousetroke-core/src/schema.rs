@@ -731,7 +731,7 @@ impl Config {
     pub fn builtin_for(platform: crate::caps::Platform) -> Self {
         let mut cfg = Self::from_json(include_str!("../assets/default-config.json")).expect("内置配置必须能解析"); // i18n:allow 内置资源损坏属于编译期错误，测试覆盖
         if platform == crate::caps::Platform::Macos {
-            cfg.scopes.retain(|scope| !matches!(scope.id.as_str(), "explorer" | "cmd"));
+            cfg.scopes.retain(|scope| !matches!(scope.id.as_str(), "explorer" | "cmd" | "desktop"));
             cfg.settings.pause_hotkey = "^%#p".into();
             for binding in cfg.scopes.iter_mut().flat_map(|scope| &mut scope.bindings) {
                 match binding.name_key.as_deref() {
@@ -969,12 +969,19 @@ mod builtin_tests {
         for platform in [Platform::Windows, Platform::Macos] {
             let cfg = Config::builtin_for(platform);
             assert_eq!(cfg.version, 2);
-            assert_eq!(cfg.scopes.len(), if platform == Platform::Macos { 1 + crate::presets::MAC_DISABLE_SUGGESTIONS.len() } else { 3 });
+            assert_eq!(cfg.scopes.len(), if platform == Platform::Macos { 1 + crate::presets::MAC_DISABLE_SUGGESTIONS.len() } else { 4 });
+            // 桌面作用域只在 Windows（mac 暂不识别桌面）；默认沿用通用手势与触发角。
+            let desktop = cfg.scopes.iter().find(|s| s.kind == ScopeKind::Special && s.special == Some(SpecialArea::Desktop));
+            assert_eq!(desktop.is_some(), platform == Platform::Windows);
+            if let Some(desktop) = desktop {
+                assert!(desktop.inherit_global && !desktop.disabled);
+                assert!(desktop.bindings.iter().all(|b| matches!(&b.action, Action::KeySequence { activate_target: true, .. })));
+            }
             if platform == Platform::Macos {
                 for (identity, _, _) in crate::presets::MAC_DISABLE_SUGGESTIONS {
                     assert!(cfg.scopes.iter().any(|scope| scope.disabled && scope.app.as_ref().is_some_and(|app| app.exe == *identity)));
                 }
-                assert!(cfg.scopes.iter().all(|scope| !matches!(scope.id.as_str(), "explorer" | "cmd")));
+                assert!(cfg.scopes.iter().all(|scope| !matches!(scope.id.as_str(), "explorer" | "cmd" | "desktop")));
             }
             for binding in cfg.all_bindings() {
                 binding.action.visit(&mut |action| {

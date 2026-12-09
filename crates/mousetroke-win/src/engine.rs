@@ -191,6 +191,11 @@ pub(crate) fn warn_if_elevated(pid: u32) {
 
 /// 执行动作（工作线程）。
 fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (i32, i32)) {
+    // 弹出菜单里选中的动作也走这里，与引擎 run_action 一样在桌面上跳过
+    if target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
+        crate::log!("桌面上跳过窗口操作、退出与结束程序");
+        return;
+    }
     // 只有会向目标窗口发送输入或操作窗口的动作才受 UIPI 影响；启动程序、打开网址等不提示。
     // 放在这里而不是 Host::execute：弹出菜单里选中的动作也走这里，同样要检查。
     // 趣味特效只是盖一层动画，不向目标发输入，不用提示。

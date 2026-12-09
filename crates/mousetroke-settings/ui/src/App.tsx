@@ -11,7 +11,7 @@ import { displayName, initLang, t, useLang } from "./i18n";
 import { updateBinding, updateScope, useConfigStore } from "./store";
 import { presetDefinition, presetName } from "./actions";
 import {
-  addGesture, applyImportPlan, assignGesture, canAdopt, categoryOf, deleteGesture, detach, gestureById, gestureUses, gesturesOf,
+  addGesture, applyImportPlan, assignGesture, canAdopt, categoryOf, deepEqual, deleteGesture, detach, gestureById, gestureUses, gesturesOf,
   keepChangeHere, link, promote, renameGesture, setBindingPattern, setGesturePattern, type BindingRef, type GroupChoice,
 } from "./library";
 import { GestureDetail, GestureLibrary, conflictLines, placeText, type LibraryFilter, type LibraryTab } from "./components/GestureLibrary";
@@ -103,6 +103,8 @@ interface ToastMsg {
 function Main({ init }: { init: InitState }) {
   const store = useConfigStore(init.config);
   const { config, edit, undo, redo } = store;
+  const configRef = useRef(config);
+  configRef.current = config;
   // 语言订阅放在根组件：切换语言时整棵树重渲染（t() 在渲染期取词条）
   const [lang] = useLang();
   useEffect(() => applyTheme(config.settings.theme), [config.settings.theme]);
@@ -397,6 +399,47 @@ function Main({ init }: { init: InitState }) {
       return;
     }
     addApps([exe], disable, true, nameKey ? { [exe]: nameKey } : {});
+  };
+
+  /**
+   * 添加“桌面”作用域（Windows）：已有的直接跳过去；新建时带上内置的桌面手势。
+   * `navigate = false` 时只返回位置（手势库“在其他程序中使用”、转移手势的目标）。
+   */
+  const addDesktop = async (disable: boolean, navigate = true): Promise<number> => {
+    setPicking(false);
+    const isDesk = (s: Scope) => s.kind === "special" && s.special === "desktop";
+    let idx = config.scopes.findIndex(isDesk);
+    if (idx < 0) {
+      const builtin = await api.desktopScope(config).catch(() => null);
+      // 等待期间配置可能又变了（添加了程序、撤销了手势库修改）：按最新配置定位置、对手势库
+      const latest = configRef.current;
+      idx = latest.scopes.findIndex(isDesk);
+      if (idx < 0) {
+        const base: Scope = builtin ?? { id: "desktop", name: t("scope.desktop"), name_key: "builtin.scope.desktop", kind: "special", special: "desktop", bindings: [] };
+        const library = latest.gestures ?? [];
+        const scope: Scope = {
+          ...base,
+          id: latest.scopes.some((s) => s.id === base.id) ? uid() : base.id,
+          ...(disable ? { disabled: true } : {}),
+          bindings: base.bindings.map((b) => ({
+            ...b,
+            id: undefined,
+            uiId: uid(),
+            loaded: true,
+            gesture: library.find((g) => deepEqual(g.pattern, b.pattern))?.id,
+          })),
+        };
+        idx = latest.scopes.length;
+        edit((c) => (c.scopes.some(isDesk) ? c : { ...c, scopes: [...c.scopes, scope] }), `add-desktop-${uid()}`);
+      }
+    } else if (disable && !config.scopes[idx].disabled) {
+      edit((c) => ({ ...c, scopes: c.scopes.map((s) => (isDesk(s) ? { ...s, disabled: true } : s)) }));
+    }
+    if (navigate) {
+      setView({ kind: "scope", index: idx });
+      setSelected(null);
+    }
+    return idx;
   };
 
   // ---- 把程序或快捷方式拖进窗口 → 添加
@@ -780,6 +823,15 @@ function Main({ init }: { init: InitState }) {
               setTransferAddingApp(false);
               setPicking(false);
             } else addApp(exe, disable, nameKey);
+          }}
+          onPickDesktop={async (disable) => {
+            if (transferAddingApp) {
+              await addDesktop(false, false);
+              setTransferAddingApp(false);
+            } else if (pendingAssign) {
+              setPendingAssign(false);
+              setAssignScope(await addDesktop(false, false));
+            } else await addDesktop(disable);
           }}
           onPickMany={(apps) => {
             addApps(apps.map((a) => a.exe), true, true, Object.fromEntries(apps.flatMap((a) => (a.name_key ? [[a.exe, a.name_key]] : []))) as Record<string, string>);

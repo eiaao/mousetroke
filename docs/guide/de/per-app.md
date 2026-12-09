@@ -25,6 +25,14 @@ Fügen Sie zum Beispiel einen Browser hinzu, erstellen Sie eine `↓→`-Geste m
 
 Der Gesten-Editor zeigt an, wo die Bindung gespeichert ist. Klicken Sie in der Liste mit der rechten Maustaste auf die Geste und wählen Sie **Kopieren nach / Verschieben nach…**, wählen Sie die Ziel-Apps aus und klicken Sie dann auf **Kopieren** oder **Verschieben**. Sie können mehrere hinzugefügte Apps gleichzeitig als Ziel wählen oder im Dialog eine App hinzufügen. Kopien haben unabhängige Einstellungen; beim Verschieben wird die Bindung aus ihrem ursprünglichen Bereich entfernt. Hat ein Ziel bereits dieselbe Zeichnung, wählen Sie, ob sie übersprungen oder ersetzt werden soll. Der gesamte Vorgang lässt sich über die Meldung rückgängig machen. Eine Bindung, die in eine App mit deaktivierten Gesten kopiert wird, bleibt erhalten, wird dort aber erst ausgeführt, wenn Gesten aktiviert sind.
 
+## Desktop (Windows)
+
+**Desktop** in der Seitenleiste enthält Gesten, die auf einer leeren Stelle des Desktops gezeichnet werden. Der Bereich funktioniert wie ein App-Bereich: Sie können eigene Gesten festlegen, **Auch globale Gesten verwenden** wählen oder **Gesten verwenden** ausschalten. Standardmäßig gelten die globalen Gesten und die Bildschirmränder, dazu zwei Desktop-Gesten: Die Zeichnung für **Neuer Tab** erstellt einen neuen Ordner, und das Halten der rechten Taste beim Klicken mit der linken Taste benennt das ausgewählte Symbol um. Diese beiden aktivieren zuerst den Desktop und senden dann die Tasten.
+
+Auf dem Desktop werden Schließen, Minimieren, Maximieren und Anheften von Fenstern sowie Beenden und Erzwingen des Beendens einer App übersprungen, damit weder der Herunterfahren-Dialog erscheint noch der Datei-Explorer beendet wird.
+
+Einstellungen aus einer früheren Version enthalten keinen **Desktop**, ebenso Einstellungen, in denen Sie ihn entfernt haben: Wählen Sie **Desktop** oben in der Liste **App hinzufügen…** oder verwenden Sie **Fenster auswählen** und klicken auf den Desktop. Beim Hinzufügen kommen die beiden eingebauten Gesten dazu. Ist **Auch globale Gesten verwenden** ausgeschaltet, reagieren die übernommenen globalen Bildschirmränder auf dem Desktop nicht mehr; im **Desktop** selbst festgelegte Bildschirmränder funktionieren weiterhin. Der Mac unterscheidet den Desktop noch nicht; dort gezeichnete Gesten gelten für die vorderste App.
+
 ## Gesten in einer App deaktivieren
 
 Wählen Sie die App in der Seitenleiste und schalten Sie **Gesten verwenden** aus. Das schaltet eigene Gesten, globale Gesten und Rand-Auslöser aus. Rechte, mittlere und seitliche Tasten werden normal durchgereicht. Die gespeicherten Bindungen bleiben; stellt **Gesten verwenden** sie wieder her, sobald Sie es wieder einschalten. Die Papierkorb-Schaltfläche **Diese App entfernen** oben rechts auf der App-Seite entfernt den app-spezifischen Bereich.

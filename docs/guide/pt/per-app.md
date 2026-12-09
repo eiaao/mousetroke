@@ -25,6 +25,14 @@ Por exemplo, adicione um navegador, crie um gesto `↓→` com o botão direito 
 
 O editor de gestos mostra onde o vínculo está armazenado. Clique com o botão direito no gesto da lista e escolha **Copiar para / Mover para…**, selecione os aplicativos de destino e clique em **Copiar** ou **Mover**. Você pode escolher vários aplicativos já adicionados de uma vez ou adicionar um aplicativo pela caixa de diálogo. As cópias têm configurações independentes; mover remove o vínculo do escopo original. Se um destino já tiver o mesmo desenho, escolha se deseja ignorá-lo ou substituí-lo. A operação inteira pode ser desfeita pelo aviso. Um vínculo copiado para um aplicativo com os gestos desativados é mantido, mas só será executado depois que os gestos forem ativados nele.
 
+## Área de trabalho (Windows)
+
+**Área de trabalho** na barra lateral reúne os gestos desenhados em uma parte vazia da área de trabalho. Funciona como o escopo de um aplicativo: você pode dar a ela gestos próprios, escolher **Usar também os gestos globais** ou desativar **Usar gestos**. Por padrão, ela usa os gestos globais e as bordas da tela, além de dois gestos da área de trabalho: o desenho de **Nova aba** cria uma nova pasta, e manter o botão direito pressionado enquanto se clica com o botão esquerdo renomeia o ícone selecionado. Esses dois ativam a área de trabalho antes de enviar as teclas.
+
+Na área de trabalho, fechar, minimizar, maximizar ou fixar uma janela, sair de um aplicativo e forçar o encerramento de um aplicativo são ignorados, para que não abram a caixa de desligamento nem encerrem o Explorador de Arquivos.
+
+As configurações trazidas de uma versão anterior não têm **Área de trabalho**, nem aquelas em que você a removeu: escolha **Área de trabalho** no topo da lista **Adicionar aplicativo…**, ou use **Escolher uma janela** e clique na área de trabalho. Ao adicioná-la, vêm os dois gestos integrados. Com **Usar também os gestos globais** desativado, as bordas da tela globais herdadas deixam de responder na área de trabalho; as bordas da tela definidas na própria **Área de trabalho** continuam funcionando. O Mac ainda não distingue a área de trabalho; os gestos desenhados nela valem para o aplicativo em primeiro plano.
+
 ## Desativar gestos em um aplicativo
 
 Selecione o aplicativo na barra lateral e desative **Usar gestos**. Isso desativa os gestos dele, os gestos globais e os gatilhos de borda da tela. Os botões direito, do meio e laterais passam direto normalmente. Os vínculos armazenados permanecem; ao reativar **Usar gestos**, eles são restaurados. O botão de lixeira **Remover este aplicativo**, no canto superior direito da página do aplicativo, remove o escopo específico do aplicativo.

@@ -1374,6 +1374,66 @@
       ]
     },
     {
+      "id": "desktop",
+      "name": "桌面",
+      "name_key": "builtin.scope.desktop",
+      "kind": "special",
+      "special": "desktop",
+      "bindings": [
+        {
+          "name": "新建文件夹",
+          "name_key": "builtin.gesture.new_folder",
+          "pattern": [
+            {
+              "type": "press",
+              "key": "mouse:right"
+            },
+            {
+              "type": "trace",
+              "points": [
+                0,
+                0,
+                50,
+                0,
+                50,
+                50
+              ]
+            }
+          ],
+          "action": {
+            "type": "key_sequence",
+            "keys": "^+n",
+            "activate_target": true
+          },
+          "execute_on_match": false,
+          "hide_label": false,
+          "secured": false
+        },
+        {
+          "name": "重命名",
+          "name_key": "builtin.gesture.rename",
+          "pattern": [
+            {
+              "type": "press",
+              "key": "mouse:right"
+            },
+            {
+              "type": "press",
+              "key": "mouse:left"
+            }
+          ],
+          "action": {
+            "type": "key_sequence",
+            "keys": "{F2}",
+            "activate_target": true
+          },
+          "execute_on_match": false,
+          "hide_label": false,
+          "secured": false
+        }
+      ]
+    },
+    {
       "id": "disabled-parallels",
       "name": "Parallels Desktop",
       "name_key": "preset.app.parallels",

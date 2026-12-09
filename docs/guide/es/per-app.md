@@ -25,6 +25,14 @@ Por ejemplo, añade un navegador, crea un gesto de botón derecho `↓→` y asi
 
 El editor de gestos muestra dónde se guarda la asignación. Haz clic derecho en el gesto de la lista y elige **Copiar a / Mover a…**, selecciona las aplicaciones de destino y haz clic en **Copiar** o **Mover**. Puedes elegir varias aplicaciones ya añadidas a la vez o añadir una aplicación desde el cuadro de diálogo. Las copias tienen ajustes independientes; al mover, la asignación se elimina de su ámbito original. Si un destino ya tiene el mismo dibujo, elige si omitirlo o reemplazarlo. Toda la operación se puede deshacer desde el aviso. Una asignación copiada a una aplicación con los gestos desactivados se conserva, pero no se ejecutará hasta que se activen los gestos en ella.
 
+## Escritorio (Windows)
+
+**Escritorio** en la barra lateral reúne los gestos dibujados en una zona vacía del escritorio. Funciona como el ámbito de una aplicación: puedes darle sus propios gestos, elegir **Usar también los gestos globales** o desactivar **Usar gestos**. De forma predeterminada usa los gestos globales y los bordes de pantalla, además de dos gestos de escritorio: el dibujo de **Nueva pestaña** crea una carpeta nueva, y mantener pulsado el botón derecho mientras se hace clic con el botón izquierdo cambia el nombre del icono seleccionado. Estos dos activan el escritorio antes de enviar las teclas.
+
+En el escritorio se omiten cerrar, minimizar, maximizar o fijar una ventana, salir de una aplicación y forzar su cierre, para que no puedan abrir el cuadro de apagado ni cerrar el Explorador de archivos.
+
+Los ajustes procedentes de una versión anterior no incluyen **Escritorio**, ni tampoco aquellos en los que lo quitaste: elige **Escritorio** en la parte superior de la lista **Agregar aplicación…**, o usa **Elegir una ventana** y haz clic en el escritorio. Al añadirlo se incorporan los dos gestos integrados. Con **Usar también los gestos globales** desactivado, los bordes de pantalla globales heredados dejan de responder en el escritorio; los bordes de pantalla definidos en **Escritorio** siguen funcionando. Mac aún no distingue el escritorio; los gestos dibujados allí se aplican a la aplicación en primer plano.
+
 ## Desactivar los gestos en una aplicación
 
 Selecciona la aplicación en la barra lateral y desactiva **Usar gestos**. Esto desactiva sus propios gestos, los gestos globales y los disparadores de borde. Los botones derecho, central y laterales pasan con normalidad. Las asignaciones guardadas se conservan; al volver a activar **Usar gestos** se restauran. El botón de papelera **Quitar esta aplicación**, arriba a la derecha de la página de la aplicación, elimina el ámbito específico de la aplicación.

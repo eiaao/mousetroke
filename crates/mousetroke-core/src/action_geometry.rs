@@ -190,6 +190,20 @@ pub fn layout_target_allowed(platform: crate::caps::Platform, is_desktop: bool, 
 }
 
 
+/// 桌面上不执行的动作：窗口操作会落到桌面本身（关闭桌面 = 弹出关机对话框），
+/// 退出程序（Alt+F4）同样弹关机框，强制结束会杀掉 explorer.exe。
+pub fn skipped_on_desktop(action: &crate::schema::Action) -> bool {
+    use crate::schema::Action;
+    match action {
+        Action::WindowOp { .. } => true,
+        Action::Preset { id, .. } => matches!(
+            id.as_str(),
+            "window.close" | "window.minimize" | "window.toggle_maximize" | "window.toggle_topmost" | "app.quit" | "app.kill"
+        ),
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -323,6 +337,19 @@ mod tests {
             assert_eq!(centered(valid, bad), None);
             assert_eq!(proportional(valid, bad, valid), None);
             assert_eq!(monitor_for_rect(&[], bad), None);
+        }
+    }
+
+    #[test]
+    fn desktop_skips_window_ops_quit_and_kill() {
+        use crate::schema::{Action, WindowOpKind};
+        let preset = |id: &str| Action::Preset { id: id.into(), params: Default::default() };
+        for id in ["window.close", "window.minimize", "window.toggle_maximize", "window.toggle_topmost", "app.quit", "app.kill"] {
+            assert!(skipped_on_desktop(&preset(id)), "{id}");
+        }
+        assert!(skipped_on_desktop(&Action::WindowOp { op: WindowOpKind::Close, allow_child: false }));
+        for id in ["edit.copy", "browser.reload", "desktop.show", "capture.region"] {
+            assert!(!skipped_on_desktop(&preset(id)), "{id}");
         }
     }
 }

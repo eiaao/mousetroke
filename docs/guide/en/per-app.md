@@ -25,6 +25,14 @@ For example, add a browser, create a right-button `↓→` gesture and assign a 
 
 The gesture editor shows where the binding is stored. Right-click the gesture in the list and choose **Copy to / Move to…**, select destination apps, then click **Copy** or **Move**. You can target several added apps at once or add an app from the dialog. Copies have independent settings; moving removes the binding from its original scope. If a destination already has the same drawing, choose whether to skip or replace it. The whole operation can be undone from the toast. A binding copied into an app with gestures turned off is retained but will not run until gestures are enabled there.
 
+## Desktop (Windows)
+
+**Desktop** in the sidebar holds gestures drawn on an empty part of the desktop. It works like an app scope: give it its own gestures, choose **Also use global gestures**, or turn off **Use gestures**. By default it uses the global gestures and screen edges, plus two desktop gestures: the **New tab** drawing creates a new folder, and holding the right button while clicking the left button renames the selected icon. These two activate the desktop before sending keys.
+
+On the desktop, closing, minimizing, maximizing or pinning a window, quitting an app and force-quitting an app are skipped, so they cannot open the shutdown dialog or end File Explorer.
+
+Settings carried over from an earlier version have no **Desktop**, and neither do settings where you removed it: choose **Desktop** at the top of the **Add app…** list, or use **Pick a window** and click the desktop. Adding it brings the two built-in gestures. With **Also use global gestures** turned off, the inherited global screen edges stop responding on the desktop; screen edges set in **Desktop** itself still work. Mac does not distinguish the desktop yet; gestures drawn there apply to the frontmost app.
+
 ## Turn gestures off in an app
 
 Select the app in the sidebar and turn off **Use gestures**. This disables its own gestures, global gestures and screen-edge triggers. Right, middle and side buttons pass through normally. The stored bindings remain; turning **Use gestures** back on restores them. The trash-can button **Remove this app** at the top right of the app page removes the app-specific scope.

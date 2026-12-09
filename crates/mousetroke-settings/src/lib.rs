@@ -693,6 +693,23 @@ fn resolve_app(path: String) -> MsgResult<String> {
     picker::resolve_app(&path)
 }
 
+/// 内置的“桌面”作用域（Windows；mac 暂不识别桌面，返回 None）。
+/// 手势按画法对上当前配置的手势库，对不上的保持内联。
+#[tauri::command]
+fn desktop_scope(config: Config) -> Option<mousetroke_core::schema::Scope> {
+    builtin_desktop_scope(&config)
+}
+
+fn builtin_desktop_scope(config: &Config) -> Option<mousetroke_core::schema::Scope> {
+    use mousetroke_core::schema::{ScopeKind, SpecialArea};
+    let mut scope = Config::builtin().scopes.into_iter().find(|s| s.kind == ScopeKind::Special && s.special == Some(SpecialArea::Desktop))?;
+    for b in &mut scope.bindings {
+        b.gesture = config.gestures.iter().find(|g| g.pattern == b.pattern).map(|g| g.id.clone());
+        b.id.clear();
+    }
+    Some(scope)
+}
+
 /// 在屏幕上点选一个窗口，平台层负责让开并还原设置窗口。
 #[tauri::command(async)]
 fn pick_window(window: WebviewWindow) -> MsgResult<Option<picker::PickedApp>> {
@@ -875,6 +892,7 @@ pub fn run(config: Option<PathBuf>) {
             open_path,
             export_diagnostics,
             pick_window,
+            desktop_scope,
             set_autostart,
             start_engine,
             reveal_config,
