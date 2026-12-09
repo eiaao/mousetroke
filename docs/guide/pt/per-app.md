@@ -1,6 +1,6 @@
 ---
 title: "Regras por aplicativo"
-description: "Adicione aplicativos, personalize gestos, exclua aplicativos e configure a pausa em tela cheia com exceções por aplicativo."
+description: "Adicione aplicativos, grupos de aplicativos, personalize gestos, exclua aplicativos e configure a pausa em tela cheia com exceções por aplicativo."
 order: 6
 ---
 
@@ -32,6 +32,18 @@ O editor de gestos mostra onde o vínculo está armazenado. Clique com o botão 
 Na área de trabalho, fechar, minimizar, maximizar ou fixar uma janela, sair de um aplicativo e forçar o encerramento de um aplicativo são ignorados, para que não abram a caixa de desligamento nem encerrem o Explorador de Arquivos.
 
 As configurações trazidas de uma versão anterior não têm **Área de trabalho**, nem aquelas em que você a removeu: escolha **Área de trabalho** no topo da lista **Adicionar aplicativo…**, ou use **Escolher uma janela** e clique na área de trabalho. Ao adicioná-la, vêm os dois gestos integrados. Com **Usar também os gestos globais** desativado, as bordas da tela globais herdadas deixam de responder na área de trabalho; as bordas da tela definidas na própria **Área de trabalho** continuam funcionando. O Mac ainda não distingue a área de trabalho; os gestos desenhados nela valem para o aplicativo em primeiro plano.
+
+## Grupos de aplicativos
+
+Coloque um tipo de aplicativo em um mesmo grupo e os gestos do grupo valem para todos os aplicativos dele, sem configurar um por um. Clique em **Grupo** no topo da barra lateral para criar um: comece pelos sugeridos **Navegadores**, **Editores de código**, **Escritório** e **Bate-papo** (só aparecem os aplicativos detectados neste computador; dá para adicionar ou remover) ou crie um grupo vazio. Nome e ícone podem ser alterados; o ícone pode ser um embutido ou o de um aplicativo do grupo. Uma instalação nova (primeira execução, ainda sem arquivo de configuração) já vem com estes 4 grupos sem gestos, então o comportamento é o mesmo de quando não há grupos.
+
+Na página do grupo é possível adicionar e remover seus aplicativos, definir **Usar gestos**, **Usar também os gestos globais** e **Em tela cheia**, e adicionar gestos e cantos de acionamento como em um aplicativo. Um aplicativo só pode pertencer a um grupo: troque em **Grupo** na página do aplicativo, ou adicione-o na página de um grupo para tirá-lo do grupo antigo. O pequeno rótulo ao lado do nome do aplicativo na barra lateral mostra o grupo dele.
+
+A ordem de correspondência é aplicativo → grupo → **Todos os aplicativos**: primeiro os gestos do próprio aplicativo, depois os do grupo e por fim os globais. Se um aplicativo desativa **Usar também os gestos globais**, nem os gestos do grupo nem os globais são usados; se um grupo desativa **Usar também os gestos globais**, seus aplicativos usam só os próprios gestos e os do grupo. Se um grupo desativa **Usar gestos**, os aplicativos dele sem configuração própria não respondem a gestos, e os que têm configuração própria seguem a sua. **Em tela cheia** segue a configuração do aplicativo; quando ele escolhe “Seguir ajuste global”, o grupo é consultado em seguida.
+
+Excluir um grupo também exclui os gestos dele, mas as configurações próprias dos aplicativos são mantidas. Se o grupo tem gestos, pede-se confirmação antes, listando os aplicativos afetados. A exclusão pode ser desfeita.
+
+Na primeira vez que se salva uma configuração com grupos, a anterior é copiada para `config.v2.bak.json`. As versões 0.3.10 e anteriores não conseguem ler uma configuração com grupos, então não faça downgrade depois de usar grupos; se precisar voltar, exclua os grupos antes ou restaure este backup.
 
 ## Desativar gestos em um aplicativo
 

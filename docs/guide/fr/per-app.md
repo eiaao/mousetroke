@@ -1,6 +1,6 @@
 ---
 title: "Règles par application"
-description: "Ajoutez des applications, personnalisez les gestes, excluez des applications et réglez la pause en plein écran avec des exceptions par application."
+description: "Ajoutez des applications, des groupes de programmes, personnalisez les gestes, excluez des applications et réglez la pause en plein écran avec des exceptions par application."
 order: 6
 ---
 
@@ -32,6 +32,18 @@ L’éditeur de gestes indique où la liaison est enregistrée. Faites un clic d
 Sur le bureau, fermer, réduire, agrandir ou épingler une fenêtre, quitter une appli et la forcer à quitter sont ignorés, afin qu’ils ne puissent pas ouvrir la boîte de dialogue d’arrêt ni terminer l’Explorateur de fichiers.
 
 Les réglages issus d’une version antérieure n’ont pas de **Bureau**, pas plus que ceux où vous l’avez retiré : choisissez **Bureau** en haut de la liste **Ajouter une appli…**, ou utilisez **Choisir une fenêtre** et cliquez sur le bureau. Son ajout apporte les deux gestes intégrés. Si **Utiliser aussi les gestes globaux** est désactivé, les bords d’écran globaux hérités ne répondent plus sur le bureau ; les bords d’écran définis dans **Bureau** lui-même continuent de fonctionner. Le Mac ne distingue pas encore le bureau ; les gestes qui y sont tracés s’appliquent à l’appli au premier plan.
+
+## Groupes de programmes
+
+Rangez un type d’applications dans un même groupe : les gestes du groupe s’appliquent à toutes les applications qu’il contient, sans avoir à les configurer une par une. Cliquez sur **Groupe** en haut de la barre latérale pour en créer un : partez des suggestions **Navigateurs**, **Éditeurs de code**, **Bureautique** et **Messagerie** (seules les applications détectées sur cet ordinateur sont listées ; vous pouvez en ajouter ou en retirer) ou créez un groupe vide. Le nom et l’icône sont modifiables ; l’icône peut être une icône intégrée ou celle d’une application du groupe. Une installation neuve (premier lancement, pas encore de fichier de configuration) fournit ces 4 groupes sans gestes, donc le comportement est le même que sans groupes.
+
+La page du groupe permet d’ajouter et de retirer ses applications, de régler **Utiliser les gestes**, **Utiliser aussi les gestes globaux** et **En plein écran**, et d’ajouter des gestes et des coins de déclenchement comme pour une application. Une application ne peut appartenir qu’à un seul groupe : changez-la dans **Groupe** sur la page de l’application, ou ajoutez-la depuis la page d’un groupe pour la déplacer de son ancien groupe. La petite étiquette à côté du nom de l’application dans la barre latérale indique son groupe.
+
+L’ordre de correspondance est application → groupe → **Toutes les applications** : d’abord les gestes propres à l’application, puis ceux du groupe, enfin les gestes globaux. Si une application désactive **Utiliser aussi les gestes globaux**, ni les gestes du groupe ni les globaux ne sont utilisés ; si un groupe désactive **Utiliser aussi les gestes globaux**, ses applications n’utilisent que leurs propres gestes et ceux du groupe. Si un groupe désactive **Utiliser les gestes**, les applications du groupe sans réglage propre ne réagissent pas aux gestes, et celles qui ont un réglage propre le suivent. **En plein écran** suit le réglage de l’application ; quand elle choisit « Suivre le réglage global », on consulte ensuite le groupe.
+
+Supprimer un groupe supprime aussi ses gestes, mais les réglages propres des applications sont conservés. Si le groupe contient des gestes, une confirmation est demandée d’abord, avec la liste des applications concernées. La suppression peut être annulée.
+
+Lors de la première sauvegarde d’une configuration contenant des groupes, l’ancienne est sauvegardée sous `config.v2.bak.json`. Les versions 0.3.10 et antérieures ne peuvent pas lire une configuration avec groupes ; ne rétrogradez pas après avoir utilisé des groupes. Si vous devez revenir en arrière, supprimez d’abord les groupes, ou remettez cette sauvegarde.
 
 ## Désactiver les gestes dans une appli
 

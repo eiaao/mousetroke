@@ -2,6 +2,24 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.0 — 2026-12-09
+
+### English
+
+- New **program groups**: put apps of the same kind into one group and give them shared gestures. Click **Group** at the top of the sidebar to start from the suggested **Browsers**, **Code editors**, **Office** or **Chat** group (only apps found on this computer are listed) or from a blank one, then choose a name and an icon. Gestures are matched in the order app → group → **All apps**. Each group has its own **Use gestures**, **Also use global gestures** and **In fullscreen** settings, and an app's own settings take priority. New installs come with the four groups, empty, so nothing changes until you add gestures to them. (#148, #149, #150)
+- **Don't downgrade after creating a group.** Settings with groups are saved as version 3, which 0.3.10 and earlier can't read. The first such save keeps your previous file as `config.v2.bak.json`. (#148, #149)
+- Sidebar: **App** and **Group** buttons now sit at the top of the list. The settings bar on app and group pages is more compact; explanations moved behind ⓘ icons. (#150)
+- **Preferences → Appearance**: the trail, the direction arrows shown while drawing and the gesture name can now be turned on and off separately, with a live preview. The trail and the text each have one color; the separate "recognized" colors were removed, because on Windows they faded out before they could be seen. (#152, #154)
+- While you draw, the label now updates as the last stroke grows. It used to stay on a shorter gesture (drawing **Refresh** showed **Forward**) or on the arrows until you released the button. (#151, #155)
+
+### 中文
+
+- 新增“程序分组”：把同一类程序放进一个分组，共用一套手势。在侧栏顶部点“分组”，可以从推荐的“浏览器”“代码编辑器”“办公”“聊天”开始（只列出本机检测到的程序），也可以新建空白分组，名称和图标都能自选。匹配顺序是 程序 → 分组 → 所有程序；分组有自己的“使用手势”“也使用通用手势”和“全屏时”，与程序的设置冲突时以程序为准。全新安装会自带这 4 个分组，里面没有手势，加手势之前行为不变。（#148、#149、#150）
+- **用了分组后请不要降级。**含分组的配置保存为版本 3，0.3.10 及更早的版本读不了；第一次保存时，原来的配置会备份为 `config.v2.bak.json`。（#148、#149）
+- 侧栏：“程序”“分组”两个按钮移到列表最上方。程序页和分组页的设置条更紧凑，说明文字收进 ⓘ 图标。（#150）
+- “偏好设置 → 外观”：轨迹、画的过程中的方向箭头、手势名可以分别开关，并有动态预览。轨迹和文字各只有一种颜色：原来“识别成功”时的颜色已去掉，因为在 Windows 上它还没显示出来就淡出了。（#152、#154）
+- 画手势时，提示会跟着最后一笔变长实时更新。之前会停在较短的手势上（画“刷新”显示“前进”），或一直显示箭头，直到松开才对。（#151、#155）
+
 ## 0.3.10 — 2026-12-09
 
 ### English

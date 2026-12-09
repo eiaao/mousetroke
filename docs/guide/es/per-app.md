@@ -1,6 +1,6 @@
 ---
 title: "Reglas por aplicación"
-description: "Añade aplicaciones, personaliza gestos, excluye aplicaciones y configura la pausa a pantalla completa con excepciones por aplicación."
+description: "Añade aplicaciones, grupos de aplicaciones, personaliza gestos, excluye aplicaciones y configura la pausa a pantalla completa con excepciones por aplicación."
 order: 6
 ---
 
@@ -32,6 +32,18 @@ El editor de gestos muestra dónde se guarda la asignación. Haz clic derecho en
 En el escritorio se omiten cerrar, minimizar, maximizar o fijar una ventana, salir de una aplicación y forzar su cierre, para que no puedan abrir el cuadro de apagado ni cerrar el Explorador de archivos.
 
 Los ajustes procedentes de una versión anterior no incluyen **Escritorio**, ni tampoco aquellos en los que lo quitaste: elige **Escritorio** en la parte superior de la lista **Agregar aplicación…**, o usa **Elegir una ventana** y haz clic en el escritorio. Al añadirlo se incorporan los dos gestos integrados. Con **Usar también los gestos globales** desactivado, los bordes de pantalla globales heredados dejan de responder en el escritorio; los bordes de pantalla definidos en **Escritorio** siguen funcionando. Mac aún no distingue el escritorio; los gestos dibujados allí se aplican a la aplicación en primer plano.
+
+## Grupos de aplicaciones
+
+Pon un tipo de aplicaciones en un mismo grupo y los gestos del grupo se aplican a todas las aplicaciones que contiene, sin configurarlos aplicación por aplicación. Haz clic en **Grupo** en la parte superior de la barra lateral para crear uno: empieza con los sugeridos **Navegadores**, **Editores de código**, **Ofimática** y **Chat** (solo se listan las aplicaciones detectadas en este equipo; puedes añadir o quitar aplicaciones) o crea un grupo vacío. El nombre y el icono se pueden cambiar; el icono puede ser uno integrado o el de una aplicación del grupo. Una instalación nueva (primer arranque, sin archivo de configuración) incluye estos 4 grupos sin gestos, así que el comportamiento es el mismo que sin grupos.
+
+La página del grupo permite añadir y quitar sus aplicaciones, ajustar **Usar gestos**, **Usar también los gestos globales** y **En pantalla completa**, y añadir gestos y esquinas de activación igual que en una aplicación. Una aplicación solo puede pertenecer a un grupo: cámbiala en **Grupo** de la página de la aplicación, o añádela desde la página de un grupo para moverla desde el anterior. La pequeña etiqueta junto al nombre de la aplicación en la barra lateral muestra su grupo.
+
+El orden de coincidencia es aplicación → grupo → **Todas las aplicaciones**: primero los gestos de la propia aplicación, después los del grupo y por último los globales. Si una aplicación desactiva **Usar también los gestos globales**, no se usan ni los del grupo ni los globales; si un grupo desactiva **Usar también los gestos globales**, sus aplicaciones solo usan los suyos y los del grupo. Si un grupo desactiva **Usar gestos**, las aplicaciones del grupo sin ajustes propios no responden a los gestos y las que tienen ajustes propios siguen los suyos. **En pantalla completa** sigue el ajuste de la aplicación; cuando esta elige «Seguir ajuste global», se consulta después el grupo.
+
+Eliminar un grupo elimina también sus gestos, pero se conservan los ajustes propios de las aplicaciones. Si el grupo tiene gestos, se pide confirmación antes y se listan las aplicaciones afectadas. La eliminación se puede deshacer.
+
+La primera vez que se guarda una configuración con grupos, la anterior se copia como `config.v2.bak.json`. Las versiones 0.3.10 y anteriores no pueden leer una configuración con grupos, así que no vuelvas a una versión anterior después de usar grupos; si tienes que hacerlo, elimina antes los grupos o recupera esta copia.
 
 ## Desactivar los gestos en una aplicación
 
