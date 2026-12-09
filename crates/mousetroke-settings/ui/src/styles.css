@@ -4277,6 +4277,10 @@ button.stats-bar:hover {
   font-size: 12px;
 }
 
+.icon-cat:first-child .icon-grid-sub {
+  margin-top: 0;
+}
+
 .icon-cell {
   display: grid;
   place-items: center;
@@ -4316,4 +4320,9 @@ button.stats-bar:hover {
 .group-name-input:focus {
   border-color: var(--trail);
   outline: none;
+}
+
+.icon-picker-body {
+  max-height: min(560px, 70vh);
+  overflow-y: auto;
 }

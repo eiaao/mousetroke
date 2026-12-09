@@ -5,9 +5,9 @@ import { api } from "../api";
 import { displayName, t } from "../i18n";
 import { isMac } from "../platform";
 import { fileName } from "../gesture";
-import { groupIndexOf, isGroup, otherGroupsOf } from "../groups";
+import { groupIndexOf, identityKey, isGroup, otherGroupsOf } from "../groups";
 import { Modal } from "./Dialogs";
-import { AppIcon, GROUP_ICONS, GroupIcon, TrashIcon } from "./Icons";
+import { AppIcon, GROUP_ICON_CATEGORIES, GroupIcon, TrashIcon } from "./Icons";
 import { scopeTitle } from "./Sidebar";
 
 // ---------------------------------------------------------------- 成员显示名
@@ -161,14 +161,19 @@ export function NewGroupDialog({
 export function IconPicker({ value, members, onPick, onClose }: { value?: string; members: string[]; onPick: (icon: string) => void; onClose: () => void }) {
   return (
     <Modal title={t("ui.groups.icon_title")} onClose={onClose}>
-      <div className="modal-body">
-        <div className="icon-grid" role="listbox" aria-label={t("ui.groups.icon_title")}>
-          {GROUP_ICONS.map((k) => (
-            <button key={k} type="button" role="option" aria-selected={value === k} className={`icon-cell ${value === k ? "on" : ""}`} onClick={() => onPick(k)}>
-              <GroupIcon icon={k} size={22} />
-            </button>
-          ))}
-        </div>
+      <div className="modal-body icon-picker-body">
+        {GROUP_ICON_CATEGORIES.map((c) => (
+          <div key={c.id} className="icon-cat">
+            <p className="muted icon-grid-sub">{t(`ui.groups.icon_cat.${c.id}`)}</p>
+            <div className="icon-grid" role="listbox" aria-label={t(`ui.groups.icon_cat.${c.id}`)}>
+              {c.icons.map((k) => (
+                <button key={k} type="button" role="option" aria-selected={value === k} className={`icon-cell ${value === k ? "on" : ""}`} onClick={() => onPick(k)}>
+                  <GroupIcon icon={k} size={22} />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
         {members.length > 0 && (
           <>
             <p className="muted icon-grid-sub">{t("ui.groups.icon_from_app")}</p>
@@ -284,3 +289,37 @@ export function appGroupName(config: Config, exe: string | undefined): string | 
   return i >= 0 ? scopeTitle(config.scopes[i]) : null;
 }
 
+
+// ---------------------------------------------------------------- 删除分组确认
+
+/** 分组里有手势时，删除前确认：说明会删掉多少手势，并列出受影响的组内程序。 */
+export function DeleteGroupDialog({ config, index, onConfirm, onClose }: { config: Config; index: number; onConfirm: () => void; onClose: () => void }) {
+  const group = config.scopes[index];
+  const members = group?.members ?? [];
+  const own = (exe: string) => config.scopes.some((s) => s.kind === "app" && !!s.app && identityKey(s.app.exe) === identityKey(exe));
+  return (
+    <Modal title={t("ui.groups.delete_title", { name: scopeTitle(group) })} onClose={onClose}>
+      <div className="modal-body">
+        <p>{t("ui.groups.delete_gestures", { count: group.bindings.length })}</p>
+        {members.length > 0 && (
+          <>
+            <p className="muted">{t("ui.groups.delete_members", { count: members.length })}</p>
+            <ul className="group-member-list delete-group-members">
+              {members.map((m) => (
+                <li key={m.exe}>
+                  <AppIcon exe={m.exe} size={20} />
+                  <span className="group-member-name" data-tip={m.exe}><AppName exe={m.exe} /></span>
+                  {own(m.exe) && <span className="muted">{t("ui.groups.delete_has_own")}</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+      <footer className="modal-foot btn-row">
+        <button type="button" className="btn" onClick={onClose}>{t("common.cancel")}</button>
+        <button type="button" className="btn danger" onClick={onConfirm}>{t("ui.groups.delete")}</button>
+      </footer>
+    </Modal>
+  );
+}

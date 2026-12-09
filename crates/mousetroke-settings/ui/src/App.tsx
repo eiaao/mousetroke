@@ -26,7 +26,7 @@ import { transferBinding, transferTargets, type ConflictChoice, type TransferMod
 import { Prefs } from "./components/Prefs";
 import { AppPicker, DataPage, Toast, type ToastExtra } from "./components/Dialogs";
 import { NavIcon } from "./components/Icons";
-import { AppGroupSelect, GroupMembers, IconPicker, NewGroupDialog } from "./components/Groups";
+import { AppGroupSelect, DeleteGroupDialog, GroupMembers, IconPicker, NewGroupDialog } from "./components/Groups";
 import { addMembers, groupIndexOf, newGroupScope, removeMembers, setAppGroup } from "./groups";
 import { TipLayer } from "./components/Tip";
 import { Guide, guideUnseen, permissionsReady } from "./components/Guide";
@@ -157,6 +157,7 @@ function Main({ init }: { init: InitState }) {
   const [newGroup, setNewGroup] = useState(false);
   const [iconPicking, setIconPicking] = useState(false);
   const [memberPicking, setMemberPicking] = useState<number | null>(null);
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false);
   const [loadError, setLoadError] = useState(init.loadError);
   const [recovering, setRecovering] = useState(false);
   const [setup, setSetup] = useState(() => isMac() && (!!init.setup || !!init.permissions && !permissionsReady(init.permissions)));
@@ -722,7 +723,7 @@ function Main({ init }: { init: InitState }) {
             }}
             onToggle={toggleBinding}
             onScopeChange={(f, k) => edit((c) => updateScope(c, scopeIdx, f), k)}
-            onDeleteScope={deleteScope}
+            onDeleteScope={() => (scope.kind === "group" && scope.bindings.length > 0 ? setConfirmDeleteGroup(true) : deleteScope())}
             clash={clash}
             onIconClick={() => setIconPicking(true)}
             inGroup={scope.kind === "app" && !!scope.app && groupIndexOf(config, scope.app.exe) >= 0}
@@ -848,6 +849,17 @@ function Main({ init }: { init: InitState }) {
             setView({ kind: "scope", index: idx });
             setSelected(null);
             notify(t("ui.groups.created", { name }), t("common.undo"), undo);
+          }}
+        />
+      )}
+      {confirmDeleteGroup && scope?.kind === "group" && (
+        <DeleteGroupDialog
+          config={config}
+          index={scopeIdx}
+          onClose={() => setConfirmDeleteGroup(false)}
+          onConfirm={() => {
+            setConfirmDeleteGroup(false);
+            deleteScope();
           }}
         />
       )}
