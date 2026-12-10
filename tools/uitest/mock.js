@@ -108,6 +108,8 @@
           if (outcome !== "success") throw { key: `update.error.${outcome}`, params: {} };
           return null;
         }
+        // 内置动作目录：catalog-zh.json 由设置程序的 action_catalog() 导出（中文）
+        case "action_catalog": return (await fetch("catalog-zh.json")).json();
         case "get_engine_status": return { running: true, autostart: false, exeFound: true };
         case "validate_keys": return /\{[^}]*$/.test(args.keys) ? { key: "keyseq.error.near", params: { pos: String(args.keys.length), reason: "keyseq.error.missing_brace" } } : null;
         case "record_trace": return record(args.points, args.grid);

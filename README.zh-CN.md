@@ -9,7 +9,7 @@
 
 文档 / Documentation：[使用指南](docs/guide/zh-CN/index.md) · [User guide](docs/guide/en/index.md) · [繁體中文指南](docs/guide/zh-TW/index.md)
 
-![Mousetroke 演示：画手势复制信息、调节音量、录制新手势](docs/images/mousetroke-demo.gif)
+![Mousetroke 演示：画 ← 后退、↓→ 关闭标签页，贴着上边滚动调音量；程序分组与外观设置](docs/images/mousetroke-demo.gif)
 
 ![Mousetroke 设置界面：“浏览器”分组和组内手势](docs/images/settings-zh.png)
 

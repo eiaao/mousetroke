@@ -11,7 +11,7 @@ opens the context menu.
 
 Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](docs/guide/zh-CN/index.md) · [繁體中文指南](docs/guide/zh-TW/index.md)
 
-![Mousetroke demo: draw a gesture to copy, adjust volume, and record a new gesture (Chinese UI)](docs/images/mousetroke-demo.gif)
+![Mousetroke demo: draw ← to go back and ↓→ to close a tab, scroll along the top edge for volume, then an app group and the appearance settings (Chinese UI)](docs/images/mousetroke-demo.gif)
 
 ![Mousetroke settings: the Browsers app group with its own gestures](docs/images/settings-en.png)
 
