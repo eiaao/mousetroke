@@ -27,7 +27,7 @@ Der Gesten-Editor zeigt an, wo die Bindung gespeichert ist. Klicken Sie in der L
 
 ## Desktop (Windows)
 
-**Desktop** in der Seitenleiste enthält Gesten, die auf einer leeren Stelle des Desktops gezeichnet werden. Der Bereich funktioniert wie ein App-Bereich: Sie können eigene Gesten festlegen, **Auch globale Gesten verwenden** wählen oder **Gesten verwenden** ausschalten. Standardmäßig gelten die globalen Gesten und die Bildschirmränder, dazu zwei Desktop-Gesten: Die Zeichnung für **Neuer Tab** erstellt einen neuen Ordner, und das Halten der rechten Taste beim Klicken mit der linken Taste benennt das ausgewählte Symbol um. Diese beiden aktivieren zuerst den Desktop und senden dann die Tasten.
+**Desktop** in der Seitenleiste enthält Gesten, die auf einer leeren Stelle des Desktops gezeichnet werden. Der Bereich funktioniert wie ein App-Bereich: Sie können eigene Gesten festlegen, **Auch globale Gesten verwenden** wählen oder **Gesten verwenden** ausschalten. Standardmäßig gelten die globalen Gesten und die Bildschirmränder, dazu zwei Desktop-Gesten: Die Zeichnung für **Neuer Tab** erstellt einen neuen Ordner, und das Halten der rechten Taste beim Klicken mit der linken Taste benennt das ausgewählte Symbol um.
 
 Auf dem Desktop werden Schließen, Minimieren, Maximieren und Anheften von Fenstern sowie Beenden und Erzwingen des Beendens einer App übersprungen, damit weder der Herunterfahren-Dialog erscheint noch der Datei-Explorer beendet wird.
 

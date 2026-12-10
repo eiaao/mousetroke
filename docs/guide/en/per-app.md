@@ -27,7 +27,7 @@ The gesture editor shows where the binding is stored. Right-click the gesture in
 
 ## Desktop (Windows)
 
-**Desktop** in the sidebar holds gestures drawn on an empty part of the desktop. It works like an app scope: give it its own gestures, choose **Also use global gestures**, or turn off **Use gestures**. By default it uses the global gestures and screen edges, plus two desktop gestures: the **New tab** drawing creates a new folder, and holding the right button while clicking the left button renames the selected icon. These two activate the desktop before sending keys.
+**Desktop** in the sidebar holds gestures drawn on an empty part of the desktop. It works like an app scope: give it its own gestures, choose **Also use global gestures**, or turn off **Use gestures**. By default it uses the global gestures and screen edges, plus two desktop gestures: the **New tab** drawing creates a new folder, and holding the right button while clicking the left button renames the selected icon.
 
 On the desktop, closing, minimizing, maximizing or pinning a window, quitting an app and force-quitting an app are skipped, so they cannot open the shutdown dialog or end File Explorer.
 

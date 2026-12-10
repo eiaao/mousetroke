@@ -27,7 +27,7 @@ Windows: consigue el ejecutable oficial desde la página de versiones, verifica 
 
 ## Una aplicación no recibe las teclas
 
-Prueba el atajo en el teclado físico. Comprueba si la aplicación está activa, o activa **Activar antes la ventana bajo el cursor**. Confirma la preferencia de objetivo del gesto y usa la [sintaxis correcta](key-sequences.md): `^` es Control, mientras que `#` es Command en Mac. Separa los pasos dependientes con un breve `{SLEEP 100}` si la aplicación necesita tiempo para abrir un menú o un cuadro de diálogo.
+Prueba el atajo en el teclado físico. Las teclas van a la ventana que estaba bajo el cursor cuando empezó el gesto, así que dibuja el gesto sobre la ventana de destino. Usa la [sintaxis correcta](key-sequences.md): `^` es Control, mientras que `#` es Command en Mac. Separa los pasos dependientes con un breve `{SLEEP 100}` si la aplicación necesita tiempo para abrir un menú o un cuadro de diálogo.
 
 Las secuencias de teclas de Mac omiten los tokens de ratón/rueda, los tokens de teclas multimedia/volumen, Insert, Imprimir pantalla, Break y F21–F24. Usa **Medios y sistema** para las acciones multimedia y de volumen. Las opciones no admitidas se marcan en el editor; inspecciona también el registro.
 

@@ -38,7 +38,7 @@ export type IfRunning = "activate" | "send_keys" | "run_again";
 export type WindowOpKind = "toggle_maximize" | "minimize" | "close" | "toggle_topmost";
 
 export type AdvancedAction =
-  | { type: "key_sequence"; keys: string; mode?: SendMode; secured?: boolean; activate_target?: boolean }
+  | { type: "key_sequence"; keys: string; mode?: SendMode; secured?: boolean }
   | { type: "shell"; script: string }
   | { type: "lua"; code: string }
   | { type: "open_url"; url_template: string; browser?: string | null }
@@ -174,7 +174,6 @@ export interface Settings {
   drag_timeout_ms: number;
   drag_timeout_hint: boolean;
   min_stroke_px: number;
-  target_mode: "under_cursor" | "focused";
   pause_hotkey: string;
   pause_on_fullscreen?: boolean;
   show_tray: boolean;

@@ -392,7 +392,7 @@ test("editor warns on drafts until both the pattern and action are complete", as
 
 test("draft persists disabled across JSON reload and completing it enables without a manual toggle", async () => {
   setup();
-  const config = { scopes: [{ id: "g", bindings: [{ ...keys.newBinding(), action: { type: "key_sequence", keys: "^v", activate_target: false }, actionUnselected: false, lastActionName: "action" }] }] };
+  const config = { scopes: [{ id: "g", bindings: [{ ...keys.newBinding(), action: { type: "key_sequence", keys: "^v" }, actionUnselected: false, lastActionName: "action" }] }] };
   const before = structuredClone(config);
   const saved = JSON.parse(JSON.stringify(persistedConfig(config)));
   const binding = saved.scopes[0].bindings[0];
@@ -747,7 +747,7 @@ test("auto picker request is consumed once by stable binding identity (C9)", asy
   const persisted = persistedConfig(identified);
   assert.equal(persisted.scopes[0].bindings[0].uiId, undefined);
   assert.equal(persisted.scopes[0].bindings[0].actionUnselected, undefined);
-  assert.deepEqual(persisted.scopes[0].bindings[0].action, { type: "key_sequence", keys: "", activate_target: false });
+  assert.deepEqual(persisted.scopes[0].bindings[0].action, { type: "key_sequence", keys: "" });
   await view.close();
 });
 
@@ -1271,7 +1271,7 @@ test("send a shortcut records custom keys inline and picks a key sequence", asyn
   assert.ok(view.el.querySelector(".act-custom-form .field-error").textContent.includes("bad keys"));
   api.validateKeys = async () => null;
   await click(apply());
-  assert.deepEqual(picked, [{ type: "key_sequence", keys: "^+k", activate_target: false }]);
+  assert.deepEqual(picked, [{ type: "key_sequence", keys: "^+k" }]);
   // Esc 先收起表单，再关闭选择器
   await key(view.el.querySelector(".act-custom-form .keys-input input"), "Escape");
   assert.equal(view.el.querySelector(".act-custom-form"), null);
@@ -1284,7 +1284,7 @@ test("send a shortcut replaces the keys of an existing key sequence in the edito
   api.validateKeys = async () => null;
   let latest;
   function Harness() {
-    const [action, change] = useState({ type: "key_sequence", keys: "^c", activate_target: false });
+    const [action, change] = useState({ type: "key_sequence", keys: "^c" });
     latest = action;
     return createElement(ActionEditor, { action, onChange: change });
   }

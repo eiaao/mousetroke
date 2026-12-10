@@ -217,10 +217,10 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
     };
     let activate_identity = action.activates_app_identity();
     match action {
-        Action::KeySequence { keys, activate_target, .. } => {
-            if activate_target {
-                if let Some(t) = &target {
-                    input::focus_window(t.hwnd);
+        Action::KeySequence { keys, .. } => {
+            // 按键发给手势开始时鼠标下的窗口：它不在前台就先激活（#159）。
+            if let Some(t) = &target {
+                if input::bring_to_front(t.hwnd) {
                     std::thread::sleep(std::time::Duration::from_millis(30));
                 }
             }

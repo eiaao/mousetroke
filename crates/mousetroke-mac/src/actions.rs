@@ -64,6 +64,12 @@ enum Pending {
         action: Action,
         deadline: Instant,
     },
+    /// 等目标窗口提到最前后再发送按键。
+    Raise {
+        rx: mpsc::Receiver<()>,
+        action: Action,
+        deadline: Instant,
+    },
     Clipboard {
         request: Box<Request>,
         saved: Vec<Retained<NSPasteboardItem>>,
@@ -233,6 +239,14 @@ fn poll(pending: Pending) {
             } else {
                 STATE.with(|s| s.borrow_mut().pending = Some(Pending::Keys { action, deadline }));
             }
+        }
+        Pending::Raise { rx, action, deadline } => {
+            let next = if matches!(rx.try_recv(), Err(mpsc::TryRecvError::Empty)) {
+                Pending::Raise { rx, action, deadline }
+            } else {
+                Pending::Keys { action, deadline }
+            };
+            STATE.with(|s| s.borrow_mut().pending = Some(next));
         }
         Pending::Backup(backup) => backup_step(backup),
         Pending::Window(rx) => {
@@ -413,31 +427,27 @@ fn dispatch(request: Request) {
         window,
     } = &request;
     match action {
-        Action::KeySequence {
-            activate_target, ..
-        } => {
-            if *activate_target {
-                if let Some(target) = target {
-                    activate(target.pid);
-                }
-            }
-            let mut action = action.clone();
-            if let Action::KeySequence {
-                activate_target, ..
-            } = &mut action
-            {
-                *activate_target = false;
-            }
-            if *activate_target && target.is_some() {
-                STATE.with(|s| {
-                    s.borrow_mut().pending = Some(Pending::Keys {
-                        action,
-                        deadline: Instant::now() + Duration::from_millis(30),
-                    })
-                });
-            } else {
-                crate::input::enqueue(action);
-            }
+        Action::KeySequence { .. } => {
+            // 按键发给手势开始时鼠标下的窗口：先激活其应用并把该窗口提到最前（#159）。
+            let Some(target) = target else {
+                crate::input::enqueue(action.clone());
+                return;
+            };
+            activate(target.pid);
+            let deadline = Instant::now() + Duration::from_millis(30);
+            let (pid, window, pos) = (target.pid, window.clone(), *pos);
+            let (tx, rx) = mpsc::sync_channel(1);
+            STATE.with(|s| {
+                s.borrow_mut().pending = Some(Pending::Raise {
+                    rx,
+                    action: action.clone(),
+                    deadline,
+                })
+            });
+            std::thread::spawn(move || {
+                ax::raise(pid, window.as_ref(), pos);
+                let _ = tx.send(());
+            });
         }
         Action::WindowOp {
             op: WindowOpKind::ToggleTopmost,

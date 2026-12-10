@@ -15,7 +15,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, MOUSE_EVENT_FLAGS, MOUSEINPUT, VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    DestroyMenu, GetWindowTextW, IsIconic, PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
+    DestroyMenu, GetForegroundWindow, GetWindowTextW, IsIconic, PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
     HWND_NOTOPMOST, HWND_TOPMOST, MF_POPUP, MF_STRING, SW_SHOWNORMAL, SW_HIDE, SW_MAXIMIZE,
     SW_MINIMIZE, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_CLOSE, WS_EX_TOOLWINDOW,
     WS_OVERLAPPED,
@@ -346,6 +346,15 @@ pub fn focus_window(hwnd: HWND) {
         }
         let _ = SetForegroundWindow(hwnd);
     }
+}
+
+/// 窗口不在前台时激活它；返回是否切换了前台。
+pub fn bring_to_front(hwnd: HWND) -> bool {
+    if unsafe { GetForegroundWindow() } == hwnd {
+        return false;
+    }
+    focus_window(hwnd);
+    true
 }
 
 

@@ -303,7 +303,7 @@ export const ACTION_ORDER: AdvancedAction["type"][] = [
 export function defaultAction(type: AdvancedAction["type"]): AdvancedAction {
   switch (type) {
     case "key_sequence":
-      return { type, keys: "", activate_target: false };
+      return { type, keys: "" };
     case "window_op":
       return { type, op: "minimize", allow_child: false };
     case "launch_app":

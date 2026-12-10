@@ -89,8 +89,7 @@ fn imports_binding_semantics() {
     );
     assert!(matches!(
         &copy.action,
-        Action::KeySequence { keys, activate_target, .. }
-            if keys == "^(c)" && !activate_target
+        Action::KeySequence { keys, .. } if keys == "^(c)"
     ));
 
     // Kill → shell（含旧格式变量名，变量替换 M4 接入）

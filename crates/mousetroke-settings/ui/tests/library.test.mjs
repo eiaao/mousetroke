@@ -47,7 +47,7 @@ const LEFT = [R, { type: "trace", points: [50, 0, 0, 0] }];
 const UP = [R, { type: "trace", points: [0, 50, 0, 0] }];
 const DOWN = [R, { type: "trace", points: [0, 0, 0, 50] }];
 const bind = (name, pattern, extra = {}) => ({ name, pattern, action: { type: "key_sequence", keys: "^w" }, execute_on_match: false, hide_label: false, secured: false, ...extra });
-const settings = { drag_timeout_ms: 0, drag_timeout_hint: false, min_stroke_px: 30, target_mode: "under_cursor", pause_hotkey: "", show_tray: true, trail: {}, label: {} };
+const settings = { drag_timeout_ms: 0, drag_timeout_hint: false, min_stroke_px: 30, pause_hotkey: "", show_tray: true, trail: {}, label: {} };
 
 /** 通用「后退」与 Chrome「上一页」共享 g1（←）；两边都有一条 ↑。 */
 function shared() {

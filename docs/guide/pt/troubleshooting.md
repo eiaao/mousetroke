@@ -27,7 +27,7 @@ Windows: obtenha o executável oficial na página de versões, verifique a soma 
 
 ## Um aplicativo não recebe as teclas
 
-Experimente o atalho no teclado físico. Verifique se o aplicativo está ativo, ou ative **Ativar antes a janela sob o cursor**. Confirme a preferência de alvo do gesto e use a [sintaxe correta](key-sequences.md): `^` é Control, enquanto `#` é Command no Mac. Separe etapas dependentes com um breve `{SLEEP 100}` se o aplicativo precisar de tempo para abrir um menu ou diálogo.
+Experimente o atalho no teclado físico. As teclas vão para a janela que estava sob o cursor quando o gesto começou, então desenhe o gesto sobre a janela de destino. Use a [sintaxe correta](key-sequences.md): `^` é Control, enquanto `#` é Command no Mac. Separe etapas dependentes com um breve `{SLEEP 100}` se o aplicativo precisar de tempo para abrir um menu ou diálogo.
 
 As sequências de teclas no Mac ignoram tokens de mouse/roda, tokens de teclas de mídia/volume, Insert, Print Screen, Break e F21–F24. Use **Mídia e sistema** para ações de mídia/volume. As opções sem suporte estão marcadas no editor; inspecione também o log.
 

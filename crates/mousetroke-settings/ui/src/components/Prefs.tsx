@@ -139,21 +139,6 @@ export function Prefs({
           unit=" px"
           onChange={(v) => onChange((x) => ({ ...x, min_stroke_px: v }), "stroke")}
         />
-        <div className="pref-row">
-          <span className="pref-label">{t("ui.prefs.target_mode")}</span>
-          <div className="segmented" role="radiogroup">
-            {(
-              [
-                ["under_cursor", "ui.prefs.target_under_cursor"],
-                ["focused", "ui.prefs.target_focused"],
-              ] as const
-            ).map(([v, k]) => (
-              <button key={v} type="button" role="radio" aria-checked={s.target_mode === v} className={s.target_mode === v ? "on" : ""} onClick={() => onChange((x) => ({ ...x, target_mode: v }))}>
-                {t(k)}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
       <div className="pref-group">

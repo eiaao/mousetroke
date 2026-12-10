@@ -7,9 +7,9 @@
   { "action": { "type": "window_op", "op": "close", "allow_child": true },
     "repaired": { "type": "window_op", "op": "close", "allow_child": false } },
   { "action": { "type": "window_op", "op": "toggle_maximize", "allow_child": false } },
-  { "action": { "type": "key_sequence", "keys": "{MOUSE_LEFT}^c{WHEEL_DOWN}", "mode": "mapping", "secured": false, "activate_target": false },
-    "repaired": { "type": "key_sequence", "keys": "^c", "mode": "down_up", "secured": false, "activate_target": false } },
-  { "action": { "type": "key_sequence", "keys": "#{TAB}", "mode": "down_up", "secured": false, "activate_target": true } },
+  { "action": { "type": "key_sequence", "keys": "{MOUSE_LEFT}^c{WHEEL_DOWN}", "mode": "mapping", "secured": false },
+    "repaired": { "type": "key_sequence", "keys": "^c", "mode": "down_up", "secured": false } },
+  { "action": { "type": "key_sequence", "keys": "#{TAB}", "mode": "down_up", "secured": false } },
   { "action": { "type": "menu", "columns": 2, "items": [] },
     "repaired": { "type": "menu", "columns": 1, "items": [] } },
   { "action": { "type": "open_url", "url_template": "https://example.com", "browser": null } }

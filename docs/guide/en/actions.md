@@ -14,7 +14,7 @@ Existing actions show **Change**. Presets that map to an editable advanced actio
 
 To create this action, click **Send a shortcut…** at the top of the picker, record or type a combination, then click **Use this action**; edit it here afterwards. Enter a [key sequence](key-sequences.md), or click **Record**, press the shortcut and click **Done**. For example, `^c` copies on Windows; `#c` copies on Mac. **Syntax help** opens the syntax guide.
 
-**Activate the window under the cursor before sending** activates the gesture target first. Without it, shortcuts go to whichever application receives keyboard input. The target also follows **Preferences → Gestures act on**. For literal text, choose **Type text** from the [action library](action-library.md), or use [text-first input](key-sequences.md#text-and-escaping) through Lua.
+Before sending, Mousetroke activates the window that was under the cursor when the gesture started (on Mac it also brings that window to the front), and the keys go to it rather than to the program that has focus. For literal text, choose **Type text** from the [action library](action-library.md), or use [text-first input](key-sequences.md#text-and-escaping) through Lua.
 
 ## Window actions
 
@@ -90,6 +90,6 @@ Use these placeholders in **Open a URL → URL**, **Run a command**, and **Open 
 | `%MS_WIN_NAME%` | Target window title; Mac fetches it through Accessibility when needed. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Gesture-start screen coordinates. |
 | `%MS_MOUSE_Y_FLIP%` | Virtual-screen bottom coordinate minus the gesture-start Y coordinate. |
-| `%MS_TARGET_MODE%` | `UnderCursor` or `Focused`, according to the target preference. |
+| `%MS_TARGET_MODE%` | Always `UnderCursor`; kept for older scripts. |
 
 Unavailable target variables may be absent; unknown placeholders remain unchanged. Only selected text receives automatic URL encoding in a URL template. Other substitutions are inserted as-is. Lua uses [entry arguments](lua-basics.md#entry-arguments) and `ms` functions instead of placeholder expansion.

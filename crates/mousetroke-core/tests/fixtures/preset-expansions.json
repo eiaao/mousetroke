@@ -8,8 +8,7 @@
       "type": "key_sequence",
       "keys": "^w",
       "mode": "down_up",
-      "secured": false,
-      "activate_target": false
+      "secured": false
     }
   },
   {
@@ -21,8 +20,7 @@
       "type": "key_sequence",
       "keys": "^c",
       "mode": "down_up",
-      "secured": false,
-      "activate_target": false
+      "secured": false
     }
   },
   {
@@ -127,8 +125,7 @@
       "type": "key_sequence",
       "keys": "#w",
       "mode": "down_up",
-      "secured": false,
-      "activate_target": false
+      "secured": false
     }
   },
   {
@@ -140,8 +137,7 @@
       "type": "key_sequence",
       "keys": "#c",
       "mode": "down_up",
-      "secured": false,
-      "activate_target": false
+      "secured": false
     }
   },
   {

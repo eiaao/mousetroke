@@ -27,7 +27,7 @@ Sous Windows : récupérez l’exécutable officiel depuis la page des versions,
 
 ## Une application ne reçoit pas les touches
 
-Essayez le raccourci sur le clavier physique. Vérifiez si l’application est active, ou activez **Activer d’abord la fenêtre sous le curseur**. Confirmez la préférence de cible des gestes et utilisez la [syntaxe correcte](key-sequences.md) : `^` est Control, tandis que `#` est Command sur Mac. Séparez les étapes dépendantes par un court `{SLEEP 100}` si l’application a besoin de temps pour ouvrir un menu ou une boîte de dialogue.
+Essayez le raccourci sur le clavier physique. Les touches sont envoyées à la fenêtre qui se trouvait sous le curseur au début du geste ; tracez donc le geste au-dessus de la fenêtre cible. Utilisez la [syntaxe correcte](key-sequences.md) : `^` est Control, tandis que `#` est Command sur Mac. Séparez les étapes dépendantes par un court `{SLEEP 100}` si l’application a besoin de temps pour ouvrir un menu ou une boîte de dialogue.
 
 Les séquences de touches Mac sautent les jetons souris/molette, les jetons de touches média/volume, Insert, Print Screen, Break et F21–F24. Utilisez **Média et système** pour les actions média/volume. Les options non prises en charge sont marquées dans l’éditeur ; consultez aussi le journal.
 

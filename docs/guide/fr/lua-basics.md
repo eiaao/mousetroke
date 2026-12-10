@@ -38,7 +38,7 @@ L’entrée complète est `ms_action(pos, wid, pid, exe, title, mode)` :
 | `pid` | integer | ID de processus de la cible, ou 0. |
 | `exe` | string | Identité de l’exécutable sous Windows, en général un chemin complet ; identifiant de bundle ou chemin d’exécutable sur Mac. Vide si indisponible. |
 | `title` | string | Titre de la fenêtre cible, ou une chaîne vide. Mac récupère le titre via l’Accessibilité sur le thread de travail. |
-| `mode` | string | Exactement `UnderCursor` ou `Focused`, issu de **Préférences → Les gestes agissent sur**. Ce n’est ni le bouton déclencheur ni le nom du geste. |
+| `mode` | string | Toujours `UnderCursor`, conservé pour les anciens scripts. Ce n’est ni le bouton déclencheur ni le nom du geste. |
 
 La cible est capturée pour le geste. `pos` peut différer des coordonnées de départ du geste dans les variables d’action. La saisie au clavier va toujours à l’application active, sauf si vous activez la cible. Sur Mac, `ms.focus_win(wid)` peut activer uniquement l’application cible de ce geste. Le texte d’espace réservé comme `%MS_PID%` n’est pas développé en Lua ; utilisez directement `pid`.
 

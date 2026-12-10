@@ -253,10 +253,6 @@ function ActionFields({ action, onChange, depth }: { action: AdvancedAction; onC
           <p className="field-help">
             <button type="button" className="link" onClick={() => api.openPath("key_sequences")}>{t("ui.keys.syntax_help")}</button>
           </p>
-          <label className="check">
-            <input type="checkbox" checked={!!action.activate_target} onChange={(e) => onChange({ ...action, activate_target: e.target.checked })} />
-            {t("ui.action.activate_first")}
-          </label>
         </div>
       );
     case "window_op":

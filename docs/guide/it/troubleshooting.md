@@ -27,7 +27,7 @@ Windows: procurati l'eseguibile ufficiale dalla pagina delle versioni, verifica 
 
 ## Un'applicazione non riceve i tasti
 
-Prova la scorciatoia sulla tastiera fisica. Controlla che l'applicazione sia attiva, oppure attiva **Attiva prima la finestra sotto il cursore**. Conferma la preferenza sul bersaglio del gesto e usa la [sintassi corretta](key-sequences.md): `^` è Control, mentre `#` è Command su Mac. Separa i passaggi dipendenti con un breve `{SLEEP 100}` se l'app richiede tempo per aprire un menu o una finestra di dialogo.
+Prova la scorciatoia sulla tastiera fisica. I tasti vanno alla finestra che era sotto il cursore all'inizio del gesto, quindi disegna il gesto sulla finestra di destinazione. Usa la [sintassi corretta](key-sequences.md): `^` è Control, mentre `#` è Command su Mac. Separa i passaggi dipendenti con un breve `{SLEEP 100}` se l'app richiede tempo per aprire un menu o una finestra di dialogo.
 
 Le sequenze di tasti su Mac saltano i token mouse/rotella, i token dei tasti multimediali/volume, Insert, Print Screen, Break e F21–F24. Usa **Media e sistema** per le azioni multimediali/volume. Le opzioni non supportate sono contrassegnate nell'editor; controlla anche il log.
 
