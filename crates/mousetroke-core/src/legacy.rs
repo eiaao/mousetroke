@@ -41,7 +41,6 @@ pub(crate) enum LegacyCommand {
         keys: String,
         mode: Option<String>,
         secured: Option<bool>,
-        activate_target_window: Option<bool>,
     },
     #[serde(rename_all = "PascalCase")]
     Cmd { code: String },
@@ -140,7 +139,6 @@ pub(crate) struct LegacyPrefs {
     show_status_icon: Option<bool>,
     path_color_normal: Option<String>,
     label_color_normal: Option<String>,
-    target_mode: Option<String>,
     path_line_width: Option<f64>,
     gesture_name_pos: Option<f64>,
     skip_version: Option<String>,
@@ -227,12 +225,6 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
     if let Some(v) = prefs.stroke_min_move { settings.min_stroke_px = v; }
     if let Some(v) = prefs.show_status_icon { settings.show_tray = v; }
     if let Some(v) = prefs.pause_resume_hotkey { settings.pause_hotkey = v; }
-    if let Some(v) = prefs.target_mode.as_deref() {
-        settings.target_mode = match v {
-            "Focused" => TargetMode::Focused,
-            _ => TargetMode::UnderCursor,
-        };
-    }
     if let Some(v) = prefs.show_path { settings.trail.show = v; }
     // 旧格式默认外观（细线 + 19% 黑 + 白描边）依赖描边才看得见；Mousetroke 不描边，
     // 遇到旧格式默认值就保留自己的默认外观，用户改过的值照常导入
@@ -299,7 +291,7 @@ fn parse_wg_key(raw: &str) -> PatternKey {
 
 fn convert_command(c: &LegacyCommand) -> Action {
     match c {
-        LegacyCommand::SendKeys { keys, mode, secured, activate_target_window } => Action::KeySequence {
+        LegacyCommand::SendKeys { keys, mode, secured } => Action::KeySequence {
             keys: keys.clone(),
             mode: match mode.as_deref() {
                 Some("Mapping") => SendMode::Mapping,
@@ -309,7 +301,6 @@ fn convert_command(c: &LegacyCommand) -> Action {
                 _ => SendMode::DownUp,
             },
             secured: *secured == Some(true),
-            activate_target: *activate_target_window == Some(true),
         },
         LegacyCommand::Cmd { code } => Action::Shell { script: crate::vars::convert_legacy_placeholders(code) },
         LegacyCommand::Script { code } => Action::Lua { code: code.clone() },

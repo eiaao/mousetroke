@@ -112,7 +112,7 @@ export function ActionPicker({
       setCustomError(error);
       return;
     }
-    onPick({ type: "key_sequence", keys, activate_target: false });
+    onPick({ type: "key_sequence", keys });
   };
   const closePicker = () => {
     invalidateValidation();

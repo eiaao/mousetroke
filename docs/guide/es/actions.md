@@ -14,7 +14,7 @@ Las acciones existentes muestran **Cambiar**. Las acciones predefinidas que se p
 
 Para crear esta acción, haz clic en **Enviar un atajo…** arriba del selector, graba o escribe una combinación y haz clic en **Usar esta acción**; después edítala aquí. Introduce una [secuencia de teclas](key-sequences.md), o haz clic en **Grabar**, pulsa el atajo y haz clic en **Hecho**. Por ejemplo, `^c` copia en Windows; `#c` copia en Mac. **Ayuda de sintaxis** abre la guía de sintaxis.
 
-**Activar antes la ventana bajo el cursor** activa primero el objetivo del gesto. Sin esta opción, los atajos van a la aplicación que reciba la entrada de teclado. El objetivo también sigue **Preferencias → Los gestos actúan sobre**. Para escribir texto literalmente, elige **Insertar texto** en la [biblioteca de acciones](action-library.md), o usa la [entrada en modo texto](key-sequences.md#texto-y-escape) mediante Lua.
+Antes de enviar, Mousetroke activa la ventana que estaba bajo el cursor cuando empezó el gesto (en Mac además la trae al frente), y las teclas van a ella en lugar de al programa que tiene el foco. Para escribir texto literalmente, elige **Insertar texto** en la [biblioteca de acciones](action-library.md), o usa la [entrada en modo texto](key-sequences.md#texto-y-escape) mediante Lua.
 
 ## Acciones de ventana
 
@@ -90,6 +90,6 @@ Usa estos marcadores en **Abrir una URL → URL**, **Ejecutar un comando** y **A
 | `%MS_WIN_NAME%` | Título de la ventana objetivo; en Mac se obtiene mediante Accesibilidad cuando es necesario. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Coordenadas de pantalla del inicio del gesto. |
 | `%MS_MOUSE_Y_FLIP%` | Coordenada inferior de la pantalla virtual menos la coordenada Y del inicio del gesto. |
-| `%MS_TARGET_MODE%` | `UnderCursor` o `Focused`, según la preferencia de objetivo. |
+| `%MS_TARGET_MODE%` | Siempre `UnderCursor`; se conserva para scripts antiguos. |
 
 Las variables de objetivo no disponibles pueden faltar; los marcadores desconocidos quedan sin cambios. Solo el texto seleccionado recibe codificación de URL automática en una plantilla de URL. Las demás sustituciones se insertan tal cual. Lua usa los [argumentos de entrada](lua-basics.md#argumentos-de-entrada) y las funciones de `ms` en lugar de la expansión de marcadores.

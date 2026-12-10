@@ -14,7 +14,7 @@ Le azioni esistenti mostrano **Cambia**. Le azioni predefinite che corrispondono
 
 Per creare questa azione clicca **Invia una scorciatoia…** in cima al selettore, registra o digita una combinazione e clicca **Usa questa azione**; poi modificala qui. Inserisci una [sequenza di tasti](key-sequences.md), oppure clicca **Registra**, premi la scorciatoia e clicca **Fatto**. Per esempio, `^c` copia su Windows; `#c` copia su Mac. **Guida alla sintassi** apre la guida dedicata alla sintassi.
 
-**Attiva prima la finestra sotto il cursore** attiva prima il bersaglio del gesto. Senza questa opzione, le scorciatoie vanno all'applicazione che riceve l'input della tastiera. Il bersaglio segue anche **Preferenze → I gesti agiscono su**. Per inserire testo letterale, scegli **Inserisci testo** nella [libreria delle azioni](action-library.md), oppure usa l'[input in modalità testo](key-sequences.md#testo-ed-escape) tramite Lua.
+Prima di inviare, Mousetroke attiva la finestra che era sotto il cursore all’inizio del gesto (su Mac la porta anche in primo piano) e i tasti vanno a quella finestra invece che al programma con il focus. Per inserire testo letterale, scegli **Inserisci testo** nella [libreria delle azioni](action-library.md), oppure usa l'[input in modalità testo](key-sequences.md#testo-ed-escape) tramite Lua.
 
 ## Azioni sulla finestra
 
@@ -90,6 +90,6 @@ Usa questi segnaposto in **Aprire un URL → URL**, **Eseguire un comando** e **
 | `%MS_WIN_NAME%` | Titolo della finestra bersaglio; su Mac viene letto tramite Accessibilità quando serve. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Coordinate sullo schermo dell'inizio del gesto. |
 | `%MS_MOUSE_Y_FLIP%` | Coordinata inferiore dello schermo virtuale meno la coordinata Y dell'inizio del gesto. |
-| `%MS_TARGET_MODE%` | `UnderCursor` o `Focused`, secondo la preferenza del bersaglio. |
+| `%MS_TARGET_MODE%` | Sempre `UnderCursor`; mantenuto per i vecchi script. |
 
 Le variabili del bersaglio non disponibili possono mancare; i segnaposto sconosciuti restano invariati. Solo il testo selezionato riceve la codifica URL automatica in un modello di URL. Le altre sostituzioni vengono inserite così come sono. Lua usa gli [argomenti di ingresso](lua-basics.md#argomenti-di-ingresso) e le funzioni di `ms` al posto dell'espansione dei segnaposto.

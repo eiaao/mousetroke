@@ -350,7 +350,6 @@ mod tests {
             keys: "#w".into(),
             mode: SendMode::DownUp,
             secured: false,
-            activate_target: false,
         });
         EXECUTOR.with(|slot| {
             let executor = slot.borrow();

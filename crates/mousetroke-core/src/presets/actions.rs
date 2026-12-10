@@ -383,7 +383,7 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
     }
     Ok(PreparedAction::Advanced(match expansion {
         Expansion::Native(_) => unreachable!(),
-        Expansion::Keys(keys) => Action::KeySequence { keys: keys.into(), mode: SendMode::DownUp, secured: false, activate_target: false },
+        Expansion::Keys(keys) => Action::KeySequence { keys: keys.into(), mode: SendMode::DownUp, secured: false },
         Expansion::Window(op) => Action::WindowOp { op, allow_child: false },
         Expansion::SystemKey(key) => Action::SystemKey { key: key.into() },
         Expansion::Launch(exe) => launch_action(exe, None),

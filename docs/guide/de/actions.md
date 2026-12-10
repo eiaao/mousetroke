@@ -14,7 +14,7 @@ Vorhandene Aktionen zeigen **Ersetzen**. Voreinstellungen, die sich als bearbeit
 
 Um diese Aktion anzulegen, klicken Sie oben in der Auswahl auf **Tastenkürzel senden…**, nehmen eine Kombination auf oder tippen sie ein und klicken auf **Diese Aktion verwenden**; danach bearbeiten Sie sie hier. Geben Sie eine [Tastenfolge](key-sequences.md) ein, oder klicken Sie auf **Aufnehmen**, drücken Sie das Kürzel und klicken Sie auf **Fertig**. Zum Beispiel kopiert `^c` unter Windows und `#c` auf dem Mac. **Syntaxhilfe** öffnet die Syntaxanleitung.
 
-**Zuerst das Fenster unter dem Cursor aktivieren** aktiviert zuerst das Gestenziel. Ohne diese Option gehen Kürzel an die Anwendung, die gerade Tastatureingaben erhält. Das Ziel folgt außerdem **Einstellungen → Gesten wirken auf**. Für unveränderten Text wählen Sie **Text einfügen** in der [Aktionsbibliothek](action-library.md) oder nutzen die [Text-zuerst-Eingabe](key-sequences.md#text-und-escaping) über Lua.
+Vor dem Senden aktiviert Mousetroke das Fenster, das beim Start der Geste unter dem Cursor lag (auf dem Mac holt es dieses Fenster außerdem nach vorn), und die Tasten gehen an dieses Fenster statt an das Programm mit dem Fokus. Für unveränderten Text wählen Sie **Text einfügen** in der [Aktionsbibliothek](action-library.md) oder nutzen die [Text-zuerst-Eingabe](key-sequences.md#text-und-escaping) über Lua.
 
 ## Fensteraktionen
 
@@ -90,6 +90,6 @@ Verwenden Sie diese Platzhalter in **URL öffnen → URL**, **Befehl ausführen*
 | `%MS_WIN_NAME%` | Titel des Zielfensters; der Mac holt ihn bei Bedarf über Bedienungshilfen. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Bildschirmkoordinaten beim Gestenstart. |
 | `%MS_MOUSE_Y_FLIP%` | Unterkante des virtuellen Bildschirms minus der Y-Koordinate beim Gestenstart. |
-| `%MS_TARGET_MODE%` | `UnderCursor` oder `Focused`, entsprechend der Zieleinstellung. |
+| `%MS_TARGET_MODE%` | Immer `UnderCursor`; bleibt für ältere Skripte erhalten. |
 
 Nicht verfügbare Zielvariablen können fehlen; unbekannte Platzhalter bleiben unverändert. Nur markierter Text wird in einer URL-Vorlage automatisch URL-kodiert. Andere Ersetzungen werden unverändert eingefügt. Lua nutzt [Einstiegsargumente](lua-basics.md#einstiegsargumente) und `ms`-Funktionen statt der Platzhalterersetzung.

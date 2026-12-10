@@ -333,9 +333,6 @@ pub enum Action {
         mode: SendMode,
         #[serde(default)]
         secured: bool,
-        /// 执行前先激活目标窗口。
-        #[serde(default)]
-        activate_target: bool,
     },
     /// Shell 脚本（cmd /C，支持 `%MS_*%` 变量，M4）。
     Shell { script: String },
@@ -400,9 +397,6 @@ enum KnownAction {
         mode: SendMode,
         #[serde(default)]
         secured: bool,
-        /// 执行前先激活目标窗口。
-        #[serde(default)]
-        activate_target: bool,
     },
     Shell { script: String },
     Lua { code: String },
@@ -549,8 +543,6 @@ pub struct Settings {
     pub drag_timeout_hint: bool,
     /// 轨迹最小识别距离(px)。
     pub min_stroke_px: u32,
-    /// under_cursor（鼠标下窗口）| focused（活动窗口）。
-    pub target_mode: TargetMode,
     /// 暂停/恢复热键（keyseq 语法）。
     pub pause_hotkey: String,
     /// 前台全屏时暂停鼠标手势和触发角，程序规则可覆盖。
@@ -582,14 +574,6 @@ impl UiTheme {
     fn is_system(&self) -> bool {
         *self == Self::System
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TargetMode {
-    #[default]
-    UnderCursor,
-    Focused,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -629,7 +613,6 @@ impl Default for Settings {
             drag_timeout_ms: 500,
             drag_timeout_hint: true,
             min_stroke_px: 30,
-            target_mode: TargetMode::UnderCursor,
             pause_hotkey: "#({ESC})".into(),
             pause_on_fullscreen: true,
             show_tray: true,
@@ -1078,7 +1061,7 @@ mod builtin_tests {
             assert_eq!(desktop.is_some(), platform == Platform::Windows);
             if let Some(desktop) = desktop {
                 assert!(desktop.inherit_global && !desktop.disabled);
-                assert!(desktop.bindings.iter().all(|b| matches!(&b.action, Action::KeySequence { activate_target: true, .. })));
+                assert!(desktop.bindings.iter().all(|b| matches!(&b.action, Action::KeySequence { .. })));
             }
             if platform == Platform::Macos {
                 for (identity, _, _) in crate::presets::MAC_DISABLE_SUGGESTIONS {

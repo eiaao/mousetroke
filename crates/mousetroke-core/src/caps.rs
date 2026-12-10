@@ -76,11 +76,10 @@ pub fn repair(action: Action, platform: Platform) -> Action {
             regex: false,
             if_running: if if_running == IfRunning::SendKeys { IfRunning::Activate } else { if_running },
         },
-        Action::KeySequence { keys, secured, activate_target, .. } => Action::KeySequence {
+        Action::KeySequence { keys, secured, .. } => Action::KeySequence {
             keys: strip_mouse_keys(&keys),
             mode: SendMode::DownUp,
             secured,
-            activate_target,
         },
         Action::Menu { items, .. } => Action::Menu { columns: 1, items },
         other => other,

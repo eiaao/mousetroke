@@ -38,7 +38,7 @@ Der vollständige Einstieg ist `ms_action(pos, wid, pid, exe, title, mode)`:
 | `pid` | integer | Prozess-ID des Ziels oder 0. |
 | `exe` | string | Identität der ausführbaren Datei unter Windows, normalerweise ein vollständiger Pfad; Mac-Bundle-ID oder Pfad zur ausführbaren Datei. Leer, wenn nicht verfügbar. |
 | `title` | string | Titel des Zielfensters oder eine leere Zeichenkette. Der Mac holt den Titel im Worker über Bedienungshilfen. |
-| `mode` | string | Genau `UnderCursor` oder `Focused`, aus **Einstellungen → Gesten wirken auf**. Es ist weder die Auslösertaste noch der Gestenname. |
+| `mode` | string | Immer `UnderCursor`, bleibt für ältere Skripte erhalten. Es ist weder die Auslösertaste noch der Gestenname. |
 
 Das Ziel wird für die Geste erfasst. `pos` kann von den Startkoordinaten der Geste in den Aktionsvariablen abweichen. Tastatureingaben gehen weiterhin an die aktive App, solange Sie das Ziel nicht aktivieren. Auf dem Mac kann `ms.focus_win(wid)` nur die Ziel-App dieser Geste aktivieren. Platzhaltertext wie `%MS_PID%` wird in Lua nicht ersetzt; verwenden Sie `pid` direkt.
 

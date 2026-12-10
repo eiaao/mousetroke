@@ -690,7 +690,6 @@
     "drag_timeout_ms": 500,
     "drag_timeout_hint": true,
     "min_stroke_px": 30,
-    "target_mode": "under_cursor",
     "pause_hotkey": "#({ESC})",
     "show_tray": true,
     "trail": {

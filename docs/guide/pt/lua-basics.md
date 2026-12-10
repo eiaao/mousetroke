@@ -38,7 +38,7 @@ A entrada completa é `ms_action(pos, wid, pid, exe, title, mode)`:
 | `pid` | integer | ID do processo alvo, ou 0. |
 | `exe` | string | Identidade do executável no Windows, normalmente um caminho completo; ID de bundle ou caminho de executável no Mac. Vazia se indisponível. |
 | `title` | string | Título da janela alvo, ou uma string vazia. O Mac obtém o título pela Acessibilidade no worker. |
-| `mode` | string | Exatamente `UnderCursor` ou `Focused`, de **Preferências → Os gestos agem sobre**. Não é o botão de disparo nem o nome do gesto. |
+| `mode` | string | Sempre `UnderCursor`, mantido para scripts antigos. Não é o botão de disparo nem o nome do gesto. |
 
 O alvo é capturado para o gesto. `pos` pode diferir das coordenadas do início do gesto nas variáveis de ação. A entrada do teclado continua indo para o aplicativo ativo, a menos que você ative o alvo. No Mac, `ms.focus_win(wid)` pode ativar apenas o aplicativo alvo deste gesto. Textos de espaços reservados como `%MS_PID%` não são expandidos no Lua; use `pid` diretamente.
 

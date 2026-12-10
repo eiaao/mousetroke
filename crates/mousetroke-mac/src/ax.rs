@@ -381,6 +381,12 @@ pub(crate) fn lua_set_window_state(expected: &Window, state: &str, work_areas: &
         crate::log!("Lua AX 窗口状态操作完成: status={status}");
     }
 }
+/// 发送按键前把目标窗口提到所属应用的最前；找不到时按键发给应用当前窗口。
+pub fn raise(pid: u32, expected: Option<&Window>, pos: (i32, i32)) {
+    if window(pid, expected, pos).is_none_or(|window| window.perform("AXRaise") != 0) {
+        crate::log!("未能提升目标 AX 窗口，按键发给应用当前窗口");
+    }
+}
 pub(crate) fn lua_focus_window(expected: &Window) -> bool {
     let Some(window) = lua_window(expected) else {
         return false;

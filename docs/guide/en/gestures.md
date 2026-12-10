@@ -34,7 +34,6 @@ Under **Preferences → Recognition**:
 |---|---|
 | Hold-still time before treating it as a click | Default 500 ms; slider 150–1500 ms. Hold without movement for this long to pass through a normal click/drag. |
 | Stroke sensitivity | Default 30 px; slider 10–80 px. Smaller values recognize shorter strokes but make accidental gestures easier. |
-| Gestures act on | Choose **the window under the cursor** (default) or **the active window**. |
 
 Under **Appearance**, **Interface theme** (System, Light or Dark) affects only the settings window and applies immediately. **Feedback while drawing** starts with a live preview, followed by three independent switches: **Trail**, **Direction arrows** and **Gesture name**. For example, turn off only the arrows to see just the trail while drawing, with the name shown once a gesture matches; **Gesture name** also controls the **Unrecognized** hint when nothing matches. Next come two style columns: **Trail style** has width, color, opacity and **Fade out when done**; **Prompt text style** is shared by arrows and gesture name, with size (16–96 px, default 24 px; can be increased on high-resolution screens), color and opacity. The trail and the prompt text each have one color and opacity; they do not change color when a gesture is recognized. Last is **Throw a bomb at scribbles (easter egg)**, on by default: when a gesture gets too long and is canceled, a bomb lands at the cursor, at most once every 30 seconds and never in full-screen apps. There is no shape-recognition threshold slider here.
 

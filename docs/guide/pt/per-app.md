@@ -27,7 +27,7 @@ O editor de gestos mostra onde o vínculo está armazenado. Clique com o botão 
 
 ## Área de trabalho (Windows)
 
-**Área de trabalho** na barra lateral reúne os gestos desenhados em uma parte vazia da área de trabalho. Funciona como o escopo de um aplicativo: você pode dar a ela gestos próprios, escolher **Usar também os gestos globais** ou desativar **Usar gestos**. Por padrão, ela usa os gestos globais e as bordas da tela, além de dois gestos da área de trabalho: o desenho de **Nova aba** cria uma nova pasta, e manter o botão direito pressionado enquanto se clica com o botão esquerdo renomeia o ícone selecionado. Esses dois ativam a área de trabalho antes de enviar as teclas.
+**Área de trabalho** na barra lateral reúne os gestos desenhados em uma parte vazia da área de trabalho. Funciona como o escopo de um aplicativo: você pode dar a ela gestos próprios, escolher **Usar também os gestos globais** ou desativar **Usar gestos**. Por padrão, ela usa os gestos globais e as bordas da tela, além de dois gestos da área de trabalho: o desenho de **Nova aba** cria uma nova pasta, e manter o botão direito pressionado enquanto se clica com o botão esquerdo renomeia o ícone selecionado.
 
 Na área de trabalho, fechar, minimizar, maximizar ou fixar uma janela, sair de um aplicativo e forçar o encerramento de um aplicativo são ignorados, para que não abram a caixa de desligamento nem encerrem o Explorador de Arquivos.
 

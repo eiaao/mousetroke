@@ -38,7 +38,7 @@ The full entry is `ms_action(pos, wid, pid, exe, title, mode)`:
 | `pid` | integer | Target process ID, or 0. |
 | `exe` | string | Windows executable identity, normally a full path; Mac bundle ID or executable path. Empty if unavailable. |
 | `title` | string | Target window title, or an empty string. Mac fetches the title through Accessibility on the worker. |
-| `mode` | string | Exactly `UnderCursor` or `Focused`, from **Preferences → Gestures act on**. It is not the trigger button or gesture name. |
+| `mode` | string | Always `UnderCursor`, kept for older scripts. It is not the trigger button or gesture name. |
 
 The target is captured for the gesture. `pos` can differ from the gesture-start coordinates in the action variables. Keyboard input still goes to the active app unless you activate the target. On Mac, `ms.focus_win(wid)` can activate only this gesture's target app. Placeholder text such as `%MS_PID%` is not expanded in Lua; use `pid` directly.
 

@@ -27,7 +27,7 @@ Windows: Holen Sie die offizielle ausführbare Datei von der Veröffentlichungss
 
 ## Eine Anwendung empfängt keine Tasten
 
-Probieren Sie das Kürzel auf der physischen Tastatur. Prüfen Sie, ob die Anwendung aktiv ist, oder aktivieren Sie **Zuerst das Fenster unter dem Cursor aktivieren**. Bestätigen Sie die Einstellung des Gestenziels und verwenden Sie die [korrekte Syntax](key-sequences.md): `^` ist Strg, während `#` auf dem Mac Command ist. Trennen Sie voneinander abhängige Schritte mit einem kurzen `{SLEEP 100}`, wenn die App Zeit braucht, um ein Menü oder einen Dialog zu öffnen.
+Probieren Sie das Kürzel auf der physischen Tastatur. Die Tasten gehen an das Fenster, das beim Start der Geste unter dem Cursor liegt; zeichnen Sie die Geste also über dem Zielfenster. Verwenden Sie die [korrekte Syntax](key-sequences.md): `^` ist Strg, während `#` auf dem Mac Command ist. Trennen Sie voneinander abhängige Schritte mit einem kurzen `{SLEEP 100}`, wenn die App Zeit braucht, um ein Menü oder einen Dialog zu öffnen.
 
 Mac-Tastenfolgen überspringen Maus-/Rad-Zeichen, Medien-/Lautstärketasten-Zeichen, Insert, Print Screen, Break und F21–F24. Verwenden Sie **Medien und System** für Medien-/Lautstärkeaktionen. Nicht unterstützte Optionen sind im Editor markiert; sehen Sie auch im Protokoll nach.
 

@@ -1,5 +1,5 @@
 use mousetroke_core::caps::Platform;
-use mousetroke_core::schema::{Action, Config, Scope};
+use mousetroke_core::schema::{Action, Config, Scope, Settings};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -64,10 +64,10 @@ fn malformed_known_actions_and_invalid_tags_still_fail() {
 #[test]
 fn known_action_json_shapes_remain_compatible() {
     let canonical = json!([
-        {"type":"key_sequence","keys":"^c","mode":"down_up","secured":false,"activate_target":false},
+        {"type":"key_sequence","keys":"^c","mode":"down_up","secured":false},
         {"type":"shell","script":"echo hello"}, {"type":"lua","code":"function ms_action() end"},
         {"type":"open_url","url_template":"https://example.com/","browser":null},
-        {"type":"menu","columns":1,"items":[{"label":"Copy","action":{"type":"key_sequence","keys":"#c","mode":"down_up","secured":false,"activate_target":true}}]},
+        {"type":"menu","columns":1,"items":[{"label":"Copy","action":{"type":"key_sequence","keys":"#c","mode":"down_up","secured":false}}]},
         {"type":"launch_app","exe":"editor.exe","args":null,"elevate":false,"win_class":null,"win_title":null,"regex":false,"if_running":"activate"},
         {"type":"window_op","op":"close","allow_child":false}, {"type":"system_key","key":"PLAY_PAUSE"}
     ]);
@@ -75,6 +75,11 @@ fn known_action_json_shapes_remain_compatible() {
         let action: Action = serde_json::from_value(raw.clone()).unwrap();
         assert_eq!(serde_json::to_value(action).unwrap(), *raw);
     }
+    // 0.4.0 及更早的配置里有 activate_target 与 target_mode：读到后忽略，不报错（#159 起总是先激活目标窗口）。
+    let old: Action = serde_json::from_value(json!({"type":"key_sequence","keys":"^w","activate_target":true})).unwrap();
+    assert!(matches!(old, Action::KeySequence { keys, .. } if keys == "^w"));
+    let settings: Settings = serde_json::from_value(json!({"target_mode":"focused"})).unwrap();
+    assert_eq!(settings, Settings::default());
 }
 
 #[test]

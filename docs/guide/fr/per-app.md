@@ -27,7 +27,7 @@ L’éditeur de gestes indique où la liaison est enregistrée. Faites un clic d
 
 ## Bureau (Windows)
 
-**Bureau** dans la barre latérale regroupe les gestes tracés sur une zone vide du bureau. Il fonctionne comme la portée d’une appli : vous pouvez lui donner ses propres gestes, choisir **Utiliser aussi les gestes globaux** ou désactiver **Utiliser les gestes**. Par défaut, il utilise les gestes globaux et les bords d’écran, plus deux gestes de bureau : le tracé de **Nouvel onglet** crée un nouveau dossier, et maintenir le bouton droit en cliquant avec le bouton gauche renomme l’icône sélectionnée. Ces deux gestes activent le bureau avant d’envoyer les touches.
+**Bureau** dans la barre latérale regroupe les gestes tracés sur une zone vide du bureau. Il fonctionne comme la portée d’une appli : vous pouvez lui donner ses propres gestes, choisir **Utiliser aussi les gestes globaux** ou désactiver **Utiliser les gestes**. Par défaut, il utilise les gestes globaux et les bords d’écran, plus deux gestes de bureau : le tracé de **Nouvel onglet** crée un nouveau dossier, et maintenir le bouton droit en cliquant avec le bouton gauche renomme l’icône sélectionnée.
 
 Sur le bureau, fermer, réduire, agrandir ou épingler une fenêtre, quitter une appli et la forcer à quitter sont ignorés, afin qu’ils ne puissent pas ouvrir la boîte de dialogue d’arrêt ni terminer l’Explorateur de fichiers.
 

@@ -14,7 +14,7 @@ As ações existentes mostram **Trocar**. As ações predefinidas que correspond
 
 Para criar esta ação, clique em **Enviar um atalho…** no topo do seletor, grave ou digite uma combinação e clique em **Usar esta ação**; depois edite-a aqui. Digite uma [sequência de teclas](key-sequences.md), ou clique em **Gravar**, pressione o atalho e clique em **Concluir**. Por exemplo, `^c` copia no Windows; `#c` copia no Mac. A **Ajuda de sintaxe** abre o guia de sintaxe.
 
-**Ativar antes a janela sob o cursor** ativa primeiro o alvo do gesto. Sem ela, os atalhos vão para o aplicativo que estiver recebendo a entrada do teclado. O alvo também segue **Preferências → Os gestos agem sobre**. Para inserir texto literal, escolha **Inserir texto** na [biblioteca de ações](action-library.md), ou use a [entrada em modo texto](key-sequences.md#texto-e-escape) por meio do Lua.
+Antes de enviar, o Mousetroke ativa a janela que estava sob o cursor quando o gesto começou (no Mac, também a traz para a frente), e as teclas vão para ela, não para o aplicativo com o foco. Para inserir texto literal, escolha **Inserir texto** na [biblioteca de ações](action-library.md), ou use a [entrada em modo texto](key-sequences.md#texto-e-escape) por meio do Lua.
 
 ## Ações de janela
 
@@ -90,6 +90,6 @@ Use estes espaços reservados em **Abrir uma URL → URL**, **Executar um comand
 | `%MS_WIN_NAME%` | Título da janela alvo; o Mac o obtém pela Acessibilidade quando necessário. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Coordenadas de tela no início do gesto. |
 | `%MS_MOUSE_Y_FLIP%` | Coordenada inferior da tela virtual menos a coordenada Y do início do gesto. |
-| `%MS_TARGET_MODE%` | `UnderCursor` ou `Focused`, conforme a preferência de alvo. |
+| `%MS_TARGET_MODE%` | Sempre `UnderCursor`; mantido para scripts antigos. |
 
 Variáveis de alvo indisponíveis podem estar ausentes; espaços reservados desconhecidos permanecem inalterados. Somente o texto selecionado recebe codificação automática de URL em um modelo de URL. As demais substituições são inseridas como estão. O Lua usa os [argumentos de entrada](lua-basics.md#argumentos-de-entrada) e as funções de `ms` em vez da expansão de espaços reservados.

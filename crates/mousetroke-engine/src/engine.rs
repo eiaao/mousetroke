@@ -1182,13 +1182,8 @@ impl Engine {
         v.insert("MS_MOUSE_Y".into(), y.to_string());
         let (_, _, _, vh) = self.overlay.virtual_rect();
         v.insert("MS_MOUSE_Y_FLIP".into(), (vh - y).to_string());
-        v.insert(
-            "MS_TARGET_MODE".into(),
-            match self.cfg.settings.target_mode {
-                mousetroke_core::schema::TargetMode::UnderCursor => "UnderCursor".into(),
-                mousetroke_core::schema::TargetMode::Focused => "Focused".into(),
-            },
-        );
+        // 手势始终作用于鼠标下的窗口；保留变量供旧脚本读取。
+        v.insert("MS_TARGET_MODE".into(), "UnderCursor".into());
         v
     }
 }
