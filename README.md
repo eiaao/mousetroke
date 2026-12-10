@@ -13,18 +13,19 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 
 ![Mousetroke demo: draw a gesture to copy, adjust volume, and record a new gesture (Chinese UI)](docs/images/mousetroke-demo.gif)
 
-![Mousetroke settings](docs/images/settings-en.png)
+![Mousetroke settings: the Browsers app group with its own gestures](docs/images/settings-en.png)
 
 - About 50 built-in gestures, all editable; record your own by drawing it once
-- Gesture editors float over the list and close when you click outside them
+- App groups: browsers, code editors, office and chat apps can each share one set of gestures,
+  matched in the order app → group → all apps
+- Per-app rules, or turn gestures off entirely in remote-desktop / 3D / design apps
 - Screen corners and edges: Start menu, show desktop, volume, brightness (DDC/CI for external monitors)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script
-- Per-app rules, or turn gestures off entirely in remote-desktop / 3D / design apps
-- Adjust the gesture name's text size in Preferences while keeping existing configurations compatible
-- Copy or move gestures between apps from the gesture menu, with a choice when patterns conflict
+- A gesture library to reuse one gesture in several apps; copy or move gestures between apps
+- Show or hide the trail, the direction arrows and the gesture name separately, with a live preview
 - Pauses automatically for fullscreen games, video and presentations, with global and per-app controls; `Win+Esc` pauses any time
-- About 19 MB of memory; a single portable exe (≈13 MB); 11 interface languages
+- About 19 MB of memory; a single exe (≈16 MB) or a portable zip; 11 interface languages
 
 ## Install
 
