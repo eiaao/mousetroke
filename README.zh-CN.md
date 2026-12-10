@@ -1,31 +1,27 @@
 # Mousetroke
 
-macOS 测试版提供 [通用 DMG](https://github.com/eiaao/mousetroke/releases/latest/download/Mousetroke.dmg)，支持 macOS 11+、Apple silicon 和 Intel。拖入“应用程序”并打开；从 DMG 打开时也可选择“移到应用程序”，安装后自动重新打开，共享目录不可写时改用 `~/Applications`。测试版未公证，如被拦截，到“系统设置 → 隐私与安全性 → 仍要打开”（旧系统右键 → 打开）。跟随设置引导，点击“授权…”开启辅助功能，让 Mousetroke 看见鼠标手势、操作窗口和发送快捷键；引擎事件 tap 启用后显示“准备就绪”，再试着按住右键画 `←`。也可以跳过，以后从菜单栏授权。引擎每两秒静默获取新鲜权限状态，运行中撤权也能检测；辅助功能开启几秒后仍无法监听或启用 tap，引导和菜单栏才显示输入监控兜底项，旧系统按提示开启即可。若授权后仍未生效，引导会自动重启一次，失败后提供“重启 Mousetroke”，保留设置窗口。无需屏幕录制权限。关于页“立即更新”会下载并验证 SHA-256、标识、版本和同一证书的签名要求，原地替换后自动重启，旧版在旧进程退出后移到废纸篓。替换或重启交接失败会回滚；应用内下载不带浏览器隔离属性，更新无需再次“仍要打开”，同一路径和签名要求用于保留权限。目录不可写或更新失败时可选择“手动下载”，浏览器下载的副本可能仍需“仍要打开”。偏好设置控制每日检查。
-
-Mac 卸载：从菜单栏退出，删除应用、`~/Library/Application Support/mousetroke`、`~/Library/Logs/mousetroke`，并在系统设置中移除登录项。构建、签名与验收见 [Mac 指南](crates/mousetroke-mac/README.md)。
-
 [![CI](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml/badge.svg)](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/eiaao/mousetroke?include_prereleases)](https://github.com/eiaao/mousetroke/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0098d9)
 
-**免费开源的 Windows 鼠标手势工具。** 按住右键画一笔：`←` 后退，`↓→` 关闭标签页，`↙` 最小化窗口。
+**免费开源的鼠标手势工具，支持 Windows 和 macOS（测试版）。** 按住右键画一笔：`←` 后退，`↓→` 关闭标签页，`↙` 最小化窗口。
 鼠标推到屏幕左下角打开开始菜单，贴着上边滚动滚轮调音量。只是单击右键时，菜单照常弹出。
 
 **[产品主页](https://mousetroke.com/) · [下载](https://github.com/eiaao/mousetroke/releases/latest) · [English](README.md)**
 
 文档 / Documentation：[使用指南](docs/guide/zh-CN/index.md) · [User guide](docs/guide/en/index.md) · [繁體中文指南](docs/guide/zh-TW/index.md)
 
-![Mousetroke 演示：画手势复制信息、调节音量、录制新手势](docs/images/mousetroke-demo.gif)
+![Mousetroke 演示：画 ← 后退、↓→ 关闭标签页，贴着上边滚动调音量；程序分组与外观设置](docs/images/mousetroke-demo.gif)
 
-![Mousetroke 设置界面](docs/images/settings-zh.png)
+![Mousetroke 设置界面：“浏览器”分组和组内手势](docs/images/settings-zh.png)
 
 - 内置五十多个手势，全部可改；在设置里画一遍就能录一个自己的
-- 手势编辑面板浮在列表上方，点击面板外可收起
+- 程序分组：浏览器、代码编辑器、办公、聊天软件可以各用一套手势，匹配顺序是 程序 → 分组 → 所有程序
+- 按程序分别设置，或在远程桌面、3D、设计软件里整体禁用手势
 - 屏幕边角：开始菜单、显示桌面、音量、亮度（外接显示器走 DDC/CI）
 - 八种动作：发送按键、窗口操作、打开程序、打开网址、运行命令、媒体与系统、弹出菜单、Lua 脚本
-- 按程序分别设置，或在远程桌面、3D、设计软件里整体禁用手势
-- 可在偏好设置中调整手势名称的文字大小，旧配置继续使用默认大小
-- 可从手势菜单跨程序复制或移动手势，画法冲突时选择跳过或替换
+- 手势库：同一个手势可以在多个程序里共用；也可以跨程序复制或移动手势
+- 轨迹、方向箭头、手势名可以分别显示或隐藏，带动态预览
 - 全屏游戏、视频、演示时默认自动暂停，可全局关闭或按程序设置；`Win+Esc` 随时暂停
-- 常驻内存约 19 MB；单个 exe（约 13 MB）免安装；界面支持 11 种语言
+- 常驻内存约 19 MB；单个 exe（约 16 MB）或便携版 zip；界面支持 11 种语言
 
 ## 安装
 
@@ -38,6 +34,12 @@ exe 暂未做代码签名，首次运行时 SmartScreen 可能提示，点 **更
 便携版：改为下载 `mousetroke-portable.zip`，解压到一个可写的文件夹。设置、统计和日志保存在 `mousetroke.exe` 旁的 `data` 文件夹，不写入 `%APPDATA%`，自动更新照常可用。详见[便携版](docs/guide/zh-CN/config.md#便携版windows)。
 
 卸载：在偏好设置里关掉开机自启，右键托盘图标选「退出」，再删除 `mousetroke.exe` 和 `%APPDATA%\mousetroke` 文件夹（便携版删除整个文件夹即可）。
+
+## macOS 测试版
+
+macOS 测试版提供 [通用 DMG](https://github.com/eiaao/mousetroke/releases/latest/download/Mousetroke.dmg)，支持 macOS 11+、Apple silicon 和 Intel。拖入“应用程序”并打开；从 DMG 打开时也可选择“移到应用程序”，安装后自动重新打开，共享目录不可写时改用 `~/Applications`。测试版未公证，如被拦截，到“系统设置 → 隐私与安全性 → 仍要打开”（旧系统右键 → 打开）。跟随设置引导，点击“授权…”开启辅助功能，让 Mousetroke 看见鼠标手势、操作窗口和发送快捷键；引擎事件 tap 启用后显示“准备就绪”，再试着按住右键画 `←`。也可以跳过，以后从菜单栏授权。引擎每两秒静默获取新鲜权限状态，运行中撤权也能检测；辅助功能开启几秒后仍无法监听或启用 tap，引导和菜单栏才显示输入监控兜底项，旧系统按提示开启即可。若授权后仍未生效，引导会自动重启一次，失败后提供“重启 Mousetroke”，保留设置窗口。无需屏幕录制权限。关于页“立即更新”会下载并验证 SHA-256、标识、版本和同一证书的签名要求，原地替换后自动重启，旧版在旧进程退出后移到废纸篓。替换或重启交接失败会回滚；应用内下载不带浏览器隔离属性，更新无需再次“仍要打开”，同一路径和签名要求用于保留权限。目录不可写或更新失败时可选择“手动下载”，浏览器下载的副本可能仍需“仍要打开”。偏好设置控制每日检查。
+
+Mac 卸载：从菜单栏退出，删除应用、`~/Library/Application Support/mousetroke`、`~/Library/Logs/mousetroke`，并在系统设置中移除登录项。构建、签名与验收见 [Mac 指南](crates/mousetroke-mac/README.md)。
 
 ## 从源码构建
 

@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- README 演示动图（docs/images/mousetroke-demo.gif）前半段“画手势”：960×540，window.render(t) 按秒绘制一帧，逐帧截图。整套流程见 make-gif.cmd。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 960px; height: 540px; overflow: hidden; background: #dfe6ee; font: 13px "Microsoft YaHei UI", "Segoe UI", sans-serif; color: #1f2328; }
+  #screen { position: absolute; inset: 0; }
+  .win { position: absolute; left: 0; top: 0; width: 960px; height: 512px; background: #fff; display: flex; flex-direction: column; }
+  .tabs { height: 30px; background: #eef1f5; display: flex; align-items: flex-end; padding: 0 8px; gap: 2px; font-size: 11px; }
+  .tab { width: 180px; height: 24px; border-radius: 7px 7px 0 0; padding: 5px 10px; color: #555; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+  .tab.on { background: #fff; color: #222; }
+  .tab i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .ctl { margin-left: auto; align-self: center; color: #777; letter-spacing: 16px; font-size: 11px; }
+  .bar { height: 32px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-bottom: 1px solid #e6e8eb; color: #666; font-size: 11px; }
+  .url { flex: 1; height: 22px; border-radius: 11px; background: #f1f3f5; padding: 4px 12px; color: #333; }
+  .page { flex: 1; padding: 18px 28px; position: relative; overflow: hidden; }
+  .q { width: 360px; height: 30px; border: 1px solid #dadce0; border-radius: 15px; padding: 6px 14px; margin-bottom: 16px; }
+  .r { margin-bottom: 14px; }
+  .r small { color: #4d5156; font-size: 10px; display: block; }
+  .r a { color: #1a5fd0; font-size: 15px; display: block; margin: 1px 0; }
+  .r p { color: #4d5156; font-size: 11px; }
+  h1 { font-size: 20px; margin: 4px 0 4px; }
+  .muted { color: #777; font-size: 11px; }
+  table { border-collapse: collapse; margin-top: 16px; width: 560px; font-size: 12px; }
+  td, th { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eef0f2; }
+  th { color: #777; font-weight: normal; font-size: 11px; }
+  .map { position: absolute; inset: 0; background: #e9efe4; }
+  .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; background: #eef2f7; border-top: 1px solid #d6dde6; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .taskbar b { width: 14px; height: 14px; border-radius: 4px; display: block; }
+  .tray { position: absolute; right: 10px; top: 4px; font-size: 9px; line-height: 10px; text-align: right; color: #333; }
+  #trail { position: absolute; inset: 0; pointer-events: none; }
+  .label { position: absolute; left: 480px; top: 410px; transform: translate(-50%, -50%); background: rgba(20,24,28,.78); color: rgba(255,255,255,.9); font-weight: 700; font-size: 14px; padding: 3px 9px; border-radius: 7px; white-space: nowrap; }
+  .osd { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); width: 230px; height: 44px; background: rgba(250,251,252,.97); border: 1px solid #d7dce2; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.14); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 12px; }
+  .osd .track { flex: 1; height: 4px; background: #c9ced4; border-radius: 2px; position: relative; }
+  .osd .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #0067c0; border-radius: 2px; }
+  .osd .knob { position: absolute; top: -6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #0067c0; border: 3px solid #fff; box-shadow: 0 0 0 1px #c9ced4; }
+  .cap { position: absolute; right: 18px; bottom: 40px; background: rgba(17,20,24,.86); color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 13px; }
+  #cursor { position: absolute; width: 16px; height: 22px; pointer-events: none; }
+  .ripple { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid rgba(0,103,192,.6); }
+</style>
+</head>
+<body>
+<div id="screen"></div>
+<script>
+const SEARCH = `
+  <div class="q">杭州 周末攻略</div>
+  <div class="r"><small>xihu.example.gov.cn › boat</small><a>西湖游船 时刻与票价 - 西湖景区</a><p>湖滨、断桥、岳庙等码头的首末班时间与票价。</p></div>
+  <div class="r"><small>lingyin.example.org › visit</small><a>灵隐寺 开放时间与门票</a><p>每日开放时间、飞来峰景区门票与交通指南。</p></div>
+  <div class="r"><small>food.example.com › hangzhou</small><a>知味观 · 片儿川 推荐菜</a><p>老字号杭帮菜，招牌片儿川与猫耳朵。</p></div>
+  <div class="r"><small>tea.example.com › longjing</small><a>龙井村 喝茶与采茶体验</a><p>春季采茶、茶园步道和农家茶馆推荐。</p></div>`;
+const BOAT = `
+  <div class="muted">景区服务 › 游船</div><h1>西湖游船 时刻与票价</h1><div class="muted">更新于 2026 年 10 月</div>
+  <table><tr><th>航线</th><th>首班</th><th>末班</th><th>票价</th></tr>
+  <tr><td>湖滨 → 三潭印月</td><td>08:00</td><td>17:00</td><td>70 元</td></tr>
+  <tr><td>断桥 → 花港观鱼</td><td>08:30</td><td>16:30</td><td>55 元</td></tr>
+  <tr><td>岳庙 → 中山公园</td><td>09:00</td><td>16:00</td><td>45 元</td></tr>
+  <tr><td>手划船（每船）</td><td>08:00</td><td>18:00</td><td>150 元/时</td></tr></table>`;
+const MAP = `<div class="map"><svg width="960" height="450" viewBox="0 0 960 450">
+  <path d="M0 300 C200 260 300 340 520 280 S820 200 960 240" stroke="#fff" stroke-width="14" fill="none"/>
+  <path d="M260 0 C300 140 240 260 330 450" stroke="#fff" stroke-width="10" fill="none"/>
+  <ellipse cx="610" cy="150" rx="170" ry="95" fill="#bcd9ec"/><text x="570" y="155" fill="#5a86a6" font-size="16">西湖</text>
+  <circle cx="420" cy="250" r="7" fill="#e5533d"/><text x="434" y="255" font-size="12" fill="#333">断桥</text></svg></div>`;
+
+// 时间线（秒）
+const ease = (x) => (x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => ease((t - a) / (b - a));
+function path(t, pts, a, b) { // 按时间沿折线走
+  const k = Math.max(0, Math.min(1, (t - a) / (b - a)));
+  const lens = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  let d = k * lens.reduce((x, y) => x + y, 0), out = [pts[0]];
+  for (let i = 0; i < lens.length; i++) {
+    if (d >= lens[i]) { out.push(pts[i + 1]); d -= lens[i]; continue; }
+    const f = d / lens[i]; out.push([lerp(pts[i][0], pts[i + 1][0], f), lerp(pts[i][1], pts[i + 1][1], f)]); break;
+  }
+  return out;
+}
+
+// 手势 1：← 后退
+const G1 = { a: 2.4, b: 3.3, up: 3.5, pts: [[620, 260], [360, 262]], arrows: [[0.12, "←"]], match: 0.7, name: "后退" };
+// 手势 2：↓→ 关闭标签页
+const G2 = { a: 5.6, b: 6.9, up: 7.1, pts: [[420, 170], [420, 330], [640, 330]], arrows: [[0.12, "↓"], [0.62, "↓ →"]], match: 0.85, name: "关闭标签页" };
+const TOTAL = 12.6;
+
+function gesture(t, g) {
+  if (t < g.a) return null;
+  const k = (Math.min(t, g.b) - g.a) / (g.b - g.a);
+  const line = path(Math.min(t, g.b), g.pts, g.a, g.b);
+  const released = t >= g.up;
+  const trailOp = !released ? 0.88 : Math.max(0, 0.88 * (1 - (t - g.up) / 0.45));
+  let text = "";
+  for (const [at, s] of g.arrows) if (k >= at) text = s;
+  if (k >= g.match) text = g.name;
+  const labelOp = !released ? 1 : t < g.up + 1.1 ? 1 : Math.max(0, 1 - (t - g.up - 1.1) / 0.45);
+  return { line, trailOp, text, labelOp, tip: line[line.length - 1] };
+}
+
+function render(t) {
+  // 页面状态
+  let page = SEARCH, url = "search.example.com/?q=杭州 周末攻略", tab1 = "杭州 周末攻略 - 搜索", tabs = 2, active = 0;
+  if (t >= 1.3 && t < G1.up + 0.1) { page = BOAT; url = "xihu.example.gov.cn/boat"; tab1 = "西湖游船 时刻与票价"; }
+  if (t >= G2.up + 0.1) { tabs = 1; page = MAP; url = "map.example.com/杭州"; }
+  // 光标
+  let cur = [700, 420];
+  if (t < 1.1) cur = [lerp(700, 150, seg(t, 0.2, 1.0)), lerp(420, 140, seg(t, 0.2, 1.0))];
+  else if (t < G1.a) cur = [lerp(150, 620, seg(t, 1.5, 2.3)), lerp(140, 260, seg(t, 1.5, 2.3))];
+  const g1 = gesture(t, G1), g2 = gesture(t, G2);
+  if (g1 && t < G2.a - 0.9) cur = g1.tip;
+  if (t >= G2.a - 0.9 && t < G2.a) cur = [lerp(360, 420, seg(t, G2.a - 0.9, G2.a - 0.1)), lerp(262, 170, seg(t, G2.a - 0.9, G2.a - 0.1))];
+  if (g2) cur = g2.tip;
+  // 音量：贴着上边滚动
+  const V0 = 8.2;
+  let vol = null, volLabel = null;
+  if (t >= G2.up + 0.6) cur = [lerp(640, 520, seg(t, G2.up + 0.6, V0)), lerp(330, 1, seg(t, G2.up + 0.6, V0))];
+  if (t >= V0) {
+    const steps = Math.min(8, Math.floor((t - V0 - 0.2) / 0.28) + 1);
+    vol = 36 + 2 * Math.max(0, steps);
+    volLabel = t < 11.4 ? 1 : Math.max(0, 1 - (t - 11.4) / 0.45);
+  }
+  const cap = t < 4.9 ? "按住右键画 ←：后退" : t < 8.0 ? "画 ↓→：关闭标签页" : "贴着屏幕上边滚动滚轮：调音量";
+
+  const tabHtml = (i, title, color) => `<div class="tab ${i === active ? "on" : ""}"><i style="background:${color}"></i>${title}</div>`;
+  let html = `<div class="win"><div class="tabs">${tabHtml(0, tabs === 2 ? tab1 : "地图 · 杭州", tabs === 2 ? "#1a73e8" : "#34a853")}${tabs === 2 ? tabHtml(1, "地图 · 杭州", "#34a853") : ""}<span class="ctl">— ☐ ✕</span></div>
+    <div class="bar">← → ⟳<div class="url">${url}</div>⋯</div><div class="page">${page}</div></div>
+    <div class="taskbar"><b style="background:#0078d4"></b><b style="background:#8a8f98"></b><b style="background:#1a73e8"></b><b style="background:#f2b01e"></b><b style="background:#00a2e8"></b><div class="tray">10:24<br>2026/12/9</div></div>`;
+  if (t > 1.05 && t < 1.45) html += `<div class="ripple" style="left:150px;top:140px;opacity:${1 - (t - 1.05) / 0.4}"></div>`;
+  let svg = "";
+  for (const g of [g1, g2]) if (g && g.trailOp > 0) svg += `<polyline points="${g.line.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#00C2FF" stroke-opacity="${g.trailOp}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  html += `<svg id="trail" width="960" height="540">${svg}</svg>`;
+  for (const g of [g1, g2]) if (g && g.text && g.labelOp > 0 && !(g === g1 && g2 && g2.text)) html += `<div class="label" style="opacity:${g.labelOp}">${g.text}</div>`;
+  if (vol != null && volLabel > 0) {
+    html += `<div class="label" style="opacity:${volLabel}">音量加</div>`;
+    html += `<div class="osd" style="opacity:${volLabel}">🔊<div class="track"><div class="fill" style="width:${vol}%"></div><div class="knob" style="left:${vol}%"></div></div>${vol}</div>`;
+  }
+  if (t >= V0 && t < V0 + 2.6) {
+    const ph = ((t - V0) % 0.28) / 0.28;
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,#00C2FF,transparent);opacity:.8"></div>`;
+    html += `<div style="position:absolute;left:${cur[0] + 18}px;top:${cur[1] + 18 - ph * 6}px;font-size:13px;color:#0067c0;opacity:${1 - ph * 0.6}">滚轮 ↑</div>`;
+  }
+  html += `<div class="cap">${cap}</div>`;
+  html += `<svg id="cursor" style="left:${cur[0]}px;top:${cur[1]}px" viewBox="0 0 16 22"><path d="M1 1v17l4.5-4 3 7 3-1.3-3-6.8H15z" fill="#fff" stroke="#111" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+  document.getElementById("screen").innerHTML = html;
+}
+window.render = render;
+window.TOTAL = TOTAL;
+render(0);
+</script>
+</body>
+</html>
