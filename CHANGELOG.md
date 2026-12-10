@@ -2,6 +2,18 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.1 — 2026-12-10
+
+### English
+
+- Shortcuts sent by a gesture now go to the window under the cursor where you started drawing. If that window isn't in front, Mousetroke activates it first; on Mac it also brings that exact window forward. Before, the keys went to whichever window had focus, so drawing **Close tab** over a browser while File Explorer had focus closed File Explorer. Because gestures always act on the window under the cursor, **Preferences → Gestures act on** and the **Activate the window under the cursor before sending** option were removed. Shortcuts sent from Lua scripts still go to the active window. (#159)
+- The gesture editor's **Only in this app** now reads **Used only here**, which also fits groups; related messages were reworded the same way. (#158)
+
+### 中文
+
+- 手势发送的快捷键现在发给开始画手势时鼠标下的窗口：它不在前台时会先激活；Mac 上还会把那个窗口提到最前。之前按键发给当前有焦点的窗口，焦点在资源管理器时在浏览器上画“关闭标签页”，关掉的是资源管理器。手势始终作用于鼠标下的窗口，因此去掉了“偏好设置 → 手势作用于”和“先激活鼠标下的窗口再发送”两个选项。Lua 脚本自己发送的按键仍发给活动窗口。（#159）
+- 手势编辑面板里的“本程序专用”改为“只用在这里”，分组里也适用；相关提示一并改了说法。（#158）
+
 ## 0.4.0 — 2026-12-09
 
 ### English
