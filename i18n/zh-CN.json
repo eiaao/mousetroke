@@ -585,6 +585,8 @@
   "ui.about.files_group": "文件位置",
   "ui.about.config_file": "配置文件",
   "ui.about.open_folder": "打开文件夹",
+  "ui.about.local_dir": "本机数据",
+  "ui.about.local_dir_help": "便携版里每台电脑各自的日志、统计和界面缓存，不随同步。",
   "ui.about.log_file": "运行日志",
   "ui.about.log_help": "手势不触发、点击异常时，日志里记录了每次按键的判断过程。",
   "ui.about.open_log": "打开日志",

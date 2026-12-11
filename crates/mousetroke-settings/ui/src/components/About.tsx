@@ -172,6 +172,18 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
             {t("ui.about.open_folder")}
           </button>
         </div>
+        {info?.localDir && (
+          <div className="pref-row">
+            <span className="pref-label">
+              {t("ui.about.local_dir")}
+              <small className="path">{info.localDir}</small>
+              <small>{t("ui.about.local_dir_help")}</small>
+            </span>
+            <button type="button" className="btn small" onClick={() => open("local_dir")}>
+              {t("ui.about.open_folder")}
+            </button>
+          </div>
+        )}
         <div className="pref-row">
           <span className="pref-label">
             {t("ui.about.log_file")}

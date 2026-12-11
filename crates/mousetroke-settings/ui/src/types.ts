@@ -19,6 +19,8 @@ export interface AppInfo {
   logPath: string;
   /** 便携版：数据保存在 exe 旁的 data 文件夹（或 mousetroke.ini 指定的目录）。 */
   portable: boolean;
+  /** 便携版 mousetroke.ini 的 `local=`：本机数据文件夹；未设置时为 null。 */
+  localDir: string | null;
 }
 
 export type MouseButton = "left" | "right" | "middle" | "x1" | "x2";

@@ -585,6 +585,8 @@
   "ui.about.files_group": "Ubicaciones de archivos",
   "ui.about.config_file": "Archivo de configuración",
   "ui.about.open_folder": "Abrir carpeta",
+  "ui.about.local_dir": "Datos locales",
+  "ui.about.local_dir_help": "Registro, estadísticas y caché de la interfaz de este PC (edición portátil); no se sincronizan.",
   "ui.about.log_file": "Archivo de registro",
   "ui.about.log_help": "Cuando un gesto no se dispara o un clic se comporta mal, el registro recoge cómo se evaluó cada entrada.",
   "ui.about.open_log": "Abrir registro",

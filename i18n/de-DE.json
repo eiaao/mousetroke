@@ -585,6 +585,8 @@
   "ui.about.files_group": "Dateispeicherorte",
   "ui.about.config_file": "Konfigurationsdatei",
   "ui.about.open_folder": "Ordner öffnen",
+  "ui.about.local_dir": "Lokale Daten",
+  "ui.about.local_dir_help": "Protokoll, Statistik und Oberflächen-Cache dieses PCs (portable Version); werden nicht synchronisiert.",
   "ui.about.log_file": "Protokolldatei",
   "ui.about.log_help": "Wenn eine Geste nicht auslöst oder ein Klick verrutscht, steht im Protokoll, wie jede Eingabe bewertet wurde.",
   "ui.about.open_log": "Protokoll öffnen",

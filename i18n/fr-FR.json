@@ -585,6 +585,8 @@
   "ui.about.files_group": "Emplacements des fichiers",
   "ui.about.config_file": "Fichier de configuration",
   "ui.about.open_folder": "Ouvrir le dossier",
+  "ui.about.local_dir": "Données locales",
+  "ui.about.local_dir_help": "Journal, statistiques et cache de l’interface propres à ce PC (édition portable) ; non synchronisés.",
   "ui.about.log_file": "Fichier journal",
   "ui.about.log_help": "Quand un geste ne part pas ou qu’un clic déraille, le journal raconte comment chaque entrée a été jugée.",
   "ui.about.open_log": "Ouvrir le journal",

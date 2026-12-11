@@ -580,6 +580,8 @@ struct AppInfo {
     config_path: String,
     log_path: String,
     portable: bool,
+    /// 便携版 mousetroke.ini 里 `local=` 指定的本机数据文件夹（日志、统计、WebView 缓存）。
+    local_dir: Option<String>,
 }
 
 /// 关于页：版本与文件位置。
@@ -591,6 +593,7 @@ fn app_info(paths: State<AppPaths>) -> AppInfo {
         config_path: paths.config.to_string_lossy().into_owned(),
         log_path: platform::log_path().to_string_lossy().into_owned(),
         portable: mousetroke_core::schema::portable_data_dir().is_some(),
+        local_dir: mousetroke_core::schema::portable_local_dir().map(|p| p.to_string_lossy().into_owned()),
     }
 }
 
@@ -650,6 +653,12 @@ fn open_path(what: String, paths: State<AppPaths>) -> MsgResult<()> {
         "config_dir" => {
             let dir = paths.config.parent().map(Path::to_path_buf).unwrap_or_default();
             platform::open_folder(&dir)?;
+        }
+        "local_dir" => {
+            let Some(dir) = mousetroke_core::schema::portable_local_dir() else {
+                return Err(Msg::new(keys::ERROR_UNKNOWN_LOCATION, &[("what", what)]));
+            };
+            platform::open_folder(dir)?;
         }
         _ => {
             let Some(url) = project_url(&what, mousetroke_core::i18n::lang().tag()) else {

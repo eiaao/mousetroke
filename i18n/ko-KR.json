@@ -567,6 +567,8 @@
   "ui.about.files_group": "파일 위치",
   "ui.about.config_file": "설정 파일",
   "ui.about.open_folder": "폴더 열기",
+  "ui.about.local_dir": "로컬 데이터",
+  "ui.about.local_dir_help": "포터블 버전에서 이 PC 전용 로그, 통계, 화면 캐시. 동기화되지 않습니다.",
   "ui.about.log_file": "로그 파일",
   "ui.about.log_help": "제스처가 발동하지 않거나 클릭이 이상할 때, 로그에 모든 입력의 판단 과정이 남습니다.",
   "ui.about.open_log": "로그 열기",

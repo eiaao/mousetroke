@@ -567,6 +567,8 @@
   "ui.about.files_group": "ファイルの場所",
   "ui.about.config_file": "設定ファイル",
   "ui.about.open_folder": "フォルダーを開く",
+  "ui.about.local_dir": "ローカルデータ",
+  "ui.about.local_dir_help": "ポータブル版でこの PC 固有のログ・統計・画面キャッシュ。同期されません。",
   "ui.about.log_file": "ログファイル",
   "ui.about.log_help": "ジェスチャが発動しない、クリックがおかしい、というときは、ログに各入力の判断過程が残っています。",
   "ui.about.open_log": "ログを開く",

@@ -585,6 +585,8 @@
   "ui.about.files_group": "Locais dos arquivos",
   "ui.about.config_file": "Arquivo de configuração",
   "ui.about.open_folder": "Abrir pasta",
+  "ui.about.local_dir": "Dados locais",
+  "ui.about.local_dir_help": "Log, estatísticas e cache da interface deste PC (edição portátil); não são sincronizados.",
   "ui.about.log_file": "Arquivo de log",
   "ui.about.log_help": "Quando um gesto não dispara ou um clique sai estranho, o log registra como cada entrada foi julgada.",
   "ui.about.open_log": "Abrir log",

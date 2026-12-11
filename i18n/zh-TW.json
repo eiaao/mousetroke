@@ -585,6 +585,8 @@
   "ui.about.files_group": "檔案位置",
   "ui.about.config_file": "設定檔案",
   "ui.about.open_folder": "開啟資料夾",
+  "ui.about.local_dir": "本機資料",
+  "ui.about.local_dir_help": "可攜版裡每台電腦各自的日誌、統計和介面快取，不隨同步。",
   "ui.about.log_file": "執行日誌",
   "ui.about.log_help": "手勢不觸發、點選異常時，日誌裡記錄了每次按鍵的判斷過程。",
   "ui.about.open_log": "開啟日誌",
