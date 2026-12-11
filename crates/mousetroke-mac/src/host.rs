@@ -223,7 +223,8 @@ pub fn drain_replays() {
         let Some(replay) = replay else {
             break;
         };
-        if replay.release_by.is_some_and(|by| crate::actions::busy() && Instant::now() < by) {
+        // 按键先进动作队列、再交给输入执行器：两边都空闲才算动作完成
+        if replay.release_by.is_some_and(|by| (crate::actions::busy() || crate::input::busy()) && Instant::now() < by) {
             // 动作还在执行：留到下一轮
             REPLAYS.with(|slot| slot.borrow_mut().push_front(replay));
             break;

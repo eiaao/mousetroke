@@ -1709,6 +1709,17 @@ fn left_keys_pass_unrelated_and_modifiers() {
 }
 
 #[test]
+fn left_keys_ignore_invalid_left_patterns() {
+    let mut cfg = left_config();
+    // 旧版导入的“左键 + R + 轨迹”不会触发，不能为它吞下 R
+    cfg.scopes[0].bindings.push(bind("legacy", vec![LEFT, kb(0x52), trace(&DOWN)]));
+    let mut t = T::with_config(cfg);
+    t.down(B::Left);
+    assert_eq!(t.tap(0x52), (Verdict::Pass, Verdict::Pass));
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+}
+
+#[test]
 fn left_keys_time_out_without_first_key() {
     let mut t = T::with_config(left_config());
     t.down(B::Left);

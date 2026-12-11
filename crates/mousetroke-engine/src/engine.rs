@@ -828,7 +828,11 @@ impl Engine {
         presses.push(PatternKey::Keyboard(vk));
         let steps = matcher::build_steps(Trigger::Button(MouseButton::Left), &presses, None);
         let scopes = matcher::resolve_scopes(&self.cfg, hold.target.is_desktop, hold.target.exe.as_deref());
-        if !scopes.iter().any(|s| matcher::is_feasible_prefix(s, &steps)) {
+        // 只看有效的“左键 + 键”手势：混了轨迹等步骤的永远不会触发，不能为它吞键
+        let feasible = scopes.iter().flat_map(|s| &s.bindings).any(|b| {
+            !b.disabled && matcher::is_left_keys_pattern(&b.pattern) && b.pattern.len() >= steps.len() && b.pattern.iter().zip(&steps).all(|(p, q)| p == q)
+        });
+        if !feasible {
             return Verdict::Pass;
         }
         hold.presses = presses;
