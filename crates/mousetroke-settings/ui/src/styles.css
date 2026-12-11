@@ -833,7 +833,7 @@ input.title-input:focus {
 
 .row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 14px;
   padding: 9px 14px 9px 10px;
@@ -912,6 +912,19 @@ input.title-input:focus {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 行内编辑按钮：常驻浅色，悬停或选中时加深（#164） */
+.row-edit {
+  margin: 0 -8px 0 -4px;
+  opacity: 0.45;
+  transition: opacity 0.14s;
+}
+
+.row:hover .row-edit,
+.row.on .row-edit,
+.row-edit:focus-visible {
+  opacity: 1;
 }
 
 .badge {
@@ -1048,9 +1061,46 @@ kbd {
   padding: 16px 16px 8px 20px;
 }
 
-input.editor-name {
+.editor-name-wrap {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 2px;
   min-width: 0;
+}
+
+/* 铅笔紧跟名称文字：输入框按内容定宽（不支持 field-sizing 的 WebView 退回默认宽度） */
+.editor-name-edit {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--muted);
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.editor-name-wrap:hover .editor-name-edit,
+.editor-name-edit:hover {
+  opacity: 1;
+}
+
+/* 编辑中不再需要提示 */
+input.editor-name:focus + .editor-name-edit {
+  visibility: hidden;
+}
+
+input.editor-name {
+  flex: 0 1 auto;
+  field-sizing: content;
+  width: auto;
+  min-width: 4em;
+  max-width: 100%;
   padding: 4px 8px;
   margin-left: -9px;
   border: 1px solid transparent;

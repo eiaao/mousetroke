@@ -41,6 +41,8 @@ In **Aspetto** trovi **Tema dell’interfaccia** (Sistema, Chiaro o Scuro; si ap
 
 Premi **Ctrl+F** su Windows o **⌘+F** su Mac per cercare nell'elenco attuale per nome, tracciato o azione. Usa **Gesti del mouse** / **Bordi dello schermo** e i filtri per pulsante/posizione; **Disattivati** mostra le voci disattivate.
 
+Un singolo clic seleziona soltanto un gesto nell'elenco. Fai doppio clic, premi Invio o fai clic sul pulsante ✎ a destra della riga per aprire l'editor. Mentre l'editor è aperto, facendo clic su un altro gesto passi a quello. A destra di ogni riga viene mostrato cosa fa davvero l'azione, ad esempio il dominio del sito web, il motore di ricerca o il nome della cartella; passa il mouse sopra per vedere il valore completo. Anche la ricerca considera questo testo.
+
 Fai clic con il tasto destro su un gesto nell'elenco e scegli **Duplica**, oppure selezionalo e premi Ctrl+D / ⌘+D. **Copia in / Sposta in…** nel menu contestuale mette un gesto in altre app; vedi [sostituzioni per app](per-app.md). Dai alla copia un tracciato diverso: disegni identici nello stesso ambito vanno in conflitto, quindi non contare sull'ordine dell'elenco per scegliere un'azione. Usa l'interruttore **Attivo** / **Disattivato** dell'editor, oppure Spazio su una riga selezionata dell'elenco, per disattivare un gesto senza eliminarlo. Le associazioni disattivate non riservano più da sole il loro attivatore.
 
 Successivo: [libreria dei gesti](gesture-library.md), [bordi dello schermo](screen-edges.md), [sostituzioni per app](per-app.md), [sintassi di invio dei tasti](key-sequences.md).

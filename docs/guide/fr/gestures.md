@@ -41,6 +41,8 @@ Sous **Apparence**, on trouve **Thème de l’interface** (Système, Clair ou So
 
 Appuyez sur **Ctrl+F** sous Windows ou **⌘+F** sur Mac pour rechercher dans la liste actuelle par nom, tracé ou action. Utilisez **Gestes de souris** / **Bords de l’écran** et les filtres par bouton/position ; **Désactivé** affiche les entrées désactivées.
 
+Un simple clic ne fait que sélectionner un geste dans la liste. Faites un double-clic, appuyez sur Entrée ou cliquez sur le bouton ✎ à droite de la ligne pour ouvrir l’éditeur. Tant que l’éditeur est ouvert, cliquer sur un autre geste bascule vers celui-ci. La partie droite de chaque ligne indique ce que fait réellement l’action, par exemple le domaine du site web, le moteur de recherche ou le nom du dossier ; survolez-la pour voir la valeur complète. La recherche porte aussi sur ce texte.
+
 Faites un clic droit sur un geste dans la liste et choisissez **Dupliquer**, ou sélectionnez-le et appuyez sur Ctrl+D / ⌘+D. **Copier vers / Déplacer vers…** dans le menu contextuel place un geste dans d’autres applications ; voir [règles par application](per-app.md). Donnez à la copie un tracé différent : des dessins identiques dans une même portée entrent en conflit, ne comptez donc pas sur leur ordre dans la liste pour choisir une action. Utilisez l’interrupteur **Activé** / **Désactivé** de l’éditeur, ou la barre d’espace sur une ligne sélectionnée de la liste, pour désactiver un geste sans le supprimer. Les liaisons désactivées ne réservent plus leur déclencheur par elles-mêmes.
 
 Suivant : [bibliothèque de gestes](gesture-library.md), [bords de l’écran](screen-edges.md), [règles par application](per-app.md), [syntaxe d’envoi de touches](key-sequences.md).

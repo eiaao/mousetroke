@@ -1297,3 +1297,78 @@ test("send a shortcut replaces the keys of an existing key sequence in the edito
   assert.equal(view.el.querySelector(".keys-input input").value, "^+k");
   await view.close();
 });
+
+test("list rows show concrete action details with full text on hover (#164)", () => {
+  setup();
+  const folder = { ...fixture.presets.find((p) => p.id === "open.website"), id: "open.folder", name_key: "preset.action.open.folder.name", params: [{ name: "path", label_key: "preset.param.path", kind: { type: "path", kind: "folder" }, default: { kind: "literal", value: "" } }] };
+  const app = { ...folder, id: "open.app", name_key: "preset.action.open.app.name", params: [{ name: "app", label_key: "preset.param.app", kind: { type: "app" }, default: { kind: "literal", value: "" } }, { name: "elevate", label_key: "ui.action.elevate", kind: { type: "elevate" }, default: { kind: "literal", value: "false" } }] };
+  actions.initActionCatalog({ ...fixture, presets: [...fixture.presets, folder, app] });
+  const d = (action) => keys.actionDetail(action);
+  const tip = (type, value) => t("ui.list.detail_tip", { type, value });
+
+  const site = d({ type: "preset", id: "open.website", params: { url: "https://www.baidu.com/s?wd=1" } });
+  assert.equal(site.text, "baidu.com");
+  assert.equal(site.tip, tip(t("preset.action.open.website.name"), "https://www.baidu.com/s?wd=1"));
+  assert.deepEqual(d({ type: "preset", id: "open.website", params: { url: " " } }), { text: t("ui.list.not_set"), muted: true });
+  assert.equal(d({ type: "preset", id: "open.website" }).text, "mousetroke.com", "未填参数时按默认值显示");
+
+  assert.equal(d({ type: "preset", id: "text.search", params: { engine: "baidu" } }).text, t("preset.choice.baidu"));
+  assert.equal(d({ type: "preset", id: "text.search", params: { engine: "custom", url: "https://cn.bing.com/search?q=%MS_SELECTED_TEXT%" } }).text, "cn.bing.com");
+  assert.equal(d({ type: "preset", id: "text.datetime", params: { format: "date_iso" } }).text, t("preset.choice.date_iso"));
+  assert.equal(d({ type: "preset", id: "text.datetime", params: { format: "custom", custom_format: "YYYY/MM" } }).text, "YYYY/MM");
+  const typed = d({ type: "preset", id: "text.type", params: { text: "\n您好\n第二行" } });
+  assert.equal(typed.text, keys.quote("您好…"));
+  assert.equal(typed.tip, tip(t("preset.action.text.type.name"), "您好\n第二行"));
+
+  assert.equal(d({ type: "preset", id: "open.folder", params: { path: "C:\\Users\\me\\Downloads\\" } }).text, "Downloads");
+  assert.equal(d({ type: "preset", id: "open.folder", params: { path: "D:\\" } }).text, "D:\\");
+  assert.equal(d({ type: "preset", id: "open.app", params: { app: "C:\\Apps\\chrome.exe", elevate: "true" } }).text, `chrome.exe · ${t("ui.list.detail_admin")}`);
+
+  assert.equal(d({ type: "launch_app", exe: "C:\\Windows\\notepad.exe", args: "a.txt" }).text, "notepad.exe a.txt");
+  assert.equal(d({ type: "open_url", url_template: "https://example.org/x?q={MS_SELECTED_TEXT}" }).text, "example.org");
+  assert.deepEqual(d({ type: "shell", script: "echo secret" }), { text: t("action.shell") }, "脚本只显示类型");
+  assert.deepEqual(d({ type: "lua", code: "-- x" }), { text: t("action.lua") });
+  const menu = d({ type: "menu", columns: 1, items: ["a", "b", "c", "d"].map((label) => ({ label, action: { type: "key_sequence", keys: "^c" } })) });
+  assert.equal(menu.text, keys.quoteJoin(["a", "b", "c"]) + "…");
+  assert.equal(d({ type: "key_sequence", keys: "^s" }), undefined, "按键仍用按键标签");
+  assert.equal(d({ type: "preset", id: "browser.close_tab" }), undefined);
+  setup();
+});
+
+test("single click selects, double click / Enter / edit button / context menu open the editor (#164)", async () => {
+  setup();
+  const calls = [];
+  const base = { ...keys.newBinding(), disabled: false, draft: undefined, actionUnselected: undefined, pattern: [{ type: "press", key: "mouse:right" }, { type: "trace", points: [50, 50, 50, 100] }] };
+  const bindings = [
+    { ...base, uiId: "a", name: "百度", action: { type: "preset", id: "open.website", params: { url: "https://www.baidu.com/" } } },
+    { ...base, uiId: "b", name: "必应", action: { type: "preset", id: "open.website", params: { url: "https://www.bing.com/" } } },
+  ];
+  const props = { pauseOnFullscreen: true, scope: { id: "g", kind: "global", name: "g", bindings }, tab: "gesture", filter: "all", clash: new Map(), onSelect: (i) => calls.push(["select", i]), onOpen: (i) => calls.push(["open", i]), onTab() {}, onFilter() {}, onAdd() {}, onDelete() {}, onDuplicate() {}, onToggle: (i) => calls.push(["toggle", i]), onScopeChange() {}, onDeleteScope() {} };
+  const view = await mount(createElement(BindingList, { ...props, selected: null }));
+  const rows = () => [...view.el.querySelectorAll(".row")];
+  assert.deepEqual(rows().map((r) => r.querySelector(".row-action-text").textContent), ["baidu.com", "bing.com"]);
+
+  await click(rows()[1]);
+  assert.deepEqual(calls.splice(0), [["select", 1]]);
+  await act(async () => rows()[1].dispatchEvent(new dom.window.MouseEvent("dblclick", { bubbles: true })));
+  assert.deepEqual(calls.splice(0).filter(([k]) => k === "open"), [["open", 1]]);
+  await click(rows()[0].querySelector(".row-edit"));
+  assert.deepEqual(calls.splice(0), [["open", 0]], "编辑按钮不触发选中");
+  await click(rows()[0].querySelector(".switch"));
+  assert.deepEqual(calls.splice(0), [["toggle", 0]]);
+  await act(async () => rows()[0].querySelector(".switch").dispatchEvent(new dom.window.MouseEvent("dblclick", { bubbles: true })));
+  assert.deepEqual(calls.splice(0), [], "双击开关不打开面板");
+
+  await view.render(createElement(BindingList, { ...props, selected: 1 }));
+  await key(view.el.querySelector(".rows"), "Enter");
+  assert.deepEqual(calls.splice(0), [["open", 1]]);
+  await key(rows()[0].querySelector(".row-edit"), " ");
+  await key(rows()[0].querySelector(".row-edit"), "Enter");
+  assert.deepEqual(calls.splice(0), [], "行内按钮上的空格、回车不作用于选中行");
+
+  await act(async () => rows()[0].dispatchEvent(new dom.window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })));
+  const edit = [...document.querySelectorAll(".gesture-context-menu [role=menuitem]")].find((b) => b.textContent === t("ui.list.edit"));
+  await click(edit);
+  assert.deepEqual(calls.splice(0), [["open", 0]]);
+  await view.close();
+});
