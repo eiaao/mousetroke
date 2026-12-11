@@ -64,6 +64,17 @@ const click = async (sel) => {
   if (!ok) errors.push(`not found ${sel}`);
   await sleep(250);
 };
+// 列表单击只选中，双击才打开编辑面板（#164）
+const open = async (sel, i = 0) => {
+  const ok = await page.evaluate((sel, i) => {
+    const el = document.querySelectorAll(sel)[i];
+    if (!el) return false;
+    el.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    return true;
+  }, sel, i);
+  if (!ok) errors.push(`not found ${sel}[${i}]`);
+  await sleep(250);
+};
 const clickAll = async (sel, i) => {
   const ok = await page.evaluate((sel, i) => {
     const el = document.querySelectorAll(sel)[i];
@@ -124,7 +135,7 @@ await check("list"); await shot("01-list");
 if (await page.$(".toast-close")) await click(".toast-close");
 
 // 编辑面板 + 动作类型
-await clickAll(".row", 2);
+await open(".row", 2);
 await sleep(300); await check("editor"); await shot("02-editor");
 await page.keyboard.press("Escape"); await sleep(200);
 
@@ -149,7 +160,7 @@ if (await page.$$(".row:has(.shape-glyph)").then((els) => els.length) !== 1) err
 await page.focus(".search");
 await page.keyboard.down("Control"); await page.keyboard.press("a"); await page.keyboard.up("Control");
 await page.keyboard.press("Backspace"); await sleep(150);
-await click(".row:has(.shape-glyph)");
+await open(".row:has(.shape-glyph)");
 await page.waitForSelector(".shape-sample .shape-glyph");
 await check("shape-editor"); await shot("02-shape-editor");
 

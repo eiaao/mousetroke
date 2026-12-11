@@ -171,7 +171,7 @@ export function BindingList({
       // 焦点在行内按钮上时交给按钮自己处理
       e.preventDefault();
       onOpen(selected);
-    } else if (e.key === " " && selected != null) {
+    } else if (e.key === " " && selected != null && e.target === e.currentTarget) {
       e.preventDefault();
       onToggle(selected);
     } else if (e.key === "Delete" && selected != null) {
@@ -448,7 +448,7 @@ function Row({ n, b, on, menu, clash, onClick, onOpen, onToggle, onContextMenu }
         type="button"
         className="btn icon subtle row-edit"
         data-tip={t("ui.list.edit_tip")}
-        aria-label={t("ui.list.edit_aria", { name })}
+        aria-label={t("ui.list.edit_aria", { name: name || t("ui.list.unnamed") })}
         onClick={(e) => { e.stopPropagation(); onOpen(); }}
         onDoubleClick={(e) => e.stopPropagation()}
       >
@@ -461,6 +461,7 @@ function Row({ n, b, on, menu, clash, onClick, onOpen, onToggle, onContextMenu }
         data-tip={enabled ? t("ui.list.on_toggle_tip") : t("ui.list.off_toggle_tip")}
         aria-label={enabled ? t("ui.list.disable_aria", { name }) : t("ui.list.enable_aria", { name })}
         onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
         onChange={onToggle}
       />
     </li>

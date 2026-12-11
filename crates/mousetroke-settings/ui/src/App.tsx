@@ -513,6 +513,10 @@ function Main({ init }: { init: InitState }) {
   };
 
   const binding = scope && sel != null ? scope.bindings[sel] : null;
+  // 撤销等使选中项失效时，面板状态一并清掉，否则下次单击会直接打开面板
+  useEffect(() => {
+    if (sel == null && editorOpen) setEditorOpen(false);
+  }, [sel, editorOpen]);
   const otherBindings = useMemo(() => scope?.bindings.filter((_, i) => i !== sel) ?? [], [scope, sel]);
 
   // ---- 手势库

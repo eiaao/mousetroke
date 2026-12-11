@@ -1356,10 +1356,15 @@ test("single click selects, double click / Enter / edit button / context menu op
   assert.deepEqual(calls.splice(0), [["open", 0]], "编辑按钮不触发选中");
   await click(rows()[0].querySelector(".switch"));
   assert.deepEqual(calls.splice(0), [["toggle", 0]]);
+  await act(async () => rows()[0].querySelector(".switch").dispatchEvent(new dom.window.MouseEvent("dblclick", { bubbles: true })));
+  assert.deepEqual(calls.splice(0), [], "双击开关不打开面板");
 
   await view.render(createElement(BindingList, { ...props, selected: 1 }));
   await key(view.el.querySelector(".rows"), "Enter");
   assert.deepEqual(calls.splice(0), [["open", 1]]);
+  await key(rows()[0].querySelector(".row-edit"), " ");
+  await key(rows()[0].querySelector(".row-edit"), "Enter");
+  assert.deepEqual(calls.splice(0), [], "行内按钮上的空格、回车不作用于选中行");
 
   await act(async () => rows()[0].dispatchEvent(new dom.window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })));
   const edit = [...document.querySelectorAll(".gesture-context-menu [role=menuitem]")].find((b) => b.textContent === t("ui.list.edit"));

@@ -377,7 +377,8 @@ export function actionDetail(a: Action): ActionDetail | undefined {
       case "launch_app": {
         if (!a.exe) return undefined;
         const args = a.args?.trim() ? ` ${a.args.trim()}` : "";
-        return withTip(t("action.launch_app"), appName(a.exe) + args, a.exe + args);
+        const admin = !isMac() && a.elevate ? ` · ${t("ui.list.detail_admin")}` : "";
+        return withTip(t("action.launch_app"), appName(a.exe) + args + admin, a.exe + args);
       }
       case "open_url":
         return a.url_template ? withTip(t("action.open_url"), urlHost(a.url_template), a.url_template) : undefined;
