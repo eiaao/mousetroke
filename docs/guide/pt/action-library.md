@@ -173,6 +173,7 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 87 entrad
 | Pausar / retomar gestos<br>`mousetroke.toggle_pause` | Pausa ou retoma o reconhecimento de gestos no Mousetroke. | — | ✓ | ✓ |
 | Abrir configurações<br>`mousetroke.settings` | Abre as configurações do Mousetroke. | — | ✓ | ✓ |
 | Mostrar lista de gestos<br>`mousetroke.cheatsheet` | Lista os gestos do app atual junto ao cursor; escolha um para executá-lo. | — | ✓ | ✓ |
+| Desativar gestos neste aplicativo<br>`mousetroke.disable_here` | Interrompe todos os gestos no aplicativo sob o ponteiro. Para desfazer, encontre o aplicativo nas configurações e ative os gestos novamente. | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 

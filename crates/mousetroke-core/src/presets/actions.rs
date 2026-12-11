@@ -307,6 +307,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("mousetroke.toggle_pause", Mousetroke, native(NativePreset::TogglePause), native(NativePreset::TogglePause)),
     preset!("mousetroke.settings", Mousetroke, native(NativePreset::Settings), native(NativePreset::Settings)),
     preset!("mousetroke.cheatsheet", Mousetroke, native(NativePreset::Cheatsheet), native(NativePreset::Cheatsheet)),
+    preset!("mousetroke.disable_here", Mousetroke, native(NativePreset::DisableHere), native(NativePreset::DisableHere)),
 ];
 
 pub fn find(id: &str) -> Option<&'static Preset> { REGISTRY.iter().find(|entry| entry.id == id) }
@@ -486,6 +487,7 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
         NativePreset::TogglePause => NativeAction::TogglePause,
         NativePreset::Settings => NativeAction::Settings,
         NativePreset::Cheatsheet => NativeAction::Cheatsheet,
+        NativePreset::DisableHere => NativeAction::DisableHere,
         NativePreset::Effect(effect) => NativeAction::Effect(effect),
     })
 }

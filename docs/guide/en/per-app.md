@@ -49,7 +49,11 @@ The first time a configuration containing groups is saved, the previous one is b
 
 Select the app in the sidebar and turn off **Use gestures**. This disables its own gestures, global gestures and screen-edge triggers. Right, middle and side buttons pass through normally. The stored bindings remain; turning **Use gestures** back on restores them. The trash-can button **Remove this app** at the top right of the app page removes the app-specific scope.
 
-This is useful for remote desktop, virtual machines, 3D modeling, design tools and game editors that use right/middle-button dragging. The picker’s **Suggested to turn off** list includes known applications from these categories. Detected installed apps can be added together.
+This is useful for remote desktop, virtual machines, 3D modeling, design tools and game editors that use right/middle-button dragging. The picker’s **Suggested to turn off** list shows known apps from these categories that are detected on this computer, and can turn them all off at once.
+
+On Windows, you can also type a program file name such as `photoshop.exe` in the picker’s search box; separate several names with commas or spaces to turn them all off at once. Matching uses the file name, ignores case, and works wherever the program is installed.
+
+You can also give a gesture the **Disable gestures in this app** action: draw it in an app to turn gestures off there. Gestures can’t turn it back on in that app; reopen settings and turn **Use gestures** back on.
 
 ## Fullscreen and first run
 

@@ -173,6 +173,7 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 87 voci. ✓
 | Sospendi / riprendi gesti<br>`mousetroke.toggle_pause` | Sospende o riprende il riconoscimento gesti di Mousetroke. | — | ✓ | ✓ |
 | Apri impostazioni<br>`mousetroke.settings` | Apre le impostazioni di Mousetroke. | — | ✓ | ✓ |
 | Mostra elenco gesti<br>`mousetroke.cheatsheet` | Elenca i gesti dell’app attuale vicino al cursore; scegline uno per eseguirlo. | — | ✓ | ✓ |
+| Disattiva i gesti in questa app<br>`mousetroke.disable_here` | Interrompe tutti i gesti nell’app sotto il puntatore. Per annullare, trova l’app nelle impostazioni e riattiva i gesti. | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 

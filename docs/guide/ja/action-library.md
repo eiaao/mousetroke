@@ -173,6 +173,7 @@ order: 5.5
 | ジェスチャを一時停止・再開<br>`mousetroke.toggle_pause` | Mousetrokeのジェスチャ認識を一時停止・再開します。 | — | ✓ | ✓ |
 | 設定を開く<br>`mousetroke.settings` | Mousetrokeの設定を開きます。 | — | ✓ | ✓ |
 | ジェスチャ一覧を表示<br>`mousetroke.cheatsheet` | 現在のアプリで使えるジェスチャをカーソル位置に一覧表示し、選ぶと実行します。 | — | ✓ | ✓ |
+| このアプリでジェスチャをオフ<br>`mousetroke.disable_here` | ポインターの下にあるアプリで、すべてのジェスチャが反応しなくなります。元に戻すには、設定でそのアプリを探してジェスチャをオンに戻してください。 | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 

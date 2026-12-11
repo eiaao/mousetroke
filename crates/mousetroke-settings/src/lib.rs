@@ -184,6 +184,7 @@ fn init_state(paths: State<AppPaths>) -> InitState {
     use mousetroke_core::i18n;
     let path = &paths.config;
     let (mut config, exists, load_error) = config_snapshot(path);
+    remember_stamp(path);
     fill_app_names(&mut config);
     let system_langs = platform::system_langs();
     let resolved = i18n::resolve(&config.settings.language, &system_langs);
@@ -233,6 +234,36 @@ fn app_names(exes: Vec<String>) -> std::collections::HashMap<String, Option<Stri
 }
 
 /// 不创建原生窗口的配置快照，也用于 CI 冒烟检查实际命令的读写路径。
+/// 设置窗口最近一次读写配置文件时的指纹（修改时间、长度）。引擎也会改这个文件
+/// （“在当前程序中禁用手势”，#162），窗口回到前台时据此发现并重新载入，免得下次保存把它覆盖。
+static CONFIG_STAMP: std::sync::Mutex<Option<(std::time::SystemTime, u64)>> = std::sync::Mutex::new(None);
+
+fn file_stamp(path: &Path) -> Option<(std::time::SystemTime, u64)> {
+    let m = std::fs::metadata(path).ok()?;
+    Some((m.modified().ok()?, m.len()))
+}
+
+fn remember_stamp(path: &Path) {
+    if let Ok(mut stamp) = CONFIG_STAMP.lock() {
+        *stamp = file_stamp(path);
+    }
+}
+
+/// 配置文件在设置窗口之外被改过 → 返回新内容；没变、读不到或文件损坏都返回 None（界面保持原样）。
+#[tauri::command]
+fn reload_if_changed(paths: State<AppPaths>) -> Option<Config> {
+    let path = &paths.config;
+    let now = file_stamp(path)?;
+    let mut last = CONFIG_STAMP.lock().ok()?;
+    if *last == Some(now) {
+        return None;
+    }
+    let mut config = Config::load(path).ok()?;
+    *last = Some(now);
+    fill_app_names(&mut config);
+    Some(config)
+}
+
 fn config_snapshot(path: &Path) -> (Config, bool, Option<String>) {
     let exists = path.exists();
     let (config, load_error) = if exists {
@@ -321,7 +352,9 @@ fn save_config(paths: State<AppPaths>, config: Config) -> MsgResult<()> {
 
 fn save_config_at(path: &Path, config: &Config) -> MsgResult<()> {
     validate_config(config)?;
-    config.save_live(path).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.display().to_string()), ("err", e)]))
+    config.save_live(path).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.display().to_string()), ("err", e)]))?;
+    remember_stamp(path);
+    Ok(())
 }
 
 #[tauri::command]
@@ -892,6 +925,7 @@ pub fn run(config: Option<PathBuf>) {
         .manage(AppPaths { config })
         .invoke_handler(tauri::generate_handler![
             init_state,
+            reload_if_changed,
             action_catalog,
             expand_preset,
             validate_preset,
@@ -1057,7 +1091,7 @@ mod tests {
     #[test]
     fn settings_catalog_exposes_future_action_presentation_and_expansion() {
         let catalog = serde_json::to_value(action_catalog()).unwrap();
-        assert_eq!(catalog["presets"].as_array().unwrap().len(), 96);
+        assert_eq!(catalog["presets"].as_array().unwrap().len(), 97);
         assert_eq!(catalog["presets"][0]["advanced_expansion"]["windows"], true);
         assert_eq!(catalog["presets"].as_array().unwrap().iter().find(|p| p["id"] == "window.snap_left").unwrap()["advanced_expansion"]["windows"], false);
         assert_eq!(catalog["unknownActionKey"], "preset.status.unknown");

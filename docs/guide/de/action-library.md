@@ -173,6 +173,7 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 8
 | Gesten pausieren / fortsetzen<br>`mousetroke.toggle_pause` | Pausiert oder aktiviert die Gestenerkennung in Mousetroke. | — | ✓ | ✓ |
 | Einstellungen öffnen<br>`mousetroke.settings` | Öffnet die Mousetroke-Einstellungen. | — | ✓ | ✓ |
 | Gestenliste anzeigen<br>`mousetroke.cheatsheet` | Listet die Gesten der aktuellen App am Mauszeiger auf; ein Klick führt die Geste aus. | — | ✓ | ✓ |
+| Gesten in dieser App deaktivieren<br>`mousetroke.disable_here` | Deaktiviert alle Gesten in der App unter dem Mauszeiger. Zum Rückgängigmachen die App in den Einstellungen suchen und Gesten wieder einschalten. | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 

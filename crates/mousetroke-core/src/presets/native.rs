@@ -83,6 +83,8 @@ pub enum NativePreset {
     TogglePause,
     Settings,
     Cheatsheet,
+    /// 在鼠标下的程序里禁用手势（#162）；由引擎改配置，平台层不执行。
+    DisableHere,
     Effect(FunEffect),
 }
 
@@ -104,6 +106,8 @@ pub enum NativeAction {
     Settings,
     /// 引擎执行前已按当前目标展开为手势菜单（见 [`crate::cheatsheet`]），平台不会收到。
     Cheatsheet,
+    /// 引擎在执行前处理（改配置），平台只会在菜单里选中它时收到，忽略即可。
+    DisableHere,
     /// 在鼠标所在的显示器上播放全屏特效。
     Effect(FunEffect),
 }
@@ -129,6 +133,7 @@ impl NativeAction {
             Self::TogglePause => "mousetroke.toggle_pause",
             Self::Settings => "mousetroke.settings",
             Self::Cheatsheet => "mousetroke.cheatsheet",
+            Self::DisableHere => "mousetroke.disable_here",
             Self::Effect(effect) => effect.preset_id(),
         }
     }

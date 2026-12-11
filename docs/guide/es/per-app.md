@@ -49,7 +49,11 @@ La primera vez que se guarda una configuración con grupos, la anterior se copia
 
 Selecciona la aplicación en la barra lateral y desactiva **Usar gestos**. Esto desactiva sus propios gestos, los gestos globales y los disparadores de borde. Los botones derecho, central y laterales pasan con normalidad. Las asignaciones guardadas se conservan; al volver a activar **Usar gestos** se restauran. El botón de papelera **Quitar esta aplicación**, arriba a la derecha de la página de la aplicación, elimina el ámbito específico de la aplicación.
 
-Esto es útil para el escritorio remoto, las máquinas virtuales, el modelado 3D, las herramientas de diseño y los editores de juegos que usan el arrastre con el botón derecho o central. La lista **Se sugiere desactivarlos** del selector incluye aplicaciones conocidas de estas categorías. Las aplicaciones instaladas detectadas se pueden añadir en grupo.
+Esto es útil para el escritorio remoto, las máquinas virtuales, el modelado 3D, las herramientas de diseño y los editores de juegos que usan el arrastre con el botón derecho o central. La lista **Se sugiere desactivarlos** del selector muestra las aplicaciones conocidas de estas categorías que se detectan en este equipo, y permite desactivarlas todas a la vez.
+
+En Windows también puedes escribir en el cuadro de búsqueda del selector el nombre de archivo de un programa, como `photoshop.exe`; separa varios nombres con comas o espacios para desactivarlos todos a la vez. La coincidencia usa el nombre del archivo, no distingue mayúsculas de minúsculas y vale sea cual sea el lugar de instalación.
+
+También puedes asignar a un gesto la acción **Desactivar gestos en esta aplicación**: dibújalo en una aplicación para desactivar allí los gestos. Con gestos no se pueden volver a activar en esa aplicación; vuelve a abrir los ajustes y activa de nuevo **Usar gestos**.
 
 ## Pantalla completa y primera ejecución
 

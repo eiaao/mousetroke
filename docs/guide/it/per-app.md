@@ -49,7 +49,11 @@ Al primo salvataggio di una configurazione con gruppi, la precedente viene salva
 
 Seleziona l'app nella barra laterale e disattiva **Usa i gesti**. Questo disattiva i gesti propri dell'app, i gesti globali e gli attivatori di bordo. I pulsanti destro, centrale e laterali passano normalmente. Le associazioni salvate restano; riattivando **Usa i gesti** si ripristinano. Il pulsante cestino **Rimuovi questa app**, in alto a destra nella pagina dell'app, elimina l'ambito specifico dell'app.
 
-È utile per desktop remoto, macchine virtuali, modellazione 3D, strumenti di progettazione ed editor di giochi che usano il trascinamento col destro/centrale. L'elenco **Consigliato disattivarli** del selettore include applicazioni note di queste categorie. Le app installate rilevate si possono aggiungere tutte insieme.
+È utile per desktop remoto, macchine virtuali, modellazione 3D, strumenti di progettazione ed editor di giochi che usano il trascinamento col destro/centrale. L'elenco **Consigliato disattivarli** del selettore mostra le app note di queste categorie rilevate su questo computer e permette di disattivarle tutte insieme.
+
+In Windows puoi anche digitare nella casella di ricerca del selettore il nome file di un programma, come `photoshop.exe`; separa più nomi con virgole o spazi per disattivarli tutti insieme. La corrispondenza usa il nome del file, ignora maiuscole e minuscole e vale ovunque il programma sia installato.
+
+Puoi anche assegnare a un gesto l'azione **Disattiva i gesti in questa app**: disegnalo in un'app per disattivarvi i gesti. I gesti non possono riattivarli in quell'app; riapri le impostazioni e riattiva **Usa i gesti**.
 
 ## Schermo intero e prima esecuzione
 

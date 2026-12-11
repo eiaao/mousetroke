@@ -252,6 +252,18 @@ function Main({ init }: { init: InitState }) {
     return () => clearTimeout(t0);
   }, [store.revision, config, notify, loadError]);
 
+  // ---- 引擎也会改配置（用手势在某程序里禁用手势，#162）：窗口回到前台时重新载入，免得下次保存把它覆盖
+  useEffect(() => {
+    const onFocus = () =>
+      api.reloadIfChanged().then((c) => {
+        if (!c) return;
+        store.load(c, true);
+        notify(t("ui.app.reloaded"));
+      }, () => {});
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [store.load, notify]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- 关闭窗口前（含托盘「退出」）把防抖中尚未写盘的修改存掉
   const pending = useRef({ config, revision: store.revision, loadError });
   pending.current = { config, revision: store.revision, loadError };

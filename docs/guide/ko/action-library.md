@@ -173,6 +173,7 @@ order: 5.5
 | 제스처 일시 중지 / 재개<br>`mousetroke.toggle_pause` | Mousetroke 제스처 인식을 일시 중지하거나 재개. | — | ✓ | ✓ |
 | 설정 열기<br>`mousetroke.settings` | Mousetroke 설정 열기. | — | ✓ | ✓ |
 | 제스처 목록 표시<br>`mousetroke.cheatsheet` | 현재 앱에서 사용할 수 있는 제스처를 커서 위치에 표시하고, 선택하면 실행합니다. | — | ✓ | ✓ |
+| 이 앱에서 제스처 끄기<br>`mousetroke.disable_here` | 포인터 아래에 있는 앱에서 모든 제스처가 동작하지 않습니다. 되돌리려면 설정에서 해당 앱을 찾아 제스처를 다시 켜세요. | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 
