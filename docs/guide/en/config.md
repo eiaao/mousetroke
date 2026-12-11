@@ -46,6 +46,10 @@ Under **Import & export → Mousetroke config file**, click **Export…** and sa
 
 Before editing JSON manually, export a backup. For a direct restore, quit the engine and close settings, replace `config.json` with the backup, then reopen Mousetroke. Keeping settings closed avoids its autosave overwriting the restored file.
 
+## Sync with WebDAV
+
+Settings can keep a copy of the configuration on a WebDAV server such as Jianguoyun (坚果云). Open **Preferences → Config sync (WebDAV)**, enable it and fill in the server URL (`https://dav.jianguoyun.com/dav/` by default), your account, an app password and the remote file path. Test the connection there, then use **Import & export → Config sync** to upload the current configuration or to download and replace it. Jianguoyun app passwords are created under Account info → Security; use that password, not your sign-in password. Sync is manual and never runs in the background; uploading overwrites the remote file, and downloading replaces this computer's configuration (Ctrl+Z or ⌘+Z undoes it while settings is open). The credentials are stored in `config.json` in plain text and are left out of the diagnostics report. The uploaded copy leaves out the account, app password and sync settings, so each computer fills in its own; everything else, preferences included, travels with the file.
+
 ## Reload and reset
 
 The engine watches the configuration's file timestamp. Windows checks about once per second; Mac checks in the maintenance branch scheduled every two seconds. A change received during a gesture is applied after capture ends. Invalid JSON leaves the previous active configuration in use and records an error in the log.

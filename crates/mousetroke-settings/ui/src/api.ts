@@ -1,6 +1,6 @@
 import { persistedConfig } from "./store";
 import { invoke } from "@tauri-apps/api/core";
-import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate } from "./types";
+import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, WebDav } from "./types";
 import type { UsageStats } from "./stats";
 import { t, type MsgKey } from "./i18n";
 import zh from "../../../../i18n/zh-CN.json";
@@ -77,6 +77,13 @@ export const api = {
   setAutostart: (on: boolean) => invoke<EngineStatus>("set_autostart", { on }),
   startEngine: () => invoke<EngineStatus>("start_engine"),
   revealConfig: () => invoke<void>("reveal_config"),
+  /** 用界面里当前的地址与账号测试连接，不需要先保存。 */
+  webdavTest: (webdav: WebDav) => invoke<void>("webdav_test", { webdav }),
+  /** 上传整份配置（含偏好设置）。 */
+  webdavUpload: (config: Config, webdav: WebDav) =>
+    invoke<void>("webdav_upload", { config: persistedConfig(config), webdav }),
+  /** 下载并写入本机配置；返回的新配置替换界面状态。 */
+  webdavDownload: (webdav: WebDav) => invoke<Config>("webdav_download", { webdav }),
 };
 
 /** Msg → 文本。`reason` 参数本身也是词条键（keyseq 错误），连同其余参数一起翻译。 */

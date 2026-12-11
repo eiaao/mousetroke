@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use mousetroke_core::i18n::{keys, t};
 use mousetroke_core::library::{self, AdoptSource, ImportPlan};
-use mousetroke_core::schema::{Action, Config, Step};
+use mousetroke_core::schema::{Action, Config, Step, WebDav};
 use mousetroke_core::presets::actions::{self as action_presets, Params};
 use mousetroke_core::shape;
 use mousetroke_core::caps;
@@ -830,6 +830,84 @@ fn reveal_config(paths: State<AppPaths>) {
     platform::reveal_config(&paths.config);
 }
 
+// ---------------------------------------------------------------- WebDAV 同步
+
+type SyncResult<T> = Result<T, mousetroke_core::webdav::Error>;
+
+fn sync_msg(error: mousetroke_core::webdav::Error) -> Msg {
+    Msg::new(error.key(), &[])
+}
+
+/// 显式操作都带上界面里正在编辑的值：测试连接不需要先保存账号或打开同步开关。
+/// 平台层只负责发一次请求，状态码到错误的映射在 core。
+fn sync_request(method: mousetroke_core::webdav::Method, url: &str, authorization: &str, body: &[u8]) -> SyncResult<mousetroke_core::webdav::Response> {
+    platform::webdav::request(method, url, authorization, body, mousetroke_core::webdav::CAP)
+}
+
+/// 测试连接：读服务器根目录。传界面里正在编辑的地址与账号，不需要先保存或启用。
+#[tauri::command]
+async fn webdav_test(webdav: WebDav) -> MsgResult<()> {
+    use mousetroke_core::webdav;
+    tauri::async_runtime::spawn_blocking(move || {
+        if webdav.username.trim().is_empty() || webdav.password.is_empty() {
+            return Err(webdav::Error::Auth);
+        }
+        let target = webdav::root(&webdav.url)?;
+        // OPTIONS 并非所有 WebDAV 实现都支持；读根目录能同时验证认证与访问权限。
+        sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[])?.take().map(|_| ())
+    })
+    .await
+    .map_err(|_| Msg::new(keys::UI_SYNC_ERROR_NETWORK, &[]))?
+    .map_err(sync_msg)
+}
+
+/// 上传当前配置。目标文件不存在时由服务器创建（PUT 语义）。
+/// 远端文件里不带账号与应用密码：别的电脑下载后各自填写，密码不离开这台电脑。
+#[tauri::command]
+async fn webdav_upload(mut config: Config, webdav: WebDav) -> MsgResult<()> {
+    use mousetroke_core::webdav;
+    validate_config(&config)?;
+    config.settings.webdav = WebDav::default();
+    let body = config.to_json();
+    tauri::async_runtime::spawn_blocking(move || {
+        if !webdav.enabled {
+            return Err(webdav::Error::Disabled);
+        }
+        let target = webdav::target(&webdav.url, &webdav.path)?;
+        sync_request(webdav::Method::Put, &target, &webdav::authorization(&webdav.username, &webdav.password), body.as_bytes())?.take().map(|_| ())
+    })
+    .await
+    .map_err(|_| Msg::new(keys::UI_SYNC_ERROR_NETWORK, &[]))?
+    .map_err(sync_msg)
+}
+
+/// 下载并替换本机配置：远端内容必须是能通过保存校验的 Mousetroke 配置。
+/// 先校验再落盘，坏文件不会覆盖本机配置。
+#[tauri::command]
+async fn webdav_download(webdav: WebDav, paths: State<'_, AppPaths>) -> MsgResult<Config> {
+    use mousetroke_core::webdav;
+    let config_path = paths.config.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if !webdav.enabled {
+            return Err(sync_msg(webdav::Error::Disabled));
+        }
+        let target = webdav::target(&webdav.url, &webdav.path).map_err(sync_msg)?;
+        let body = sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[]).map_err(sync_msg)?.take().map_err(sync_msg)?;
+        let text = String::from_utf8(body).map_err(|_| sync_msg(webdav::Error::TooLarge))?;
+        let mut config = Config::from_json(&text).map_err(|_| sync_msg(webdav::Error::TooLarge))?;
+        validate_config(&config)?;
+        // 同步账号是本机的：远端文件里没有，下载后沿用当前这份，免得每换一台就重填。
+        if let Ok(local) = Config::load(&config_path) {
+            config.settings.webdav = local.settings.webdav;
+        }
+        let path_text = config_path.display().to_string();
+        config.save_live(&config_path).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path_text), ("err", e)]))?;
+        Ok(config)
+    })
+    .await
+    .map_err(|_| Msg::new(keys::UI_SYNC_ERROR_NETWORK, &[]))?
+}
+
 // ---------------------------------------------------------------- 单实例
 
 /// 消费平台传来的关于页请求。
@@ -995,6 +1073,9 @@ pub fn run(config: Option<PathBuf>) {
             set_autostart,
             start_engine,
             reveal_config,
+            webdav_test,
+            webdav_upload,
+            webdav_download,
             update_hint,
             ignore_update,
         ])

@@ -183,6 +183,16 @@ export interface Settings {
   show_tray: boolean;
   trail: { show: boolean; width: number; border: number; fade_out: boolean; color_normal: string };
   label: { show: boolean; /** 画的过程中显示方向箭头（#152），缺省为开。 */ arrows?: boolean; font_size: number; pos: number; border: number; color_normal: string };
+  /** WebDAV 配置同步（默认坚果云），只在「导入与导出」里手动上传/下载。 */
+  webdav?: WebDav;
+}
+
+export interface WebDav {
+  enabled: boolean;
+  url: string;
+  username: string;
+  password: string;
+  path: string;
 }
 
 /** 手势库中的一个手势：可被多个程序的绑定共享。 */

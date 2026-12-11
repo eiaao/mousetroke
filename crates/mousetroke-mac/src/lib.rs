@@ -111,5 +111,7 @@ mod bundle_tests {
 mod first_run;
 #[cfg(target_os = "macos")]
 pub mod update;
+#[cfg(target_os = "macos")]
+pub mod webdav;
 #[cfg(any(target_os = "macos", test))]
 mod update_helpers;

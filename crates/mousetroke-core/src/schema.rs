@@ -567,6 +567,9 @@ pub struct Settings {
     pub scribble_bomb: bool,
     pub trail: Trail,
     pub label: Label,
+    /// 默认值不写出：全新配置与旧版本逐字节一致，备份和 diff 也少一段噪音。
+    #[serde(default, skip_serializing_if = "WebDav::is_default")]
+    pub webdav: WebDav,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -613,6 +616,40 @@ pub struct Label {
     pub color_normal: String,
 }
 
+/// WebDAV 同步（默认坚果云）。只由设置界面显式上传/下载，引擎不参与。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "snake_case")]
+pub struct WebDav {
+    /// 允许在「导入与导出」里上传/下载。
+    pub enabled: bool,
+    /// 服务器根地址（坚果云为 `https://dav.jianguoyun.com/dav/`）。
+    pub url: String,
+    /// 账号（坚果云是注册邮箱）。
+    pub username: String,
+    /// 应用密码（不是登录密码）。诊断信息里不出现。
+    pub password: String,
+    /// 相对服务器根地址的文件路径。
+    pub path: String,
+}
+
+impl WebDav {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl Default for WebDav {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            url: "https://dav.jianguoyun.com/dav/".into(),
+            username: String::new(),
+            password: String::new(),
+            path: "mousetroke/config.json".into(),
+        }
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -643,6 +680,7 @@ impl Default for Settings {
                 border: 1,
                 color_normal: "#FFFFFFE6".into(),
             },
+            webdav: WebDav::default(),
         }
     }
 }

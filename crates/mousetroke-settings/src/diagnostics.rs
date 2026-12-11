@@ -53,9 +53,18 @@ pub fn render(env: &Env, config: Result<&Config, &str>, log: &str, generated: &s
 }
 
 /// 设置原样列出；手势与规则只给数量和开关，不含用户写的名称与脚本。
+/// WebDAV 的账号与应用密码不出现：摘要会交给用户贴到 issue 里。
 fn config_summary(c: &Config) -> String {
     let mut out = String::new();
-    out.push_str(&format!("settings: {}\n", serde_json::to_string(&c.settings).unwrap_or_default()));
+    let mut settings = serde_json::to_value(&c.settings).unwrap_or_default();
+    if let Some(webdav) = settings.get_mut("webdav").and_then(serde_json::Value::as_object_mut) {
+        for field in ["username", "password"] {
+            if webdav.get(field).is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty())) {
+                webdav.insert(field.into(), serde_json::Value::String("<redacted>".into()));
+            }
+        }
+    }
+    out.push_str(&format!("settings: {}\n", serde_json::to_string(&settings).unwrap_or_default()));
     out.push_str(&format!("gestures: {}, scopes: {}\n", c.gestures.len(), c.scopes.len()));
     for s in &c.scopes {
         let what = match s.kind {
@@ -201,6 +210,19 @@ mod tests {
         assert!(tail.len() <= LOG_BYTES);
         assert!(tail.lines().all(|l| l.len() == 1005));
         assert!(tail.ends_with(&format!("0299 {}", "x".repeat(1000))));
+    }
+
+    #[test]
+    fn report_hides_webdav_credentials() {
+        let mut config = Config::default();
+        config.settings.webdav.username = "alice@example.com".into();
+        config.settings.webdav.password = "app-pass-1234".into();
+        config.settings.webdav.enabled = true;
+        let env = Env { version: "1.2.3".into(), os: "TestOS".into(), arch: "x86_64".into(), engine_running: true, autostart: false, monitors: vec![] };
+        let report = render(&env, Ok(&config), "", "2026-01-01 00:00:00");
+        assert!(!report.contains("alice@example.com"));
+        assert!(!report.contains("app-pass-1234"));
+        assert!(report.contains("\"webdav\":{\"enabled\":true"));
     }
 
     #[test]

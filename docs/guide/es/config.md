@@ -46,6 +46,10 @@ En **Importar y exportar → Archivo de configuración de Mousetroke**, haz clic
 
 Antes de editar el JSON a mano, exporta una copia de seguridad. Para una restauración directa, cierra el motor y la ventana de configuración, sustituye `config.json` por la copia de seguridad y vuelve a abrir Mousetroke. Mantener la configuración cerrada evita que su autoguardado sobrescriba el archivo restaurado.
 
+## Sincronizar con WebDAV
+
+La configuración puede guardar una copia de la configuración en un servidor WebDAV como Jianguoyun (坚果云). Abre **Preferencias → Sincronización de configuración (WebDAV)**, actívala e indica la dirección del servidor (`https://dav.jianguoyun.com/dav/` por defecto), la cuenta, una contraseña de aplicación y la ruta del archivo remoto. Prueba allí la conexión y luego usa **Importar y exportar → Sincronización de configuración** para subir la configuración actual o descargarla y reemplazarla. Las contraseñas de aplicación de Jianguoyun se crean en Información de la cuenta → Seguridad; usa esa contraseña, no la de inicio de sesión. La sincronización es manual y nunca se ejecuta en segundo plano; subir sobrescribe el archivo remoto y descargar reemplaza la configuración de este equipo (Ctrl+Z o ⌘+Z lo deshace mientras la configuración está abierta). Las credenciales se guardan en claro en `config.json` y no aparecen en el informe de diagnóstico.  La copia subida no incluye la cuenta, la contraseña de aplicación ni los ajustes de sincronización: cada equipo pone los suyos, y todo lo demás, preferencias incluidas, viaja con el archivo.
+
 ## Recargar y restablecer
 
 El motor vigila la marca de tiempo del archivo de configuración. Windows comprueba aproximadamente una vez por segundo; Mac comprueba en la rama de mantenimiento programada cada dos segundos. Un cambio recibido durante un gesto se aplica cuando termina la captura. Un JSON no válido deja en uso la configuración activa anterior y registra un error en el registro.
