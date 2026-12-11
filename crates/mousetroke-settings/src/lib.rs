@@ -580,8 +580,18 @@ struct AppInfo {
     config_path: String,
     log_path: String,
     portable: bool,
-    /// 便携版 mousetroke.ini 里 `local=` 指定的本机数据文件夹（日志、统计、WebView 缓存）。
-    local_dir: Option<String>,
+    /// 运行数据（日志、统计、WebView 缓存）所在文件夹：便携版 `local=` 指定的本机文件夹，否则为配置文件夹。
+    runtime_dir: String,
+    /// 是否由 `local=` 指定（不随便携版文件夹同步）。
+    runtime_local: bool,
+}
+
+/// 运行数据所在文件夹：便携版 `local=` 指定的本机文件夹，否则与配置文件同一文件夹（见 `schema::local_file`）。
+fn runtime_dir(paths: &AppPaths) -> PathBuf {
+    match mousetroke_core::schema::portable_local_dir() {
+        Some(dir) => dir.to_path_buf(),
+        None => paths.config.parent().map(Path::to_path_buf).unwrap_or_default(),
+    }
 }
 
 /// 关于页：版本与文件位置。
@@ -593,7 +603,8 @@ fn app_info(paths: State<AppPaths>) -> AppInfo {
         config_path: paths.config.to_string_lossy().into_owned(),
         log_path: platform::log_path().to_string_lossy().into_owned(),
         portable: mousetroke_core::schema::portable_data_dir().is_some(),
-        local_dir: mousetroke_core::schema::portable_local_dir().map(|p| p.to_string_lossy().into_owned()),
+        runtime_dir: runtime_dir(&paths).to_string_lossy().into_owned(),
+        runtime_local: mousetroke_core::schema::portable_local_dir().is_some(),
     }
 }
 
@@ -654,12 +665,7 @@ fn open_path(what: String, paths: State<AppPaths>) -> MsgResult<()> {
             let dir = paths.config.parent().map(Path::to_path_buf).unwrap_or_default();
             platform::open_folder(&dir)?;
         }
-        "local_dir" => {
-            let Some(dir) = mousetroke_core::schema::portable_local_dir() else {
-                return Err(Msg::new(keys::ERROR_UNKNOWN_LOCATION, &[("what", what)]));
-            };
-            platform::open_folder(dir)?;
-        }
+        "runtime_dir" => platform::open_folder(&runtime_dir(&paths))?,
         _ => {
             let Some(url) = project_url(&what, mousetroke_core::i18n::lang().tag()) else {
                 return Err(Msg::new(keys::ERROR_UNKNOWN_LOCATION, &[("what", what)]));
