@@ -213,6 +213,7 @@ pub fn pick_window(window: tauri::WebviewWindow) -> MsgResult<Option<picker::Pic
 }
 
 pub use mousetroke_mac::update;
+pub use mousetroke_mac::webdav;
 
 /// 系统版本，如 `macOS Version 14.5 (Build 23F79)`。
 pub fn os_version() -> String {

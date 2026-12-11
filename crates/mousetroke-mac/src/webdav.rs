@@ -1,0 +1,146 @@
+//! WebDAV 请求（系统 curl）。认证头经 stdin 的 curl 配置传入，密码不出现在命令行参数里。
+//!
+//! 与 `update/http.rs` 一致：禁用 curl 配置文件、不跟随重定向、限制协议与超时。
+//! 明文 http 只允许回环地址，供本机测试服务器使用。
+
+use mousetroke_core::update::parse_url;
+use mousetroke_core::webdav::{Error, Method, Response};
+use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+
+/// 上传体写入 0600 的临时文件，命令结束后删除（curl 读不到正文时无法发 PUT）。
+struct BodyFile(PathBuf);
+impl Drop for BodyFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+impl BodyFile {
+    fn create(data: &[u8]) -> Result<Self, Error> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
+        let path = std::env::temp_dir().join(format!("mousetroke-sync-{}-{stamp}.json", std::process::id()));
+        let mut file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path).map_err(|_| Error::Network)?;
+        file.write_all(data).map_err(|_| Error::Network)?;
+        Ok(Self(path))
+    }
+}
+
+/// 拆出 curl 末尾写入的状态码行。
+fn split_status(data: &[u8], cap: usize) -> Result<Response, Error> {
+    let last = data.iter().rposition(|&b| b == b'\n').ok_or(Error::Network)?;
+    let start = data[..last].iter().rposition(|&b| b == b'\n').map(|i| i + 1).unwrap_or(0);
+    let status = std::str::from_utf8(&data[start..last]).map_err(|_| Error::Network)?;
+    if status.len() != 3 || !status.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Error::Network);
+    }
+    // --write-out 先输出一个换行再由状态码收尾：正文的末尾换行属于它，裁掉一个。
+    let body = data[..start].strip_suffix(b"\n").unwrap_or(&data[..start]);
+    if body.len() > cap {
+        return Err(Error::TooLarge);
+    }
+    Ok(Response { status: status.parse().map_err(|_| Error::Network)?, body: body.to_vec() })
+}
+
+pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap: usize) -> Result<Response, Error> {
+    let parsed = parse_url(url).ok_or(Error::Invalid)?;
+    // 明文只用于本机测试；正式同步必须 https。
+    let plain_local = !parsed.secure && (parsed.host == "127.0.0.1" || parsed.host == "localhost");
+    if !parsed.secure && !plain_local {
+        return Err(Error::Invalid);
+    }
+    let body_file = match method {
+        Method::Put => Some(BodyFile::create(body)?),
+        Method::Get => None,
+    };
+    // 配置走 stdin（-K -）：认证头不进 argv，也不会留在磁盘上。
+    let mut config = format!("url = \"{url}\"\nheader = \"Authorization: {authorization}\"\n");
+    if method == Method::Put {
+        config.push_str("request = \"PUT\"\nheader = \"Content-Type: application/json\"\n");
+        if let Some(f) = &body_file {
+            config.push_str(&format!("data-binary = \"@{}\"\n", f.0.display()));
+        }
+    }
+    let proto = if plain_local { "=https,=http" } else { "=https" };
+    // 超过上限时 curl 以 63 退出，状态码为空；这是文件太大，不是网络问题。
+    let mut command = Command::new("/usr/bin/curl");
+    command
+        .args([
+            "-q",
+            "--globoff",
+            "--proto",
+            proto,
+            "--proto-redir",
+            proto,
+            "--max-redirs",
+            "0",
+            "--connect-timeout",
+            "10",
+            "--max-time",
+            "60",
+            "--max-filesize",
+            &cap.to_string(),
+            "--silent",
+            "--user-agent",
+            concat!("Mousetroke/", env!("CARGO_PKG_VERSION")),
+            "--write-out",
+            "\n%{http_code}\n",
+            "-K",
+            "-",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut child = command.spawn().map_err(|_| Error::Network)?;
+    if let Some(mut stdin) = child.stdin.take() {
+        // 配置很小，写入后立即关闭，curl 才开始发请求。
+        stdin.write_all(config.as_bytes()).map_err(|_| Error::Network)?;
+    }
+    let limit = cap + 16;
+    let mut data = Vec::new();
+    let read = child.stdout.take().ok_or(Error::Network)?.take(limit as u64).read_to_end(&mut data);
+    if read.is_err() || data.len() >= limit {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(Error::TooLarge);
+    }
+    let status = child.wait().map_err(|_| Error::Network)?;
+    if !status.success() {
+        return Err(if status.code() == Some(63) { Error::TooLarge } else { Error::Network });
+    }
+    split_status(&data, cap)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_is_split_from_curl_tail() {
+        assert_eq!(split_status(b"body\n404\n", 100).unwrap(), Response { status: 404, body: b"body".to_vec() });
+        assert_eq!(split_status(b"\n201\n", 100).unwrap(), Response { status: 201, body: Vec::new() });
+        assert_eq!(split_status(b"x\ny\n500\n", 100).unwrap().status, 500);
+        assert_eq!(split_status(b"body", 100), Err(Error::Network));
+        assert_eq!(split_status(b"body\nabc\n", 100), Err(Error::Network));
+        // 状态码之前的正文超过上限即拒绝，避免把远端文件读进内存。
+        assert_eq!(split_status(b"0123456789\n200\n", 4), Err(Error::TooLarge));
+        assert_eq!(split_status(b"0123\n200\n", 4).unwrap().body, b"0123");
+    }
+
+    #[test]
+    fn body_file_is_private_and_removed() {
+        let file = BodyFile::create(b"{}").unwrap();
+        let meta = std::fs::metadata(&file.0).unwrap();
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&meta.permissions()) & 0o777, 0o600);
+        let path = file.0.clone();
+        drop(file);
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn plain_http_is_refused_off_loopback() {
+        assert_eq!(request(Method::Get, "http://example.com/x", "Basic Og==", &[], 16), Err(Error::Invalid));
+        assert_eq!(request(Method::Get, "not a url", "Basic Og==", &[], 16), Err(Error::Invalid));
+    }
+}

@@ -36,6 +36,7 @@ pub mod tray;
 pub mod update;
 mod volume;
 pub mod watchdog;
+pub mod webdav;
 
 use mousetroke_core::schema::Config;
 
