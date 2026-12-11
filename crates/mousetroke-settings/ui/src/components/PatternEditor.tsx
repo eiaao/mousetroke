@@ -280,7 +280,8 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, key
           <button
             role="menuitem"
             className={capturing ? "capturing" : ""}
-            onClick={() => setCapturing(true)}
+            // macOS WebKit 点击按钮不给焦点，须手动聚焦，按键事件才会发到按钮上
+            onClick={(e) => (e.currentTarget.focus(), setCapturing(true))}
             onKeyDown={(e) => {
               if (!capturing) return;
               e.preventDefault();
