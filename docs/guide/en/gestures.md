@@ -46,6 +46,8 @@ Under **Appearance**, **Interface theme** (System, Light or Dark) affects only t
 
 Press **Ctrl+F** on Windows or **⌘+F** on Mac to search the current list by name, pattern or action. Use **Mouse gestures** / **Screen edges** and the button/position filters; **Off** shows disabled entries.
 
+A single click only selects a gesture in the list. Double-click it, press Enter, or click the ✎ button at the right of the row to open the editor. While the editor is open, clicking another gesture switches to it. The right side of each row shows what the action actually does, such as the website domain, search engine or folder name; hover to see the full value. Search matches this text too.
+
 Right-click a gesture in the list and choose **Duplicate**, or select it and press Ctrl+D / ⌘+D. **Copy to / Move to…** in the right-click menu puts a gesture into other apps; see [per-app overrides](per-app.md). Give the copy a different pattern: identical drawings in one scope conflict, so do not rely on their list order to choose an action. Use the editor's **On** / **Off** switch or Space on a selected list row to disable it without deleting it. Disabled bindings no longer reserve their trigger by themselves.
 
 Next: [gesture library](gesture-library.md), [screen edges](screen-edges.md), [per-app overrides](per-app.md), [send-keys syntax](key-sequences.md).

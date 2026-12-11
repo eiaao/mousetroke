@@ -3,10 +3,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Binding, FullscreenPolicy, MouseButton, Scope, Step } from "../types";
 import { actionKeys, presetDefinition, presetTypeLabel } from "../actions";
-import { EDGE, actionSummary, buttonName, decompose, describePattern, edgeName, fileName, hasConflictPattern } from "../gesture";
+import { EDGE, actionDetail, actionSummary, buttonName, decompose, describePattern, edgeName, fileName, hasConflictPattern } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
 import { PatternGlyph } from "./Glyph";
-import { AppIcon, EdgeIcon, GroupIcon, MouseIcon, TrashIcon } from "./Icons";
+import { AppIcon, EdgeIcon, EditIcon, GroupIcon, MouseIcon, TrashIcon } from "./Icons";
 import { Caps } from "./KeysInput";
 import { scopeTitle } from "./Sidebar";
 import { useShownMembers } from "./Groups";
@@ -35,6 +35,7 @@ export function BindingList({
   onFilter,
   selected,
   onSelect,
+  onOpen,
   onAdd,
   onDelete,
   onDuplicate,
@@ -56,6 +57,8 @@ export function BindingList({
   onFilter: (f: ListFilter) => void;
   selected: number | null;
   onSelect: (i: number | null) => void;
+  /** 打开编辑面板（双击、Enter、编辑按钮、右键菜单）。 */
+  onOpen: (i: number) => void;
   /** 新建：按当前分类/筛选给出初始模式。 */
   onAdd: (pattern: Step[]) => void;
   onDelete: (i: number) => void;
@@ -127,7 +130,8 @@ export function BindingList({
           !q ||
           displayName(b.name, b.name_key).toLowerCase().includes(q) ||
           describePattern(b.pattern).toLowerCase().includes(q) ||
-          actionSummary(b.action).toLowerCase().includes(q),
+          actionSummary(b.action).toLowerCase().includes(q) ||
+          (!b.secured && searchDetail(b).includes(q)),
       );
     // lang：画法描述、动作摘要、内置名都随语言变化，切换语言后要重新匹配
   }, [scope.bindings, classes, tab, activeFilter, query, lang]);
@@ -163,7 +167,11 @@ export function BindingList({
       e.preventDefault();
       const next = visible[Math.min(visible.length - 1, Math.max(0, pos + (e.key === "ArrowDown" ? 1 : -1)))];
       if (next) onSelect(next.i);
-    } else if (e.key === " " && selected != null) {
+    } else if (e.key === "Enter" && selected != null && e.target === e.currentTarget) {
+      // 焦点在行内按钮上时交给按钮自己处理
+      e.preventDefault();
+      onOpen(selected);
+    } else if (e.key === " " && selected != null && e.target === e.currentTarget) {
       e.preventDefault();
       onToggle(selected);
     } else if (e.key === "Delete" && selected != null) {
@@ -369,7 +377,7 @@ export function BindingList({
       ) : (
         <ul key={`${tab}-${activeFilter}`} ref={listRef} className={`rows ${off ? "dimmed" : ""}`} role="listbox" aria-label={t("ui.list.rows_aria")} tabIndex={0} onKeyDown={onListKey}>
           {visible.map(({ b, i }, n) => (
-            <Row key={i} n={n} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)} onClick={() => onSelect(i)} onToggle={() => onToggle(i)}
+            <Row key={i} n={n} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)} onClick={() => onSelect(i)} onOpen={() => onOpen(i)} onToggle={() => onToggle(i)}
               onContextMenu={(x, y) => {
                 // 右键只弹菜单，不选中（不打开详情面板）
                 if (b.uiId) setContext({ uiId: b.uiId, x, y });
@@ -379,6 +387,7 @@ export function BindingList({
       )}
       {context && contextIndex >= 0 && createPortal(
         <div ref={contextRef} className="gesture-context-menu popover" role="menu" style={{ position: "fixed", left: context.x, top: context.y, zIndex: 1000 }}>
+          <button type="button" role="menuitem" onClick={() => { onOpen(contextIndex); setContext(null); }}>{t("ui.list.edit")}</button>
           <button type="button" role="menuitem" onClick={() => { onDuplicate(contextIndex); setContext(null); }}>{t("ui.editor.duplicate")}</button>
           {!scope.bindings[contextIndex]?.draft && (
             <button type="button" role="menuitem" onClick={() => { onTransfer(contextIndex); setContext(null); }}>{t("ui.transfer.open")}</button>
@@ -391,10 +400,17 @@ export function BindingList({
   );
 }
 
-function Row({ n, b, on, menu, clash, onClick, onToggle, onContextMenu }: { n: number; b: Binding; on: boolean; menu: boolean; clash: boolean; onClick: () => void; onToggle: () => void; onContextMenu: (x: number, y: number) => void }) {
+/** 搜索用：具体内容与悬停全文。 */
+function searchDetail(b: Binding): string {
+  const d = actionDetail(b.action);
+  return d ? `${d.text}\n${d.tip ?? ""}`.toLowerCase() : "";
+}
+
+function Row({ n, b, on, menu, clash, onClick, onOpen, onToggle, onContextMenu }: { n: number; b: Binding; on: boolean; menu: boolean; clash: boolean; onClick: () => void; onOpen: () => void; onToggle: () => void; onContextMenu: (x: number, y: number) => void }) {
   const name = displayName(b.name, b.name_key);
   const enabled = !b.disabled || !!b.draft;
   const incomplete = !!b.draft && !hasConflictPattern(b.pattern);
+  const detail = b.secured ? undefined : actionDetail(b.action);
   return (
     <li
       role="option"
@@ -402,6 +418,7 @@ function Row({ n, b, on, menu, clash, onClick, onToggle, onContextMenu }: { n: n
       className={`row ${on ? "on" : ""} ${menu ? "ctx" : ""} ${!enabled ? "off" : ""}`}
       style={{ "--i": Math.min(n, 12) } as React.CSSProperties}
       onClick={onClick}
+      onDoubleClick={onOpen}
       onContextMenu={(e) => { e.preventDefault(); onContextMenu(e.clientX, e.clientY); }}
     >
       <span className="row-glyph">
@@ -425,8 +442,18 @@ function Row({ n, b, on, menu, clash, onClick, onToggle, onContextMenu }: { n: n
         <span className="row-pattern">{describePattern(b.pattern)}</span>
       </span>
       <span className="row-action">
-        {incomplete || b.actionUnselected ? <span className="row-action-text muted">{[incomplete && t(b.pattern[0]?.type === "press" && b.pattern[0].key === "mouse:left" ? "ui.pattern.left_keys_empty" : "ui.list.no_stroke"), b.actionUnselected && t("ui.actpick.unselected")].filter(Boolean).join(" · ")}</span> : actionKeys(b.action) !== undefined && !b.secured ? <Caps keys={actionKeys(b.action)!} compact /> : <span className="row-action-text">{b.secured ? "••••" : actionSummary(b.action) === name && presetDefinition(b.action) ? presetTypeLabel(presetDefinition(b.action)!) : actionSummary(b.action)}</span>}
+        {incomplete || b.actionUnselected ? <span className="row-action-text muted">{[incomplete && t(b.pattern[0]?.type === "press" && b.pattern[0].key === "mouse:left" ? "ui.pattern.left_keys_empty" : "ui.list.no_stroke"), b.actionUnselected && t("ui.actpick.unselected")].filter(Boolean).join(" · ")}</span> : actionKeys(b.action) !== undefined && !b.secured ? <Caps keys={actionKeys(b.action)!} compact /> : b.secured ? <span className="row-action-text">••••</span> : detail ? <span className={`row-action-text ${detail.muted ? "muted" : ""}`} data-tip={detail.tip}>{detail.text}</span> : <span className="row-action-text">{actionSummary(b.action) === name && presetDefinition(b.action) ? presetTypeLabel(presetDefinition(b.action)!) : actionSummary(b.action)}</span>}
       </span>
+      <button
+        type="button"
+        className="btn icon subtle row-edit"
+        data-tip={t("ui.list.edit_tip")}
+        aria-label={t("ui.list.edit_aria", { name: name || t("ui.list.unnamed") })}
+        onClick={(e) => { e.stopPropagation(); onOpen(); }}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        <EditIcon />
+      </button>
       <input
         type="checkbox"
         className="switch small"
@@ -434,6 +461,7 @@ function Row({ n, b, on, menu, clash, onClick, onToggle, onContextMenu }: { n: n
         data-tip={enabled ? t("ui.list.on_toggle_tip") : t("ui.list.off_toggle_tip")}
         aria-label={enabled ? t("ui.list.disable_aria", { name }) : t("ui.list.enable_aria", { name })}
         onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
         onChange={onToggle}
       />
     </li>

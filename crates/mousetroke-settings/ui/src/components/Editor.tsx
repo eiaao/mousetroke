@@ -6,7 +6,7 @@ import { gestureName, quoteJoin } from "../gesture";
 import { ActionEditor } from "./ActionEditor";
 import { PatternEditor } from "./PatternEditor";
 import { GestureGlyph } from "./GestureLibrary";
-import { NavIcon } from "./Icons";
+import { EditIcon, NavIcon } from "./Icons";
 
 /** 绑定引用的库手势及其共享情况（由上层从配置算出）。 */
 export interface SharedGesture {
@@ -73,13 +73,19 @@ export function Editor({ binding, bindingKey, scopeName, conflictWith, otherBind
   return (
     <section className="editor" aria-label={t("ui.editor.aria")} key={bindingKey}>
       <header className="editor-head">
-        <input
-          className="editor-name"
-          value={displayName(binding.name, binding.name_key)}
-          aria-label={t("ui.editor.name_aria")}
-          placeholder={t("ui.editor.name_ph")}
-          onChange={(e) => onChange((b) => ({ ...b, name: e.target.value, name_key: undefined }), "name")}
-        />
+        {/* 铅笔提示名称可改，点它聚焦并全选（#164） */}
+        <span className="editor-name-wrap">
+          <input
+            className="editor-name"
+            value={displayName(binding.name, binding.name_key)}
+            aria-label={t("ui.editor.name_aria")}
+            placeholder={t("ui.editor.name_ph")}
+            onChange={(e) => onChange((b) => ({ ...b, name: e.target.value, name_key: undefined }), "name")}
+          />
+          <button type="button" className="editor-name-edit" tabIndex={-1} data-tip={t("ui.editor.rename_tip")} aria-label={t("ui.editor.rename_tip")} onClick={(e) => (e.currentTarget.previousElementSibling as HTMLInputElement | null)?.select()}>
+            <EditIcon />
+          </button>
+        </span>
         <label className="editor-enable" data-tip={enabled ? t("ui.editor.on_tip") : t("ui.editor.off_tip")}>
           <span>{enabled ? t("ui.editor.on_state") : t("ui.editor.off_state")}</span>
           <input

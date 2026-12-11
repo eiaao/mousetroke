@@ -122,7 +122,7 @@ test("transfer dialog requires an explicit choice for a conflicting destination"
   dom.window.close();
 });
 
-test("right-click offers duplicate, transfer and delete; drafts omit transfer", async () => {
+test("right-click offers edit, duplicate, transfer and delete; drafts omit transfer", async () => {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, location: dom.window.location, IS_REACT_ACT_ENVIRONMENT: true });
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -135,7 +135,7 @@ test("right-click offers duplicate, transfer and delete; drafts omit transfer", 
   const noop = () => {};
   await act(async () => root.render(createElement(BindingList, {
       scope: config.scopes[0], pauseOnFullscreen: false, tab: "gesture", onTab: noop, filter: "all", onFilter: noop,
-      selected: null, onSelect: (i) => actions.push(["select", i]), onAdd: noop,
+      selected: null, onSelect: (i) => actions.push(["select", i]), onOpen: (i) => actions.push(["open", i]), onAdd: noop,
       onDelete: (i) => actions.push(["delete", i]),
       onDuplicate: (i) => actions.push(["duplicate", i]),
       onToggle: noop,
@@ -149,9 +149,9 @@ test("right-click offers duplicate, transfer and delete; drafts omit transfer", 
   assert.ok(menu);
   assert.ok(row.classList.contains("ctx"), "右键的行应有标记");
   assert.deepEqual(actions, [], "右键不应选中手势（不打开详情）");
-  assert.equal(menu.querySelectorAll("button").length, 3);
+  assert.equal(menu.querySelectorAll("button").length, 4);
   assert.equal(menu.querySelectorAll('[role="separator"]').length, 1);
-  await act(async () => menu.querySelector("button").click());
+  await act(async () => menu.querySelectorAll("button")[1].click());
   assert.deepEqual(actions, [["duplicate", 0]]);
 
   const draftScope = structuredClone(config.scopes[0]);
@@ -167,7 +167,7 @@ test("right-click offers duplicate, transfer and delete; drafts omit transfer", 
   const draftRow = host.querySelector(".row");
   await act(async () => draftRow.dispatchEvent(new dom.window.MouseEvent("contextmenu", { bubbles: true, clientX: 10, clientY: 10 })));
   const draftMenu = document.body.querySelector(".gesture-context-menu");
-  assert.equal(draftMenu.querySelectorAll("button").length, 2);
+  assert.equal(draftMenu.querySelectorAll("button").length, 3);
   await act(async () => draftMenu.querySelector("button.context-danger").click());
   assert.deepEqual(actions, [["duplicate", 0], ["delete", 0]]);
   await act(async () => root.unmount());

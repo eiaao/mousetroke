@@ -45,6 +45,8 @@ Em **Aparência** há **Tema da interface** (Sistema, Claro ou Escuro; aplica-se
 
 Pressione **Ctrl+F** no Windows ou **⌘+F** no Mac para pesquisar a lista atual por nome, traçado ou ação. Use **Gestos de mouse** / **Bordas da tela** e os filtros de botão/posição; **Desativado** mostra as entradas desativadas.
 
+Um único clique apenas seleciona um gesto na lista. Dê um clique duplo, pressione Enter ou clique no botão ✎ à direita da linha para abrir o editor. Com o editor aberto, clicar em outro gesto passa para ele. O lado direito de cada linha mostra o que a ação realmente faz, como o domínio do site, o mecanismo de busca ou o nome da pasta; passe o mouse para ver o valor completo. A pesquisa também considera esse texto.
+
 Clique com o botão direito em um gesto da lista e escolha **Duplicar**, ou selecione-o e pressione Ctrl+D / ⌘+D. **Copiar para / Mover para…** no menu de contexto coloca um gesto em outros aplicativos; veja [substituições por aplicativo](per-app.md). Dê à cópia um traçado diferente: desenhos idênticos em um mesmo escopo entram em conflito, então não conte com a ordem da lista para escolher a ação. Use o interruptor **Ativado** / **Desativado** do editor, ou a tecla Espaço em uma linha selecionada da lista, para desativar um gesto sem excluí-lo. Vínculos desativados deixam de reservar o gatilho por conta própria.
 
 Próximo: [biblioteca de gestos](gesture-library.md), [bordas da tela](screen-edges.md), [substituições por aplicativo](per-app.md), [sintaxe de envio de teclas](key-sequences.md).

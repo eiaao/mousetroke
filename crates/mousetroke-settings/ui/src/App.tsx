@@ -123,7 +123,17 @@ function Main({ init }: { init: InitState }) {
     });
     return () => void off.then((f) => f());
   }, []);
-  const [selected, setSelected] = useState<number | null>(null);
+  // 单击只选中；双击、Enter、编辑按钮才打开编辑面板（#164）。取消选中时面板一并关闭。
+  const [selected, setSelectedRaw] = useState<number | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const setSelected = (i: number | null) => {
+    setSelectedRaw(i);
+    if (i == null) setEditorOpen(false);
+  };
+  const openBinding = (i: number) => {
+    setSelectedRaw(i);
+    setEditorOpen(true);
+  };
   // 按作用域 id 与绑定 uiId 记住来源：对话框打开期间撤销会改变下标
   const [transferRef, setTransferRef] = useState<{ scopeId: string; uiId: string } | null>(null);
   const [transferAddingApp, setTransferAddingApp] = useState(false);
@@ -279,12 +289,15 @@ function Main({ init }: { init: InitState }) {
         if (k === "z" && !e.shiftKey) (e.preventDefault(), undo());
         else if (k === "y" || (k === "z" && e.shiftKey)) (e.preventDefault(), redo());
       }
-      if (e.key === "Escape" && !typing && selected != null) setSelected(null);
+      if (e.key === "Escape" && !typing && selected != null) {
+        if (editorOpen) setEditorOpen(false);
+        else setSelected(null);
+      }
       if (e.key === "Escape" && !typing && libSelected != null) setLibSelected(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [undo, redo, selected, libSelected]);
+  }, [undo, redo, selected, editorOpen, libSelected]);
 
   // 来源手势被撤销删除后关闭复制／移动对话框
   useEffect(() => {
@@ -317,7 +330,7 @@ function Main({ init }: { init: InitState }) {
     if (!scope) return;
     const b = { ...newBinding(), pattern, name: pattern[0]?.type === "edge" ? t("ui.app.new_edge") : t("ui.app.new_gesture") };
     edit((c) => updateScope(c, scopeIdx, (s) => ({ ...s, bindings: [...s.bindings, b] })));
-    setSelected(scope.bindings.length);
+    openBinding(scope.bindings.length);
     setAutoPickKey(b.uiId!);
   };
   const deleteBinding = (i: number) => {
@@ -340,7 +353,7 @@ function Main({ init }: { init: InitState }) {
     // 副本改为本程序专用：复制通常是为了改手势，保留引用会让改副本同时改到原绑定
     const copy: Binding = { ...structuredClone(src), uiId: uid(), gesture: undefined, name: t("ui.app.copy_of", { name: displayName(src.name, src.name_key) }), name_key: undefined };
     edit((c) => updateScope(c, scopeIdx, (s) => ({ ...s, bindings: [...s.bindings.slice(0, i + 1), copy, ...s.bindings.slice(i + 1)] })));
-    setSelected(i + 1);
+    openBinding(i + 1);
   };
 
   // ---- 作用域操作
@@ -500,6 +513,10 @@ function Main({ init }: { init: InitState }) {
   };
 
   const binding = scope && sel != null ? scope.bindings[sel] : null;
+  // 撤销等使选中项失效时，面板状态一并清掉，否则下次单击会直接打开面板
+  useEffect(() => {
+    if (sel == null && editorOpen) setEditorOpen(false);
+  }, [sel, editorOpen]);
   const otherBindings = useMemo(() => scope?.bindings.filter((_, i) => i !== sel) ?? [], [scope, sel]);
 
   // ---- 手势库
@@ -549,7 +566,7 @@ function Main({ init }: { init: InitState }) {
   };
   const jumpTo = (ref: BindingRef) => {
     setView({ kind: "scope", index: ref.scope });
-    setSelected(ref.binding);
+    openBinding(ref.binding);
     setLibSelected(null);
   };
   const editPattern = (pattern: Step[]) => bindingRef && edit((c) => setBindingPattern(c, bindingRef, pattern));
@@ -714,6 +731,7 @@ function Main({ init }: { init: InitState }) {
             onFilter={setListFilter}
             selected={sel}
             onSelect={setSelected}
+            onOpen={openBinding}
             onAdd={addBinding}
             onDelete={deleteBinding}
             onDuplicate={duplicateBinding}
@@ -768,7 +786,7 @@ function Main({ init }: { init: InitState }) {
           />
         )}
         {view.kind === "stats" && (
-          <StatsPage config={config} onOpenBinding={(si, bi) => { setView({ kind: "scope", index: si }); setSelected(bi); }} />
+          <StatsPage config={config} onOpenBinding={(si, bi) => { setView({ kind: "scope", index: si }); openBinding(bi); }} />
         )}
         {view.kind === "about" && <About engine={engine} onShowGuide={() => setGuide(true)} notify={(tt) => notify(tt)} />}
         {view.kind === "data" && (
@@ -776,7 +794,7 @@ function Main({ init }: { init: InitState }) {
         )}
       </main>
 
-      {binding && sel != null && (
+      {binding && sel != null && editorOpen && (
         <Editor
           binding={binding}
           bindingKey={binding.uiId!}
@@ -795,7 +813,7 @@ function Main({ init }: { init: InitState }) {
           onShowInLibrary={(id) => showLibrary(id)}
           onKeepHere={keepHere}
           onDelete={() => deleteBinding(sel)}
-          onClose={() => setSelected(null)}
+          onClose={() => setEditorOpen(false)}
         />
       )}
 

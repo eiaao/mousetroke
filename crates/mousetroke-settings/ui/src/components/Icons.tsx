@@ -20,6 +20,15 @@ export function TrashIcon() {
   );
 }
 
+/** 编辑（铅笔）图标。 */
+export function EditIcon() {
+  return (
+    <svg className="ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+      <path className="ico-line" d="M10.5 2.5l3 3L5.5 13.5H2.5v-3ZM9 4l3 3" />
+    </svg>
+  );
+}
+
 /** 小鼠标图标，高亮指定按键（筛选标签、触发方式用）。 */
 export function MouseIcon({ button, size = 16 }: { button?: MouseButton; size?: number }) {
   return (
