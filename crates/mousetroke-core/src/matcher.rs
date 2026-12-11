@@ -265,6 +265,24 @@ pub fn trigger_buttons(cfg: &Config) -> Vec<MouseButton> {
     buttons
 }
 
+/// 修饰键（Shift/Ctrl/Alt/Win 及左右区分）：按住左键时永不拦截，也不能作为左键手势的步骤。
+pub fn is_modifier_vk(vk: u16) -> bool {
+    matches!(vk, 0x10..=0x12 | 0x5B | 0x5C | 0xA0..=0xA5)
+}
+
+/// “按住左键 + 键盘键”手势：左键开头，后面至少一个非修饰键的键盘键，且只有键盘键（#163）。
+/// 左键不拦截，所以只有这种形状能触发；其他以左键开头的模式不生效。
+pub fn is_left_keys_pattern(pattern: &[Step]) -> bool {
+    matches!(pattern.first(), Some(Step::Press { key: PatternKey::Mouse(MouseButton::Left) }))
+        && pattern.len() >= 2
+        && pattern[1..].iter().all(|s| matches!(s, Step::Press { key: PatternKey::Keyboard(vk) } if !is_modifier_vk(*vk)))
+}
+
+/// 配置中是否有启用的“按住左键 + 键盘键”手势；没有时引擎完全不跟踪左键。
+pub fn left_key_bindings(cfg: &Config) -> bool {
+    cfg.all_bindings().any(|b| !b.disabled && is_left_keys_pattern(&b.pattern))
+}
+
 /// 从配置推导启用的边缘/角落值。
 pub fn edge_triggers(cfg: &Config) -> Vec<u8> {
     let mut edges = Vec::new();
@@ -582,5 +600,24 @@ mod tests {
         };
         assert_eq!(trigger_buttons(&cfg), vec![MouseButton::Right]);
         assert_eq!(edge_triggers(&cfg), vec![edge::RIGHT_TOP]);
+    }
+
+    #[test]
+    fn left_keys_patterns() {
+        let left = Step::Press { key: PatternKey::Mouse(MouseButton::Left) };
+        let kb = |vk| Step::Press { key: PatternKey::Keyboard(vk) };
+        assert!(is_left_keys_pattern(&[left.clone(), kb(0x42)]));
+        assert!(is_left_keys_pattern(&[left.clone(), kb(0x45), kb(0x57)]));
+        assert!(!is_left_keys_pattern(std::slice::from_ref(&left)), "只有左键");
+        assert!(!is_left_keys_pattern(&[left.clone(), kb(0x11)]), "修饰键不算");
+        assert!(!is_left_keys_pattern(&[left.clone(), Step::Trace { points: vec![0, 0, 0, 50] }]), "左键画轨迹不生效");
+        assert!(!is_left_keys_pattern(&[left.clone(), kb(0x42), Step::Press { key: PatternKey::Wheel(1) }]));
+        assert!(!is_left_keys_pattern(&[RIGHT, kb(0x42)]));
+
+        let mut off = binding("off", vec![left.clone(), kb(0x42)]);
+        off.disabled = true;
+        let cfg = |b: Vec<Binding>| Config { scopes: vec![scope(ScopeKind::Global, b)], ..Default::default() };
+        assert!(!left_key_bindings(&cfg(vec![off, binding("r", vec![RIGHT])])));
+        assert!(left_key_bindings(&cfg(vec![binding("b", vec![left, kb(0x42)])])));
     }
 }

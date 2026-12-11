@@ -296,6 +296,8 @@
   "ui.pattern.hold_btn.x2": "Hold down the side button 2",
   "ui.pattern.edge_trigger": "Screen edge",
   "ui.pattern.edge_help": "Push the mouse to this spot on the screen to trigger. With no further steps, it runs as soon as you arrive.",
+  "ui.pattern.left_keys_help": "Left-click and drag work as usual. Hold the left button, press the keys set here, then release it to run the action.",
+  "ui.pattern.left_keys_empty": "Add the keys to press",
   "ui.pattern.edge_aria": "Screen edges",
   "ui.pattern.pick_edge": "Pick an edge or corner",
   "ui.pattern.draw_below": "Draw the stroke below",

@@ -281,6 +281,8 @@
   "ui.pattern.hold_btn.x2": "サイドボタン 2を押しながら",
   "ui.pattern.edge_trigger": "画面の端",
   "ui.pattern.edge_help": "カーソルを画面のこの位置へ押し付けると発動します。他のステップを足さなければ、到達した時点で実行されます。",
+  "ui.pattern.left_keys_help": "左クリックやドラッグはこれまでどおり使えます。左ボタンを押したまま、ここで設定したキーを押し、左ボタンを離すと実行されます。",
+  "ui.pattern.left_keys_empty": "押すキーを追加",
   "ui.pattern.edge_aria": "画面の端",
   "ui.pattern.pick_edge": "辺または隅を選択",
   "ui.pattern.draw_below": "下のキャンバスに描く",

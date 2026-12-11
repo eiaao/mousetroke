@@ -24,6 +24,10 @@ Sotto **Poi**, clicca **+ Aggiungi un passaggio**. Puoi aggiungere **Disegnare u
 
 Per esempio, parti dal pulsante destro e aggiungi un clic sinistro, oppure aggiungi la rotella verso l'alto per eseguire ripetutamente un'azione sul volume mentre tieni premuto l'attivatore. I passaggi sono ordinati: eseguili nell'ordine mostrato mantenendo premuto il pulsante di attivazione. Rimuovi un passaggio con il suo pulsante ×.
 
+### Tenere premuto il pulsante sinistro + tasti
+
+Quando **Come inizia** è **Tenere premuto il pulsante sinistro**, puoi aggiungere solo tasti della tastiera: un tasto (come `B`) o una sequenza (come `E` poi `W`, oppure `1` due volte). Tieni premuto il pulsante sinistro, premi i tasti e rilascia il pulsante per eseguire l’azione. Il normale clic sinistro, il trascinamento e la selezione del testo non sono influenzati: mentre il pulsante sinistro è premuto, vengono intercettati solo i tasti che proseguono un gesto, mai Ctrl, Maiusc, Alt e Win. Se non premi il primo tasto entro 3 secondi dalla pressione del pulsante sinistro, per quella pressione non viene intercettato alcun tasto. È comodo per tenere la mano sinistra sulla tastiera, per esempio: selezionare del testo, tenere premuto il pulsante sinistro e premere `B` per cercarlo con Bing.
+
 Per i gesti direzionali, **Esegui appena riconosciuto** esegue senza attendere il rilascio. È adatto alle azioni ripetute della rotella. Le forme attendono sempre il rilascio. **Non mostrare il nome del gesto mentre disegni** nasconde il nome per quell'associazione.
 
 ## Riconoscimento e aspetto

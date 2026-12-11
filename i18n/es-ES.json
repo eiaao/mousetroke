@@ -296,6 +296,8 @@
   "ui.pattern.hold_btn.x2": "Mantener pulsado el botón lateral 2",
   "ui.pattern.edge_trigger": "Borde de pantalla",
   "ui.pattern.edge_help": "Empuja el ratón contra ese punto de la pantalla para dispararlo. Sin pasos adicionales, se ejecuta nada más llegar.",
+  "ui.pattern.left_keys_help": "El botón izquierdo sigue haciendo clic y arrastrando como siempre. Mantén pulsado el botón izquierdo, pulsa las teclas definidas aquí y suéltalo para ejecutar la acción.",
+  "ui.pattern.left_keys_empty": "Añade las teclas que pulsar",
   "ui.pattern.edge_aria": "Bordes de pantalla",
   "ui.pattern.pick_edge": "Elige un borde o esquina",
   "ui.pattern.draw_below": "Dibuja el trazado abajo",

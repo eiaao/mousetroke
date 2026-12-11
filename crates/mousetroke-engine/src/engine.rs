@@ -81,6 +81,7 @@ pub enum InputEvent {
     /// 滚轮（旧格式约定：正=向下，单位格）。
     Wheel(i32),
     KeyDown(u16),
+    KeyUp(u16),
 }
 
 /// 事件处理裁决：吞下或放行。
@@ -128,6 +129,20 @@ struct Capture {
 }
 
 type Steps = Vec<mousetroke_core::schema::Step>;
+
+/// 按住左键超过这么久还没按下第一个匹配的键，本次按住不再拦截任何键（#163）。
+const LEFT_KEYS_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// “按住左键 + 键盘键”的跟踪状态（#163）。左键本身从不拦截。
+struct LeftHold {
+    target: Target,
+    pos: (i32, i32),
+    started: Instant,
+    /// 已拦下、构成某个左键手势前缀的键。
+    presses: Vec<PatternKey>,
+    /// 超时未按键：本次按住不再拦截。
+    expired: bool,
+}
 
 impl Capture {
     /// 当前输入可构成的候选步骤序列（优先级从高到低）：
@@ -202,6 +217,11 @@ pub struct Engine {
     capture: Option<Capture>,
     target: Option<Target>,
     trigger_buttons: Vec<MouseButton>,
+    /// 配置中有启用的“左键 + 键”手势；false 时完全不跟踪左键。
+    left_keys: bool,
+    left_hold: Option<LeftHold>,
+    /// 被吞下按下、尚未抬起的键（抬起也要吞；按着不放的自动重复也吞）。
+    swallowed_keys: Vec<u16>,
     /// 配置中出现的边缘/角落值。
     edge_triggers: Vec<u8>,
     paused: bool,
@@ -255,6 +275,9 @@ impl Engine {
             capture: None,
             target: None,
             trigger_buttons: Vec::new(),
+            left_keys: false,
+            left_hold: None,
+            swallowed_keys: Vec::new(),
             edge_triggers: Vec::new(),
             paused: false,
             live_label: None,
@@ -288,6 +311,10 @@ impl Engine {
             self.host.refresh_texts();
         }
         self.trigger_buttons = matcher::trigger_buttons(&cfg);
+        self.left_keys = matcher::left_key_bindings(&cfg);
+        if !self.left_keys {
+            self.left_hold = None;
+        }
         self.edge_triggers = matcher::edge_triggers(&cfg);
         self.tracker = PathTracker::new(cfg.settings.min_stroke_px as f64);
         self.overlay.set_color(&cfg.settings.trail.color_normal);
@@ -457,6 +484,7 @@ impl Engine {
             InputEvent::MouseMove { x, y } => self.on_mouse_move(x, y),
             InputEvent::Wheel(delta) => self.on_wheel(delta),
             InputEvent::KeyDown(vk) => self.on_key_down(vk),
+            InputEvent::KeyUp(vk) => self.on_key_up(vk),
         }
     }
 
@@ -468,6 +496,10 @@ impl Engine {
 
     /// 无捕获时按下鼠标键：是触发键就开始按键手势。
     fn try_start_button(&mut self, btn: MouseButton, x: i32, y: i32) -> Verdict {
+        if btn == MouseButton::Left && self.left_keys {
+            self.begin_left_hold(x, y);
+            return Verdict::Pass;
+        }
         if !self.trigger_buttons.contains(&btn) || self.fullscreen_paused() {
             return Verdict::Pass;
         }
@@ -552,6 +584,11 @@ impl Engine {
     }
 
     fn on_mouse_up(&mut self, btn: MouseButton) -> Verdict {
+        if btn == MouseButton::Left {
+            if let Some(hold) = self.left_hold.take() {
+                return self.finish_left_hold(hold);
+            }
+        }
         let Some(cap) = &mut self.capture else {
             return Verdict::Pass;
         };
@@ -713,8 +750,12 @@ impl Engine {
     }
 
     fn on_key_down(&mut self, vk: u16) -> Verdict {
+        // 按着不放的自动重复：首次按下已被吞，重复也吞
+        if self.swallowed_keys.contains(&vk) {
+            return Verdict::Swallow;
+        }
         let Some(cap) = &mut self.capture else {
-            return Verdict::Pass;
+            return self.left_hold_key(vk);
         };
         if cap.state != CaptureState::Active || vk >= 0xFF {
             return Verdict::Pass;
@@ -742,6 +783,85 @@ impl Engine {
         self.capture.as_mut().unwrap().presses.push(key);
         self.after_input();
         Verdict::Pass
+    }
+
+    fn on_key_up(&mut self, vk: u16) -> Verdict {
+        match self.swallowed_keys.iter().position(|k| *k == vk) {
+            Some(i) => {
+                self.swallowed_keys.remove(i);
+                Verdict::Swallow
+            }
+            None => Verdict::Pass,
+        }
+    }
+
+    // ------------------------------------------------------------ 按住左键 + 键（#163）
+
+    /// 左键按下（无捕获）：与按键手势同样的排除条件，通过才开始跟踪。左键本身一律放行。
+    fn begin_left_hold(&mut self, x: i32, y: i32) {
+        self.left_hold = None;
+        if self.fullscreen_paused() {
+            return;
+        }
+        let target = self.host.target_at(x, y);
+        // 设置窗口里也不拦：避免配置这些键时被自己拦下
+        if self.host.ignore_target(&target) || self.host.is_settings_target(&target) || matcher::gestures_off(&self.cfg, target.is_desktop, target.exe.as_deref()) {
+            return;
+        }
+        self.left_hold = Some(LeftHold { target, pos: (x, y), started: Instant::now(), presses: Vec::new(), expired: false });
+    }
+
+    /// 按住左键时按下一个键：能接上某个左键手势才吞下，否则放行。
+    fn left_hold_key(&mut self, vk: u16) -> Verdict {
+        let Some(hold) = &mut self.left_hold else {
+            return Verdict::Pass;
+        };
+        if hold.expired || matcher::is_modifier_vk(vk) || vk >= 0xFF {
+            return Verdict::Pass;
+        }
+        if hold.presses.is_empty() && hold.started.elapsed() > LEFT_KEYS_TIMEOUT {
+            crate::log!("按住左键超过 {}s 未按键，本次不再拦截", LEFT_KEYS_TIMEOUT.as_secs());
+            hold.expired = true;
+            return Verdict::Pass;
+        }
+        let mut presses = hold.presses.clone();
+        presses.push(PatternKey::Keyboard(vk));
+        let steps = matcher::build_steps(Trigger::Button(MouseButton::Left), &presses, None);
+        let scopes = matcher::resolve_scopes(&self.cfg, hold.target.is_desktop, hold.target.exe.as_deref());
+        if !scopes.iter().any(|s| matcher::is_feasible_prefix(s, &steps)) {
+            return Verdict::Pass;
+        }
+        hold.presses = presses;
+        self.swallowed_keys.push(vk);
+        Verdict::Swallow
+    }
+
+    /// 松开左键：整串命中则吞下抬起、执行，完成后补发抬起；否则放行。
+    fn finish_left_hold(&mut self, hold: LeftHold) -> Verdict {
+        if hold.presses.is_empty() {
+            return Verdict::Pass;
+        }
+        let steps = matcher::build_steps(Trigger::Button(MouseButton::Left), &hold.presses, None);
+        let (x, y) = hold.pos;
+        self.target = Some(hold.target);
+        let Some(b) = self.match_steps(&[steps], &[], None) else {
+            crate::log!("左键 + {} 个键未匹配，放行", hold.presses.len());
+            self.target = None;
+            return Verdict::Pass;
+        };
+        crate::log!("手势命中: {}（左键 + 键，作用域 {}）", b.name, self.scope_name());
+        self.vars = self.build_vars(x, y);
+        self.last_pos = (x, y);
+        self.label_at = self.host.label_anchor(x, y);
+        self.active_at = Some(Instant::now());
+        self.overlay.start_session(x, y);
+        self.show_label(&b, true);
+        self.record_trigger(&b);
+        let action = self.prepare_action(b.action.clone());
+        self.echoes.push((MouseButton::Left, false, Instant::now() + ECHO_WINDOW));
+        self.host.execute_then_release(action, self.target.clone(), self.vars.clone(), self.last_pos, MouseButton::Left);
+        self.end_visuals(true);
+        Verdict::Swallow
     }
 
     /// 无捕获时的屏幕边/角检测（驻留防误触；触发后离开边缘才重新武装）。
@@ -776,6 +896,8 @@ impl Engine {
     }
 
     fn start_capture_at(&mut self, trigger: Trigger, x: i32, y: i32, target: Target) {
+        // 开始别的手势：左键跟踪作废（已吞下的键抬起照样吞）
+        self.left_hold = None;
         self.start_path(x, y);
         self.target = Some(target);
         self.vars = self.build_vars(x, y);
@@ -1139,18 +1261,25 @@ impl Engine {
     }
 
     /// 异步执行动作（工作线程；钩子回调里绝不阻塞）。
-    fn run_action(&self, mut action: Action) {
+    fn run_action(&self, action: Action) {
+        if let Some(action) = self.prepare_action(action) {
+            let target = self.target.clone();
+            let (vars, pos) = (self.vars.clone(), self.last_pos);
+            self.host.execute(action, target, vars, pos);
+        }
+    }
+
+    /// 展开速查表、跳过桌面上不适用的动作；None = 不执行。
+    fn prepare_action(&self, mut action: Action) -> Option<Action> {
         if !mousetroke_core::cheatsheet::expand(&mut action, &self.active_scopes()) {
             push_toast(mousetroke_core::i18n::t("preset.cheatsheet.empty").into(), 1600);
-            return;
+            return None;
         }
         if self.target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
             crate::log!("桌面上跳过窗口操作、退出与结束程序");
-            return;
+            return None;
         }
-        let target = self.target.clone();
-        let (vars, pos) = (self.vars.clone(), self.last_pos);
-        self.host.execute(action, target, vars, pos);
+        Some(action)
     }
 
     fn active_scopes(&self) -> Vec<&Scope> {

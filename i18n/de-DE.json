@@ -296,6 +296,8 @@
   "ui.pattern.hold_btn.x2": "Die seitliche Taste 2 gedrückt halten",
   "ui.pattern.edge_trigger": "Bildschirmrand",
   "ui.pattern.edge_help": "Die Maus an diese Stelle des Bildschirms stoßen, um auszulösen. Ohne weitere Schritte wird die Aktion sofort beim Ankommen ausgeführt.",
+  "ui.pattern.left_keys_help": "Linksklick und Ziehen funktionieren wie gewohnt. Halten Sie die linke Maustaste gedrückt, drücken Sie die hier festgelegten Tasten und lassen Sie sie los, um die Aktion auszuführen.",
+  "ui.pattern.left_keys_empty": "Zu drückende Tasten hinzufügen",
   "ui.pattern.edge_aria": "Bildschirmränder",
   "ui.pattern.pick_edge": "Rand oder Ecke wählen",
   "ui.pattern.draw_below": "Zeichenfolge unten zeichnen",

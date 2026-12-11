@@ -296,6 +296,8 @@
   "ui.pattern.hold_btn.x2": "按住側鍵 2",
   "ui.pattern.edge_trigger": "螢幕邊角",
   "ui.pattern.edge_help": "把滑鼠推到螢幕的這個位置觸發。只設定邊角而不加其他步驟時，一到達就執行。",
+  "ui.pattern.left_keys_help": "左鍵照常點擊和拖曳。按住左鍵時按下這裡設定的鍵，放開左鍵執行。",
+  "ui.pattern.left_keys_empty": "新增要按的鍵",
   "ui.pattern.edge_aria": "螢幕邊角",
   "ui.pattern.pick_edge": "選擇一個邊或角",
   "ui.pattern.draw_below": "在下方畫出軌跡",

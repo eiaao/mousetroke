@@ -296,6 +296,8 @@
   "ui.pattern.hold_btn.x2": "Segurar o botão lateral 2",
   "ui.pattern.edge_trigger": "Borda da tela",
   "ui.pattern.edge_help": "Empurre o cursor contra esse ponto da tela para disparar. Sem outras etapas, executa assim que chegar.",
+  "ui.pattern.left_keys_help": "O botão esquerdo continua clicando e arrastando normalmente. Segure o botão esquerdo, pressione as teclas definidas aqui e solte-o para executar a ação.",
+  "ui.pattern.left_keys_empty": "Adicione as teclas a pressionar",
   "ui.pattern.edge_aria": "Bordas da tela",
   "ui.pattern.pick_edge": "Escolha uma borda ou canto",
   "ui.pattern.draw_below": "Desenhe o traçado abaixo",

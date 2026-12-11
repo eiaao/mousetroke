@@ -24,6 +24,10 @@ Em **Depois**, clique em **+ Adicionar etapa**. Você pode adicionar **Desenhar 
 
 Por exemplo, comece com o botão direito e adicione um clique esquerdo, ou adicione rolar para cima para executar uma ação de volume repetidamente enquanto segura o gatilho. As etapas são ordenadas: execute-as na ordem exibida mantendo o botão de disparo pressionado. Remova uma etapa com o botão × dela.
 
+### Segurar o botão esquerdo + teclas
+
+Quando **Como começa** é **Segurar o botão esquerdo**, você só pode adicionar teclas do teclado: uma tecla (como `B`) ou uma sequência (como `E` e depois `W`, ou `1` duas vezes). Segure o botão esquerdo, pressione as teclas e solte o botão para executar a ação. O clique esquerdo normal, o arrastar e a seleção de texto não são afetados: enquanto o botão esquerdo está pressionado, só são interceptadas as teclas que continuam um gesto, e nunca Ctrl, Shift, Alt e Win. Se você não pressionar a primeira tecla em até 3 segundos depois de pressionar o botão esquerdo, nenhuma tecla é interceptada nesse pressionamento. Serve para manter a mão esquerda no teclado, por exemplo: selecionar um texto, segurar o botão esquerdo e pressionar `B` para pesquisá-lo no Bing.
+
 Para gestos direcionais, **Executar assim que reconhecer** executa sem esperar a soltura. Isso serve para ações repetidas com a roda. Formas sempre esperam a soltura. **Não mostrar o nome do gesto ao desenhar** oculta o nome desse vínculo.
 
 ## Reconhecimento e aparência

@@ -296,6 +296,8 @@
   "ui.pattern.hold_btn.x2": "Maintenir le bouton latéral 2 enfoncé",
   "ui.pattern.edge_trigger": "Bord d’écran",
   "ui.pattern.edge_help": "Poussez le curseur contre cet endroit de l’écran pour déclencher. Sans autre étape, l’action part dès l’arrivée.",
+  "ui.pattern.left_keys_help": "Le bouton gauche clique et glisse comme d’habitude. Maintenez-le enfoncé, appuyez sur les touches définies ici, puis relâchez-le pour exécuter l’action.",
+  "ui.pattern.left_keys_empty": "Ajoutez les touches à presser",
   "ui.pattern.edge_aria": "Bords de l’écran",
   "ui.pattern.pick_edge": "Choisissez un bord ou un coin",
   "ui.pattern.draw_below": "Tracez le geste ci-dessous",

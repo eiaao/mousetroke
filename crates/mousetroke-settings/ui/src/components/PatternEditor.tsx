@@ -2,7 +2,7 @@ import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import type { Binding, MouseButton, Step } from "../types";
 import { api, errText } from "../api";
-import { EDGE, arrows, buttonName, buttonPhrase, codeToVk, compose, decompose, keyTagName, type PatternItem, type PatternModel } from "../gesture";
+import { EDGE, arrows, buttonName, buttonPhrase, codeToVk, compose, decompose, isLeftKeyTag, isModifierVk, keyTagName, type PatternItem, type PatternModel } from "../gesture";
 import { t } from "../i18n";
 import { EdgePicker } from "./EdgePicker";
 import { Recorder } from "./Recorder";
@@ -15,6 +15,7 @@ const TRIGGERS: { id: string }[] = [
   { id: "middle" },
   { id: "x1" },
   { id: "x2" },
+  { id: "left" },
   { id: "edge" },
 ];
 
@@ -36,11 +37,19 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const showRecorder = model.trigger.kind === "button" || stroke != null || wantTrace;
+  // 按住左键只能接键盘键（#163）：不画轨迹、不点鼠标、不滚滚轮
+  const leftKeys = model.trigger.kind === "button" && model.trigger.button === "left";
+  const showRecorder = (model.trigger.kind === "button" && !leftKeys) || stroke != null || wantTrace;
 
   const setTrigger = (id: string) => {
     if (id === "edge") set({ ...model, trigger: { kind: "edge", edge: model.trigger.kind === "edge" ? model.trigger.edge : EDGE.leftBottom } });
-    else set({ ...model, trigger: { kind: "button", button: id as MouseButton } });
+    else if (id === "left") {
+      // 只保留键盘键，一次编辑，可撤销
+      setWantTrace(false);
+      setLastDrawing(null);
+      setError(null);
+      set({ trigger: { kind: "button", button: "left" }, items: model.items.filter((it) => it.kind === "key" && isLeftKeyTag(it.key)) });
+    } else set({ ...model, trigger: { kind: "button", button: id as MouseButton } });
   };
 
   const setStroke = (item: Extract<PatternItem, { kind: "trace" | "shape" }>) => {
@@ -116,12 +125,13 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
             <p className="field-help">{t("ui.pattern.edge_help")}</p>
           </>
         )}
+        {leftKeys && <p className="field-help">{t("ui.pattern.left_keys_help")}</p>}
       </div>
 
       <div className="field">
         <label className="field-label">{t("ui.pattern.then_label")}</label>
         <div className="chips">
-          {model.items.length === 0 && <span className="muted chips-empty">{model.trigger.kind === "button" ? t("ui.pattern.draw_below") : t("ui.pattern.none_execute")}</span>}
+          {model.items.length === 0 && <span className="muted chips-empty">{leftKeys ? t("ui.pattern.left_keys_empty") : model.trigger.kind === "button" ? t("ui.pattern.draw_below") : t("ui.pattern.none_execute")}</span>}
           {model.items.map((it, i) => (
             <Chip key={i} item={it} onRemove={() => removeItem(i)} />
           ))}
@@ -137,6 +147,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
             onShape={emptyShape}
             onKey={addKey}
             exclude={model.trigger.kind === "button" ? model.trigger.button : null}
+            keysOnly={leftKeys}
           />
         </div>
       </div>
@@ -198,7 +209,7 @@ function Chip({ item, onRemove }: { item: PatternItem; onRemove: () => void }) {
 }
 
 /** "添加一步"弹出菜单。键盘键通过"按下任意键"捕获。 */
-function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude }: { hasTrace: boolean; hasShape: boolean; onTrace: () => void; onShape: () => void; onKey: (k: string) => void; exclude: MouseButton | null }) {
+function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, keysOnly }: { hasTrace: boolean; hasShape: boolean; onTrace: () => void; onShape: () => void; onKey: (k: string) => void; exclude: MouseButton | null; keysOnly: boolean }) {
   const [open, setOpen] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -235,6 +246,7 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude }: {
       </button>
       {open && (
         <div className="popover" role="menu">
+          {!keysOnly && <>
           {!hasTrace && (
             <button role="menuitem" data-step="trace" onClick={() => (onTrace(), setOpen(false))}>
               {t("ui.pattern.draw_trace")}
@@ -264,6 +276,7 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude }: {
               {t("ui.pattern.wheel_down")}
             </button>
           </div>
+          </>}
           <button
             role="menuitem"
             className={capturing ? "capturing" : ""}
@@ -272,7 +285,8 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude }: {
               if (!capturing) return;
               e.preventDefault();
               const vk = codeToVk(e);
-              if (vk) {
+              // 左键手势不接修饰键：按住左键时修饰键从不拦截
+              if (vk && !(keysOnly && isModifierVk(vk))) {
                 pick(`kb:${vk}`);
                 setCapturing(false);
               }

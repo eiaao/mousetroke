@@ -12,6 +12,8 @@ use super::*;
 struct Log {
     replays: Vec<(B, bool)>,
     executed: Vec<String>,
+    /// execute_then_release 补发的抬起（在动作之后）。
+    releases: Vec<B>,
     lines: usize,
     finishes: usize,
     fades: usize,
@@ -99,6 +101,12 @@ impl Host for FakeHost {
         if let Action::Shell { script } = action {
             self.log.borrow_mut().executed.push(script);
         }
+    }
+    fn execute_then_release(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: B) {
+        if let Some(action) = action {
+            self.execute(action, target, vars, pos);
+        }
+        self.log.borrow_mut().releases.push(btn);
     }
     fn label_anchor(&self, _: i32, _: i32) -> (i32, i32) {
         (960, 864)
@@ -259,6 +267,19 @@ impl T {
     }
     fn replays(&self) -> Vec<(B, bool)> {
         self.log.borrow().replays.clone()
+    }
+    fn releases(&self) -> Vec<B> {
+        self.log.borrow().releases.clone()
+    }
+    fn key(&mut self, vk: u16) -> Verdict {
+        self.e.handle(InputEvent::KeyDown(vk))
+    }
+    fn key_up(&mut self, vk: u16) -> Verdict {
+        self.e.handle(InputEvent::KeyUp(vk))
+    }
+    /// 按下并抬起一个键，返回两次裁决。
+    fn tap(&mut self, vk: u16) -> (Verdict, Verdict) {
+        (self.key(vk), self.key_up(vk))
     }
     fn lines(&self) -> usize {
         self.log.borrow().lines
@@ -1589,4 +1610,156 @@ fn live_label_follows_the_growing_last_segment() {
     assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some("topmost"), "画完 ← 仍显示箭头：{:?}", t.log.borrow().labels);
     t.up(B::Right);
     assert_eq!(t.executed().last().map(String::as_str), Some("topmost"));
+}
+
+// ---------------------------------------------------------------- 按住左键 + 键（#163）
+
+const LEFT: Step = Step::Press { key: PatternKey::Mouse(B::Left) };
+fn kb(vk: u16) -> Step {
+    press(PatternKey::Keyboard(vk))
+}
+const VK_B: u16 = 0x42;
+const VK_E: u16 = 0x45;
+const VK_W: u16 = 0x57;
+const VK_1: u16 = 0x31;
+
+fn left_config() -> Config {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.extend([
+        bind("bing", vec![LEFT, kb(VK_B)]),
+        bind("e", vec![LEFT, kb(VK_E)]),
+        bind("ew", vec![LEFT, kb(VK_E), kb(VK_W)]),
+        bind("11", vec![LEFT, kb(VK_1), kb(VK_1)]),
+    ]);
+    cfg
+}
+
+#[test]
+fn left_keys_disabled_without_bindings() {
+    let mut t = T::new(false);
+    assert_eq!(t.down(B::Left), Verdict::Pass);
+    assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass));
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert!(t.executed().is_empty() && t.releases().is_empty());
+}
+
+#[test]
+fn left_plus_key_runs_on_release_then_releases() {
+    let mut t = T::with_config(left_config());
+    assert_eq!(t.down(B::Left), Verdict::Pass, "左键按下从不拦截");
+    t.drag(1100, 600); // 按住拖动后再按键也行
+    assert_eq!(t.tap(VK_B), (Verdict::Swallow, Verdict::Swallow));
+    assert!(t.executed().is_empty(), "松开左键才执行");
+    assert_eq!(t.up(B::Left), Verdict::Swallow, "抬起先拦下，执行后补发");
+    assert_eq!(t.executed(), ["bing"]);
+    assert_eq!(t.releases(), [B::Left]);
+    // 普通点击不受影响
+    assert_eq!(t.down(B::Left), Verdict::Pass);
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert_eq!(t.executed(), ["bing"]);
+}
+
+#[test]
+fn left_keys_sequences_match_whole_on_release() {
+    let mut t = T::with_config(left_config());
+    t.down(B::Left);
+    t.tap(VK_E);
+    t.tap(VK_W);
+    t.up(B::Left);
+    t.down(B::Left);
+    t.tap(VK_E);
+    t.up(B::Left);
+    assert_eq!(t.executed(), ["ew", "e"]);
+
+    // 同键连按两次 = 11；按住 1 不放的自动重复不算第二次
+    t.down(B::Left);
+    assert_eq!(t.key(VK_1), Verdict::Swallow);
+    assert_eq!(t.key(VK_1), Verdict::Swallow, "自动重复照样吞");
+    assert_eq!(t.key(VK_1), Verdict::Swallow);
+    assert_eq!(t.key_up(VK_1), Verdict::Swallow);
+    assert_eq!(t.up(B::Left), Verdict::Pass, "只按了一次 1，不匹配 11");
+    t.down(B::Left);
+    t.tap(VK_1);
+    t.tap(VK_1);
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert_eq!(t.executed(), ["ew", "e", "11"]);
+}
+
+#[test]
+fn left_keys_pass_unrelated_and_modifiers() {
+    let mut t = T::with_config(left_config());
+    t.down(B::Left);
+    assert_eq!(t.tap(0x58), (Verdict::Pass, Verdict::Pass), "没配置的键放行");
+    for vk in [0x10, 0x11, 0xA0, 0xA2, 0x5B] {
+        assert_eq!(t.tap(vk), (Verdict::Pass, Verdict::Pass), "修饰键 {vk:#x} 放行");
+    }
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    // 前缀吞下后最终没匹配上：左键照常放行，不执行
+    t.down(B::Left);
+    assert_eq!(t.tap(VK_1), (Verdict::Swallow, Verdict::Swallow), "11 的前缀");
+    assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass), "1 之后的 B 接不上");
+    assert_eq!(t.up(B::Left), Verdict::Pass, "只按了一个 1，没匹配");
+    assert!(t.executed().is_empty() && t.releases().is_empty());
+    // 接不上的键放行，不影响已有前缀：E 之后的 B 放行，松开仍按 E 执行
+    t.down(B::Left);
+    t.tap(VK_E);
+    assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass));
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert_eq!(t.executed(), ["e"]);
+}
+
+#[test]
+fn left_keys_time_out_without_first_key() {
+    let mut t = T::with_config(left_config());
+    t.down(B::Left);
+    t.e.left_hold.as_mut().unwrap().started -= LEFT_KEYS_TIMEOUT + Duration::from_millis(10);
+    assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass), "超时后不再拦截");
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert!(t.executed().is_empty());
+
+    // 时限内按了第一个键，之后再慢也能继续
+    t.down(B::Left);
+    t.tap(VK_E);
+    t.e.left_hold.as_mut().unwrap().started -= LEFT_KEYS_TIMEOUT + Duration::from_millis(10);
+    assert_eq!(t.tap(VK_W), (Verdict::Swallow, Verdict::Swallow));
+    t.up(B::Left);
+    assert_eq!(t.executed(), ["ew"]);
+}
+
+#[test]
+fn left_keys_respect_disabled_apps_and_fullscreen() {
+    let mut cfg = left_config();
+    let mut off = cfg.scopes[0].clone();
+    off.id = "chrome".into();
+    off.kind = ScopeKind::App;
+    off.app = Some(AppMatch::new("chrome.exe"));
+    off.disabled = true;
+    off.bindings.clear();
+    cfg.scopes.push(off);
+    let mut t = T::with_config(cfg);
+    t.down(B::Left);
+    assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass), "禁用手势的程序里不拦");
+    t.up(B::Left);
+    drop(t); // 先释放语言锁，再建下一个引擎
+
+    let mut t = T::with_config(left_config());
+    t.fullscreen(Some("game.exe"));
+    t.down(B::Left);
+    assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass), "全屏暂停时不拦");
+    t.up(B::Left);
+    assert!(t.executed().is_empty());
+}
+
+#[test]
+fn right_gestures_unaffected_by_left_keys() {
+    let mut t = T::with_config(left_config());
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    t.drag(960, 740);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.executed(), ["down"]);
+    // 右键单击照常补发
+    t.to(500, 500);
+    t.down(B::Right);
+    t.up(B::Right);
+    assert_eq!(t.replays().last(), Some(&(B::Right, true)));
 }

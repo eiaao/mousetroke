@@ -1,6 +1,7 @@
 //! 宿主快照由主线程计时器刷新，tap 回调内不跨进程查询前台应用。
 use std::cell::RefCell;
 use std::collections::VecDeque;
+use std::time::Instant;
 
 use mousetroke_core::{
     schema::{Action, MouseButton},
@@ -19,6 +20,8 @@ use crate::overlay::{geometry::Rect, rect, Overlay};
 struct Replay {
     button: MouseButton,
     click: bool,
+    /// 只补发抬起（“左键 + 键”执行后，#163）：等动作队列空闲或到截止时刻再发。
+    release_by: Option<Instant>,
 }
 thread_local! {
     static REPLAYS: RefCell<VecDeque<Replay>> = RefCell::new(VecDeque::with_capacity(64));
@@ -151,7 +154,7 @@ impl Host for SystemHost {
         REPLAYS.with(|slot| {
             if let Ok(mut queue) = slot.try_borrow_mut() {
                 if queue.len() < 64 {
-                    queue.push_back(Replay { button, click });
+                    queue.push_back(Replay { button, click, release_by: None });
                 } else {
                     crate::log!("补发队列已满，丢弃本次补发");
                 }
@@ -160,6 +163,18 @@ impl Host for SystemHost {
     }
     fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
         crate::actions::enqueue(action, target, vars, pos);
+    }
+    fn execute_then_release(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), button: MouseButton) {
+        if let Some(action) = action {
+            crate::actions::enqueue(action, target, vars, pos);
+        }
+        // 菜单、脚本等会阻塞的动作不等完，免得目标程序一直以为左键按着
+        let release_by = Some(Instant::now() + std::time::Duration::from_millis(500));
+        REPLAYS.with(|slot| {
+            if let Ok(mut queue) = slot.try_borrow_mut() {
+                queue.push_back(Replay { button, click: false, release_by });
+            }
+        });
     }
     fn label_anchor(&self, x: i32, y: i32) -> (i32, i32) {
         SCREEN.with(|slot| {
@@ -208,10 +223,35 @@ pub fn drain_replays() {
         let Some(replay) = replay else {
             break;
         };
+        if replay.release_by.is_some_and(|by| crate::actions::busy() && Instant::now() < by) {
+            // 动作还在执行：留到下一轮
+            REPLAYS.with(|slot| slot.borrow_mut().push_front(replay));
+            break;
+        }
         let Some(pos) = cursor_pos() else {
             crate::log!("读取补发位置失败");
             continue;
         };
+        if replay.release_by.is_some() {
+            let up = match replay.button {
+                MouseButton::Left => CGEventType::LeftMouseUp,
+                MouseButton::Right => CGEventType::RightMouseUp,
+                _ => CGEventType::OtherMouseUp,
+            };
+            let number = match replay.button {
+                MouseButton::Left => 0,
+                MouseButton::Right => 1,
+                MouseButton::Middle => 2,
+                MouseButton::X1 => 3,
+                MouseButton::X2 => 4,
+            };
+            match mouse_event(up, number, pos, crate::events::INJECT_TAG) {
+                Some(event) => CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&event)),
+                None => crate::log!("创建补发事件失败"),
+            }
+            crate::log!("补发抬起: {:?}", replay.button);
+            continue;
+        }
         let (down, up, number) = match replay.button {
             MouseButton::Left => (CGEventType::LeftMouseDown, CGEventType::LeftMouseUp, 0),
             MouseButton::Right => (CGEventType::RightMouseDown, CGEventType::RightMouseUp, 1),
