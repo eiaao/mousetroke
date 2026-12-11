@@ -41,6 +41,8 @@ Unter **Erscheinungsbild** gibt es **Oberflächendesign** (System, Hell oder Dun
 
 Drücken Sie **Strg+F** unter Windows oder **⌘+F** auf dem Mac, um die aktuelle Liste nach Name, Zeichenfolge oder Aktion zu durchsuchen. Nutzen Sie **Mausgesten** / **Bildschirmränder** und die Filter nach Taste/Position; **Aus** zeigt deaktivierte Einträge.
 
+Ein einfacher Klick wählt eine Geste in der Liste nur aus. Doppelklicken Sie darauf, drücken Sie die Eingabetaste oder klicken Sie rechts in der Zeile auf die Schaltfläche ✎, um den Editor zu öffnen. Ist der Editor geöffnet, wechselt ein Klick auf eine andere Geste zu dieser. Rechts in jeder Zeile steht, was die Aktion konkret tut, etwa die Domain einer Website, die Suchmaschine oder der Ordnername; zeigen Sie mit der Maus darauf, um den vollständigen Wert zu sehen. Die Suche berücksichtigt diesen Text ebenfalls.
+
 Klicken Sie in der Liste mit der rechten Maustaste auf eine Geste und wählen Sie **Duplizieren**, oder wählen Sie sie aus und drücken Sie Strg+D / ⌘+D. Mit **Kopieren nach / Verschieben nach…** im Kontextmenü legen Sie eine Geste in anderen Apps ab; siehe [App-spezifische Regeln](per-app.md). Geben Sie der Kopie eine andere Zeichenfolge: Identische Zeichnungen im selben Bereich kollidieren; verlassen Sie sich bei der Auswahl einer Aktion also nicht auf die Reihenfolge in der Liste. Verwenden Sie den Schalter **Ein** / **Aus** des Editors oder die Leertaste in einer ausgewählten Listenzeile, um eine Bindung zu deaktivieren, ohne sie zu löschen. Deaktivierte Bindungen reservieren ihre Auslösertaste nicht mehr von selbst.
 
 Weiter: [Gestenbibliothek](gesture-library.md), [Bildschirmränder](screen-edges.md), [App-spezifische Regeln](per-app.md), [Syntax für Tasten senden](key-sequences.md).

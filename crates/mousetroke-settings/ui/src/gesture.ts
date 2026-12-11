@@ -1,8 +1,8 @@
 import { isMac } from "./platform";
 import type { Action, AdvancedAction, Binding, KeyTag, MouseButton, Step } from "./types";
 import { isAdvancedAction } from "./types";
-import { presetSummary } from "./actions";
-import { t } from "./i18n";
+import { presetDefinition, presetName, presetSummary } from "./actions";
+import { currentLang, t } from "./i18n";
 import type { MsgKey } from "./i18n";
 
 /** 键盘事件中录制需要的字段（DOM 与 React 事件通用）。 */
@@ -360,6 +360,103 @@ export function actionSummary(a: Action): string {
     case "lua":
       return t("ui.action.lua_summary");
   }
+}
+
+/** 列表行右侧显示的具体内容（#164）。`undefined` 表示沿用原来的显示（按键标签或摘要）。 */
+export interface ActionDetail {
+  text: string;
+  /** 悬停全文：“类型：完整内容”。 */
+  tip?: string;
+  muted?: boolean;
+}
+
+export function actionDetail(a: Action): ActionDetail | undefined {
+  const withTip = (type: string, text: string, full = text): ActionDetail => ({ text, tip: t("ui.list.detail_tip", { type, value: full }) });
+  if (isAdvancedAction(a)) {
+    switch (a.type) {
+      case "launch_app": {
+        if (!a.exe) return undefined;
+        const args = a.args?.trim() ? ` ${a.args.trim()}` : "";
+        return withTip(t("action.launch_app"), appName(a.exe) + args, a.exe + args);
+      }
+      case "open_url":
+        return a.url_template ? withTip(t("action.open_url"), urlHost(a.url_template), a.url_template) : undefined;
+      case "menu": {
+        const labels = a.items.map((i) => i.label).filter(Boolean);
+        if (!labels.length) return undefined;
+        return { text: quoteJoin(labels.slice(0, 3)) + (labels.length > 3 ? "…" : ""), tip: t("ui.list.detail_tip", { type: t("ui.action.menu_items", { count: a.items.length }), value: quoteJoin(labels) }) };
+      }
+      // 脚本只显示类型，不展示内容
+      case "shell":
+        return { text: t("action.shell") };
+      case "lua":
+        return { text: t("action.lua") };
+    }
+    return undefined;
+  }
+  const p = presetDefinition(a);
+  if (!p?.params.length || !("id" in a)) return undefined;
+  const raw = (a as { params?: Record<string, unknown> }).params ?? {};
+  const param = (name: string): string => {
+    const v = raw[name];
+    if (v != null) return String(v).trim();
+    const d = p.params.find((x) => x.name === name)?.default;
+    if (!d) return "";
+    return d.kind === "literal" ? d.value : currentLang() === "zh-CN" ? "baidu" : "google";
+  };
+  const choice = (name: string): string => {
+    const kind = p.params.find((x) => x.name === name)?.kind;
+    const key = kind?.type === "choice" ? kind.choices.find((c) => c.value === param(name))?.label_key : undefined;
+    return key ? t(key as MsgKey) : param(name);
+  };
+  const label = presetName(p);
+  const unset: ActionDetail = { text: t("ui.list.not_set"), muted: true };
+  switch (p.id) {
+    case "open.website":
+      return param("url") ? withTip(label, urlHost(param("url")), param("url")) : unset;
+    case "text.search":
+      if (param("engine") !== "custom") return withTip(label, choice("engine"));
+      return param("url") ? withTip(label, urlHost(param("url")), param("url")) : unset;
+    case "text.translate":
+      return withTip(label, t("ui.list.detail_translate", { service: choice("service"), lang: choice("target_language") }));
+    case "text.type": {
+      const text = param("text");
+      if (!text) return unset;
+      const first = text.split(/\r?\n/).find((l) => l.trim()) ?? text;
+      return withTip(label, quote(first.trim() + (first.trim() !== text.trim() ? "…" : "")), text.length > 400 ? `${text.slice(0, 400)}…` : text);
+    }
+    case "text.datetime":
+      return withTip(label, param("format") === "custom" ? param("custom_format") || t("ui.list.not_set") : choice("format"));
+    case "open.folder":
+    case "open.file":
+      return param("path") ? withTip(label, pathLeaf(param("path")), param("path")) : unset;
+    case "open.app": {
+      const app = param("app");
+      if (!app) return unset;
+      const admin = !isMac() && param("elevate") === "true" ? ` · ${t("ui.list.detail_admin")}` : "";
+      return withTip(label, appName(app) + admin, app);
+    }
+  }
+  return undefined;
+}
+
+/** 网址只留主机名：去掉协议、www. 和路径。 */
+export function urlHost(url: string): string {
+  const host = url.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/^www\./i, "").split(/[/?#]/)[0];
+  return host || url;
+}
+
+/** 路径的末级名称；盘符根目录保留为 `D:\`。 */
+export function pathLeaf(path: string): string {
+  const trimmed = path.trim().replace(/[\\/]+$/, "");
+  if (/^[a-z]:$/i.test(trimmed)) return `${trimmed}\\`;
+  return fileName(trimmed) || path;
+}
+
+/** 程序显示名：文件名，mac 去掉 .app。 */
+function appName(path: string): string {
+  const name = pathLeaf(path);
+  return isMac() ? name.replace(/\.app$/i, "") : name;
 }
 
 export function fileName(path: string): string {
