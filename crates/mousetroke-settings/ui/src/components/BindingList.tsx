@@ -442,7 +442,7 @@ function Row({ n, b, on, menu, clash, onClick, onOpen, onToggle, onContextMenu }
         <span className="row-pattern">{describePattern(b.pattern)}</span>
       </span>
       <span className="row-action">
-        {incomplete || b.actionUnselected ? <span className="row-action-text muted">{[incomplete && t("ui.list.no_stroke"), b.actionUnselected && t("ui.actpick.unselected")].filter(Boolean).join(" · ")}</span> : actionKeys(b.action) !== undefined && !b.secured ? <Caps keys={actionKeys(b.action)!} compact /> : b.secured ? <span className="row-action-text">••••</span> : detail ? <span className={`row-action-text ${detail.muted ? "muted" : ""}`} data-tip={detail.tip}>{detail.text}</span> : <span className="row-action-text">{actionSummary(b.action) === name && presetDefinition(b.action) ? presetTypeLabel(presetDefinition(b.action)!) : actionSummary(b.action)}</span>}
+        {incomplete || b.actionUnselected ? <span className="row-action-text muted">{[incomplete && t(b.pattern[0]?.type === "press" && b.pattern[0].key === "mouse:left" ? "ui.pattern.left_keys_empty" : "ui.list.no_stroke"), b.actionUnselected && t("ui.actpick.unselected")].filter(Boolean).join(" · ")}</span> : actionKeys(b.action) !== undefined && !b.secured ? <Caps keys={actionKeys(b.action)!} compact /> : b.secured ? <span className="row-action-text">••••</span> : detail ? <span className={`row-action-text ${detail.muted ? "muted" : ""}`} data-tip={detail.tip}>{detail.text}</span> : <span className="row-action-text">{actionSummary(b.action) === name && presetDefinition(b.action) ? presetTypeLabel(presetDefinition(b.action)!) : actionSummary(b.action)}</span>}
       </span>
       <button
         type="button"

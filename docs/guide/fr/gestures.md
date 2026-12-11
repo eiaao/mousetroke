@@ -24,6 +24,10 @@ Sous **Ensuite**, cliquez sur **+ Ajouter une étape**. Vous pouvez ajouter **Tr
 
 Par exemple, commencez avec le bouton droit et ajoutez un clic gauche, ou ajoutez un coup de molette vers le haut pour répéter une action de volume en maintenant le déclencheur. Les étapes sont ordonnées : effectuez-les dans l’ordre affiché tout en gardant le bouton déclencheur enfoncé. Retirez une étape avec son bouton ×.
 
+### Maintenir le bouton gauche + touches
+
+Quand **Comment ça commence** est réglé sur **Maintenir le bouton gauche enfoncé**, vous ne pouvez ajouter que des touches du clavier : une touche (comme `B`) ou une séquence (comme `E` puis `W`, ou `1` deux fois). Maintenez le bouton gauche, appuyez sur les touches, puis relâchez le bouton pour exécuter l’action. Le clic gauche habituel, le glisser et la sélection de texte ne sont pas affectés : tant que le bouton gauche est maintenu, seules les touches qui prolongent un geste sont interceptées, et jamais Ctrl, Maj, Alt ni Win. Si vous n’appuyez pas sur la première touche dans les 3 secondes suivant l’appui sur le bouton gauche, aucune touche n’est interceptée pour ce maintien. C’est pratique pour garder la main gauche sur le clavier, par exemple : faire glisser pour sélectionner du texte, garder le bouton gauche enfoncé, appuyer sur `B`, puis relâcher le bouton pour chercher la sélection avec Bing.
+
 Pour les gestes directionnels, **Exécuter dès la reconnaissance** s’exécute sans attendre le relâchement. Cela convient aux actions de molette répétées. Les formes attendent toujours le relâchement. **Ne pas afficher le nom du geste pendant le tracé** masque le nom pour cette liaison.
 
 ## Reconnaissance et apparence

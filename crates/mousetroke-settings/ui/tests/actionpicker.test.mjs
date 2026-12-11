@@ -1372,3 +1372,24 @@ test("single click selects, double click / Enter / edit button / context menu op
   assert.deepEqual(calls.splice(0), [["open", 0]]);
   await view.close();
 });
+
+test("hold-left trigger keeps only keyboard keys and offers only keys (#163)", async () => {
+  setup();
+  const binding = { ...keys.newBinding(), disabled: false, draft: undefined, actionUnselected: undefined, action: { type: "key_sequence", keys: "^c" },
+    pattern: [{ type: "press", key: "mouse:right" }, { type: "trace", points: [0, 0, 0, 50] }, { type: "press", key: "kb:66" }, { type: "press", key: "wheel:1" }] };
+  const view = await mountGestureEditor(binding, true);
+  const left = [...view.el.querySelectorAll(".pattern-editor .segmented button")].find((b) => b.textContent === keys.buttonPhrase("left", "hold"));
+  await click(left);
+  assert.deepEqual(view.binding.pattern, [{ type: "press", key: "mouse:left" }, { type: "press", key: "kb:66" }], "切到左键只保留键盘键");
+  assert.ok(view.el.textContent.includes(t("ui.pattern.left_keys_help")));
+  assert.equal(view.el.querySelector(".recorder, .shape-recorder"), null, "左键不显示录制画布");
+  await click(view.el.querySelector(".chip-add"));
+  const items = [...view.el.querySelectorAll(".add-step [role=menuitem]")];
+  assert.deepEqual(items.map((b) => b.textContent), [t("ui.pattern.hold_key")], "只能添加键盘键");
+  await view.close();
+
+  assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }]), false, "只有左键不算完成");
+  assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "kb:17" }]), false, "修饰键不算");
+  assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "trace", points: [0, 0, 0, 50] }]), false);
+  assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "kb:69" }, { type: "press", key: "kb:87" }]), true);
+});

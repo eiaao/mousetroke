@@ -15,7 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetMessageW, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, HHOOK,
     KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
-    WM_RBUTTONDOWN, WM_RBUTTONUP, LLMHF_INJECTED, WM_SYSKEYDOWN, WM_XBUTTONDOWN, WM_XBUTTONUP, XBUTTON1,
+    WM_RBUTTONDOWN, WM_RBUTTONUP, LLMHF_INJECTED, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_KEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP, XBUTTON1,
 };
 
 use mousetroke_engine::{InputEvent, Verdict};
@@ -228,6 +228,7 @@ pub fn check_hooks() {
 fn for_log(ev: &InputEvent) -> String {
     match ev {
         InputEvent::KeyDown(_) => "KeyDown".into(),
+        InputEvent::KeyUp(_) => "KeyUp".into(),
         other => format!("{other:?}"),
     }
 }
@@ -309,6 +310,9 @@ unsafe extern "system" fn kbd_proc(code: i32, wparam: WPARAM, lparam: LPARAM) ->
             wparam,
             lparam,
         );
+    }
+    if (wparam.0 as u32) == WM_KEYUP || (wparam.0 as u32) == WM_SYSKEYUP {
+        return forward(InputEvent::KeyUp(info.vkCode as u16), false, code, wparam, lparam);
     }
     CallNextHookEx(None, code, wparam, lparam)
 }

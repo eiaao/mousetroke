@@ -101,6 +101,20 @@ impl Host for SystemHost {
     fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
         std::thread::spawn(move || execute(action, target.map(Into::into), vars, pos));
     }
+    fn execute_then_release(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: MouseButton) {
+        std::thread::spawn(move || {
+            if let Some(action) = action {
+                let (done, wait) = std::sync::mpsc::channel();
+                std::thread::spawn(move || {
+                    execute(action, target.map(Into::into), vars, pos);
+                    let _ = done.send(());
+                });
+                // 菜单、脚本等会阻塞的动作不等完，免得目标程序一直以为左键按着
+                let _ = wait.recv_timeout(std::time::Duration::from_millis(500));
+            }
+            input::send_mouse(btn, false);
+        });
+    }
     fn label_anchor(&self, x: i32, y: i32) -> (i32, i32) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Screens, 0);
         use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST};

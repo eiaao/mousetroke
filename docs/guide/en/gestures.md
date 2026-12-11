@@ -24,6 +24,11 @@ Under **Then**, click **+ Add a step**. You can add **Draw a stroke**, **Draw a 
 
 For example, start with the right button and add a left click, or add wheel-up to run a volume action repeatedly while holding the trigger. Steps are ordered: perform them in the displayed order while retaining the trigger button. Remove a step with its × button.
 
+### Hold left button + keys
+
+When **How it starts** is **Hold down the left button**, you can only add keyboard keys: one key (such as `B`) or a sequence (such as `E` then `W`, or `1` twice). Hold the left button, press the keys, and release the button to run the action. Normal left-clicking, dragging and text selection are unaffected: while the left button is held, only keys that continue a gesture are intercepted, and Ctrl, Shift, Alt and Win never are. If you do not press the first key within 3 seconds of pressing the left button, no keys are intercepted for that hold. This suits keeping your left hand on the keyboard, for example, drag to select text, keep holding the left button, press `B`, then release it to search the selection with Bing.
+
+
 For directional gestures, **Run as soon as recognized** runs without waiting for release. It suits repeated wheel actions. Shapes always wait for release. **Don’t show the gesture name while drawing** hides the name for that binding.
 
 ## Recognition and appearance

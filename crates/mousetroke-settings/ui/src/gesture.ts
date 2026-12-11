@@ -265,7 +265,25 @@ export function patternKey(pattern: Step[]): string {
 }
 
 /** 冲突检查还须排除尚未录完的空轨迹和无采样形状。 */
+/** 修饰键（Shift/Ctrl/Alt/Win 及左右区分），与引擎 `is_modifier_vk` 一致。 */
+export function isModifierVk(vk: number): boolean {
+  return (vk >= 0x10 && vk <= 0x12) || vk === 0x5b || vk === 0x5c || (vk >= 0xa0 && vk <= 0xa5);
+}
+
+/** 可用作“按住左键”后续步骤的键标签：非修饰键的键盘键。 */
+export function isLeftKeyTag(key: string): boolean {
+  return key.startsWith("kb:") && !isModifierVk(Number(key.slice(3)));
+}
+
+/** “按住左键 + 键盘键”手势（#163），与引擎 `is_left_keys_pattern` 一致。 */
+export function isLeftKeysPattern(pattern: Step[]): boolean {
+  const [first, ...rest] = pattern;
+  return first?.type === "press" && first.key === "mouse:left" && rest.length > 0 && rest.every((s) => s.type === "press" && isLeftKeyTag(s.key));
+}
+
 export function hasConflictPattern(pattern: Step[]): boolean {
+  // 左键开头的只有“左键 + 键盘键”能生效，缺键或混了别的步骤都算未完成
+  if (pattern[0]?.type === "press" && pattern[0].key === "mouse:left") return isLeftKeysPattern(pattern);
   return pattern.some((step) => step.type === "edge" || step.type === "wheel" || (step.type === "trace" && step.points.length >= 4) || (step.type === "shape" && step.templates.some((sample) => sample.length > 0))) || pattern.filter((step) => step.type === "press").length > 1;
 }
 

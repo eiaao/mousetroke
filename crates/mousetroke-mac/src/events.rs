@@ -431,6 +431,7 @@ pub fn map_event(kind: Kind, number: i64, key: u16, flags: u64, x: i32, y: i32, 
         }
         Kind::ScrollWheel if wheel != 0 => Some(InputEvent::Wheel(wheel)),
         Kind::KeyDown => kvk_to_vk(key).map(InputEvent::KeyDown),
+        Kind::KeyUp => kvk_to_vk(key).map(InputEvent::KeyUp),
         Kind::FlagsChanged if modifier_pressed(key, flags) => kvk_to_vk(key).map(InputEvent::KeyDown),
         _ => None,
     }

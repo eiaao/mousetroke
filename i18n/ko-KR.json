@@ -289,6 +289,8 @@
   "ui.pattern.hold_btn.x2": "측면 버튼 2를 누른 채로",
   "ui.pattern.edge_trigger": "화면 가장자리",
   "ui.pattern.edge_help": "커서를 화면의 이 위치로 밀면 발동합니다. 다른 단계가 없으면 도착 즉시 실행됩니다.",
+  "ui.pattern.left_keys_help": "왼쪽 클릭과 드래그는 평소처럼 동작합니다. 왼쪽 버튼을 누른 채 여기서 설정한 키를 누르고 버튼을 놓으면 동작이 실행됩니다.",
+  "ui.pattern.left_keys_empty": "누를 키를 추가하세요",
   "ui.pattern.edge_aria": "화면 가장자리",
   "ui.pattern.pick_edge": "가장자리나 모서리 선택",
   "ui.pattern.draw_below": "아래에 궤적 그리기",

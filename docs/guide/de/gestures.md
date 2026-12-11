@@ -24,6 +24,10 @@ Klicken Sie unter **Danach** auf **+ Schritt hinzufügen**. Sie können **Zeiche
 
 Beginnen Sie zum Beispiel mit der rechten Taste und fügen Sie einen Linksklick hinzu, oder fügen Sie Rad nach oben hinzu, um bei gehaltener Auslösertaste wiederholt eine Lautstärkeaktion auszulösen. Schritte sind geordnet: Führen Sie sie in der angezeigten Reihenfolge aus, während Sie die Auslösertaste gedrückt halten. Entfernen Sie einen Schritt über seine ×-Schaltfläche.
 
+### Linke Maustaste gedrückt halten + Tasten
+
+Wenn **Wie sie beginnt** auf **Die linke Maustaste gedrückt halten** steht, können Sie nur Tastaturtasten hinzufügen: eine Taste (z. B. `B`) oder eine Folge (z. B. `E` und dann `W`, oder zweimal `1`). Halten Sie die linke Maustaste gedrückt, drücken Sie die Tasten und lassen Sie die Maustaste los, um die Aktion auszuführen. Normales Linksklicken, Ziehen und Textmarkieren bleiben unberührt: Solange die linke Maustaste gedrückt ist, werden nur Tasten abgefangen, die eine Geste fortsetzen, und Strg, Umschalt, Alt und Win nie. Drücken Sie nicht innerhalb von 3 Sekunden nach dem Drücken der linken Maustaste die erste Taste, werden für dieses Halten keine Tasten abgefangen. Das passt, wenn die linke Hand auf der Tastatur bleibt, zum Beispiel: Text durch Ziehen markieren, die linke Maustaste weiter gedrückt halten, `B` drücken und dann die Maustaste loslassen, um die Auswahl mit Bing zu suchen.
+
 Bei gerichteten Gesten führt **Sobald erkannt ausführen** ohne Warten auf das Loslassen aus. Das passt zu wiederholten Radaktionen. Formen warten immer auf das Loslassen. **Gestenname beim Zeichnen nicht anzeigen** blendet den Namen nur für diese Bindung aus.
 
 ## Erkennung und Erscheinungsbild

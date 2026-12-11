@@ -304,6 +304,8 @@
   "ui.pattern.hold_btn.x2": "Tenere premuto il pulsante laterale 2",
   "ui.pattern.edge_trigger": "Bordo dello schermo",
   "ui.pattern.edge_help": "Spingi il cursore contro questo punto dello schermo per attivarlo. Senza altri passaggi, si esegue appena arrivi.",
+  "ui.pattern.left_keys_help": "Il pulsante sinistro continua a cliccare e trascinare come al solito. Tieni premuto il pulsante sinistro, premi i tasti impostati qui e rilascialo per eseguire l’azione.",
+  "ui.pattern.left_keys_empty": "Aggiungi i tasti da premere",
   "ui.pattern.edge_aria": "Bordi dello schermo",
   "ui.pattern.pick_edge": "Scegli un bordo o un angolo",
   "ui.pattern.draw_below": "Disegna il tracciato qui sotto",

@@ -304,6 +304,8 @@
   "ui.pattern.hold_btn.x2": "按住侧键 2",
   "ui.pattern.edge_trigger": "屏幕边角",
   "ui.pattern.edge_help": "把鼠标推到屏幕的这个位置触发。只设置边角而不加其他步骤时，一到达就执行。",
+  "ui.pattern.left_keys_help": "左键照常点击和拖动。按住左键时按下这里设置的键，松开左键执行。",
+  "ui.pattern.left_keys_empty": "添加要按的键",
   "ui.pattern.edge_aria": "屏幕边角",
   "ui.pattern.pick_edge": "选择一个边或角",
   "ui.pattern.draw_below": "在下方画出轨迹",

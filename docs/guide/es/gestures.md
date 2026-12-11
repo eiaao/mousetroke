@@ -24,6 +24,10 @@ En **Después**, haz clic en **+ Añadir un paso**. Puedes añadir **Dibujar un 
 
 Por ejemplo, empieza con el botón derecho y añade un clic izquierdo, o añade rueda hacia arriba para ejecutar una acción de volumen repetidamente mientras mantienes el disparador. Los pasos están ordenados: ejecútalos en el orden mostrado conservando el botón disparador. Quita un paso con su botón ×.
 
+### Mantener botón izquierdo + teclas
+
+Cuando **Cómo empieza** es **Mantener pulsado el botón izquierdo**, solo puedes añadir teclas del teclado: una tecla (como `B`) o una secuencia (como `E` y luego `W`, o `1` dos veces). Mantén pulsado el botón izquierdo, pulsa las teclas y suelta el botón para ejecutar la acción. El clic izquierdo normal, el arrastre y la selección de texto no se ven afectados: mientras el botón izquierdo está pulsado, solo se interceptan las teclas que continúan un gesto, y Ctrl, Mayús, Alt y Win nunca. Si no pulsas la primera tecla en los 3 segundos siguientes a pulsar el botón izquierdo, no se intercepta ninguna tecla durante esa pulsación. Es útil para dejar la mano izquierda en el teclado, por ejemplo: arrastrar para seleccionar texto, seguir manteniendo pulsado el botón izquierdo, pulsar `B` y soltar el botón para buscar la selección con Bing.
+
 En los gestos direccionales, **Ejecutar en cuanto se reconozca** los ejecuta sin esperar a que sueltes. Es idóneo para acciones repetidas de la rueda. Las formas esperan siempre a que sueltes. **No mostrar el nombre del gesto al dibujar** oculta el nombre de esa asignación.
 
 ## Reconocimiento y aspecto
