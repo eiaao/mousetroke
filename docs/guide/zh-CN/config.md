@@ -31,6 +31,7 @@ data=data
 - 程序所在的文件夹需要可写。放在 `C:\Program Files` 等受保护的目录时，数据写不进去，自动更新也会失败。
 - 打开“开机时自动启用手势”仍会在注册表写入启动项；第一次弹出系统通知时会登记通知所需的应用名称。两者都在当前用户下，不需要管理员权限。
 - 从普通版换成便携版：先从托盘退出 Mousetroke 并关闭设置，再把 `%APPDATA%\mousetroke` 里的文件复制到 `data` 文件夹；也可以启动便携版后用“导入与导出”。同时删除 `mousetroke.ini` 和 `mousetroke.ini.sample` 即回到普通版（只删 `mousetroke.ini` 时，下次启动会由模板重新生成）。修改或删除 `mousetroke.ini` 后，要退出 Mousetroke、关闭设置再重新启动才会生效。
+- 便携版文件夹要在多台电脑之间同步（例如用 Syncthing）时，在 `mousetroke.ini` 里再加一行 `local=%LOCALAPPDATA%\mousetroke`。这样统计、运行日志、更新状态和设置窗口的缓存都留在各台电脑本地，只同步 `mousetroke.exe`、`mousetroke.ini` 和 `config.json`。换到新电脑时，直接运行同步文件夹里的 `mousetroke.exe` 即可。`%变量%` 会被展开；变量不存在时忽略 `local=`。设置仍然一次只在一台电脑上修改。
 - 不要让两台电脑上的 Mousetroke 同时使用同一份数据（例如同步盘里的同一个 `data`），后保存的设置会覆盖先保存的。
 
 ## 全屏暂停配置
