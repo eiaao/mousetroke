@@ -1,9 +1,10 @@
-//! 运行日志：`%APPDATA%\mousetroke\mousetroke.log`，便携版在数据目录（超过 1MB 轮转为 `.log.old`）。
+//! 运行日志：`%APPDATA%\mousetroke\mousetroke.log`，便携版在数据目录或 `local=` 指定的本机目录
+//! （超过 1MB 轮转为 `.log.old`）。
 //! 队列、写盘与控制台输出见 `mousetroke_engine::log`；这里只提供路径和本地时间格式。
 
-/// 日志文件路径（与配置同目录）。
+/// 日志文件路径（与配置同目录；便携版设了 `local=` 时在本机运行数据目录）。
 pub fn path() -> std::path::PathBuf {
-    mousetroke_core::schema::default_config_path().with_file_name("mousetroke.log")
+    mousetroke_core::schema::local_file(&mousetroke_core::schema::default_config_path(), "mousetroke.log")
 }
 
 fn timestamp() -> String {

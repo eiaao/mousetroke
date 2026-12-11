@@ -439,9 +439,9 @@ pub struct UpdateState {
     pub ignored: Option<String>,
 }
 
-/// 状态文件与配置同目录，引擎与设置进程共用。
+/// 状态文件与配置同目录（便携版设了 `local=` 时在本机运行数据目录），引擎与设置进程共用。
 pub fn state_path(config: &Path) -> PathBuf {
-    config.with_file_name("update-state.json")
+    crate::schema::local_file(config, "update-state.json")
 }
 
 impl UpdateState {

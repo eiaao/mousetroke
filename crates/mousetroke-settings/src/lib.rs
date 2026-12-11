@@ -871,9 +871,13 @@ async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> Ms
 pub fn run(config: Option<PathBuf>) {
     // 启动时按配置确定语言：窗口标题等少量原生文字依赖它
     let config = config.unwrap_or_else(platform::default_config_path);
-    // 便携版：设置窗口的 WebView2 缓存也放进数据目录，不写 %LOCALAPPDATA%（环境变量优先于 Tauri 的默认目录）
+    // 便携版：设置窗口的 WebView2 缓存也放进数据目录，不写 %LOCALAPPDATA%（环境变量优先于 Tauri 的默认目录）；
+    // 设了 `local=` 时放进本机运行数据目录，同步文件夹里就不会有被 WebView2 独占打开的文件
     if let Some(dir) = mousetroke_core::schema::portable_data_dir() {
-        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("webview"));
+        let webview = mousetroke_core::schema::portable_local_dir().unwrap_or(dir).join("webview");
+        // 新电脑上本机目录可能还不存在（引擎没先启动过）
+        let _ = std::fs::create_dir_all(&webview);
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", webview);
     }
     mousetroke_core::i18n::init_from_config(&config, &platform::system_langs());
     ABOUT.store(std::env::args().any(|s| s == "--about"), Ordering::Release);
