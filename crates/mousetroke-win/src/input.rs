@@ -707,7 +707,7 @@ pub fn inject_system_key(key: &str, step: Option<u32>) {
         "SOUND_UP" | "VOLUME_UP" => 0xAF,
         "BRIGHTNESS_UP" | "BRIGHTNESS_DOWN" => {
             let (x, y) = get_cursor_pos();
-            let step = step.unwrap_or(10) as i32;
+            let step = step.unwrap_or(10).min(50) as i32;
             let delta = if upper == "BRIGHTNESS_UP" { step } else { -step };
             use mousetroke_core::i18n::{keys, t, tf};
             match crate::brightness::adjust(x, y, delta) {
@@ -730,7 +730,7 @@ pub fn inject_system_key(key: &str, step: Option<u32>) {
 
 /// Windows 音量键每下 2%：幅度折算成按几下，至少一下。
 fn volume_presses(step: Option<u32>) -> u32 {
-    step.map_or(1, |s| s.div_ceil(2)).max(1)
+    step.map_or(1, |s| s.min(50).div_ceil(2)).max(1)
 }
 
 /// 在 (x, y) 弹出自定义菜单（**必须在专用工作线程调用**——模态循环），
@@ -1393,7 +1393,7 @@ mod volume_step_tests {
 
     #[test]
     fn volume_step_becomes_key_presses() {
-        for (step, presses) in [(None, 1), (Some(1), 1), (Some(2), 1), (Some(3), 2), (Some(10), 5), (Some(50), 25)] {
+        for (step, presses) in [(None, 1), (Some(1), 1), (Some(2), 1), (Some(3), 2), (Some(10), 5), (Some(50), 25), (Some(u32::MAX), 25)] {
             assert_eq!(volume_presses(step), presses, "{step:?}");
         }
     }

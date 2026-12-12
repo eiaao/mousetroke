@@ -56,7 +56,7 @@ pub fn media_code(key: &str) -> Option<u16> {
 
 /// 音量、亮度键每下一档（1/16）：幅度（%）折算成按几下，向下取整、至少一下。
 pub fn media_presses(step: Option<u32>) -> u32 {
-    step.map_or(1, |s| s * 16 / 100).max(1)
+    step.map_or(1, |s| s.min(50) * 16 / 100).max(1)
 }
 
 pub fn media_data1(code: u16, down: bool) -> isize {
@@ -106,7 +106,7 @@ mod tests {
     use super::*;
     #[test]
     fn media_presses_round_down_to_whole_steps() {
-        for (step, presses) in [(None, 1), (Some(1), 1), (Some(2), 1), (Some(10), 1), (Some(13), 2), (Some(50), 8)] {
+        for (step, presses) in [(None, 1), (Some(1), 1), (Some(2), 1), (Some(10), 1), (Some(13), 2), (Some(50), 8), (Some(u32::MAX), 8)] {
             assert_eq!(media_presses(step), presses, "{step:?}");
         }
     }

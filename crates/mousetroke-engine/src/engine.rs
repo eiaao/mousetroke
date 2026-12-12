@@ -939,9 +939,6 @@ impl Engine {
         if let Some(cap) = &mut self.capture {
             cap.edge_screen = Some(screen);
         }
-        if let Some(t) = &mut self.target {
-            t.keep_focus = true;
-        }
         let steps = vec![matcher::build_steps(Trigger::Edge(e), &[], None)];
         if let Some(b) = self.match_steps(&steps, &[], None) {
             crate::log!("手势命中: {}（{}）", b.name, edge::name(e));
@@ -1253,7 +1250,14 @@ impl Engine {
     /// 一次触发：记入使用统计，再执行动作。
     fn run_binding(&self, b: &Binding) {
         self.record_trigger(b);
-        self.run_action(b.action.clone());
+        if let Some(action) = self.prepare_action(b.action.clone()) {
+            // 触发角的按键发给当前前台窗口，不先激活角落下的窗口（#166）；
+            // 边缘捕获回落到的普通手势照常先激活鼠标下的窗口（#159）。
+            let edge = matches!(b.pattern.first(), Some(Step::Edge { .. }));
+            let target = self.target.clone().map(|t| Target { keep_focus: edge, ..t });
+            let (vars, pos) = (self.vars.clone(), self.last_pos);
+            self.host.execute(action, target, vars, pos);
+        }
     }
 
     /// 把鼠标下的程序设为“禁用手势”（#162）：改配置文件，引擎约 1 秒内热加载，
@@ -1326,15 +1330,6 @@ impl Engine {
             seen: mousetroke_core::stats::Seen { name: b.name.clone(), name_key: b.name_key.clone(), scope },
             app: self.target.as_ref().and_then(|t| t.exe.clone()),
         });
-    }
-
-    /// 异步执行动作（工作线程；钩子回调里绝不阻塞）。
-    fn run_action(&self, action: Action) {
-        if let Some(action) = self.prepare_action(action) {
-            let target = self.target.clone();
-            let (vars, pos) = (self.vars.clone(), self.last_pos);
-            self.host.execute(action, target, vars, pos);
-        }
     }
 
     /// 展开速查表、跳过桌面上不适用的动作；None = 不执行。

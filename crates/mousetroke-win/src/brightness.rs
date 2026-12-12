@@ -42,7 +42,7 @@ pub fn get(x: i32, y: i32) -> Option<u32> {
 ///
 /// 连续滚轮时每格一个线程同时调用：同一显示器同一时间只有一个调用真正去调，
 /// 调节期间新来的增量累加，下一轮一次调完；其余调用等包含自己增量的那一轮结束，
-/// 返回那一轮之后的亮度。慢的路径（WMI）不会被同时调用多次、互相覆盖读到的旧值。
+/// 返回不早于那一轮的最新结果。慢的路径（WMI）不会被同时调用多次、互相覆盖读到的旧值。
 pub fn adjust(x: i32, y: i32, delta: i32) -> Option<u32> {
     let mon = unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) };
     batched(mon.0 as isize, delta, |d| apply(HMONITOR(mon.0), d))

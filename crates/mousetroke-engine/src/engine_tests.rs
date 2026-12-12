@@ -1830,6 +1830,16 @@ fn edge_actions_keep_focus_other_gestures_activate() {
     t.up(B::Right);
     assert_eq!(t.executed(), ["start", "down"]);
     assert_eq!(t.log.borrow().keep_focus, [true, false]);
+
+    // 从边缘开始、回落到普通的 右键+滚轮：照常先激活
+    drop(t);
+    let mut t = T::new(true);
+    t.dwell(960, 0);
+    t.down(B::Right);
+    t.wheel(1);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["next_tab"]);
+    assert_eq!(t.log.borrow().keep_focus, [false]);
 }
 
 /// 连续滚轮调亮度时每格一条提示：只显示最新的一条，不逐条排队（#166）。
