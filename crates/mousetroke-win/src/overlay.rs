@@ -518,7 +518,8 @@ impl Overlay {
     pub fn draw_label(&mut self, text: &str, cx: i32, cy: i32, color: &str) {
         // 轨迹淡出中再画提示（如手势执行后的提示）会被一起淡掉、一闪而过：
         // 先结束淡出并清掉旧轨迹（与 Mac 覆盖层一致）
-        if self.fade_frames > 0 {
+        let interrupted = self.fade_frames > 0;
+        if interrupted {
             self.finish();
         }
         unsafe {
@@ -660,7 +661,8 @@ impl Overlay {
                 rect = union_rect(&rect, &RECT { left: l, top: t, right: r, bottom: b });
             }
             self.union_bounds(&rect);
-            self.present_dirty(&rect, false);
+            // 刚为中断淡出强制提交过：这次不强制会被 6ms 节流暂存，之后没有提交把它带出来
+            self.present_dirty(&rect, interrupted);
         }
     }
 

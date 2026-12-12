@@ -100,7 +100,8 @@ export function AppPicker({
   const typed = useMemo(() => {
     if (isMac()) return { names: [] as string[], explicit: false };
     const seen = new Set<string>();
-    const tokens = q.split(/[\s,;\uff0c\uff1b\u3001]+/).filter((s) => /^[^\\/:*?|\u0022\u003c\u003e]+$/.test(s));
+    // 空格只在 .exe 之后才算分隔，带空格的程序名（Cinema 4D.exe）保持完整
+    const tokens = q.replace(/\.exe\s+/gi, ".exe,").split(/[,;\uff0c\uff1b\u3001]+/).map((s) => s.trim()).filter((s) => /^[^\\/:*?|\u0022\u003c\u003e]+$/.test(s));
     const names = tokens
       .map((s) => (/\.exe$/i.test(s) ? s : s.replace(/\.(ex?)?$/i, "") + ".exe"))
       .filter((s) => s.length > 4 && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
