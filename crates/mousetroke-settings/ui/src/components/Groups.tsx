@@ -226,8 +226,12 @@ export function IconPicker({ value, members: all, onPick, onClose }: { value?: s
 
 let templateKeys: Promise<Set<string>> | null = null;
 let templateKeysDone: Set<string> | null = null;
-/** 本机是否装了某程序的检测结果，各处共用（侧栏和分组页同一份，切换页面不再重新等待） */
-const installedCache: Record<string, boolean> = {};
+/**
+ * 检测到已安装的程序，各处共用：侧栏和分组页同一份，切换页面不用重新等待；任何一处检测到都通知其余各处。
+ * 只记“已安装”：没检测到的每次重新检测，免得程序后来装上或启动了，还按旧结果提示清除。
+ */
+const installedCache = new Set<string>();
+const installedListeners = new Set<(found: Record<string, boolean>) => void>();
 
 /** 所有内置模板成员的 identityKey（只取一次；没有成员要判断时不取）。 */
 function useTemplateKeys(needed: boolean): Set<string> | null {
@@ -255,15 +259,23 @@ const EMPTY = new Set<string>();
  * 模板成员在检测出已安装之前不列出，避免未安装的闪一下；增删成员时其余行不跟着重排。
  */
 export function useShownMembers(exes: string[]) {
-  const [found, setFound] = useState<Record<string, boolean>>(() => ({ ...installedCache }));
+  const [found, setFound] = useState<Record<string, boolean>>(() => Object.fromEntries([...installedCache].map((e) => [e, true])));
   const tplKeys = useTemplateKeys(exes.length > 0);
   const key = exes.join("\n");
+  useEffect(() => {
+    const onFound = (r: Record<string, boolean>) => setFound((f) => ({ ...f, ...r }));
+    installedListeners.add(onFound);
+    return () => void installedListeners.delete(onFound);
+  }, []);
   useEffect(() => {
     if (!exes.length) return;
     let live = true;
     api.appsInstalled(exes).then((r) => {
-      Object.assign(installedCache, r);
-      if (live) setFound((f) => ({ ...f, ...r }));
+      if (!live) return;
+      setFound((f) => ({ ...f, ...r }));
+      const hits = Object.fromEntries(Object.entries(r).filter(([e, ok]) => ok && !installedCache.has(e)));
+      Object.keys(hits).forEach((e) => installedCache.add(e));
+      if (Object.keys(hits).length) installedListeners.forEach((l) => l(hits));
     }, () => {});
     return () => {
       live = false;

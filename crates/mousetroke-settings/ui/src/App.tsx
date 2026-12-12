@@ -113,14 +113,15 @@ function Main({ init }: { init: InitState }) {
   type Follow = { scope?: string; exe?: string; sel?: string };
   const here = useRef<Follow>({});
   const follow = useRef<Follow | null>(null);
+  // 没有可撤销／重做的内容时不记，否则会留到下一次修改时把页面拉回去
   const undo = useCallback(() => {
-    follow.current = here.current;
+    if (store.canUndo) follow.current = here.current;
     store.undo();
-  }, [store.undo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [store.undo, store.canUndo]); // eslint-disable-line react-hooks/exhaustive-deps
   const redo = useCallback(() => {
-    follow.current = here.current;
+    if (store.canRedo) follow.current = here.current;
     store.redo();
-  }, [store.redo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [store.redo, store.canRedo]); // eslint-disable-line react-hooks/exhaustive-deps
   const configRef = useRef(config);
   configRef.current = config;
   // 语言订阅放在根组件：切换语言时整棵树重渲染（t() 在渲染期取词条）
