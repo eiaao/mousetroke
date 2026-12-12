@@ -95,6 +95,8 @@ The tables below are generated from the registry and include all 87 entries. ✓
 |---|---|---|---|---|
 | Minimize<br>`window.minimize` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Maximize / restore<br>`window.toggle_maximize` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
+| Maximize<br>`window.maximize` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
+| Restore<br>`window.restore` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Close window<br>`window.close` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Quit app<br>`app.quit` | Applies to the gesture target window. | — | ✓ | ✓ |
 | Kill process<br>`app.kill` | Force-quits the target app; unsaved work will be lost. | — | ✓ | ✓ |
@@ -103,6 +105,7 @@ The tables below are generated from the registry and include all 87 entries. ✓
 | Snap to right half<br>`window.snap_right` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Center window<br>`window.center` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Move to next display<br>`window.next_monitor` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
+| Move to previous display<br>`window.prev_monitor` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Hide current app<br>`app.hide` | Hide the current application. | — | This action is only supported on macOS. | ✓ |
 
 ### Desktop & System
@@ -140,6 +143,7 @@ The tables below are generated from the registry and include all 87 entries. ✓
 | Volume up<br>`media.volume_up` | System media keys; requires player support. | Step per action (%) (`step`): default `2` | ✓ | ✓ |
 | Volume down<br>`media.volume_down` | System media keys; requires player support. | Step per action (%) (`step`): default `2` | ✓ | ✓ |
 | Mute<br>`media.mute` | System media keys; requires player support. | — | ✓ | ✓ |
+| Set volume<br>`media.set_volume` | Sets the system output volume to a fixed level. | Volume (%) (`level`): default `50` | ✓ | ✓ |
 | Brighter<br>`display.brightness_up` | System brightness control; depends on display and driver support. | Step per action (%) (`step`): default `10` | ✓ | ✓ |
 | Darker<br>`display.brightness_down` | System brightness control; depends on display and driver support. | Step per action (%) (`step`): default `10` | ✓ | ✓ |
 

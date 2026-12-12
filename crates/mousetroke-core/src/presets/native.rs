@@ -12,6 +12,11 @@ pub enum LayoutOp {
     SnapRight,
     Center,
     NextMonitor,
+    PrevMonitor,
+    /// 只最大化（已最大化时不变）。
+    Maximize,
+    /// 只还原（最大化或最小化时恢复为普通窗口）。
+    Restore,
 }
 
 /// 趣味特效（全屏动画，不操作任何窗口）。
@@ -86,6 +91,8 @@ pub enum NativePreset {
     /// 在鼠标下的程序里禁用手势（#162）；由引擎改配置，平台层不执行。
     DisableHere,
     Effect(FunEffect),
+    /// 把系统主音量设为指定百分比。
+    SetVolume,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,6 +117,8 @@ pub enum NativeAction {
     DisableHere,
     /// 在鼠标所在的显示器上播放全屏特效。
     Effect(FunEffect),
+    /// 系统主音量百分比（0..=100）。
+    SetVolume(u8),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -125,6 +134,10 @@ impl NativeAction {
             Self::Layout(LayoutOp::SnapRight) => "window.snap_right",
             Self::Layout(LayoutOp::Center) => "window.center",
             Self::Layout(LayoutOp::NextMonitor) => "window.next_monitor",
+            Self::Layout(LayoutOp::PrevMonitor) => "window.prev_monitor",
+            Self::Layout(LayoutOp::Maximize) => "window.maximize",
+            Self::Layout(LayoutOp::Restore) => "window.restore",
+            Self::SetVolume(_) => "media.set_volume",
             Self::TypeText { .. } => "text.type",
             Self::DateTime { .. } => "text.datetime",
             Self::CopyPlain => "text.copy_plain",

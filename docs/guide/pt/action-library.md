@@ -95,6 +95,8 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 87 entrad
 |---|---|---|---|---|
 | Minimizar<br>`window.minimize` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Maximizar / restaurar<br>`window.toggle_maximize` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
+| Maximizar<br>`window.maximize` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
+| Restaurar<br>`window.restore` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Fechar janela<br>`window.close` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Sair do aplicativo<br>`app.quit` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓ |
 | Encerrar processo<br>`app.kill` | Encerra o app alvo à força; dados não salvos serão perdidos. | — | ✓ | ✓ |
@@ -103,6 +105,7 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 87 entrad
 | Ajustar à metade direita<br>`window.snap_right` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Centralizar janela<br>`window.center` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Mover para a próxima tela<br>`window.next_monitor` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
+| Mover para a tela anterior<br>`window.prev_monitor` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Ocultar aplicativo atual<br>`app.hide` | Ocultar o aplicativo atual. | — | Esta ação só é compatível com macOS. | ✓ |
 
 ### Área de trabalho e sistema
@@ -140,6 +143,7 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 87 entrad
 | Aumentar volume<br>`media.volume_up` | Teclas de mídia do sistema; exige suporte do player. | Passo por ação (%) (`step`): padrão: `2` | ✓ | ✓ |
 | Diminuir volume<br>`media.volume_down` | Teclas de mídia do sistema; exige suporte do player. | Passo por ação (%) (`step`): padrão: `2` | ✓ | ✓ |
 | Sem som<br>`media.mute` | Teclas de mídia do sistema; exige suporte do player. | — | ✓ | ✓ |
+| Definir volume<br>`media.set_volume` | Define o volume de saída do sistema para um valor fixo. | Volume (%) (`level`): padrão: `50` | ✓ | ✓ |
 | Aumentar brilho<br>`display.brightness_up` | Brilho do sistema; depende da tela e do driver. | Passo por ação (%) (`step`): padrão: `10` | ✓ | ✓ |
 | Diminuir brilho<br>`display.brightness_down` | Brilho do sistema; depende da tela e do driver. | Passo por ação (%) (`step`): padrão: `10` | ✓ | ✓ |
 

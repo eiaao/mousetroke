@@ -14,15 +14,15 @@ const PENDING: &[&str] = &[];
 
 #[test]
 fn registry_is_complete_localized_and_has_valid_defaults() {
-    assert_eq!(REGISTRY.len(), 97);
+    assert_eq!(REGISTRY.len(), 101);
     assert_eq!(REGISTRY.iter().map(|p| p.id).collect::<BTreeSet<_>>().len(), REGISTRY.len());
     let mut categories = BTreeMap::new();
     for preset in REGISTRY {
         *categories.entry(serde_json::to_value(preset.category).unwrap().as_str().unwrap().to_owned()).or_insert(0) += 1;
     }
     assert_eq!(categories, BTreeMap::from([
-        ("browser".into(), 17), ("edit".into(), 18), ("text".into(), 6), ("window".into(), 11),
-        ("desktop".into(), 20), ("media".into(), 8), ("open".into(), 4), ("fun".into(), 9), ("mousetroke".into(), 4),
+        ("browser".into(), 17), ("edit".into(), 18), ("text".into(), 6), ("window".into(), 14),
+        ("desktop".into(), 20), ("media".into(), 9), ("open".into(), 4), ("fun".into(), 9), ("mousetroke".into(), 4),
     ]));
     for (tag, lang) in LANGS {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../i18n").join(format!("{tag}.json"));
@@ -117,8 +117,8 @@ fn layout_excludes_both_shells_without_blocking_normal_app_windows() {
 #[test]
 fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
     for (platform, implemented, unsupported) in [
-        (Platform::Windows, 95, vec!["app.hide", "system.force_quit_dialog"]),
-        (Platform::Macos, 94, vec!["window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications"]),
+        (Platform::Windows, 99, vec!["app.hide", "system.force_quit_dialog"]),
+        (Platform::Macos, 98, vec!["window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications"]),
     ] {
         let mut count = 0;
         for preset in REGISTRY {
@@ -308,4 +308,17 @@ fn volume_and_brightness_presets_carry_step() {
     assert!(step("media.volume_down", Some("0")).is_err());
     assert!(step("media.volume_down", Some("51")).is_err());
     assert_eq!(step("media.mute", None), Ok(Action::SystemKey { key: "MUTE".into(), step: None }));
+}
+
+#[test]
+fn set_volume_takes_a_level_from_0_to_100() {
+    let level = |value: &str| {
+        let mut params = Params::new();
+        params.insert("level".into(), serde_json::Value::String(value.into()));
+        resolve("media.set_volume", Platform::Windows, &params, Lang::EnUs)
+    };
+    assert_eq!(level("37"), Ok(PreparedAction::Native(NativeAction::SetVolume(37))));
+    assert_eq!(level("0"), Ok(PreparedAction::Native(NativeAction::SetVolume(0))));
+    assert!(level("101").is_err());
+    assert!(level("-1").is_err());
 }

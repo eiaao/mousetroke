@@ -95,6 +95,8 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 8
 |---|---|---|---|---|
 | Minimieren<br>`window.minimize` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | Maximieren / Wiederherstellen<br>`window.toggle_maximize` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
+| Maximieren<br>`window.maximize` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
+| Wiederherstellen<br>`window.restore` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | Fenster schließen<br>`window.close` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | App beenden<br>`app.quit` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓ |
 | Prozess beenden<br>`app.kill` | Beendet die Ziel-App sofort; ungespeicherte Daten gehen verloren. | — | ✓ | ✓ |
@@ -103,6 +105,7 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 8
 | An rechte Bildschirmhälfte anpassen<br>`window.snap_right` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | Fenster zentrieren<br>`window.center` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | Auf nächsten Bildschirm verschieben<br>`window.next_monitor` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
+| Auf vorherigen Bildschirm verschieben<br>`window.prev_monitor` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | Aktuelle App ausblenden<br>`app.hide` | Aktuelle Anwendung ausblenden. | — | Diese Aktion wird nur unter macOS unterstützt. | ✓ |
 
 ### Desktop & System
@@ -140,6 +143,7 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 8
 | Lauter<br>`media.volume_up` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | Schrittweite (%) (`step`): Standard: `2` | ✓ | ✓ |
 | Leiser<br>`media.volume_down` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | Schrittweite (%) (`step`): Standard: `2` | ✓ | ✓ |
 | Stumm<br>`media.mute` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | — | ✓ | ✓ |
+| Lautstärke festlegen<br>`media.set_volume` | Setzt die Ausgabelautstärke des Systems auf einen festen Wert. | Lautstärke (%) (`level`): Standard: `50` | ✓ | ✓ |
 | Heller<br>`display.brightness_up` | Systemhelligkeit; hängt von Bildschirm und Treiber ab. | Schrittweite (%) (`step`): Standard: `10` | ✓ | ✓ |
 | Dunkler<br>`display.brightness_down` | Systemhelligkeit; hängt von Bildschirm und Treiber ab. | Schrittweite (%) (`step`): Standard: `10` | ✓ | ✓ |
 

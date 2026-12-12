@@ -1,6 +1,6 @@
 //! 原生预设的平台能力。AX 和等待在工作线程，屏幕快照在主线程。
 pub use crate::ax::preset_layout::{
-    center, move_to_next_monitor, snap_left, snap_right, WindowTarget,
+    center, maximize, move_to_next_monitor, move_to_prev_monitor, restore_window, snap_left, snap_right, WindowTarget,
 };
 pub use crate::helpers::Window as GestureWindow;
 pub use crate::input::preset_text::{
@@ -43,6 +43,9 @@ pub(crate) fn execute(
                 LayoutOp::SnapRight => snap_right(w),
                 LayoutOp::Center => center(w),
                 LayoutOp::NextMonitor => move_to_next_monitor(w),
+                LayoutOp::PrevMonitor => move_to_prev_monitor(w),
+                LayoutOp::Maximize => maximize(w),
+                LayoutOp::Restore => restore_window(w),
             }
         }
         NativeAction::TypeText { ref text, method, paste_delay_ms } => type_text(text, method, paste_delay_ms),
@@ -60,12 +63,22 @@ pub(crate) fn execute(
         NativeAction::Settings => crate::settings::open_checked(),
         // 引擎执行前已展开为菜单。
         NativeAction::Cheatsheet | NativeAction::DisableHere => Ok(()),
+        NativeAction::SetVolume(level) => set_volume(level),
         // 在鼠标所在的屏幕上播放（不用手势起点：动作可能来自弹出菜单）。
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())
         }
     }
+}
+
+/// 系统输出音量百分比（AppleScript，不需要额外权限）。
+fn set_volume(level: u8) -> Result<(), String> {
+    let status = std::process::Command::new("/usr/bin/osascript")
+        .args(["-e", &format!("set volume output volume {}", level.min(100))])
+        .status()
+        .map_err(|e| format!("Run osascript failed: {e}"))?;
+    if status.success() { Ok(()) } else { Err(format!("osascript exited with {status}")) }
 }
 
 fn type_text(text: &str, method: TextMethod, paste_delay_ms: u32) -> Result<(), String> {
