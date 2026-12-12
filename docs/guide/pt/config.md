@@ -48,15 +48,17 @@ Antes de editar o JSON manualmente, exporte um backup. Para uma restauração di
 
 ## Importar do StrokesPlus.net
 
-Em **Importar e exportar → Importar do StrokesPlus.net**, clique em **Escolher arquivo e visualizar…** e escolha o arquivo de configurações do StrokesPlus.net, `StrokesPlus.net.json`. A prévia lista cada ação por aplicativo, com seu desenho, a ação convertida, quantas vezes foi usada no StrokesPlus.net e seu status. Clique em **Original** para ver as etapas ou o script originais.
+Em **Importar e exportar → Importar do StrokesPlus.net**, clique em **Escolher arquivo e visualizar…** e escolha o arquivo de configurações do StrokesPlus.net, `StrokesPlus.net.json`, para abrir a página de importação. As ações são agrupadas por aplicativo; cada linha mostra o desenho, a ação convertida e quantas vezes foi usada no StrokesPlus.net. Clique em uma linha para ver as etapas ou o script originais. As ações são divididas em três abas:
 
 - **Pronto**: é convertido por completo. As ações ativadas e já usadas no StrokesPlus.net vêm selecionadas por padrão.
-- **Revisar**: é convertido, mas pode não se comportar exatamente igual; por exemplo, um clique agora acontece na posição atual do ponteiro. Esses itens são importados desativados, com “(revisar)” depois do nome; confira-os e depois ative-os.
-- **Sem suporte**: não é importado, e o motivo é mostrado. Isso inclui scripts JavaScript alterados ou escritos por você (só os scripts não alterados que acompanham o StrokesPlus.net são convertidos), ações que misturam operações de janela ou aplicativo com outras etapas, atalhos independentes, expansões de texto, macros, ações de evento, acionamento por região da tela e regras de aplicativo que identificam classe ou título da janela.
+- **Revisar**: é convertido, mas pode não se comportar exatamente igual; por exemplo, um clique agora acontece na posição atual do ponteiro. Ações cujo desenho coincide com o de um gesto existente ou de outro gesto importado também ficam aqui. Esses itens são importados desativados, com “(revisar)” depois do nome; confira-os e depois ative-os.
+- **Ignorados**: não é importado, agrupado por motivo. Isso inclui scripts JavaScript alterados ou escritos por você (só os scripts não alterados que acompanham o StrokesPlus.net são convertidos), ações que misturam operações de janela ou aplicativo com outras etapas, atalhos independentes, expansões de texto, macros, ações de evento, acionamento por região da tela e regras de aplicativo que identificam classe ou título da janela.
 
-**Ocultar os nunca usados** vem ativado por padrão; desative-o para ver e selecionar ações nunca usadas. As formas dos gestos são adicionadas à biblioteca de gestos para que outros aplicativos possam reutilizá-las. As regras de aplicativo viram aplicativos; uma regra que lista vários nomes de programa com `|` vira um grupo; a regra de área de trabalho que acompanha o StrokesPlus.net vira **Área de trabalho**; os aplicativos ignorados viram aplicativos com gestos desativados.
+**Pronto** e **Revisar** têm cada uma **Selecionar tudo** e **Não selecionar nenhum**, que afetam só aquela aba; **Restaurar sugestões** devolve a seleção inicial. **Ocultar os nunca usados** vem ativado por padrão; desative-o para ver e selecionar ações nunca usadas.
 
-**Mesclar com as configurações atuais** acrescenta ao que você já tem; gestos com o mesmo desenho de um existente são importados desativados. **Substituir os gestos atuais** limpa primeiro seus gestos e a biblioteca de gestos e mantém suas preferências. Você pode desfazer a importação com Ctrl+Z enquanto as configurações estiverem abertas.
+Com **Adicionar à biblioteca de gestos** marcado, as formas dos gestos são adicionadas à biblioteca de gestos para que outros aplicativos possam reutilizá-las; abra a opção para escolher quais desenhos adicionar. As regras de aplicativo viram aplicativos; uma regra que lista vários nomes de programa com `|` vira um grupo; a regra de área de trabalho que acompanha o StrokesPlus.net vira **Área de trabalho**; os aplicativos ignorados viram aplicativos com gestos desativados.
+
+**Mesclar com as configurações atuais** acrescenta ao que você já tem. **Substituir os gestos atuais** limpa primeiro seus gestos, a biblioteca de gestos, os grupos e as regras de aplicativo, e mantém suas preferências. Você pode desfazer a importação com Ctrl+Z enquanto as configurações estiverem abertas.
 
 ## Recarregar e redefinir
 
