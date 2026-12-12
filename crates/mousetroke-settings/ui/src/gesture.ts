@@ -482,9 +482,15 @@ export function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }
 
+/** 现在的 Unix 秒（绑定的添加时间）。 */
+export function nowSeconds(): number {
+  return Math.floor(Date.now() / 1000);
+}
+
 export function newBinding(): Binding {
   return {
     uiId: uid(),
+    added_at: nowSeconds(),
     actionUnselected: true,
     disabled: true,
     draft: true,

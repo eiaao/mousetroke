@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { createServer } from "vite";
+
+// 侧栏的树（#170）：分组是文件夹，成员程序挂在分组下面；没有单独设置的成员也列出。
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
+after(() => server.close());
+const { initPlatform } = await server.ssrLoadModule("/src/platform.ts");
+const tree = await server.ssrLoadModule("/src/sidebarTree.ts");
+initPlatform("windows");
+
+const scope = (id, kind, extra = {}) => ({ id, name: id, kind, bindings: [], ...extra });
+const app = (id, exe, extra = {}) => scope(id, "app", { app: { exe, regex: false }, ...extra });
+const title = (s) => s.name;
+const config = () => ({
+  scopes: [
+    app("Notepad", "notepad.exe"),
+    scope("Browsers", "group", { members: [{ exe: "firefox.exe" }, { exe: "chrome.exe" }, { exe: "msedge.exe" }] }),
+    scope("All", "global"),
+    app("Chrome", "C:\\Apps\\Chrome\\chrome.exe"),
+    scope("Desktop", "special", { special: "desktop" }),
+    scope("Work", "group", { members: [{ exe: "WINWORD.EXE" }, { exe: "CHROME.EXE" }, { exe: "^excel.*", regex: true }] }),
+    app("Apple", "apple.exe"),
+  ],
+});
+
+test("顺序：所有程序 → 特殊区域 → 分组（配置顺序）→ 不在分组里的程序（按名称）", () => {
+  const nodes = tree.sidebarTree(config(), title, "en");
+  assert.deepEqual(
+    nodes.map((n) => [n.type, config().scopes[n.index].id]),
+    [["scope", "All"], ["scope", "Desktop"], ["group", "Browsers"], ["group", "Work"], ["scope", "Apple"], ["scope", "Notepad"]],
+  );
+});
+
+test("分组下列出全部成员：有单独设置的指向程序作用域，其余作为成员；按名称排序", () => {
+  const browsers = tree.sidebarTree(config(), title, "en").find((n) => n.type === "group" && n.index === 1);
+  assert.equal(browsers.memberCount, 3);
+  assert.deepEqual(browsers.children, [
+    { type: "scope", index: 3 },
+    { type: "member", exe: "firefox.exe", regex: false },
+    { type: "member", exe: "msedge.exe", regex: false },
+  ]);
+});
+
+test("同一程序在多个分组里时只挂在第一个分组下，与引擎一致；正则成员照原样列出", () => {
+  const work = tree.sidebarTree(config(), title, "en").find((n) => n.type === "group" && n.index === 5);
+  assert.equal(work.memberCount, 3);
+  assert.deepEqual(work.children, [
+    { type: "member", exe: "^excel.*", regex: true },
+    { type: "member", exe: "WINWORD.EXE", regex: false },
+  ]);
+});
+
+test("程序作用域按文件名认同一程序；所在分组用于自动展开", () => {
+  assert.equal(tree.appScopeIndex(config(), "chrome.exe"), 3);
+  assert.equal(tree.appScopeIndex(config(), "firefox.exe"), -1);
+  assert.equal(tree.groupOfSelection(config(), { index: 3 }), 1);
+  assert.equal(tree.groupOfSelection(config(), { index: 0 }), -1);
+  assert.equal(tree.groupOfSelection(config(), { exe: "winword.exe" }), 5);
+  assert.equal(tree.memberFallbackName("C:\\Office\\WINWORD.EXE"), "WINWORD");
+});

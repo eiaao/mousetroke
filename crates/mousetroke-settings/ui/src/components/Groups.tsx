@@ -5,7 +5,7 @@ import { api } from "../api";
 import { displayName, t } from "../i18n";
 import { isMac } from "../platform";
 import { fileName } from "../gesture";
-import { groupIndexOf, identityKey, isGroup, otherGroupsOf } from "../groups";
+import { groupIndexOf, identityKey, isGroup, otherGroupsOf, shownTemplates } from "../groups";
 import { Modal } from "./Dialogs";
 import { AppIcon, GROUP_ICON_CATEGORIES, GroupIcon, TrashIcon } from "./Icons";
 import { scopeTitle } from "./Sidebar";
@@ -14,6 +14,11 @@ import { InfoTip } from "./Tip";
 // ---------------------------------------------------------------- 成员显示名
 
 const nameCache = new Map<string, string | null>();
+
+/** 已取到的显示名（Mac 访达名称）；还没取过或取不到时为空。 */
+export function cachedAppName(exe: string): string | undefined {
+  return nameCache.get(exe) ?? undefined;
+}
 
 /** 成员程序的显示名：Windows 用 exe 文件名（去掉 .exe），Mac 用访达里的名称（取不到时用 bundle id）。 */
 export function useAppName(exe: string): string {
@@ -58,7 +63,7 @@ export function NewGroupDialog({
   useEffect(() => {
     api.groupTemplates().then(setTemplates, () => setTemplates([]));
   }, []);
-  const existing = new Set(config.scopes.filter(isGroup).map((s) => s.name_key).filter(Boolean));
+  const shown = useMemo(() => shownTemplates(templates ?? [], config), [templates, config]);
   const choose = (tp: GroupTemplate | "blank") => {
     setPicked(tp);
     if (tp === "blank") {
@@ -78,22 +83,6 @@ export function NewGroupDialog({
         <div className="modal-body group-templates-body">
           <p className="muted">{t("ui.groups.new_hint")}</p>
           <ul className="app-list group-templates">
-            {templates === null && <li className="muted">{t("ui.picker.loading")}</li>}
-            {templates?.map((tp) => {
-              const found = tp.members.filter((m) => m.installed).length;
-              return (
-                <li key={tp.id}>
-                  <button type="button" onClick={() => choose(tp)}>
-                    <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><GroupIcon icon={tp.icon} size={20} /></span>
-                    <strong>{displayName(tp.name, tp.name_key)}</strong>
-                    <span className="muted">
-                      {existing.has(tp.name_key) ? t("ui.groups.template_added") + " · " : ""}
-                      {t("ui.groups.template_found", { count: found })}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
             <li>
               <button type="button" onClick={() => choose("blank")}>
                 <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><GroupIcon icon="folder" size={20} /></span>
@@ -101,6 +90,25 @@ export function NewGroupDialog({
                 <span className="muted">{t("ui.groups.blank_hint")}</span>
               </button>
             </li>
+            {templates === null && <li className="muted">{t("ui.picker.loading")}</li>}
+            {shown.length > 0 && (
+              <li className="app-group">
+                <span>{t("ui.groups.recommended")}</span>
+                <span className="muted">{t("ui.groups.recommended_hint")}</span>
+              </li>
+            )}
+            {shown.map(({ template: tp, found, added }) => (
+              <li key={tp.id}>
+                <button type="button" onClick={() => choose(tp)}>
+                  <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><GroupIcon icon={tp.icon} size={20} /></span>
+                  <strong>{displayName(tp.name, tp.name_key)}</strong>
+                  <span className="muted">
+                    {added ? t("ui.groups.template_added") + " · " : ""}
+                    {t("ui.groups.template_found", { count: found })}
+                  </span>
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
       </Modal>

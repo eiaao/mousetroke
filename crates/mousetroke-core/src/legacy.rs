@@ -257,6 +257,7 @@ fn convert_intent(i: &LegacyIntent) -> Binding {
         hide_label: i.dont_show_name.unwrap_or(false),
         secured: false,
         draft: false,
+        added_at: None,
         disabled: false,
     }
 }

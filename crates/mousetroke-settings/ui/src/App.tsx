@@ -6,7 +6,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Action, Binding, Config, EngineStatus, ImportPlan, InitState, Scope, Step } from "./types";
 import { api, errText } from "./api";
 import { initActionCatalog } from "./actions";
-import { actionSummary, conflicts, decompose, fileName, gestureName, keyseqToCaps, newBinding, uid } from "./gesture";
+import { actionSummary, conflicts, decompose, fileName, gestureName, keyseqToCaps, newBinding, nowSeconds, uid } from "./gesture";
 import { displayName, initLang, t, useLang } from "./i18n";
 import { updateBinding, updateScope, useConfigStore } from "./store";
 import { presetDefinition, presetName } from "./actions";
@@ -23,11 +23,13 @@ import { BindingList, type ListFilter, type ListTab } from "./components/Binding
 import { Editor } from "./components/Editor";
 import { TransferDialog } from "./components/TransferDialog";
 import { transferBinding, transferTargets, type ConflictChoice, type TransferMode } from "./transfer";
+import { moveItem } from "./listOrder";
 import { Prefs } from "./components/Prefs";
 import { AppPicker, DataPage, Toast, type ToastExtra } from "./components/Dialogs";
 import { NavIcon } from "./components/Icons";
-import { AppGroupSelect, DeleteGroupDialog, GroupMembers, IconPicker, NewGroupDialog } from "./components/Groups";
+import { AppGroupSelect, DeleteGroupDialog, GroupMembers, IconPicker, NewGroupDialog, cachedAppName } from "./components/Groups";
 import { addMembers, groupIndexOf, newGroupScope, removeMembers, setAppGroup } from "./groups";
+import { appScopeIndex, memberFallbackName } from "./sidebarTree";
 import { TipLayer } from "./components/Tip";
 import { Guide, guideUnseen, permissionsReady } from "./components/Guide";
 import { About } from "./components/About";
@@ -339,9 +341,32 @@ function Main({ init }: { init: InitState }) {
     return () => document.removeEventListener("mousedown", onMouseDown);
   }, [selected, libSelected]);
 
+  // 分组里还没有单独设置的程序（#170）：先用临时的程序作用域显示，第一次修改时才写进配置
+  const memberExe = view.kind === "member" ? view.exe : null;
+  const memberId = useMemo(() => uid(), [memberExe]); // eslint-disable-line react-hooks/exhaustive-deps
+  const memberScope = useMemo<Scope | undefined>(() => {
+    if (!memberExe) return undefined;
+    const fallback = memberFallbackName(memberExe);
+    return { id: memberId, name: cachedAppName(memberExe) || fallback, kind: "app", app: { exe: appIdentity(memberExe), regex: false }, bindings: [] };
+  }, [memberExe, memberId]);
+  /** 成员视图下先补上程序作用域（放在最后），其余视图原样返回。 */
+  const withMemberScope = (c: Config): Config => (memberScope && appScopeIndex(c, memberScope.app!.exe) < 0 ? { ...c, scopes: [...c.scopes, memberScope] } : c);
+  // 写进配置后切到真正的程序页；不再是任何分组的成员时（移出、撤销）回到所有程序
+  useEffect(() => {
+    if (!memberExe) return;
+    const i = appScopeIndex(config, memberExe);
+    if (i >= 0) setView({ kind: "scope", index: i });
+    else if (groupIndexOf(config, memberExe) < 0) {
+      setView({ kind: "scope", index: globalIdx });
+      setSelected(null);
+    }
+  }, [config, memberExe, globalIdx]);
+
   // 撤销可能删掉当前作用域/绑定：纠正越界的选择
-  const scopeIdx = view.kind === "scope" ? Math.min(view.index, config.scopes.length - 1) : -1;
-  const scope: Scope | undefined = scopeIdx >= 0 ? config.scopes[scopeIdx] : undefined;
+  // 成员视图刚写进配置、还没切到程序页的那一帧，直接用配置里的程序作用域（否则选中的新手势会被当成越界而收起编辑器）
+  const memberReal = memberExe ? appScopeIndex(config, memberExe) : -1;
+  const scopeIdx = view.kind === "scope" ? Math.min(view.index, config.scopes.length - 1) : memberReal >= 0 ? memberReal : memberScope ? config.scopes.length : -1;
+  const scope: Scope | undefined = view.kind === "scope" || memberReal >= 0 ? (scopeIdx >= 0 ? config.scopes[scopeIdx] : undefined) : memberScope;
   const sel = scope && selected != null && selected < scope.bindings.length ? selected : null;
 
   const clash = useMemo(() => (scope ? conflicts(scope.bindings) : new Map<number, number[]>()), [scope]);
@@ -350,7 +375,7 @@ function Main({ init }: { init: InitState }) {
   const addBinding = (pattern: Step[]) => {
     if (!scope) return;
     const b = { ...newBinding(), pattern, name: pattern[0]?.type === "edge" ? t("ui.app.new_edge") : t("ui.app.new_gesture") };
-    edit((c) => updateScope(c, scopeIdx, (s) => ({ ...s, bindings: [...s.bindings, b] })));
+    edit((c) => updateScope(withMemberScope(c), scopeIdx, (s) => ({ ...s, bindings: [...s.bindings, b] })));
     openBinding(scope.bindings.length);
     setAutoPickKey(b.uiId!);
   };
@@ -372,9 +397,19 @@ function Main({ init }: { init: InitState }) {
     if (!scope) return;
     const src = scope.bindings[i];
     // 副本改为本程序专用：复制通常是为了改手势，保留引用会让改副本同时改到原绑定
-    const copy: Binding = { ...structuredClone(src), uiId: uid(), gesture: undefined, name: t("ui.app.copy_of", { name: displayName(src.name, src.name_key) }), name_key: undefined };
+    const copy: Binding = { ...structuredClone(src), uiId: uid(), added_at: nowSeconds(), gesture: undefined, name: t("ui.app.copy_of", { name: displayName(src.name, src.name_key) }), name_key: undefined };
     edit((c) => updateScope(c, scopeIdx, (s) => ({ ...s, bindings: [...s.bindings.slice(0, i + 1), copy, ...s.bindings.slice(i + 1)] })));
     openBinding(i + 1);
+  };
+
+  /** 手动调整顺序（#170）：选中项跟着原来的手势走。 */
+  const moveBinding = (from: number, to: number) => {
+    if (!scope) return;
+    const keep = sel != null ? scope.bindings[sel]?.uiId : undefined;
+    const moved = moveItem(scope.bindings, from, to);
+    if (moved.list === scope.bindings) return;
+    edit((c) => updateScope(c, scopeIdx, (s) => ({ ...s, bindings: moveItem(s.bindings, from, to).list })));
+    if (keep) setSelected(moved.list.findIndex((b) => b.uiId === keep));
   };
 
   // ---- 作用域操作
@@ -382,7 +417,7 @@ function Main({ init }: { init: InitState }) {
    * 添加程序（已存在的直接跳过去）；多个时跳到第一个。`disable` = 在这些程序里禁用手势；
    * `names` = 内置清单程序的词条键（preset.app.*），缺省用 exe 文件名。
    */
-  const addApps = (exes: string[], disable = false, navigate = true, names: Record<string, string> = {}): number => {
+  const addApps = (exes: string[], disable = false, navigate = true, names: Record<string, string> = {}, group = -1): number => {
     setPicking(false);
     const same = (s: Scope, exe: string) => s.kind === "app" && appIdentity(s.app?.exe ?? "").toLowerCase() === appIdentity(exe).toLowerCase();
     const scopes = [...config.scopes];
@@ -409,9 +444,14 @@ function Main({ init }: { init: InitState }) {
       if (first < 0) first = i;
     }
     if (first < 0) return -1;
-    if (scopes.some((s, i) => s !== config.scopes[i])) {
+    const intoGroup = group >= 0 && config.scopes[group]?.kind === "group";
+    if (intoGroup || scopes.some((s, i) => s !== config.scopes[i])) {
       const key = `add-apps-${uid()}`;
-      edit((c) => ({ ...c, scopes: [...c.scopes.map((s, i) => (disable && scopes[i]?.id === s.id ? scopes[i] : s)), ...scopes.slice(c.scopes.length)] }), key);
+      // 放进分组与添加程序合为一步撤销（#170）
+      edit((c) => {
+        const next = { ...c, scopes: [...c.scopes.map((s, i) => (disable && scopes[i]?.id === s.id ? scopes[i] : s)), ...scopes.slice(c.scopes.length)] };
+        return intoGroup ? addMembers(next, group, exes) : next;
+      }, key);
       // mac 的程序标识是 bundle id：换成访达里的显示名（与添加合并为一步撤销）
       const fallback = (exe: string) => fileName(exe).replace(/\.exe$/i, "");
       const added = scopes.slice(config.scopes.length).filter((s) => !s.name_key && s.app && s.name === fallback(s.app.exe));
@@ -431,7 +471,7 @@ function Main({ init }: { init: InitState }) {
     setSelected(null);
     return first;
   };
-  const addApp = (exe: string, disable = false, nameKey?: string) => {
+  const addApp = (exe: string, disable = false, nameKey?: string, group = -1) => {
     // 「在其他程序中使用 → 添加程序」：加完直接为它选动作，留在手势库页
     if (pendingAssign) {
       setPendingAssign(false);
@@ -439,7 +479,7 @@ function Main({ init }: { init: InitState }) {
       if (idx >= 0) setAssignScope(idx);
       return;
     }
-    addApps([exe], disable, true, nameKey ? { [exe]: nameKey } : {});
+    addApps([exe], disable, true, nameKey ? { [exe]: nameKey } : {}, group);
   };
 
   /**
@@ -510,6 +550,17 @@ function Main({ init }: { init: InitState }) {
     });
     return () => void off.then((f) => f());
   }, [notify]);
+  /** 成员视图的“移除程序”：从所在分组移出（它本来就没有单独设置）。 */
+  const removeMember = (exe: string) => {
+    const g = groupIndexOf(config, exe);
+    if (g < 0) return;
+    const name = scope ? scopeTitle(scope) : exe;
+    edit((c) => removeMembers(c, g, [exe]));
+    notify(t("ui.groups.member_removed", { name, group: scopeTitle(config.scopes[g]) }), t("common.undo"), () => {
+      undo();
+      setView({ kind: "member", exe });
+    });
+  };
   const deleteScope = () => {
     if (!scope) return;
     const title = scopeTitle(scope);
@@ -646,7 +697,7 @@ function Main({ init }: { init: InitState }) {
     // 发送快捷键以组合键命名（Ctrl+Shift+K），不用原始语法
     const keyName = action.type === "key_sequence" && typeof action.keys === "string" ? keyseqToCaps(action.keys).map((g) => g.join("+")).join(" ") : "";
     const name = (preset ? presetName(preset) : keyName || actionSummary(action)) || t("ui.app.new_gesture");
-    const b: Binding = { uiId: uid(), loaded: true, name, lastActionName: preset ? name : undefined, pattern: [], action, execute_on_match: false, hide_label: false, secured: false };
+    const b: Binding = { uiId: uid(), added_at: nowSeconds(), loaded: true, name, lastActionName: preset ? name : undefined, pattern: [], action, execute_on_match: false, hide_label: false, secured: false };
     edit((c) => assignGesture(c, scopeIndex, id, b));
     // 留在手势详情（常会连着分配给几个程序），新的一行高亮；提示条可直接去设置这一条
     setJustAssigned(b.uiId ?? null);
@@ -738,7 +789,7 @@ function Main({ init }: { init: InitState }) {
           </div>
         )}
 
-        {view.kind === "scope" && scope && (
+        {(view.kind === "scope" || view.kind === "member") && scope && (
           <BindingList
             key={scope.id}
             scope={scope}
@@ -756,13 +807,14 @@ function Main({ init }: { init: InitState }) {
             onAdd={addBinding}
             onDelete={deleteBinding}
             onDuplicate={duplicateBinding}
+            onMove={moveBinding}
             onTransfer={(i) => {
               const b = scope?.bindings[i];
               if (scope && b?.uiId) setTransferRef({ scopeId: scope.id, uiId: b.uiId });
             }}
             onToggle={toggleBinding}
-            onScopeChange={(f, k) => edit((c) => updateScope(c, scopeIdx, f), k)}
-            onDeleteScope={() => (scope.kind === "group" && scope.bindings.length > 0 ? setConfirmDeleteGroup(true) : deleteScope())}
+            onScopeChange={(f, k) => edit((c) => updateScope(withMemberScope(c), scopeIdx, f), k)}
+            onDeleteScope={() => (memberExe ? removeMember(memberExe) : scope.kind === "group" && scope.bindings.length > 0 ? setConfirmDeleteGroup(true) : deleteScope())}
             clash={clash}
             onIconClick={() => setIconPicking(true)}
             inGroup={scope.kind === "app" && !!scope.app && groupIndexOf(config, scope.app.exe) >= 0}
@@ -778,7 +830,7 @@ function Main({ init }: { init: InitState }) {
               />
             ) : undefined}
             scopeExtra={scope.kind === "app" && scope.app ? (
-              <AppGroupSelect config={config} exe={scope.app.exe} onChange={(g) => edit((c) => setAppGroup(c, scope.app!.exe, g))} />
+              <AppGroupSelect config={config} exe={scope.app.exe} onChange={(g) => edit((c) => setAppGroup(g < 0 ? withMemberScope(c) : c, scope.app!.exe, g))} />
             ) : undefined}
           />
         )}
@@ -937,12 +989,13 @@ function Main({ init }: { init: InitState }) {
         <AppPicker
           scopes={config.scopes}
           setupOnly={transferAddingApp}
-          onPick={(exe, disable, nameKey) => {
+          defaultGroup={view.kind === "scope" && scope?.kind === "group" ? scopeIdx : -1}
+          onPick={(exe, disable, nameKey, group) => {
             if (transferAddingApp) {
               addApps([exe], false, false, nameKey ? { [exe]: nameKey } : {});
               setTransferAddingApp(false);
               setPicking(false);
-            } else addApp(exe, disable, nameKey);
+            } else addApp(exe, disable, nameKey, group);
           }}
           onPickDesktop={async (disable) => {
             if (transferAddingApp) {

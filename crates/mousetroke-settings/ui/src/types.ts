@@ -132,6 +132,8 @@ export interface Binding {
   secured: boolean;
   /** 停用：保留但不参与识别。缺省 = 启用 */
   disabled?: boolean;
+  /** 添加时间（Unix 秒），按“最近添加”排序用；内置、导入和旧配置里的没有。 */
+  added_at?: number;
 }
 
 export type ScopeKind = "global" | "app" | "special" | "group";

@@ -11,6 +11,30 @@ import { Caps } from "./KeysInput";
 import { scopeTitle } from "./Sidebar";
 import { useShownMembers } from "./Groups";
 import { InfoTip } from "./Tip";
+import { api } from "../api";
+import { LIST_SORTS, sortRows, usageTotals, type ListSort } from "../listOrder";
+
+const SORT_KEY = "mousetroke.list.sort";
+
+/** 列表排序方式记在本机（所有作用域共用），不写进配置。 */
+function useListSort(): [ListSort, (s: ListSort) => void] {
+  const [sort, setSort] = useState<ListSort>(() => {
+    try {
+      const saved = localStorage.getItem(SORT_KEY) as ListSort | null;
+      return saved && LIST_SORTS.includes(saved) ? saved : "manual";
+    } catch {
+      return "manual";
+    }
+  });
+  return [sort, (next) => {
+    setSort(next);
+    try {
+      localStorage.setItem(SORT_KEY, next);
+    } catch {
+      // 存不了就只在本次会话里记住
+    }
+  }];
+}
 
 /** 列表分类：鼠标手势（按住某个键画）/ 触发角（推到屏幕边角）。 */
 export type ListTab = "gesture" | "edge";
@@ -41,6 +65,7 @@ export function BindingList({
   onDuplicate,
   onTransfer,
   onToggle,
+  onMove,
   onScopeChange,
   onDeleteScope,
   clash,
@@ -65,6 +90,8 @@ export function BindingList({
   onDuplicate: (i: number) => void;
   onTransfer: (i: number) => void;
   onToggle: (i: number) => void;
+  /** 手动排序：把 from 处的绑定移到 to 处的前面（to = 数量时放到最后）。 */
+  onMove: (from: number, to: number) => void;
   onScopeChange: (f: (s: Scope) => Scope, coalesce?: string) => void;
   onDeleteScope: () => void;
   /** 冲突表（由上层计算一次，编辑面板与列表共用）。 */
@@ -119,7 +146,18 @@ export function BindingList({
   const activeFilter = filters.some((f) => f.key === filter) ? filter : "all";
 
   const lang = currentLang();
-  const visible = useMemo(() => {
+  const [sort, setSort] = useListSort();
+  // 使用次数：选了按使用次数排序时才读统计
+  const [usage, setUsage] = useState<Record<string, number> | undefined>(undefined);
+  useEffect(() => {
+    if (sort !== "usage") return;
+    let live = true;
+    api.usageStats().then((st) => live && setUsage(usageTotals(st)), () => live && setUsage({}));
+    return () => {
+      live = false;
+    };
+  }, [sort]);
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return scope.bindings
       .map((b, i) => ({ b, i }))
@@ -135,6 +173,64 @@ export function BindingList({
       );
     // lang：画法描述、动作摘要、内置名都随语言变化，切换语言后要重新匹配
   }, [scope.bindings, classes, tab, activeFilter, query, lang]);
+  const visible = useMemo(() => sortRows(filtered, sort, { name: (b) => displayName(b.name, b.name_key), lang, usage }), [filtered, sort, lang, usage]);
+
+  // 拖拽调整顺序（#170）：只在手动顺序、没有搜索时可用。用指针事件实现：
+  // 窗口开着文件拖入（把程序拖进来添加），原生 HTML 拖放在 WebView2 里会被拦下。
+  const canDrag = sort === "manual" && !query.trim() && visible.length > 1;
+  const drag = useRef<{ from: number; y: number; active: boolean } | null>(null);
+  const [dragging, setDraggingState] = useState<{ from: number; to: number } | null>(null);
+  const draggingRef = useRef<{ from: number; to: number } | null>(null);
+  const setDragging = (next: { from: number; to: number } | null) => {
+    draggingRef.current = next;
+    setDraggingState(next);
+  };
+  const suppressClick = useRef(false);
+  const dropTarget = (y: number): number | null => {
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>(".row[data-index]") ?? [])];
+    if (!rows.length) return null;
+    for (const row of rows) {
+      const r = row.getBoundingClientRect();
+      if (y < r.top + r.height / 2) return Number(row.dataset.index);
+    }
+    return Number(rows[rows.length - 1].dataset.index) + 1;
+  };
+  const dragHandlers = (i: number) =>
+    canDrag
+      ? {
+          onPointerDown: (e: React.PointerEvent<HTMLLIElement>) => {
+            if (e.button !== 0 || (e.target as Element).closest("button, input, a")) return;
+            drag.current = { from: i, y: e.clientY, active: false };
+          },
+          onPointerMove: (e: React.PointerEvent<HTMLLIElement>) => {
+            const d = drag.current;
+            if (!d) return;
+            if (!d.active) {
+              if (Math.abs(e.clientY - d.y) < 4) return;
+              d.active = true;
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }
+            const to = dropTarget(e.clientY);
+            const cur = draggingRef.current;
+            if (to != null && (cur?.to !== to || cur.from !== d.from)) setDragging({ from: d.from, to });
+          },
+          onPointerUp: () => {
+            const d = drag.current;
+            drag.current = null;
+            if (!d?.active) return;
+            // 拖完松手时浏览器紧接着会派发一次点击，不当作选中；没派发也在下一轮清掉
+            suppressClick.current = true;
+            setTimeout(() => (suppressClick.current = false));
+            const cur = draggingRef.current;
+            setDragging(null);
+            if (cur) onMove(cur.from, cur.to);
+          },
+          onPointerCancel: () => {
+            drag.current = null;
+            setDragging(null);
+          },
+        }
+      : {};
 
   const add = () => {
     const [kind, val] = activeFilter.split(":");
@@ -163,7 +259,13 @@ export function BindingList({
 
   const onListKey = (e: React.KeyboardEvent) => {
     const pos = visible.findIndex((v) => v.i === selected);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.altKey) {
+      // Alt+↑/↓：手动顺序下把选中的手势上移或下移一位
+      e.preventDefault();
+      if (!canDrag || pos < 0) return;
+      const other = visible[pos + (e.key === "ArrowDown" ? 1 : -1)];
+      if (other) onMove(visible[pos].i, e.key === "ArrowDown" ? other.i + 1 : other.i);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const next = visible[Math.min(visible.length - 1, Math.max(0, pos + (e.key === "ArrowDown" ? 1 : -1)))];
       if (next) onSelect(next.i);
@@ -318,9 +420,9 @@ export function BindingList({
         </button>
       </div>
 
-      {filters.length > 1 && (
+      {(filters.length > 1 || tabCount(tab) > 1) && (
       <div className={`filter-bar ${off ? "dimmed" : ""}`}>
-        <div className="filters" role="radiogroup" aria-label={tab === "edge" ? t("ui.list.filter_edges") : t("ui.list.filter_buttons")}>
+        {filters.length > 1 && <div className="filters" role="radiogroup" aria-label={tab === "edge" ? t("ui.list.filter_edges") : t("ui.list.filter_buttons")}>
           <button type="button" role="radio" aria-checked={activeFilter === "all"} className={`filter ${activeFilter === "all" ? "on" : ""}`} onClick={() => onFilter("all")}>
             {t("common.all")}
             <span className="filter-count">{tabCount(tab)}</span>
@@ -342,7 +444,15 @@ export function BindingList({
               </button>
             );
           })}
-        </div>
+        </div>}
+        <label className="list-sort" data-tip={t("ui.list.sort_tip")}>
+          <span>{t("ui.list.sort_label")}</span>
+          <select className="scope-select" value={sort} onChange={(e) => setSort(e.target.value as ListSort)}>
+            {LIST_SORTS.map((k) => (
+              <option key={k} value={k}>{t(`ui.list.sort.${k}`)}</option>
+            ))}
+          </select>
+        </label>
       </div>
       )}
 
@@ -375,9 +485,19 @@ export function BindingList({
           <p>{t("ui.list.no_match", { query })}</p>
         </div>
       ) : (
-        <ul key={`${tab}-${activeFilter}`} ref={listRef} className={`rows ${off ? "dimmed" : ""}`} role="listbox" aria-label={t("ui.list.rows_aria")} tabIndex={0} onKeyDown={onListKey}>
+        <ul key={`${tab}-${activeFilter}`} ref={listRef} className={`rows ${off ? "dimmed" : ""} ${canDrag ? "can-drag" : ""} ${dragging ? "dragging" : ""}`} role="listbox" aria-label={t("ui.list.rows_aria")} tabIndex={0} onKeyDown={onListKey}>
           {visible.map(({ b, i }, n) => (
-            <Row key={i} n={n} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)} onClick={() => onSelect(i)} onOpen={() => onOpen(i)} onToggle={() => onToggle(i)}
+            <Row key={i} n={n} i={i} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)}
+              drop={dragging && dragging.to !== dragging.from && dragging.to !== dragging.from + 1 ? (dragging.to === i ? "before" : n === visible.length - 1 && dragging.to === i + 1 ? "after" : undefined) : undefined}
+              lifted={dragging?.from === i}
+              drag={dragHandlers(i)}
+              onClick={() => {
+                if (suppressClick.current) {
+                  suppressClick.current = false;
+                  return;
+                }
+                onSelect(i);
+              }} onOpen={() => onOpen(i)} onToggle={() => onToggle(i)}
               onContextMenu={(x, y) => {
                 // 右键只弹菜单，不选中（不打开详情面板）
                 if (b.uiId) setContext({ uiId: b.uiId, x, y });
@@ -406,7 +526,7 @@ function searchDetail(b: Binding): string {
   return d ? `${d.text}\n${d.tip ?? ""}`.toLowerCase() : "";
 }
 
-function Row({ n, b, on, menu, clash, onClick, onOpen, onToggle, onContextMenu }: { n: number; b: Binding; on: boolean; menu: boolean; clash: boolean; onClick: () => void; onOpen: () => void; onToggle: () => void; onContextMenu: (x: number, y: number) => void }) {
+function Row({ n, i, b, on, menu, clash, drop, lifted, drag, onClick, onOpen, onToggle, onContextMenu }: { n: number; i: number; b: Binding; on: boolean; menu: boolean; clash: boolean; drop?: "before" | "after"; lifted?: boolean; drag: React.HTMLAttributes<HTMLLIElement>; onClick: () => void; onOpen: () => void; onToggle: () => void; onContextMenu: (x: number, y: number) => void }) {
   const name = displayName(b.name, b.name_key);
   const enabled = !b.disabled || !!b.draft;
   const incomplete = !!b.draft && !hasConflictPattern(b.pattern);
@@ -415,8 +535,10 @@ function Row({ n, b, on, menu, clash, onClick, onOpen, onToggle, onContextMenu }
     <li
       role="option"
       aria-selected={on}
-      className={`row ${on ? "on" : ""} ${menu ? "ctx" : ""} ${!enabled ? "off" : ""}`}
+      className={`row ${on ? "on" : ""} ${menu ? "ctx" : ""} ${!enabled ? "off" : ""} ${drop ? `drop-${drop}` : ""} ${lifted ? "lifted" : ""}`}
       style={{ "--i": Math.min(n, 12) } as React.CSSProperties}
+      data-index={i}
+      {...drag}
       onClick={onClick}
       onDoubleClick={onOpen}
       onContextMenu={(e) => { e.preventDefault(); onContextMenu(e.clientX, e.clientY); }}

@@ -331,6 +331,7 @@ mod tests {
             hide_label: false,
             secured: false,
             draft: false,
+            added_at: None,
             disabled: false,
         }
     }

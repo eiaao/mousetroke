@@ -40,6 +40,7 @@ fn binding(name: &str, pattern: Vec<Step>) -> Binding {
         secured: false,
         disabled: false,
         draft: false,
+        added_at: None,
     }
 }
 

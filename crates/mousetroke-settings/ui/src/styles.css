@@ -4567,18 +4567,163 @@ button.stats-bar:hover {
 
 /* ------------------------------------------------------------ 程序分组（#148） */
 
-.nav-group-tag {
-  max-width: 34%;
-  flex-shrink: 1;
-  overflow: hidden;
-  padding: 0 6px;
+/* 侧栏的树（#170）：分组是可展开的文件夹，成员程序缩进挂在下面 */
+.nav-folder,
+.nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.nav-folder-row {
+  position: relative;
+}
+
+.nav-folder-item {
+  padding-right: 34px;
+}
+
+.nav-twisty {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--faint);
+  transform: translateY(-50%);
+}
+
+.nav-twisty:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+.nav-twisty svg {
+  transition: transform 0.15s var(--ease-out);
+}
+
+.nav-folder.open .nav-twisty svg {
+  transform: rotate(90deg);
+}
+
+.nav-children {
+  margin-left: 19px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line-soft);
+}
+
+.nav-item.nav-child {
+  min-height: 32px;
+  padding-left: 8px;
+}
+
+/* 分组里的程序数：与手势数的徽标区分开，只用浅色图标加数字 */
+.nav-members {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-members svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* 选择程序：搜索框右侧的“放进分组”，和搜索框同高同风格 */
+.picker-search-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.picker-search-row .search {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.picker-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  max-width: 44%;
+  height: 34px;
   border: 1px solid var(--line-soft);
-  border-radius: 9px;
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
   color: var(--muted);
-  font-size: 11px;
-  line-height: 16px;
+  transition: border-color 0.15s var(--ease-out), color 0.15s var(--ease-out);
+}
+
+.picker-group:hover {
+  border-color: var(--line);
+}
+
+.picker-group:focus-within {
+  border-color: var(--trail);
+  box-shadow: 0 0 0 3px var(--trail-soft);
+}
+
+.picker-group.on {
+  color: var(--trail);
+  border-color: color-mix(in srgb, var(--trail) 45%, var(--line-soft));
+  background: color-mix(in srgb, var(--trail) 6%, var(--panel));
+}
+
+.picker-group > .ico,
+.picker-group > .app-ico {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+
+.picker-group::after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 1.4px solid currentColor;
+  border-bottom: 1.4px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.picker-group select {
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 28px 0 32px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+}
+
+.picker-group select option {
+  color: var(--ink);
+  background: var(--panel);
 }
 
 .group-icon-btn {
@@ -4756,4 +4901,54 @@ button.stats-bar:hover {
 .group-name-row .group-name-input {
   flex: 1;
   height: 40px;
+}
+
+/* ------------------------------------------------------------ 手势列表的排序与拖拽（#170） */
+
+.list-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.list-sort .scope-select {
+  height: 28px;
+}
+
+.rows.dragging,
+.rows.dragging .row {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.rows .row.lifted {
+  opacity: 0.55;
+}
+
+.rows .row.drop-before,
+.rows .row.drop-after {
+  position: relative;
+}
+
+.rows .row.drop-before::after,
+.rows .row.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--trail);
+  pointer-events: none;
+}
+
+.rows .row.drop-before::after {
+  top: -5px;
+}
+
+.rows .row.drop-after::after {
+  bottom: -5px;
 }

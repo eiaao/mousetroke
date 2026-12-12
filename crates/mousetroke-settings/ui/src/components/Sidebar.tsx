@@ -1,11 +1,55 @@
+import { useEffect, useState } from "react";
 import type { EngineStatus, Scope } from "../types";
 import { fileName } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
-import { NavIcon, ScopeIcon } from "./Icons";
-import { groupIndexOf } from "../groups";
+import { AppIcon, NavIcon, ScopeIcon } from "./Icons";
+import { identityKey } from "../groups";
+import { groupOfSelection, sidebarTree, type NavChild } from "../sidebarTree";
 import { useUpdateHint } from "../updateHint";
+import { useAppName } from "./Groups";
 
-export type View = { kind: "scope"; index: number } | { kind: "gestures" } | { kind: "prefs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
+/** `member`：分组里还没有单独设置的程序（没有独立手势），按程序标识打开。 */
+export type View = { kind: "scope"; index: number } | { kind: "member"; exe: string } | { kind: "gestures" } | { kind: "prefs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
+
+const EXPANDED_KEY = "mousetroke.sidebar.expanded";
+
+/** 展开的分组（按分组 id 记在本机，不写进配置）。 */
+function useExpanded(): [Set<string>, (id: string, open: boolean) => void] {
+  const [open, setOpen] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? "[]"));
+    } catch {
+      return new Set();
+    }
+  });
+  const set = (id: string, on: boolean) =>
+    setOpen((prev) => {
+      if (prev.has(id) === on) return prev;
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      try {
+        localStorage.setItem(EXPANDED_KEY, JSON.stringify([...next]));
+      } catch {
+        // 存不了就只在本次会话里记住
+      }
+      return next;
+    });
+  return [open, set];
+}
+
+/** 分组成员（没有单独设置）的一行：显示名在 Mac 上要异步取。 */
+function MemberItem({ exe, regex, on, onClick }: { exe: string; regex: boolean; on: boolean; onClick: () => void }) {
+  const name = useAppName(exe);
+  const label = regex ? exe : name;
+  return (
+    <button type="button" className={`nav-item nav-child ${on ? "on" : ""}`} onClick={onClick} data-tip={regex ? exe : [name, exe].join("\n")}>
+      <AppIcon exe={regex ? undefined : exe} size={16} />
+      <span className="nav-label">{label}</span>
+      {!regex && <span className="nav-count" data-tip={t("ui.sidebar.gesture_count", { count: 0 })}>0</span>}
+    </button>
+  );
+}
 
 export function scopeTitle(s: Scope): string {
   if (s.kind === "global") return t("scope.global");
@@ -49,14 +93,53 @@ export function Sidebar({
   saveState: "idle" | "saving" | "saved" | "error" | "incomplete";
 }) {
   const updateHint = useUpdateHint();
-  // 通用在最前，其次特殊区域，然后分组（按配置顺序，与引擎取第一个命中的分组一致），再按名称排列应用（排序跟随当前语言）
-  const order = scopes
-    .map((s, i) => ({ s, i }))
-    .sort((a, b) => {
-      const rank = (s: Scope) => (s.kind === "global" ? 0 : s.kind === "special" ? 1 : s.kind === "group" ? 2 : 3);
-      if (a.s.kind === "group" && b.s.kind === "group") return a.i - b.i;
-      return rank(a.s) - rank(b.s) || scopeTitle(a.s).localeCompare(scopeTitle(b.s), currentLang());
-    });
+  const [expanded, setExpanded] = useExpanded();
+  const tree = sidebarTree({ scopes }, scopeTitle, currentLang());
+  // 选中分组里的程序时展开它所在的分组（之后仍可手动收起）
+  const selGroup = view.kind === "scope" ? groupOfSelection({ scopes }, { index: view.index }) : view.kind === "member" ? groupOfSelection({ scopes }, { exe: view.exe }) : -1;
+  const selGroupId = selGroup >= 0 ? scopes[selGroup]?.id : undefined;
+  useEffect(() => {
+    if (selGroupId) setExpanded(selGroupId, true);
+  }, [selGroupId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const scopeItem = (i: number, child = false) => {
+    const s = scopes[i];
+    return (
+      <button
+        key={s.id}
+        type="button"
+        className={`nav-item ${child ? "nav-child" : ""} ${view.kind === "scope" && view.index === i ? "on" : ""} ${s.disabled ? "off" : ""}`}
+        onClick={() => onView({ kind: "scope", index: i })}
+        data-tip={[scopeTitle(s), s.app?.exe].filter(Boolean).join("\n")}
+      >
+        <ScopeIcon scope={s} />
+        <span className="nav-label">{scopeTitle(s)}</span>
+        {s.disabled ? (
+          <span className="nav-count nav-off" data-tip={t("ui.sidebar.disabled_badge")}>{t("ui.sidebar.disabled_badge")}</span>
+        ) : (
+          <span className="nav-count" data-tip={t("ui.sidebar.gesture_count", { count: s.bindings.length })}>{s.bindings.length}</span>
+        )}
+      </button>
+    );
+  };
+  const childItem = (c: NavChild) =>
+    c.type === "scope" ? (
+      scopeItem(c.index, true)
+    ) : (
+      <MemberItem
+        key={`m:${c.exe}`}
+        exe={c.exe}
+        regex={c.regex}
+        on={!c.regex && view.kind === "member" && identityKey(view.exe) === identityKey(c.exe)}
+        onClick={() => {
+          if (c.regex) {
+            const g = scopes.findIndex((s) => s.kind === "group" && (s.members ?? []).some((m) => m.regex && m.exe === c.exe));
+            if (g >= 0) onView({ kind: "scope", index: g });
+          } else onView({ kind: "member", exe: c.exe });
+        }}
+      />
+    );
+
   return (
     <nav className="sidebar" aria-label={t("ui.sidebar.aria")}>
       <div className="brand">
@@ -76,23 +159,52 @@ export function Sidebar({
             <span>{t("ui.sidebar.add_group_short")}</span>
           </button>
         </div>
-        {order.map(({ s, i }) => (
-          <button
-            key={s.id}
-            type="button"
-            className={`nav-item ${view.kind === "scope" && view.index === i ? "on" : ""} ${s.disabled ? "off" : ""}`}
-            onClick={() => onView({ kind: "scope", index: i })}
-            data-tip={[scopeTitle(s), s.app?.exe].filter(Boolean).join("\n")}
-          >
-            <ScopeIcon scope={s} />
-            <span className="nav-label">{scopeTitle(s)}</span>
-            {s.kind === "app" && s.app && (() => {
-              const g = groupIndexOf({ scopes }, s.app.exe);
-              return g >= 0 ? <span className="nav-group-tag" data-tip={t("ui.groups.tag_tip", { group: scopeTitle(scopes[g]) })}>{scopeTitle(scopes[g])}</span> : null;
-            })()}
-            {s.disabled ? <span className="nav-count nav-off" data-tip={t("ui.sidebar.disabled_badge")}>{t("ui.sidebar.disabled_badge")}</span> : <span className="nav-count">{s.bindings.length}</span>}
-          </button>
-        ))}
+        {tree.map((node) => {
+          if (node.type === "scope") return scopeItem(node.index);
+          const g = scopes[node.index];
+          const open = expanded.has(g.id);
+          const title = scopeTitle(g);
+          return (
+            <div key={g.id} className={`nav-folder ${open ? "open" : ""}`}>
+              <div className="nav-folder-row">
+                <button
+                  type="button"
+                  className={`nav-item nav-folder-item ${view.kind === "scope" && view.index === node.index ? "on" : ""} ${g.disabled ? "off" : ""}`}
+                  onClick={() => {
+                    onView({ kind: "scope", index: node.index });
+                    if (!open) setExpanded(g.id, true);
+                  }}
+                  data-tip={title}
+                >
+                  <ScopeIcon scope={g} />
+                  <span className="nav-label">{title}</span>
+                  <span className="nav-members" data-tip={t("ui.sidebar.member_count", { count: node.memberCount })}>
+                    <NavIcon kind="app" />
+                    {node.memberCount}
+                  </span>
+                  {g.disabled ? (
+                    <span className="nav-count nav-off" data-tip={t("ui.sidebar.disabled_badge")}>{t("ui.sidebar.disabled_badge")}</span>
+                  ) : (
+                    <span className="nav-count" data-tip={t("ui.sidebar.gesture_count", { count: g.bindings.length })}>{g.bindings.length}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="nav-twisty"
+                  aria-expanded={open}
+                  aria-label={t(open ? "ui.sidebar.collapse" : "ui.sidebar.expand", { name: title })}
+                  data-tip={t(open ? "ui.sidebar.collapse" : "ui.sidebar.expand", { name: title })}
+                  onClick={() => setExpanded(g.id, !open)}
+                >
+                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+                    <path d="M3.5 2 6.5 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              </div>
+              {open && node.children.length > 0 && <div className="nav-children" role="group" aria-label={title}>{node.children.map(childItem)}</div>}
+            </div>
+          );
+        })}
       </div>
 
       <div className="nav-group nav-bottom">
