@@ -1890,4 +1890,15 @@ fn modifiers_held_before_the_trigger_select_modifier_gestures() {
     t.down(B::Right);
     t.up(B::Right);
     assert_eq!(t.replays(), [(B::Right, true)]);
+
+    // 只有修饰键 + 单击（StrokesPlus 默认的 Shift+右键单击）
+    drop(t);
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("shift_click", vec![RIGHT, press(PatternKey::Keyboard(0x10))]));
+    let mut t = T::with_config(cfg);
+    *t.mods.borrow_mut() = vec![0x10];
+    t.down(B::Right);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["shift_click"]);
+    assert!(t.replays().is_empty());
 }
