@@ -1,11 +1,12 @@
 // 程序分组（#148）的界面部件：新建分组弹窗、图标选择、成员列表、程序页的所属分组。
 import { useEffect, useMemo, useState } from "react";
-import type { Config, GroupTemplate } from "../types";
+import type { Config, GroupTemplate, Scope } from "../types";
 import { api } from "../api";
 import { displayName, t } from "../i18n";
 import { isMac } from "../platform";
 import { fileName } from "../gesture";
 import { groupIndexOf, identityKey, isGroup, otherGroupsOf, shownTemplates } from "../groups";
+import { appScopeIndex } from "../sidebarTree";
 import { Modal } from "./Dialogs";
 import { AppIcon, GROUP_ICON_CATEGORIES, GroupIcon, TrashIcon } from "./Icons";
 import { scopeTitle } from "./Sidebar";
@@ -36,6 +37,29 @@ export function useAppName(exe: string): string {
     };
   }, [exe]);
   return name || fallback;
+}
+
+/**
+ * 搜索用：一次取齐这些程序的显示名（Mac 访达名称），让没展开过的分组里的程序也能按名称搜到。
+ * 返回值在取到新名称后变化，用来触发重新过滤。Windows 显示名就是文件名，不用取。
+ */
+export function useAppNames(exes: string[], enabled: boolean): number {
+  const [tick, setTick] = useState(0);
+  const key = exes.join("\n");
+  useEffect(() => {
+    if (!enabled || !isMac()) return;
+    const todo = exes.filter((e) => !nameCache.has(e));
+    if (!todo.length) return;
+    let live = true;
+    api.appNames(todo).then((r) => {
+      for (const e of todo) nameCache.set(e, r[e] ?? null);
+      if (live) setTick((n) => n + 1);
+    }, () => {});
+    return () => {
+      live = false;
+    };
+  }, [key, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  return tick;
 }
 
 function AppName({ exe }: { exe: string }) {
@@ -257,8 +281,9 @@ const EMPTY = new Set<string>();
  * 分组里要列出的成员。模板带来的成员（默认分组、按模板新建的）本机没装就不列出，装了以后自动生效；
  * 用户自己加的程序即使检测不到（便携版没在运行）也照常列出，以便查看和移除。
  * 模板成员在检测出已安装之前不列出，避免未安装的闪一下；增删成员时其余行不跟着重排。
+ * 给出 scopes 时，单独设置过手势的程序（如导入的）即使本机没装也列出，与侧栏把它挂在分组下一致。
  */
-export function useShownMembers(exes: string[]) {
+export function useShownMembers(exes: string[], scopes: Scope[] = []) {
   const [found, setFound] = useState<Record<string, boolean>>(() => Object.fromEntries([...installedCache].map((e) => [e, true])));
   const tplKeys = useTemplateKeys(exes.length > 0);
   const key = exes.join("\n");
@@ -282,7 +307,7 @@ export function useShownMembers(exes: string[]) {
     };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const ready = tplKeys !== null;
-  const shown = ready ? exes.filter((e) => found[e] || !tplKeys.has(identityKey(e))) : [];
+  const shown = ready ? exes.filter((e) => found[e] || !tplKeys.has(identityKey(e)) || appScopeIndex({ scopes }, e) >= 0) : [];
   return { shown, found, ready };
 }
 
@@ -299,7 +324,7 @@ export function GroupMembers({
 }) {
   const exes = (config.scopes[index]?.members ?? []).map((m) => m.exe);
   const key = exes.join("\n");
-  const { shown, found, ready } = useShownMembers(exes);
+  const { shown, found, ready } = useShownMembers(exes, config.scopes);
   const members = shown.map((exe) => ({ exe }));
   const missing = shown.filter((e) => found[e] === false);
   // 同一程序也在别的分组（手改或导入的配置）：按侧栏顺序以第一个为准
@@ -382,7 +407,7 @@ export function appGroupName(config: Config, exe: string | undefined): string | 
 /** 分组里有手势时，删除前确认：说明会删掉多少手势，并列出受影响的组内程序。 */
 export function DeleteGroupDialog({ config, index, onConfirm, onClose }: { config: Config; index: number; onConfirm: () => void; onClose: () => void }) {
   const group = config.scopes[index];
-  const { shown: members } = useShownMembers((group?.members ?? []).map((m) => m.exe));
+  const { shown: members } = useShownMembers((group?.members ?? []).map((m) => m.exe), config.scopes);
   const own = (exe: string) => config.scopes.some((s) => s.kind === "app" && !!s.app && identityKey(s.app.exe) === identityKey(exe));
   return (
     <Modal title={t("ui.groups.delete_title", { name: scopeTitle(group) })} onClose={onClose}>

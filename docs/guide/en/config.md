@@ -46,6 +46,22 @@ Under **Import & export → Mousetroke config file**, click **Export…** and sa
 
 Before editing JSON manually, export a backup. For a direct restore, quit the engine and close settings, replace `config.json` with the backup, then reopen Mousetroke. Keeping settings closed avoids its autosave overwriting the restored file.
 
+## Import from StrokesPlus.net
+
+Available on Windows only.
+
+Under **Import & export → Import from StrokesPlus.net**, click **Choose file and preview…** and pick the StrokesPlus.net settings file `StrokesPlus.net.json` to open the import page. Actions are grouped by app; each row shows the drawing, the converted action and how often it was used in StrokesPlus.net. Click a row to see the original steps or script. Actions are sorted into three tabs:
+
+- **Ready**: converts completely. Actions that are enabled and have been used in StrokesPlus.net are selected by default.
+- **Review**: converts, but may not behave exactly the same, for example a click now happens at the current pointer position. Actions whose drawing matches an existing gesture or another imported one are listed here too. These are imported turned off with “(review)” after the name; check them, then turn them on.
+- **Skipped**: not imported, grouped by reason. This includes changed or self-written JavaScript scripts (only unchanged scripts that ship with StrokesPlus.net convert), actions that mix window or app operations with other steps, standalone hotkeys, text expansions, macros, event actions, screen-region triggers and app rules that match window classes or titles.
+
+**Ready** and **Review** each have **Select all** and **Select none**, which only affect that tab; **Restore suggestions** brings back the selection you started with. **Hide never used** is on by default; turn it off to see and select actions that were never used.
+
+With **Add to gesture library** checked, gesture shapes are added to the gesture library so other apps can reuse them; open it to choose which drawings to add. App rules become apps; a rule listing several program names with `|` becomes a group; the desktop rule that ships with StrokesPlus.net becomes **Desktop**; ignored applications become apps with gestures turned off.
+
+**Merge into current settings** adds to what you have. **Replace current gestures** first clears your gestures, gesture library, groups and app rules, and keeps your preferences. You can undo the import with Ctrl+Z while settings is open.
+
 ## Reload and reset
 
 The engine watches the configuration's file timestamp. Windows checks about once per second; Mac checks in the maintenance branch scheduled every two seconds. A change received during a gesture is applied after capture ends. Invalid JSON leaves the previous active configuration in use and records an error in the log.

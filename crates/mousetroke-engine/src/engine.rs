@@ -126,6 +126,9 @@ struct Capture {
     consumed: bool,
     /// 边缘捕获中第一个附加键是触发键 → 也可回落为该键的普通手势。
     as_button: Option<MouseButton>,
+    /// 按下触发键时已按住的修饰键（Ctrl/Shift/Alt，不分左右）：优先匹配“触发键 + 修饰键”开头的手势，
+    /// 没有这样的手势时照旧按不带修饰键匹配（#72）。
+    mods: Vec<PatternKey>,
 }
 
 type Steps = Vec<mousetroke_core::schema::Step>;
@@ -151,7 +154,12 @@ impl Capture {
         let mut presses = self.presses.clone();
         presses.extend(extra);
         let trace_at = self.trace_at.or(with_trace_now.then_some(self.presses.len()));
-        let mut out = vec![matcher::build_steps(self.trigger, &presses, trace_at)];
+        let mut out = Vec::with_capacity(2);
+        if !self.mods.is_empty() {
+            let with_mods: Vec<_> = self.mods.iter().chain(&presses).copied().collect();
+            out.push(matcher::build_steps(self.trigger, &with_mods, trace_at.map(|t| t + self.mods.len())));
+        }
+        out.push(matcher::build_steps(self.trigger, &presses, trace_at));
         if let (Trigger::Edge(_), Some(b)) = (self.trigger, self.as_button) {
             if trace_at.is_none_or(|t| t >= 1) {
                 out.push(matcher::build_steps(Trigger::Button(b), &presses[1..], trace_at.map(|t| t - 1)));
@@ -653,6 +661,12 @@ impl Engine {
         let slop = self.click_slop();
         let trail_slop = (self.cfg.settings.min_stroke_px as i32 / 2).max(slop);
         let drag_timeout = Duration::from_millis(self.cfg.settings.drag_timeout_ms as u64);
+        // 按下前就按住了修饰键、且有带这些修饰键的手势：在等后续的滚轮或按键（伸手去拨滚轮常超过超时），
+        // 不按“按住不动”交还原生拖拽（#72）
+        let awaiting_mods = self.capture.as_ref().is_some_and(|c| {
+            c.state == CaptureState::Active && !c.mods.is_empty() && !c.moved && c.is_plain_click() && c.started.elapsed() > drag_timeout
+                && self.feasible(&c.candidates(None, false)[..1])
+        });
         let Some(cap) = &mut self.capture else {
             self.detect_edge(x, y);
             return Verdict::Pass;
@@ -670,7 +684,7 @@ impl Engine {
         }
 
         // 按住触发键不动超时 → 补发按下，此后放行（保留原生拖拽）。已开始移动则不再超时。
-        if !cap.moved && cap.is_plain_click() && cap.started.elapsed() > drag_timeout {
+        if !cap.moved && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods {
             let b = cap.button().unwrap();
             crate::log!("{b:?} 按住不动超过 {}ms，交还原生拖拽", drag_timeout.as_millis());
             cap.state = CaptureState::Passthrough;
@@ -779,6 +793,10 @@ impl Engine {
             self.overlay.clear_label();
             self.live_label = None;
             return Verdict::Swallow;
+        }
+        // 按下触发键前就按住的修饰键：按着不放的自动重复不算新的附加键
+        if matcher::modifier_class(vk).is_some_and(|c| cap.mods.contains(&PatternKey::Keyboard(c))) {
+            return Verdict::Pass;
         }
         let key = PatternKey::Keyboard(vk);
         let (is_edge, steps) = (matches!(cap.trigger, Trigger::Edge(_)), cap.candidates(Some(key), false));
@@ -905,6 +923,10 @@ impl Engine {
     }
 
     fn start_capture_at(&mut self, trigger: Trigger, x: i32, y: i32, target: Target) {
+        let mods = match trigger {
+            Trigger::Button(_) => self.host.held_modifiers().into_iter().map(PatternKey::Keyboard).collect(),
+            Trigger::Edge(_) => Vec::new(),
+        };
         // 开始别的手势：左键跟踪作废（已吞下的键抬起照样吞）
         self.left_hold = None;
         self.start_path(x, y);
@@ -929,6 +951,7 @@ impl Engine {
             state: CaptureState::Active,
             consumed: false,
             as_button: None,
+            mods,
         });
     }
 
@@ -1248,7 +1271,14 @@ impl Engine {
     }
 
     /// 一次触发：记入使用统计，再执行动作。
-    fn run_binding(&self, b: &Binding) {
+    fn run_binding(&mut self, b: &Binding) {
+        // 执行前松开还按着的修饰键，否则发出的按键会叠上它们（按着 Ctrl 落到普通手势，F5 成了 Ctrl+F5）；
+        // 之后的物理抬起和自动重复都吞掉，程序不会收到孤立的抬起
+        for vk in self.host.release_held_modifiers() {
+            if !self.swallowed_keys.contains(&vk) {
+                self.swallowed_keys.push(vk);
+            }
+        }
         self.record_trigger(b);
         if let Some(action) = self.prepare_action(b.action.clone()) {
             // 触发角的按键发给当前前台窗口，不先激活角落下的窗口（#166）；

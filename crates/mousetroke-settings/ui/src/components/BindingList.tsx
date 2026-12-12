@@ -52,6 +52,7 @@ function classify(b: Binding): { tab: ListTab; key: string } {
 
 export function BindingList({
   scope,
+  allScopes,
   pauseOnFullscreen,
   tab,
   onTab,
@@ -75,6 +76,8 @@ export function BindingList({
   onIconClick,
 }: {
   scope: Scope;
+  /** 全部作用域：分组成员里单独设置过的程序照常计数（与侧栏一致）。 */
+  allScopes: Scope[];
   pauseOnFullscreen: boolean;
   tab: ListTab;
   onTab: (t: ListTab) => void;
@@ -304,7 +307,7 @@ export function BindingList({
   const where = scope.kind === "app" ? fileName(scope.app?.exe ?? "") : scope.kind === "group" ? scopeTitle(scope) : t("scope.desktop");
   const isDesktop = scope.kind === "special" && scope.special === "desktop";
   const isGroupScope = scope.kind === "group";
-  const { shown: shownMembers } = useShownMembers(isGroupScope ? (scope.members ?? []).map((m) => m.exe) : []);
+  const { shown: shownMembers } = useShownMembers(isGroupScope ? (scope.members ?? []).map((m) => m.exe) : [], allScopes);
   const removeKey = scope.kind === "app" ? "ui.list.remove_app" : isGroupScope ? "ui.groups.delete" : isDesktop ? "ui.list.remove_desktop" : "common.delete";
   const setOff = (v: boolean) => onScopeChange((s) => ({ ...s, disabled: v ? true : undefined }));
 

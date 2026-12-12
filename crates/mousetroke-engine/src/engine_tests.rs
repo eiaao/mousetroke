@@ -63,9 +63,16 @@ struct FakeHost {
     under: Under,
     fullscreen: Rc<RefCell<Option<Target>>>,
     screens: Vec<edge::ScreenRect>,
+    mods: Rc<RefCell<Vec<u16>>>,
 }
 
 impl Host for FakeHost {
+    fn held_modifiers(&self) -> Vec<u16> {
+        self.mods.borrow().clone()
+    }
+    fn release_held_modifiers(&self) -> Vec<u16> {
+        std::mem::take(&mut *self.mods.borrow_mut())
+    }
     fn play_effect(&self, effect: mousetroke_core::presets::native::FunEffect, x: i32, y: i32) {
         self.log.borrow_mut().effects.push((effect, x, y));
     }
@@ -194,6 +201,7 @@ struct T {
     log: Shared,
     under: Under,
     fullscreen: Rc<RefCell<Option<Target>>>,
+    mods: Rc<RefCell<Vec<u16>>>,
     pos: (i32, i32),
     _lang: std::sync::MutexGuard<'static, ()>,
 }
@@ -227,9 +235,10 @@ impl T {
         let log = Shared::default();
         let under: Under = Rc::new(RefCell::new(("Chrome_WidgetWin_1".into(), Some(r"C:\app\chrome.exe".into()))));
         let fullscreen = Rc::new(RefCell::new(None));
-        let host = FakeHost { log: log.clone(), under: under.clone(), fullscreen: fullscreen.clone(), screens };
+        let mods = Rc::new(RefCell::new(Vec::new()));
+        let host = FakeHost { log: log.clone(), under: under.clone(), fullscreen: fullscreen.clone(), screens, mods: mods.clone() };
         let e = Engine::with_parts(cfg, None, Box::new(FakeCanvas(log.clone())), Box::new(host), shape_samples);
-        Self { e, log, under, fullscreen, pos: (960, 540), _lang: lang }
+        Self { e, log, under, fullscreen, mods, pos: (960, 540), _lang: lang }
     }
     fn under(&self, class: &str, exe: Option<&str>) {
         *self.under.borrow_mut() = (class.into(), exe.map(Into::into));
@@ -1854,4 +1863,77 @@ fn toast_tick_shows_only_the_newest_toast() {
     t.e.toast_tick();
     assert_eq!(t.log.borrow().labels, ["亮度 60%"]);
     assert!(TOASTS.lock().unwrap().is_empty());
+}
+
+/// 按住修饰键再按右键画：优先匹配“右键 + 修饰键”的手势，修饰键不分左右；
+/// 没有这样的手势时照旧按不带修饰键匹配；按着不放的自动重复不算新键（#72）。
+#[test]
+fn modifiers_held_before_the_trigger_select_modifier_gestures() {
+    let mut cfg = config(false);
+    // 设置界面录下的是左 Ctrl（0xA2）
+    cfg.scopes[0].bindings.push(bind("ctrl_down", vec![RIGHT, press(PatternKey::Keyboard(0xA2)), trace(&DOWN)]));
+    let mut t = T::with_config(cfg);
+    let gesture = |t: &mut T, mods: &[u16], repeat: Option<u16>| {
+        *t.mods.borrow_mut() = mods.to_vec();
+        t.to(960, 540);
+        t.down(B::Right);
+        if let Some(vk) = repeat {
+            t.key(vk);
+        }
+        t.drag(960, 740);
+        t.up(B::Right);
+    };
+    gesture(&mut t, &[0x11], None);
+    gesture(&mut t, &[0x11], Some(0xA3)); // 右 Ctrl 的自动重复
+    gesture(&mut t, &[], None);
+    gesture(&mut t, &[0x10], None); // 没有 Shift 手势：照旧，执行前同样松开 Shift
+    assert_eq!(t.e.handle(InputEvent::KeyUp(0x10)), Verdict::Swallow);
+    assert_eq!(t.executed(), ["ctrl_down", "ctrl_down", "down", "down"]);
+    // 右键单击照常补发
+    *t.mods.borrow_mut() = vec![0x11];
+    t.down(B::Right);
+    t.up(B::Right);
+    assert_eq!(t.replays(), [(B::Right, true)]);
+
+    // 只有修饰键 + 单击（StrokesPlus 默认的 Shift+右键单击）
+    drop(t);
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("shift_click", vec![RIGHT, press(PatternKey::Keyboard(0x10))]));
+    let mut t = T::with_config(cfg);
+    *t.mods.borrow_mut() = vec![0x10];
+    t.down(B::Right);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["shift_click"]);
+    assert!(t.replays().is_empty());
+}
+
+#[test]
+fn modifier_gesture_waits_for_the_wheel_past_the_drag_timeout() {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("alt_wheel", vec![RIGHT, press(PatternKey::Keyboard(0x12)), press(PatternKey::Wheel(-1))]));
+    let mut t = T::with_config(cfg);
+    *t.mods.borrow_mut() = vec![0x12];
+    t.to(960, 540);
+    t.down(B::Right);
+    t.key(0xA4); // 按住 Alt 的自动重复
+    // 伸手去拨滚轮超过了“按住不动”超时，手抖了一下也不交还原生拖拽
+    t.e.capture.as_mut().unwrap().started = Instant::now() - Duration::from_secs(2);
+    assert_eq!(t.to(961, 540), Verdict::Pass);
+    assert!(t.replays().is_empty());
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    // 执行前已松开 Alt：之后的自动重复和物理抬起都吞掉
+    assert_eq!(t.e.handle(InputEvent::KeyDown(0x12)), Verdict::Swallow);
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["alt_wheel", "alt_wheel"]);
+    assert!(t.replays().is_empty());
+    assert_eq!(t.e.handle(InputEvent::KeyUp(0x12)), Verdict::Swallow);
+    assert_eq!(t.e.handle(InputEvent::KeyUp(0x12)), Verdict::Pass);
+
+    // 没有带 Shift 的手势：按住 Shift 照旧按超时交还原生拖拽
+    *t.mods.borrow_mut() = vec![0x10];
+    t.down(B::Right);
+    t.e.capture.as_mut().unwrap().started = Instant::now() - Duration::from_secs(2);
+    t.to(962, 540);
+    assert_eq!(t.replays(), [(B::Right, false)]);
 }

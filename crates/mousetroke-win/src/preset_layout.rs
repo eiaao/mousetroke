@@ -263,6 +263,33 @@ pub fn center(w: HWND) -> Result<(), String> {
 }
 
 pub fn move_to_next_monitor(w: HWND) -> Result<(), String> {
+    move_to_monitor(w, geometry::next_monitor)
+}
+
+pub fn move_to_prev_monitor(w: HWND) -> Result<(), String> {
+    move_to_monitor(w, geometry::prev_monitor)
+}
+
+/// 只最大化：已最大化时不变。
+pub fn maximize(w: HWND) -> Result<(), String> {
+    if excluded(windows_target_class(w)) { return Ok(()); }
+    validate(w)?;
+    if !unsafe { IsZoomed(w).as_bool() } {
+        unsafe {
+            let _ = ShowWindow(w, SW_MAXIMIZE);
+        }
+    }
+    Ok(())
+}
+
+/// 只还原：最大化或最小化的窗口恢复为普通窗口，普通窗口不变。
+pub fn restore_window(w: HWND) -> Result<(), String> {
+    if excluded(windows_target_class(w)) { return Ok(()); }
+    validate(w)?;
+    restore(w)
+}
+
+fn move_to_monitor(w: HWND, pick: fn(&[geometry::Monitor], usize) -> Option<usize>) -> Result<(), String> {
     if excluded(windows_target_class(w)) { return Ok(()); }
     let _dpi = DpiContext::enter()?;
     validate(w)?;
@@ -273,7 +300,7 @@ pub fn move_to_next_monitor(w: HWND) -> Result<(), String> {
         .position(|(handle, _)| *handle == current_handle)
         .ok_or("Target monitor disconnected")?;
     let geometry: Vec<_> = rows.iter().map(|(_, info)| *info).collect();
-    let Some(next) = geometry::next_monitor(&geometry, current) else {
+    let Some(next) = pick(&geometry, current) else {
         return Ok(());
     };
     let maximized = unsafe { IsZoomed(w).as_bool() };

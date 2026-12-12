@@ -30,7 +30,7 @@ export function buttonPhrase(b: MouseButton, action: "hold" | "click"): string {
   return t(`ui.pattern.${action}_btn.${b}`);
 }
 
-/** VK → 显示名。通用符号（Ctrl、F5、←…）不进词条；描述性的（空格、小键盘）要进。 */
+/** VK → 显示名。通用符号（F5、←…）不进词条；描述性的（空格、小键盘）和各语言写法不同的（Ctrl 在德语是 Strg）要进。 */
 export function vkName(vk: number): string {
   if (isMac()) {
     if ([0x5b, 0x5c].includes(vk)) return t("mac.key.command");
@@ -40,7 +40,9 @@ export function vkName(vk: number): string {
     const macNamed: Partial<Record<number, string>> = { 0x08: "⌫", 0x0d: "↩", 0x1b: "⎋", 0x25: "←", 0x26: "↑", 0x27: "→", 0x28: "↓", 0x2e: "⌦", 0x09: "⇥" };
     if (macNamed[vk]) return macNamed[vk]!;
   }
+  // 不分左右的修饰键（导入的配置、修饰键勾选写入的）
   const named: Partial<Record<number, MsgKey>> = {
+    0x10: "key.shift", 0x11: "key.ctrl", 0x12: "key.alt", 0x5b: "key.win",
     0x20: "key.space", 0x5c: "key.win_right", 0xa0: "key.shift_left", 0xa1: "key.shift_right",
     0xa2: "key.ctrl_left", 0xa3: "key.ctrl_right", 0xa4: "key.alt_left", 0xa5: "key.alt_right",
   };
@@ -118,6 +120,8 @@ export function keyseqToCaps(keys: string): string[][] {
     const u = k.toUpperCase();
     const named: Partial<Record<string, MsgKey>> = {
       SPACE: "key.space",
+      BROWSER_BACK: "preset.action.browser.back.name", BROWSER_FORWARD: "preset.action.browser.forward.name",
+      BROWSER_REFRESH: "preset.action.browser.reload.name",
       MOUSE_LEFT: "button.left", MOUSE_RIGHT: "button.right", MOUSE_MIDDLE: "button.middle",
       MEDIA_NEXT: "syskey.next", MEDIA_PREV: "syskey.previous",
       MEDIA_PLAY_PAUSE: "syskey.play_pause", MEDIA_PLAY: "syskey.play_pause",
@@ -236,18 +240,25 @@ export function arrows(points: number[]): string {
   return dirs.join("");
 }
 
-/** 模式的文字描述（列表次要信息、冲突提示用）。按钮和边角使用完整短语。 */
+/** 模式的文字描述（列表次要信息、冲突提示用）。按钮和边角使用完整短语。
+ *  紧跟触发键的修饰键写在最前面：“Ctrl + 按住右键 + 画 ↓”，只有修饰键时写“Shift + 点右键”。 */
 export function describePattern(pattern: Step[]): string {
   const m = decompose(pattern);
-  const head = m.trigger.kind === "edge" ? t(`ui.pattern.move_to_edge.${m.trigger.edge}` as MsgKey) : buttonPhrase(m.trigger.button, "hold");
-  const parts = m.items.map((it) => (it.kind === "trace" ? t("ui.pattern.draw", { arrows: arrows(it.points) || t("ui.pattern.stroke") }) : it.kind === "shape" ? t("ui.pattern.draw_shape") : keyTagName(it.key)));
-  return [head, ...parts].join(t("ui.pattern.join"));
+  const mods = leadingMods(m);
+  const items = m.items.slice(mods.length);
+  const head =
+    m.trigger.kind === "edge"
+      ? t(`ui.pattern.move_to_edge.${m.trigger.edge}` as MsgKey)
+      : buttonPhrase(m.trigger.button, mods.length > 0 && items.length === 0 ? "click" : "hold");
+  const parts = items.map((it) => (it.kind === "trace" ? t("ui.pattern.draw", { arrows: arrows(it.points) || t("ui.pattern.stroke") }) : it.kind === "shape" ? t("ui.pattern.draw_shape") : keyTagName(it.key)));
+  return [...mods.map(modName), head, ...parts].join(t("ui.pattern.join"));
 }
 
 function stepKey(s: Step): string {
   switch (s.type) {
     case "press":
-      return s.key;
+      // 左右修饰键按同一个键算，与引擎匹配一致
+      return modClass(s.key) !== null ? `kb:${modClass(s.key)}` : s.key;
     case "edge":
       return `edge:${s.edge}`;
     case "wheel":
@@ -268,6 +279,48 @@ export function patternKey(pattern: Step[]): string {
 /** 修饰键（Shift/Ctrl/Alt/Win 及左右区分），与引擎 `is_modifier_vk` 一致。 */
 export function isModifierVk(vk: number): boolean {
   return (vk >= 0x10 && vk <= 0x12) || vk === 0x5b || vk === 0x5c || (vk >= 0xa0 && vk <= 0xa5);
+}
+
+/** 修饰键的类别（不分左右），与引擎 `matcher::modifier_class` 一致；非修饰键为 null。 */
+export function modClass(key: string): number | null {
+  if (!key.startsWith("kb:")) return null;
+  const vk = Number(key.slice(3));
+  if (vk === 0x10 || vk === 0xa0 || vk === 0xa1) return 0x10;
+  if (vk === 0x11 || vk === 0xa2 || vk === 0xa3) return 0x11;
+  if (vk === 0x12 || vk === 0xa4 || vk === 0xa5) return 0x12;
+  if (vk === 0x5b || vk === 0x5c) return 0x5b;
+  return null;
+}
+
+/** 修饰键勾选的候选，顺序与引擎 `held_modifiers` 一致（按位置匹配）。
+ *  Windows 不提供 Win：按住 Win 再点鼠标，松开时可能弹出开始菜单。 */
+export function modChoices(): number[] {
+  return isMac() ? [0x11, 0x10, 0x12, 0x5b] : [0x11, 0x10, 0x12];
+}
+
+/** 修饰键短名：Windows 用 Ctrl/Shift/Alt/Win，macOS 用 ⌃⇧⌥⌘。 */
+export function modName(cls: number): string {
+  if (isMac()) return ({ 0x10: "⇧", 0x11: "⌃", 0x12: "⌥", 0x5b: "⌘" } as Record<number, string>)[cls] ?? vkName(cls);
+  return vkName(cls);
+}
+
+/** 紧跟鼠标键触发（左键除外）的修饰键类别：按下鼠标键之前或之后按住都算（引擎两种都认）。 */
+export function leadingMods(m: PatternModel): number[] {
+  if (m.trigger.kind !== "button" || m.trigger.button === "left") return [];
+  const out: number[] = [];
+  for (const it of m.items) {
+    const c = it.kind === "key" && !it.step ? modClass(it.key) : null;
+    if (c === null) break;
+    out.push(c);
+  }
+  return out;
+}
+
+/** 换掉开头的修饰键，按引擎顺序写入不分左右的键。 */
+export function withMods(m: PatternModel, mods: number[]): PatternModel {
+  const rest = m.items.slice(leadingMods(m).length);
+  const sorted = modChoices().filter((c) => mods.includes(c));
+  return { ...m, items: [...sorted.map((c): PatternItem => ({ kind: "key", key: `kb:${c}` })), ...rest] };
 }
 
 /** 可用作“按住左键”后续步骤的键标签：非修饰键的键盘键。 */

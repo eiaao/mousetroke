@@ -50,6 +50,7 @@ Enter には `{ENTER}` を使います。キー名の大文字小文字は区別
 | `{BREAK}` | Break（Windows 専用） |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | メディアキー（キー列では Windows 専用） |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 音量キー（キー列では Windows 専用） |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | ブラウザキー（キー列では Windows 専用） |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control／Alt（Mac では Option）／Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | 左右の修飾キー。Alt は Mac では Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows キー。Mac では Command |

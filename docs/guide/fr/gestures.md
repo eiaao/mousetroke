@@ -23,6 +23,8 @@ Dessinez la même forme 2 à 3 fois, en gardant le même point de départ et le 
 Sous **Ensuite**, cliquez sur **+ Ajouter une étape**. Vous pouvez ajouter **Tracer un geste**, **Dessiner une forme**, un bouton de la souris sous **Cliquer avec un bouton**, **Haut** / **Bas** sous **Faire tourner la molette**, ou **Maintenir une touche**. Cette dernière option enregistre la touche du clavier sur laquelle vous appuyez.
 
 Par exemple, commencez avec le bouton droit et ajoutez un clic gauche, ou ajoutez un coup de molette vers le haut pour répéter une action de volume en maintenant le déclencheur. Les étapes sont ordonnées : effectuez-les dans l’ordre affiché tout en gardant le bouton déclencheur enfoncé. Retirez une étape avec son bouton ×.
+Sous **Touches de modification**, cochez Ctrl, Maj ou Alt (et ⌘ sur Mac) pour les utiliser avec le bouton de déclenchement. Maintenez-les avant ou après avoir appuyé sur le bouton de déclenchement ; une touche de modification plus un simple clic sur le bouton de déclenchement fonctionne aussi (par exemple **Maj + bouton droit**). Les touches de modification gauche et droite comptent pour la même touche. Dans la liste des gestes, ces gestes sont décrits en commençant par la touche de modification et affichent un petit badge sur l’icône. Quand aucun geste n’utilise la touche de modification maintenue, les gestes sans elle sont reconnus comme d’habitude.
+
 
 ### Maintenir le bouton gauche + touches
 

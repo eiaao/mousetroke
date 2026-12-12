@@ -95,6 +95,8 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 |---|---|---|---|---|
 | Réduire<br>`window.minimize` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Agrandir / restaurer<br>`window.toggle_maximize` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
+| Agrandir<br>`window.maximize` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
+| Restaurer<br>`window.restore` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Fermer la fenêtre<br>`window.close` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Quitter l’application<br>`app.quit` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓ |
 | Terminer le processus<br>`app.kill` | Force l’arrêt de l’app cible ; les données non enregistrées seront perdues. | — | ✓ | ✓ |
@@ -103,6 +105,7 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Placer sur la moitié droite<br>`window.snap_right` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Centrer la fenêtre<br>`window.center` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Déplacer vers l’écran suivant<br>`window.next_monitor` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
+| Déplacer vers l’écran précédent<br>`window.prev_monitor` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Masquer l’application actuelle<br>`app.hide` | Masquer l’application actuelle. | — | Cette action est uniquement disponible sur macOS. | ✓ |
 
 ### Bureau et système
@@ -140,6 +143,7 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Volume +<br>`media.volume_up` | Touches multimédias système ; lecteur compatible requis. | Pas par action (%) (`step`): par défaut : `2` | ✓ | ✓ |
 | Volume −<br>`media.volume_down` | Touches multimédias système ; lecteur compatible requis. | Pas par action (%) (`step`): par défaut : `2` | ✓ | ✓ |
 | Muet<br>`media.mute` | Touches multimédias système ; lecteur compatible requis. | — | ✓ | ✓ |
+| Régler le volume<br>`media.set_volume` | Règle le volume de sortie du système sur une valeur fixe. | Volume (%) (`level`): par défaut : `50` | ✓ | ✓ |
 | Plus lumineux<br>`display.brightness_up` | Luminosité système ; dépend de l’écran et des pilotes. | Pas par action (%) (`step`): par défaut : `10` | ✓ | ✓ |
 | Moins lumineux<br>`display.brightness_down` | Luminosité système ; dépend de l’écran et des pilotes. | Pas par action (%) (`step`): par défaut : `10` | ✓ | ✓ |
 

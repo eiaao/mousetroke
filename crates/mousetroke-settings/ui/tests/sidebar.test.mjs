@@ -66,3 +66,15 @@ test("程序作用域按文件名认同一程序；所在分组用于自动展�
   assert.equal(tree.groupOfSelection(config(), { exe: "winword.exe" }), 5);
   assert.equal(tree.memberFallbackName("C:\\Office\\WINWORD.EXE"), "WINWORD");
 });
+
+test("搜索折叠组里的独立程序、成员和显示名，不改原树", () => {
+  const c = config();
+  const nodes = tree.sidebarTree(c, title, "en");
+  const search = (q) => tree.filterTree(nodes, c.scopes, title, q, (exe) => exe === "msedge.exe" ? "Microsoft Edge" : undefined);
+  assert.deepEqual(search(" CHROME.exe "), [{ type: "group", index: 1, children: [{ type: "scope", index: 3 }] }]);
+  assert.equal(search("microsoft")[0].children[0].exe, "msedge.exe");
+  assert.equal(search("firefox")[0].children.length, 1);
+  assert.equal(search("browsers")[0].children.length, 3);
+  assert.deepEqual(search("Notepad"), [{ type: "scope", index: 0 }]);
+  assert.equal(search(" "), nodes);
+});

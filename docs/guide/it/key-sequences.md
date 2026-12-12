@@ -50,6 +50,7 @@ La tabella qui sotto elenca i nomi accettati dal parser, inclusi gli alias e ogn
 | `{BREAK}` | Break (solo Windows) |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Tasti multimediali (solo Windows nelle sequenze di tasti) |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Tasti del volume (solo Windows nelle sequenze di tasti) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Tasti del browser (solo Windows nelle sequenze di tasti) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (Option su Mac) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Tasti modificatori sinistri/destri; Alt è Option su Mac |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Tasto Windows; Command su Mac |

@@ -84,6 +84,15 @@ pub trait Host {
     }
     /// 查询当前光标；仅提示定时器调用，须快速返回。
     fn cursor_pos(&self) -> (i32, i32);
+    /// 当前按住的修饰键，统一为不分左右的虚拟键码，按 Ctrl 0x11、Shift 0x10、Alt 0x12、Win/⌘ 0x5B 的顺序（#72）。
+    fn held_modifiers(&self) -> Vec<u16> {
+        Vec::new()
+    }
+    /// 松开用户此刻按着的修饰键，返回松开的键码（引擎吞掉它们随后的物理抬起与自动重复）。
+    /// 每次执行手势前调用，否则发出的按键会叠上它们：按着 Alt 时 Ctrl+= 成了 Ctrl+Alt+=（#72）。
+    fn release_held_modifiers(&self) -> Vec<u16> {
+        Vec::new()
+    }
     /// 查询系统首选语言；仅启动/配置热加载调用。
     fn system_langs(&self) -> Vec<String>;
     /// 语言变化后刷新平台菜单；仅启动/配置热加载调用。

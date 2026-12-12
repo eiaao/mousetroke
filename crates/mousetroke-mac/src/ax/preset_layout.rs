@@ -169,9 +169,38 @@ pub fn center(w: WindowTarget<'_>) -> Result<(), String> {
 }
 
 pub fn move_to_next_monitor(w: WindowTarget<'_>) -> Result<(), String> {
+    move_to_monitor(w, geometry::next_monitor)
+}
+
+pub fn move_to_prev_monitor(w: WindowTarget<'_>) -> Result<(), String> {
+    move_to_monitor(w, geometry::prev_monitor)
+}
+
+/// 只最大化：已经铺满工作区时不变；缩放按钮不保证铺满，补上工作区尺寸。
+pub fn maximize(w: WindowTarget<'_>) -> Result<(), String> {
+    let window = resolve(w)?;
+    let work = w.monitors[work_area(w, frame(&window)?)?].work_area;
+    if window.boolean("AXMinimized") == Some(true) {
+        check_status(window.set_boolean("AXMinimized", false), "Restore minimized window")?;
+    }
+    if !zoomed(&window, work)? {
+        zoom_button(&window)?;
+        place(&window, work)?;
+    }
+    Ok(())
+}
+
+/// 只还原：最小化或缩放过的窗口恢复，普通窗口不变。
+pub fn restore_window(w: WindowTarget<'_>) -> Result<(), String> {
+    let window = resolve(w)?;
+    let work = w.monitors[work_area(w, frame(&window)?)?].work_area;
+    restore(&window, work)
+}
+
+fn move_to_monitor(w: WindowTarget<'_>, pick: fn(&[Monitor], usize) -> Option<usize>) -> Result<(), String> {
     let window = resolve(w)?;
     let source = work_area(w, frame(&window)?)?;
-    let Some(next) = geometry::next_monitor(w.monitors, source) else {
+    let Some(next) = pick(w.monitors, source) else {
         return Ok(());
     };
     let source_work = w.monitors[source].work_area;

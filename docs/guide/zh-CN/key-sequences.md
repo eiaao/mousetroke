@@ -50,6 +50,7 @@ Lua `ms.is_keys_pressed` 在两平台查询所有键和修饰键的并集：`^ac
 | `{BREAK}` | 中断（仅 Windows） |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | 媒体键（按键序列中仅 Windows） |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 音量键（按键序列中仅 Windows） |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | 浏览器键（按键序列中仅 Windows） |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control／Alt（Mac 为 Option）／Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | 左右修饰键，Mac 的 Alt 为 Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows 键，Mac 为 Command |

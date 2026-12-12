@@ -95,6 +95,8 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 87 voci. ✓
 |---|---|---|---|---|
 | Riduci a icona<br>`window.minimize` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Ingrandisci / ripristina<br>`window.toggle_maximize` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
+| Ingrandisci<br>`window.maximize` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
+| Ripristina<br>`window.restore` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Chiudi finestra<br>`window.close` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Esci dall’app<br>`app.quit` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓ |
 | Termina processo<br>`app.kill` | Forza la chiusura dell’app; il lavoro non salvato andrà perso. | — | ✓ | ✓ |
@@ -103,6 +105,7 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 87 voci. ✓
 | Disponi nella metà destra<br>`window.snap_right` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Centra finestra<br>`window.center` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Sposta sul monitor successivo<br>`window.next_monitor` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
+| Sposta sul monitor precedente<br>`window.prev_monitor` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Nascondi l’app attuale<br>`app.hide` | Nascondi l’applicazione corrente. | — | Questa azione è supportata solo su macOS. | ✓ |
 
 ### Desktop e sistema
@@ -140,6 +143,7 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 87 voci. ✓
 | Alza il volume<br>`media.volume_up` | Tasti multimediali di sistema; richiede il supporto del lettore. | Passo per azione (%) (`step`): predefinito: `2` | ✓ | ✓ |
 | Abbassa il volume<br>`media.volume_down` | Tasti multimediali di sistema; richiede il supporto del lettore. | Passo per azione (%) (`step`): predefinito: `2` | ✓ | ✓ |
 | Silenzia<br>`media.mute` | Tasti multimediali di sistema; richiede il supporto del lettore. | — | ✓ | ✓ |
+| Imposta volume<br>`media.set_volume` | Imposta il volume di uscita del sistema su un valore fisso. | Volume (%) (`level`): predefinito: `50` | ✓ | ✓ |
 | Più luminoso<br>`display.brightness_up` | Luminosità di sistema; dipende da schermo e driver. | Passo per azione (%) (`step`): predefinito: `10` | ✓ | ✓ |
 | Meno luminoso<br>`display.brightness_down` | Luminosità di sistema; dipende da schermo e driver. | Passo per azione (%) (`step`): predefinito: `10` | ✓ | ✓ |
 

@@ -23,6 +23,8 @@ Zeichnen Sie dieselbe Form 2–3 Mal, mit gleichem Startpunkt und gleicher Richt
 Klicken Sie unter **Danach** auf **+ Schritt hinzufügen**. Sie können **Zeichenfolge zeichnen**, **Eine Form zeichnen**, eine Maustaste unter **Mit einer Maustaste klicken**, **Hoch** / **Runter** unter **Mausrad drehen** oder **Taste gedrückt halten** hinzufügen. Die letzte Option zeichnet die Taste auf, die Sie drücken.
 
 Beginnen Sie zum Beispiel mit der rechten Taste und fügen Sie einen Linksklick hinzu, oder fügen Sie Rad nach oben hinzu, um bei gehaltener Auslösertaste wiederholt eine Lautstärkeaktion auszulösen. Schritte sind geordnet: Führen Sie sie in der angezeigten Reihenfolge aus, während Sie die Auslösertaste gedrückt halten. Entfernen Sie einen Schritt über seine ×-Schaltfläche.
+Aktivieren Sie unter **Sondertasten halten** Strg, Umschalt oder Alt (auf dem Mac auch ⌘), um sie zusammen mit der Auslösertaste zu verwenden. Halten Sie sie vor oder nach dem Drücken der Auslösertaste; auch eine Zusatztaste plus einfacher Klick der Auslösertaste funktioniert (zum Beispiel **Umschalt + rechte Maustaste**). Linke und rechte Zusatztasten zählen als dieselbe Taste. In der Gestenliste beginnt die Beschreibung dieser Gesten mit der Zusatztaste, und am Symbol wird sie als kleines Badge angezeigt. Verwendet keine Geste die gehaltene Zusatztaste, werden Gesten ohne sie wie gewohnt erkannt.
+
 
 ### Linke Maustaste gedrückt halten + Tasten
 

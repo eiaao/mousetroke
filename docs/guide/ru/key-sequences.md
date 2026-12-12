@@ -50,6 +50,7 @@ Lua `ms.is_keys_pressed` проверяет объединение всех кл
 | `{BREAK}` | Break (только Windows) |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Медиаклавиши (только Windows в последовательностях клавиш) |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Клавиши громкости (только Windows в последовательностях клавиш) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Клавиши браузера (только Windows в последовательностях клавиш) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (на Mac Option) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Левые/правые клавиши-модификаторы; Alt на Mac — Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Клавиша Windows; на Mac Command |

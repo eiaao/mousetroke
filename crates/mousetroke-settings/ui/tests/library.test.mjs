@@ -374,3 +374,82 @@ async function typeIn(el, value) {
     el.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
   });
 }
+
+// ================================================================ 修饰键（#72）
+
+test("leading modifiers are described first, generic and in engine order", async () => {
+  const j = t("ui.pattern.join");
+  const kb = (vk) => ({ type: "press", key: `kb:${vk}` });
+  assert.equal(keys.describePattern([R, kb(0xa2), ...DOWN.slice(1)]), ["Ctrl", t("ui.pattern.hold_btn.right"), t("ui.pattern.draw", { arrows: "↓" })].join(j));
+  assert.equal(keys.describePattern([R, kb(0x10)]), ["Shift", t("ui.pattern.click_btn.right")].join(j));
+  // 轨迹之后的修饰键是普通步骤
+  assert.equal(keys.describePattern([...DOWN, kb(0x11)]), [t("ui.pattern.hold_btn.right"), t("ui.pattern.draw", { arrows: "↓" }), "Ctrl"].join(j));
+  const m = keys.withMods(keys.decompose([R, kb(0x10), ...DOWN.slice(1)]), [0x10, 0x11]);
+  assert.deepEqual(keys.compose(m), [R, kb(0x11), kb(0x10), ...DOWN.slice(1)]);
+
+  const { PatternEditor } = await server.ssrLoadModule("/src/components/PatternEditor.tsx");
+  let got = null;
+  const v = await mount(createElement(PatternEditor, { pattern: DOWN, onChange: (p) => (got = p), others: [] }));
+  await click(byText(v.el, "Alt"));
+  assert.deepEqual(got, [R, kb(0x12), ...DOWN.slice(1)]);
+  await v.close();
+  // 已选的修饰键不出现在“然后”的步骤里
+  const w = await mount(createElement(PatternEditor, { pattern: got, onChange: () => {}, others: [] }));
+  assert.equal(w.el.querySelector(".chip-mod[aria-pressed=true]")?.textContent, "Alt");
+  assert.equal([...w.el.querySelectorAll(".chips .chip")].filter((c) => !c.classList.contains("chip-add")).length, 1);
+  await w.close();
+});
+
+test("group members list uninstalled template apps that have their own gestures", async () => {
+  const { GroupMembers } = await server.ssrLoadModule("/src/components/Groups.tsx");
+  const saved = { groupTemplates: api.groupTemplates, appsInstalled: api.appsInstalled, appNames: api.appNames, appIcons: api.appIcons };
+  api.groupTemplates = async () => [{ name_key: "builtin.group.chat", icon: "chat", members: [{ exe: "WeChat.exe", installed: false }, { exe: "QQ.exe", installed: false }] }];
+  api.appsInstalled = async (exes) => Object.fromEntries(exes.map((e) => [e, false]));
+  api.appNames = async () => ({});
+  api.appIcons = async () => ({});
+  const app = (exe) => ({ exe, regex: false });
+  const config = {
+    version: 3,
+    settings,
+    scopes: [
+      { id: "general", name: "general", kind: "global", bindings: [] },
+      { id: "chat", name: "chat", kind: "group", icon: "chat", members: [app("WeChat.exe"), app("QQ.exe")], bindings: [] },
+      // 导入带来的微信规则：本机没装，但有自己的手势，侧栏把它挂在“聊天”下
+      { id: "wechat", name: "WeChat", kind: "app", app: app("WeChat.exe"), bindings: [bind("x", DOWN)] },
+    ],
+  };
+  const v = await mount(createElement(GroupMembers, { config, index: 1, onAdd: () => {}, onRemove: () => {} }));
+  await act(async () => new Promise((r) => setTimeout(r, 0)));
+  const names = [...v.el.querySelectorAll(".group-member-name")].map((e) => e.dataset.tip);
+  assert.deepEqual(names, ["WeChat.exe"]);
+  await v.close();
+  Object.assign(api, saved);
+});
+
+test("StrokesPlus import page: per-tab select all/none, restore suggestions, usage counts", async () => {
+  const { SpImportPage } = await server.ssrLoadModule("/src/components/SpImportPage.tsx");
+  const item = (id, pattern, status, match_count) => ({ id, name: id, status, match_count, sp_active: true, notes: [], binding: bind(id, pattern) });
+  const plan = {
+    version: "1", library: [], disabled_apps: [], unsupported: [], default_selected: ["A", "B"],
+    scopes: [{ id: "s1", name: "", notes: [], target: { type: "global" }, bindings: [item("A", LEFT, "ready", 3), item("B", UP, "ready", 0), item("C", DOWN, "review", 1)] }],
+  };
+  let applied = null;
+  const v = await mount(createElement(SpImportPage, { config: { scopes: [] }, filename: "sp.json", plan, busy: false, onApply: (sel) => (applied = sel), onClose: () => {} }));
+  const box = (id) => v.el.querySelector(`input[aria-label="${id}"]`);
+  const tab = (key) => [...v.el.querySelectorAll(".sp-tab")].find((b) => b.textContent.startsWith(t(key)));
+  const tool = (key) => [...v.el.querySelectorAll(".sp-tools button")].find((b) => b.textContent === t(key));
+  assert.ok(v.el.textContent.includes(t("ui.sp.used", { count: 3 })));
+  await click(tab("ui.sp.status_review"));
+  await click(tool("ui.sp.select_all"));
+  assert.equal(box("C").checked, true);
+  await click(tab("ui.sp.status_ready"));
+  await click(tool("ui.sp.select_none"));
+  assert.equal(box("A").checked, false);
+  await click(tab("ui.sp.status_review"));
+  assert.equal(box("C").checked, true, "全不选只影响当前页签");
+  await click(tool("ui.sp.select_default"));
+  assert.equal(box("C").checked, false);
+  await click(v.el.querySelector(".sp-footer .btn.primary"));
+  assert.deepEqual([...applied].sort(), ["A", "B"]);
+  await v.close();
+});

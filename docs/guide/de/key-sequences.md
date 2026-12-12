@@ -50,6 +50,7 @@ Die Tabelle unten führt alle vom Parser akzeptierten Namen auf, einschließlich
 | `{BREAK}` | Untbr (nur Windows) |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Medientasten (nur Windows in Tastenfolgen) |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Lautstärketasten (nur Windows in Tastenfolgen) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Browsertasten (nur Windows in Tastenfolgen) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Strg / Alt (auf dem Mac Option) / Umschalt |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Modifikatortasten links/rechts; Alt ist auf dem Mac Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows-Taste; auf dem Mac Command |

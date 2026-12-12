@@ -1,6 +1,6 @@
 import { persistedConfig } from "./store";
 import { invoke } from "@tauri-apps/api/core";
-import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate } from "./types";
+import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, SpPlan } from "./types";
 import type { UsageStats } from "./stats";
 import { t, type MsgKey } from "./i18n";
 import zh from "../../../../i18n/zh-CN.json";
@@ -35,6 +35,9 @@ export const api = {
   shapeLimits: (sample: number[]) => invoke<{ accept: number; margin: number }>("shape_limits", { sample }),
   analyzeGestureImport: (config: Config, source: ImportSource) => invoke<ImportPlan>("analyze_gesture_import", { config: persistedConfig(config), source }),
   importLegacy: (gestures: string, prefs: string | null) => invoke<Config>("import_legacy", { gestures, prefs }),
+  spAnalyze: (path: string) => invoke<SpPlan>("sp_analyze", { path }),
+  spApply: (config: Config, plan: SpPlan, selected: string[], mode: "merge" | "replace") =>
+    invoke<Config>("sp_apply", { config: persistedConfig(config), plan, selected, mode }),
   loadConfigFile: (path: string) => invoke<Config>("load_config_file", { path }),
   exportConfig: (path: string, config: Config) => invoke<void>("export_config", { path, config: persistedConfig(config) }),
   pickFile: (kind: "json" | "exe" | "any", save: boolean, title: string) =>

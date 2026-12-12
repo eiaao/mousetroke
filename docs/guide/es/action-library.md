@@ -95,6 +95,8 @@ Las tablas siguientes se generan a partir del registro e incluyen las 87 entrada
 |---|---|---|---|---|
 | Minimizar<br>`window.minimize` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Maximizar / restaurar<br>`window.toggle_maximize` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
+| Maximizar<br>`window.maximize` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
+| Restaurar<br>`window.restore` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Cerrar ventana<br>`window.close` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Salir de la aplicación<br>`app.quit` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓ |
 | Terminar proceso<br>`app.kill` | Fuerza el cierre de la app objetivo; se perderá lo no guardado. | — | ✓ | ✓ |
@@ -103,6 +105,7 @@ Las tablas siguientes se generan a partir del registro e incluyen las 87 entrada
 | Ajustar a la mitad derecha<br>`window.snap_right` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Centrar ventana<br>`window.center` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Mover a la siguiente pantalla<br>`window.next_monitor` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
+| Mover a la pantalla anterior<br>`window.prev_monitor` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Ocultar aplicación actual<br>`app.hide` | Ocultar la aplicación actual. | — | Esta acción solo es compatible con macOS. | ✓ |
 
 ### Escritorio y sistema
@@ -140,6 +143,7 @@ Las tablas siguientes se generan a partir del registro e incluyen las 87 entrada
 | Subir volumen<br>`media.volume_up` | Teclas multimedia del sistema; requieren un reproductor compatible. | Paso por acción (%) (`step`): predeterminado: `2` | ✓ | ✓ |
 | Bajar volumen<br>`media.volume_down` | Teclas multimedia del sistema; requieren un reproductor compatible. | Paso por acción (%) (`step`): predeterminado: `2` | ✓ | ✓ |
 | Silenciar<br>`media.mute` | Teclas multimedia del sistema; requieren un reproductor compatible. | — | ✓ | ✓ |
+| Fijar volumen<br>`media.set_volume` | Ajusta el volumen de salida del sistema a un valor fijo. | Volumen (%) (`level`): predeterminado: `50` | ✓ | ✓ |
 | Más brillo<br>`display.brightness_up` | Brillo del sistema; depende de la pantalla y sus controladores. | Paso por acción (%) (`step`): predeterminado: `10` | ✓ | ✓ |
 | Menos brillo<br>`display.brightness_down` | Brillo del sistema; depende de la pantalla y sus controladores. | Paso por acción (%) (`step`): predeterminado: `10` | ✓ | ✓ |
 

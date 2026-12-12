@@ -119,7 +119,7 @@ pub struct PlatformNotes {
 
 const fn platform_notes(id: &str) -> PlatformNotes {
     // 窗口原生能力的权限说明只出现在 Mac；Windows 无额外备注。
-    let macos = if matches!(id.as_bytes(), b"window.snap_left" | b"window.snap_right" | b"window.center" | b"window.next_monitor" | b"window.minimize" | b"window.toggle_maximize" | b"window.close") {
+    let macos = if matches!(id.as_bytes(), b"window.snap_left" | b"window.snap_right" | b"window.center" | b"window.next_monitor" | b"window.prev_monitor" | b"window.maximize" | b"window.restore" | b"window.minimize" | b"window.toggle_maximize" | b"window.close") {
         Some("preset.note.accessibility")
     } else if matches!(id.as_bytes(), b"fun.bomb" | b"fun.black_hole") {
         // Mac 不截屏（免屏幕录制权限），这两个特效退化为不动桌面的版本。
@@ -176,6 +176,7 @@ const TRANSLATE_PARAMS: &[Param] = &[
 ];
 /// 音量、亮度每次调整的幅度（%，#166）。默认值即原来的固定步进：Windows 音量键每下 2%，亮度 10%。
 const VOLUME_PARAMS: &[Param] = &[Param { name: "step", label_key: "preset.param.step", kind: ParamKind::Number { min: 1, max: 50, step: 1 }, default: ParamDefault::Literal("2"), visible_when: None }];
+const SET_VOLUME_PARAMS: &[Param] = &[Param { name: "level", label_key: "preset.param.volume_level", kind: ParamKind::Number { min: 0, max: 100, step: 1 }, default: ParamDefault::Literal("50"), visible_when: None }];
 const BRIGHTNESS_PARAMS: &[Param] = &[Param { name: "step", label_key: "preset.param.step", kind: ParamKind::Number { min: 1, max: 50, step: 1 }, default: ParamDefault::Literal("10"), visible_when: None }];
 const WEBSITE_PARAMS: &[Param] = &[Param { name: "url", label_key: "preset.param.url", kind: ParamKind::Url, default: ParamDefault::Literal("https://mousetroke.com/"), visible_when: None }];
 const FOLDER_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Literal(""), visible_when: None }];
@@ -257,6 +258,8 @@ pub static REGISTRY: &[Preset] = &[
     preset!("text.copy_plain", Text, native(NativePreset::CopyPlain), native(NativePreset::CopyPlain)),
     preset!("window.minimize", Window, window(WindowOpKind::Minimize), window(WindowOpKind::Minimize)),
     preset!("window.toggle_maximize", Window, window(WindowOpKind::ToggleMaximize), window(WindowOpKind::ToggleMaximize)),
+    preset!("window.maximize", Window, native(NativePreset::Layout(LayoutOp::Maximize)), native(NativePreset::Layout(LayoutOp::Maximize))),
+    preset!("window.restore", Window, native(NativePreset::Layout(LayoutOp::Restore)), native(NativePreset::Layout(LayoutOp::Restore))),
     preset!("window.close", Window, window(WindowOpKind::Close), window(WindowOpKind::Close)),
     preset!("app.quit", Window, keys("%{F4}"), keys("#q")),
     preset!("app.kill", Window, shell("taskkill /F /PID %MS_PID%"), shell("/bin/kill -9 %MS_PID%")),
@@ -265,6 +268,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("window.snap_right", Window, native(NativePreset::Layout(LayoutOp::SnapRight)), native(NativePreset::Layout(LayoutOp::SnapRight))),
     preset!("window.center", Window, native(NativePreset::Layout(LayoutOp::Center)), native(NativePreset::Layout(LayoutOp::Center))),
     preset!("window.next_monitor", Window, native(NativePreset::Layout(LayoutOp::NextMonitor)), native(NativePreset::Layout(LayoutOp::NextMonitor))),
+    preset!("window.prev_monitor", Window, native(NativePreset::Layout(LayoutOp::PrevMonitor)), native(NativePreset::Layout(LayoutOp::PrevMonitor))),
     preset!("app.hide", Window, MAC_ONLY, keys("#h")),
     preset!("desktop.switch_app", Desktop, keys("%{TAB}"), keys("#{TAB}")),
     preset!("desktop.task_view", Desktop, keys("#{TAB}"), keys("^{UP}")),
@@ -292,6 +296,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("media.volume_up", Media, system("VOLUME_UP"), system("VOLUME_UP"), VOLUME_PARAMS),
     preset!("media.volume_down", Media, system("VOLUME_DOWN"), system("VOLUME_DOWN"), VOLUME_PARAMS),
     preset!("media.mute", Media, system("MUTE"), system("MUTE")),
+    preset!("media.set_volume", Media, native(NativePreset::SetVolume), native(NativePreset::SetVolume), SET_VOLUME_PARAMS),
     preset!("display.brightness_up", Media, system("BRIGHTNESS_UP"), system("BRIGHTNESS_UP"), BRIGHTNESS_PARAMS),
     preset!("display.brightness_down", Media, system("BRIGHTNESS_DOWN"), system("BRIGHTNESS_DOWN"), BRIGHTNESS_PARAMS),
     preset!("open.website", Open, implemented(Expansion::Website), implemented(Expansion::Website), WEBSITE_PARAMS),
@@ -498,5 +503,8 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
         NativePreset::Cheatsheet => NativeAction::Cheatsheet,
         NativePreset::DisableHere => NativeAction::DisableHere,
         NativePreset::Effect(effect) => NativeAction::Effect(effect),
+        NativePreset::SetVolume => NativeAction::SetVolume(
+            required(values, "level")?.trim().parse::<u8>().ok().filter(|v| *v <= 100).ok_or_else(|| invalid("level"))?,
+        ),
     })
 }

@@ -46,6 +46,22 @@ Sotto **Importa ed esporta → File di configurazione di Mousetroke**, clicca **
 
 Prima di modificare il JSON a mano, esporta un backup. Per un ripristino diretto, chiudi il motore e le impostazioni, sostituisci `config.json` con il backup, poi riapri Mousetroke. Tenere le impostazioni chiuse evita che il salvataggio automatico sovrascriva il file ripristinato.
 
+## Importare da StrokesPlus.net
+
+Disponibile solo su Windows.
+
+In **Importa ed esporta → Importa da StrokesPlus.net** fai clic su **Scegli file e anteprima…** e scegli il file delle impostazioni di StrokesPlus.net, `StrokesPlus.net.json`, per aprire la pagina di importazione. Le azioni sono raggruppate per app; ogni riga mostra il disegno, l’azione convertita e quante volte è stata usata in StrokesPlus.net. Fai clic su una riga per vedere i passaggi o lo script originali. Le azioni sono divise in tre schede:
+
+- **Pronto**: si converte completamente. Le azioni attive e già usate in StrokesPlus.net sono selezionate per impostazione predefinita.
+- **Da verificare**: si converte, ma potrebbe non comportarsi esattamente allo stesso modo, per esempio un clic ora avviene nella posizione attuale del puntatore. Qui compaiono anche le azioni il cui disegno coincide con quello di un gesto esistente o di un altro gesto importato. Questi elementi vengono importati disattivati, con «(da verificare)» dopo il nome; controllali, poi attivali.
+- **Esclusi**: non viene importato, raggruppato per motivo. Comprende gli script JavaScript modificati o scritti da te (si convertono solo gli script non modificati forniti con StrokesPlus.net), le azioni che mescolano operazioni su finestre o app con altri passaggi, le scorciatoie autonome, le espansioni di testo, le macro, le azioni di evento, gli attivatori per area dello schermo e le regole per app che riconoscono classe o titolo della finestra.
+
+**Pronto** e **Da verificare** hanno ciascuna **Seleziona tutto** e **Deseleziona tutto**, che agiscono solo su quella scheda; **Ripristina suggerimenti** riporta la selezione iniziale. **Nascondi mai usati** è attivo per impostazione predefinita; disattivalo per vedere e selezionare le azioni mai usate.
+
+Con **Aggiungi alla libreria dei gesti** selezionato, le forme dei gesti vengono aggiunte alla libreria dei gesti, così le altre app possono riutilizzarle; aprilo per scegliere quali disegni aggiungere. Le regole per app diventano app; una regola che elenca più nomi di programma con `|` diventa un gruppo; la regola per il desktop fornita con StrokesPlus.net diventa **Desktop**; le applicazioni ignorate diventano app con i gesti disattivati.
+
+**Unisci alle impostazioni attuali** aggiunge a quanto hai già. **Sostituisci i gesti attuali** svuota prima i tuoi gesti, la libreria dei gesti, i gruppi e le regole per app, e mantiene le preferenze. Puoi annullare l’importazione con Ctrl+Z finché le impostazioni sono aperte.
+
 ## Ricaricare e reimpostare
 
 Il motore osserva il timestamp del file di configurazione. Windows controlla circa una volta al secondo; Mac controlla nel ramo di manutenzione pianificato ogni due secondi. Una modifica ricevuta durante un gesto viene applicata al termine della cattura. Un JSON non valido lascia in uso la configurazione attiva precedente e registra un errore nel log.

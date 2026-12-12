@@ -17,6 +17,9 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>) -> Result<(
                 LayoutOp::SnapRight => preset_layout::snap_right(hwnd),
                 LayoutOp::Center => preset_layout::center(hwnd),
                 LayoutOp::NextMonitor => preset_layout::move_to_next_monitor(hwnd),
+                LayoutOp::PrevMonitor => preset_layout::move_to_prev_monitor(hwnd),
+                LayoutOp::Maximize => preset_layout::maximize(hwnd),
+                LayoutOp::Restore => preset_layout::restore_window(hwnd),
             }
         }
         NativeAction::TypeText { ref text, method, paste_delay_ms } => type_text(text, method, paste_delay_ms),
@@ -39,6 +42,7 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>) -> Result<(
         // 引擎执行前已展开为菜单。
         NativeAction::Cheatsheet | NativeAction::DisableHere => Ok(()),
         // 在鼠标所在的显示器上播放（不用手势起点：动作可能来自弹出菜单）。
+        NativeAction::SetVolume(level) => crate::volume::set_master(level),
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())

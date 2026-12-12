@@ -23,6 +23,8 @@ Dibuja la misma forma 2–3 veces, manteniendo el mismo punto de inicio y la mis
 En **Después**, haz clic en **+ Añadir un paso**. Puedes añadir **Dibujar un trazado**, **Dibujar una forma**, un botón del ratón en **Hacer clic con un botón del ratón**, **Arriba** / **Abajo** en **Girar la rueda**, o **Mantener una tecla**. La última opción graba la tecla que pulses.
 
 Por ejemplo, empieza con el botón derecho y añade un clic izquierdo, o añade rueda hacia arriba para ejecutar una acción de volumen repetidamente mientras mantienes el disparador. Los pasos están ordenados: ejecútalos en el orden mostrado conservando el botón disparador. Quita un paso con su botón ×.
+En **Mantener modificadores**, marca Ctrl, Mayús o Alt (y ⌘ en Mac) para usarlos junto con el botón de activación. Mantenlos pulsados antes o después de pulsar el botón de activación; un modificador más un clic simple del botón de activación también funciona (por ejemplo, **Mayús + botón derecho**). Las teclas modificadoras izquierda y derecha cuentan como la misma tecla. En la lista de gestos, estos gestos se describen empezando por el modificador y muestran una pequeña insignia en el icono. Si ningún gesto usa el modificador que mantienes, los gestos sin él se reconocen como de costumbre.
+
 
 ### Mantener botón izquierdo + teclas
 

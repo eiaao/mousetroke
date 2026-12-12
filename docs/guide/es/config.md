@@ -46,6 +46,22 @@ En **Importar y exportar → Archivo de configuración de Mousetroke**, haz clic
 
 Antes de editar el JSON a mano, exporta una copia de seguridad. Para una restauración directa, cierra el motor y la ventana de configuración, sustituye `config.json` por la copia de seguridad y vuelve a abrir Mousetroke. Mantener la configuración cerrada evita que su autoguardado sobrescriba el archivo restaurado.
 
+## Importar desde StrokesPlus.net
+
+Solo disponible en Windows.
+
+En **Importar y exportar → Importar desde StrokesPlus.net**, haz clic en **Elegir archivo y previsualizar…** y elige el archivo de configuración de StrokesPlus.net, `StrokesPlus.net.json`, para abrir la página de importación. Las acciones se agrupan por aplicación; cada fila muestra el dibujo, la acción convertida y cuántas veces se usó en StrokesPlus.net. Haz clic en una fila para ver los pasos o el script originales. Las acciones se reparten en tres pestañas:
+
+- **Listo**: se convierte por completo. Las acciones activadas y que se han usado en StrokesPlus.net vienen seleccionadas por defecto.
+- **Revisar**: se convierte, pero puede no comportarse exactamente igual; por ejemplo, un clic ahora se hace en la posición actual del puntero. Aquí también aparecen las acciones cuyo dibujo coincide con un gesto existente o con otro importado. Se importan desactivados con «(revisar)» después del nombre; compruébalos y luego actívalos.
+- **Se omitirán**: no se importa, agrupado por motivo. Incluye los scripts de JavaScript modificados o escritos por ti (solo se convierten los scripts sin modificar que incluye StrokesPlus.net), las acciones que mezclan operaciones de ventana o aplicación con otros pasos, los atajos independientes, las expansiones de texto, las macros, las acciones de evento, los disparadores por región de pantalla y las reglas de aplicación que coinciden por clase o título de ventana.
+
+**Listo** y **Revisar** tienen cada una **Seleccionar todo** y **No seleccionar ninguno**, que solo afectan a esa pestaña; **Restaurar sugerencias** recupera la selección inicial. **Ocultar los nunca usados** está activado por defecto; desactívalo para ver y seleccionar las acciones que nunca se usaron.
+
+Con **Añadir a la biblioteca de gestos** marcado, las formas de los gestos se añaden a la biblioteca de gestos para que otras aplicaciones puedan reutilizarlas; ábrelo para elegir qué dibujos se añaden. Las reglas de aplicación se convierten en aplicaciones; una regla que enumera varios nombres de programa con `|` se convierte en un grupo; la regla de escritorio que incluye StrokesPlus.net se convierte en **Escritorio**; las aplicaciones ignoradas se convierten en aplicaciones con los gestos desactivados.
+
+**Combinar con la configuración actual** añade a lo que ya tienes. **Sustituir los gestos actuales** borra primero tus gestos, la biblioteca de gestos, los grupos y las reglas de aplicación, y conserva tus preferencias. Puedes deshacer la importación con Ctrl+Z mientras la configuración esté abierta.
+
 ## Recargar y restablecer
 
 El motor vigila la marca de tiempo del archivo de configuración. Windows comprueba aproximadamente una vez por segundo; Mac comprueba en la rama de mantenimiento programada cada dos segundos. Un cambio recibido durante un gesto se aplica cuando termina la captura. Un JSON no válido deja en uso la configuración activa anterior y registra un error en el registro.

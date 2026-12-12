@@ -2,7 +2,8 @@ import { appIdentity, isMac } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
-import type { Config, PresetApp, RunningApp, Scope } from "../types";
+import type { Config, PresetApp, RunningApp, Scope, SpPlan } from "../types";
+import { SpImportPage } from "./SpImportPage";
 import { api, errText } from "../api";
 import { fileName, quoteJoin } from "../gesture";
 import { displayName, t } from "../i18n";
@@ -337,6 +338,22 @@ export function DataPage({
     }
   };
 
+  /** StrokesPlus.net：先分析出导入计划，预览勾选后再写入（#72）。 */
+  const [preview, setPreview] = useState<{ plan: SpPlan; filename: string } | null>(null);
+  const pickStrokesPlus = () =>
+    run(async () => {
+      const path = await api.pickFile("json", false, t("ui.data.sp_group"));
+      if (path) setPreview({ plan: await api.spAnalyze(path), filename: fileName(path) });
+    });
+  const applyStrokesPlus = (plan: SpPlan, selected: string[], mode: "merge" | "replace") =>
+    run(async () => {
+      const ids = new Set(selected);
+      const count = selected.length - plan.library.filter((g) => ids.has(g.id)).length;
+      const next = await api.spApply(config, plan, selected, mode);
+      await onReplace(next, count ? t("ui.sp.imported", { count }) : t("ui.gestures.imported", { count: selected.length }));
+      setPreview(null);
+    });
+
   /** 导入旧格式（gestures.json + 同目录可选的 prefs.json）。 */
   const pickLegacy = (mode: "replace" | "merge") =>
     run(async () => {
@@ -348,6 +365,14 @@ export function DataPage({
       if (mode === "replace") await onReplace(incoming, t("ui.data.imported", { count: n }));
       else await onReplace(mergeConfigs(config, incoming), t("ui.data.merged", { count: n }));
     });
+
+  if (preview) {
+    return (
+      <SpImportPage {...preview} config={config} busy={busy}
+        onApply={(selected, mode) => applyStrokesPlus(preview.plan, selected, mode)}
+        onClose={() => setPreview(null)} />
+    );
+  }
 
   return (
     <section className="prefs" aria-label={t("ui.data.title")}>
@@ -366,6 +391,17 @@ export function DataPage({
         </div>
         <p className="field-help">{t("ui.data.undo_help")}</p>
       </div>
+
+      {/* StrokesPlus.net 只有 Windows 版，程序规则按 exe 名，Mac 上对不上（#176 审查） */}
+      {!isMac() && <div className="pref-group">
+        <h2>{t("ui.data.sp_group")}</h2>
+        <p>{t("ui.data.sp_help")}</p>
+        <div className="btn-row">
+          <button type="button" className="btn" disabled={busy} onClick={pickStrokesPlus}>
+            {t("ui.data.sp_pick")}
+          </button>
+        </div>
+      </div>}
 
       <div className="pref-group">
         <h2>{t("ui.data.config_group")}</h2>

@@ -285,3 +285,40 @@ export interface GroupTemplate {
   icon: string;
   members: { exe: string; installed: boolean }[];
 }
+
+/** StrokesPlus.net 导入计划（#72，与 core `strokesplus::Plan` 对应）。 */
+export interface SpNote { key: string; arg?: string }
+export type SpStatus = "ready" | "review" | "unsupported";
+export type SpTarget = { type: "global" } | { type: "desktop" } | { type: "app"; exe: string } | { type: "group"; members: string[] };
+export interface SpBindingItem {
+  id: string;
+  name: string;
+  category?: string;
+  match_count: number;
+  sp_active: boolean;
+  status: SpStatus;
+  notes?: SpNote[];
+  binding?: Binding;
+  library?: string;
+  source: string;
+}
+export interface SpScopeItem {
+  id: string;
+  name: string;
+  target?: SpTarget;
+  rule: string;
+  inherit_global: boolean;
+  fullscreen_pause: boolean;
+  disabled: boolean;
+  notes?: SpNote[];
+  bindings: SpBindingItem[];
+}
+export interface SpPlan {
+  version: string;
+  library: { id: string; name: string; pattern: Step[]; used: boolean }[];
+  scopes: SpScopeItem[];
+  disabled_apps: { id: string; name: string; rule: string; status: SpStatus; exes?: string[]; notes?: SpNote[]; sp_active: boolean }[];
+  unsupported: { name: string; note: SpNote; source?: string }[];
+  /** 预览里默认勾选的条目 id（由 core 按规则算好）。 */
+  default_selected: string[];
+}

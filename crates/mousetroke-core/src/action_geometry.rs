@@ -106,12 +106,21 @@ pub fn monitor_order(monitors: &[Monitor]) -> Vec<usize> {
 }
 
 pub fn next_monitor(monitors: &[Monitor], current: usize) -> Option<usize> {
+    adjacent_monitor(monitors, current, 1)
+}
+
+/// 按同一顺序取上一个屏幕（首个屏幕的上一个是最后一个）。
+pub fn prev_monitor(monitors: &[Monitor], current: usize) -> Option<usize> {
+    adjacent_monitor(monitors, current, -1)
+}
+
+fn adjacent_monitor(monitors: &[Monitor], current: usize, step: isize) -> Option<usize> {
     let order = monitor_order(monitors);
     if order.len() <= 1 {
         return None;
     }
-    let index = order.iter().position(|&i| i == current)?;
-    Some(order[(index + 1) % order.len()])
+    let index = order.iter().position(|&i| i == current)? as isize;
+    Some(order[(index + step).rem_euclid(order.len() as isize) as usize])
 }
 
 /// 取交叠面积最大的屏幕；完全离屏时取矩形距离最近的屏幕。
@@ -277,6 +286,9 @@ mod tests {
         assert_eq!(next_monitor(&rows[..1], 0), None);
         assert_eq!(next_monitor(&[], 0), None);
         assert_eq!(next_monitor(&rows, 99), None);
+        assert_eq!(prev_monitor(&rows, 0), Some(2));
+        assert_eq!(prev_monitor(&rows, 2), Some(1));
+        assert_eq!(prev_monitor(&rows[..1], 0), None);
         assert_eq!(
             monitor_for_rect(&rows, r(-100.0, 100.0, 900.0, 500.0)),
             Some(0)

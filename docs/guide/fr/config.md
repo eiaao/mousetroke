@@ -46,6 +46,22 @@ Sous **Importer et exporter → Fichier de configuration Mousetroke**, cliquez s
 
 Avant de modifier le JSON à la main, exportez une sauvegarde. Pour une restauration directe, quittez le moteur et fermez les paramètres, remplacez `config.json` par la sauvegarde, puis rouvrez Mousetroke. Garder les paramètres fermés évite que son enregistrement automatique n’écrase le fichier restauré.
 
+## Importer depuis StrokesPlus.net
+
+Disponible uniquement sous Windows.
+
+Sous **Importer et exporter → Importer depuis StrokesPlus.net**, cliquez sur **Choisir un fichier et prévisualiser…** et choisissez le fichier de réglages de StrokesPlus.net, `StrokesPlus.net.json`, pour ouvrir la page d’import. Les actions sont regroupées par appli ; chaque ligne affiche le tracé, l’action convertie et le nombre d’utilisations dans StrokesPlus.net. Cliquez sur une ligne pour voir les étapes ou le script d’origine. Les actions sont réparties dans trois onglets :
+
+- **Prêt** : se convertit entièrement. Les actions activées et déjà utilisées dans StrokesPlus.net sont sélectionnées par défaut.
+- **À vérifier** : se convertit, mais peut ne pas se comporter exactement pareil, par exemple un clic se fait maintenant à la position actuelle du pointeur. Les actions dont le tracé est identique à celui d’un geste existant ou d’un autre geste importé figurent aussi ici. Ces éléments sont importés désactivés, avec « (à vérifier) » après le nom ; vérifiez-les, puis activez-les.
+- **Ignorés** : n’est pas importé, regroupé par raison. Cela comprend les scripts JavaScript modifiés ou écrits par vous (seuls les scripts fournis avec StrokesPlus.net et non modifiés sont convertis), les actions qui mélangent des opérations sur des fenêtres ou des applis avec d’autres étapes, les raccourcis clavier autonomes, les expansions de texte, les macros, les actions d’événement, les déclencheurs par zone de l’écran et les règles d’appli qui reconnaissent la classe ou le titre de fenêtre.
+
+**Prêt** et **À vérifier** ont chacun **Tout sélectionner** et **Ne rien sélectionner**, qui n’agissent que sur l’onglet concerné ; **Rétablir les suggestions** rétablit la sélection de départ. **Masquer les jamais utilisés** est activé par défaut ; désactivez-le pour voir et sélectionner les actions jamais utilisées.
+
+Si **Ajouter à la bibliothèque de gestes** est coché, les formes de gestes sont ajoutées à la bibliothèque de gestes pour que d’autres applis puissent les réutiliser ; ouvrez l’option pour choisir les tracés à ajouter. Les règles d’appli deviennent des applis ; une règle qui liste plusieurs noms de programmes avec `|` devient un groupe ; la règle de bureau fournie avec StrokesPlus.net devient **Bureau** ; les applications ignorées deviennent des applis dont les gestes sont désactivés.
+
+**Fusionner avec les réglages actuels** s’ajoute à l’existant. **Remplacer les gestes actuels** efface d’abord vos gestes, la bibliothèque de gestes, les groupes et les règles d’appli, et conserve vos préférences. Vous pouvez annuler l’import avec Ctrl+Z tant que les réglages sont ouverts.
+
 ## Rechargement et réinitialisation
 
 Le moteur surveille l’horodatage du fichier de configuration. Windows vérifie environ une fois par seconde ; Mac vérifie dans la branche de maintenance planifiée toutes les deux secondes. Un changement reçu pendant un geste est appliqué après la fin de la capture. Un JSON invalide laisse la configuration active précédente en vigueur et enregistre une erreur dans le journal.
