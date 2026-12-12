@@ -50,6 +50,7 @@ A tabela abaixo enumera os nomes aceitos pelo parser, incluindo apelidos e todos
 | `{BREAK}` | Break (somente Windows) |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Teclas de mídia (somente Windows em sequências de teclas) |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Teclas de volume (somente Windows em sequências de teclas) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Teclas do navegador (somente Windows em sequências de teclas) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (Option no Mac) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Teclas modificadoras esquerda/direita; Alt é Option no Mac |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Tecla Windows; Command no Mac |

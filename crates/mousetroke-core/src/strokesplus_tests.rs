@@ -317,6 +317,9 @@ fn apply_merges_into_scopes_and_marks_review_items() {
 fn official_default_config() {
     let path = std::env::var("SP_CONFIG").expect("SP_CONFIG");
     let plan = analyze(&std::fs::read_to_string(path).unwrap()).unwrap();
+    if let Ok(dump) = std::env::var("SP_DUMP") {
+        std::fs::write(dump, serde_json::to_string_pretty(&plan).unwrap()).unwrap();
+    }
     for scope in &plan.scopes {
         for b in &scope.bindings {
             println!("{:8} {:?} {:30} {:?}", scope.name, b.status, b.name, b.notes.iter().map(|n| &n.key).collect::<Vec<_>>());

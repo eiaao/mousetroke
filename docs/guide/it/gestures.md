@@ -23,6 +23,8 @@ Disegna la stessa forma 2–3 volte, mantenendo lo stesso punto di partenza e la
 Sotto **Poi**, clicca **+ Aggiungi un passaggio**. Puoi aggiungere **Disegnare un tracciato**, **Disegnare una forma**, un pulsante del mouse sotto **Cliccare con un pulsante del mouse**, **Su** / **Giù** sotto **Girare la rotella**, oppure **Tenere premuto un tasto**. L'ultima opzione registra il tasto della tastiera che premi.
 
 Per esempio, parti dal pulsante destro e aggiungi un clic sinistro, oppure aggiungi la rotella verso l'alto per eseguire ripetutamente un'azione sul volume mentre tieni premuto l'attivatore. I passaggi sono ordinati: eseguili nell'ordine mostrato mantenendo premuto il pulsante di attivazione. Rimuovi un passaggio con il suo pulsante ×.
+Ctrl, Maiusc o Alt posti subito dopo il pulsante di attivazione possono anche essere tenuti premuti prima di premere il pulsante: con i passaggi **Pulsante destro → Ctrl → disegna ↓**, tenere premuto Ctrl e poi disegnare con il pulsante destro equivale a premere Ctrl dopo il pulsante destro. I tasti modificatori sinistro e destro contano come lo stesso tasto. Se nessun gesto usa il modificatore che tieni premuto, i gesti senza di esso vengono riconosciuti come al solito.
+
 
 ### Tenere premuto il pulsante sinistro + tasti
 

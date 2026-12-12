@@ -23,6 +23,8 @@ Zeichnen Sie dieselbe Form 2–3 Mal, mit gleichem Startpunkt und gleicher Richt
 Klicken Sie unter **Danach** auf **+ Schritt hinzufügen**. Sie können **Zeichenfolge zeichnen**, **Eine Form zeichnen**, eine Maustaste unter **Mit einer Maustaste klicken**, **Hoch** / **Runter** unter **Mausrad drehen** oder **Taste gedrückt halten** hinzufügen. Die letzte Option zeichnet die Taste auf, die Sie drücken.
 
 Beginnen Sie zum Beispiel mit der rechten Taste und fügen Sie einen Linksklick hinzu, oder fügen Sie Rad nach oben hinzu, um bei gehaltener Auslösertaste wiederholt eine Lautstärkeaktion auszulösen. Schritte sind geordnet: Führen Sie sie in der angezeigten Reihenfolge aus, während Sie die Auslösertaste gedrückt halten. Entfernen Sie einen Schritt über seine ×-Schaltfläche.
+Strg, Umschalt oder Alt direkt nach der Auslösertaste können auch schon vor dem Drücken der Auslösertaste gehalten werden: Bei den Schritten **Rechte Maustaste → Strg → Zeichnen ↓** funktioniert es genauso, ob Sie Strg zuerst halten und dann mit der rechten Maustaste zeichnen oder Strg nach der rechten Maustaste drücken. Linke und rechte Zusatztasten zählen als dieselbe Taste. Verwendet keine Geste die gehaltene Zusatztaste, werden Gesten ohne sie wie gewohnt erkannt.
+
 
 ### Linke Maustaste gedrückt halten + Tasten
 

@@ -50,6 +50,7 @@ La tabla siguiente enumera los nombres que acepta el analizador, incluidos los a
 | `{BREAK}` | Pausa (solo Windows) |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Teclas multimedia (solo Windows en secuencias de teclas) |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Teclas de volumen (solo Windows en secuencias de teclas) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Teclas del navegador (solo Windows en secuencias de teclas) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (Option en Mac) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Teclas modificadoras izquierda/derecha; Alt es Option en Mac |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Tecla Windows; Command en Mac |

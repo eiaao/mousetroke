@@ -461,6 +461,26 @@ fn import_legacy(gestures: String, prefs: Option<String>) -> MsgResult<Config> {
         .map_err(|e| Msg::new(keys::ERROR_PARSE, &[("err", e)]))
 }
 
+/// StrokesPlus.net 配置 → 导入计划（只读，不改配置；#72）。
+#[tauri::command]
+fn sp_analyze(path: String) -> MsgResult<mousetroke_core::strokesplus::Plan> {
+    let text = read_text(Path::new(&path))?;
+    mousetroke_core::strokesplus::analyze(&text).map_err(|e| {
+        if e.starts_with("not a StrokesPlus") {
+            Msg::new(keys::SP_ERROR_NOT_SP, &[])
+        } else {
+            Msg::new(keys::ERROR_PARSE, &[("err", e)])
+        }
+    })
+}
+
+/// 按勾选把导入计划写进配置，返回新配置（由界面保存，可撤销）。
+#[tauri::command]
+fn sp_apply(config: Config, plan: mousetroke_core::strokesplus::Plan, selected: Vec<String>, mode: mousetroke_core::strokesplus::Mode) -> Config {
+    let suffix = mousetroke_core::i18n::t(keys::SP_REVIEW_SUFFIX);
+    mousetroke_core::strokesplus::apply(&config, &plan, &selected, mode, suffix)
+}
+
 #[tauri::command]
 fn load_config_file(path: String) -> MsgResult<Config> {
     Config::load(Path::new(&path))
@@ -961,6 +981,8 @@ pub fn run(config: Option<PathBuf>) {
             shape_limits,
             analyze_gesture_import,
             import_legacy,
+            sp_analyze,
+            sp_apply,
             load_config_file,
             export_config,
             pick_file,

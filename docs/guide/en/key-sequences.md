@@ -50,6 +50,7 @@ The table below enumerates the names accepted by the parser, including aliases a
 | `{BREAK}` | Break (Windows only) |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Media keys (Windows only in key sequences) |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Volume keys (Windows only in key sequences) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Browser keys (Windows only in key sequences) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (Mac Option) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Left/right modifier keys; Alt is Option on Mac |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows key; Command on Mac |

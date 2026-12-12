@@ -23,6 +23,8 @@ Dibuja la misma forma 2–3 veces, manteniendo el mismo punto de inicio y la mis
 En **Después**, haz clic en **+ Añadir un paso**. Puedes añadir **Dibujar un trazado**, **Dibujar una forma**, un botón del ratón en **Hacer clic con un botón del ratón**, **Arriba** / **Abajo** en **Girar la rueda**, o **Mantener una tecla**. La última opción graba la tecla que pulses.
 
 Por ejemplo, empieza con el botón derecho y añade un clic izquierdo, o añade rueda hacia arriba para ejecutar una acción de volumen repetidamente mientras mantienes el disparador. Los pasos están ordenados: ejecútalos en el orden mostrado conservando el botón disparador. Quita un paso con su botón ×.
+Ctrl, Mayús o Alt colocados justo después del botón de activación también se pueden mantener pulsados antes de pulsar el botón: con los pasos **Botón derecho → Ctrl → dibujar ↓**, mantener Ctrl y luego dibujar con el botón derecho funciona igual que pulsar Ctrl después del botón derecho. Las teclas modificadoras izquierda y derecha cuentan como la misma tecla. Si ningún gesto usa la tecla modificadora que mantienes, los gestos sin ella se reconocen como de costumbre.
+
 
 ### Mantener botón izquierdo + teclas
 

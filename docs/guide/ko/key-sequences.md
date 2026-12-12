@@ -50,6 +50,7 @@ Enter에는 `{ENTER}`를 사용하세요. 이름은 대소문자를 구분하지
 | `{BREAK}` | Break(Windows 전용) |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | 미디어 키(키 시퀀스에서는 Windows 전용) |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 볼륨 키(키 시퀀스에서는 Windows 전용) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | 브라우저 키(키 시퀀스에서는 Windows 전용) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt(Mac Option) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | 왼쪽/오른쪽 수식 키. Alt는 Mac에서 Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows 키. Mac에서는 Command |

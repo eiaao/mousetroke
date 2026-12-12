@@ -50,6 +50,7 @@ Lua `ms.is_keys_pressed` 在兩平台查詢所有鍵和修飾鍵的聯集：`^ac
 | `{BREAK}` | 中斷（僅 Windows） |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | 媒體鍵（按鍵序列中僅 Windows） |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 音量鍵（按鍵序列中僅 Windows） |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | 瀏覽器鍵（按鍵序列中僅 Windows） |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control／Alt（Mac 為 Option）／Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | 左右修飾鍵，Mac 的 Alt 為 Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows 鍵，Mac 為 Command |

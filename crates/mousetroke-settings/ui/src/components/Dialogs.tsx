@@ -2,7 +2,8 @@ import { appIdentity, isMac } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
-import type { Config, PresetApp, RunningApp, Scope } from "../types";
+import type { Config, PresetApp, RunningApp, Scope, SpPlan } from "../types";
+import { SpImportDialog } from "./SpImportDialog";
 import { api, errText } from "../api";
 import { fileName, quoteJoin } from "../gesture";
 import { displayName, t } from "../i18n";
@@ -337,6 +338,22 @@ export function DataPage({
     }
   };
 
+  /** StrokesPlus.net：先分析出导入计划，预览勾选后再写入（#72）。 */
+  const [spPlan, setSpPlan] = useState<SpPlan | null>(null);
+  const pickStrokesPlus = () =>
+    run(async () => {
+      const path = await api.pickFile("json", false, t("ui.data.sp_group"));
+      if (path) setSpPlan(await api.spAnalyze(path));
+    });
+  const applyStrokesPlus = (plan: SpPlan, selected: string[], mode: "merge" | "replace") =>
+    run(async () => {
+      const library = new Set(plan.library.map((g) => g.id));
+      const count = selected.filter((id) => !library.has(id)).length;
+      const next = await api.spApply(config, plan, selected, mode);
+      setSpPlan(null);
+      await onReplace(next, t("ui.sp.imported", { count }));
+    });
+
   /** 导入旧格式（gestures.json + 同目录可选的 prefs.json）。 */
   const pickLegacy = (mode: "replace" | "merge") =>
     run(async () => {
@@ -366,6 +383,17 @@ export function DataPage({
         </div>
         <p className="field-help">{t("ui.data.undo_help")}</p>
       </div>
+
+      <div className="pref-group">
+        <h2>{t("ui.data.sp_group")}</h2>
+        <p>{t("ui.data.sp_help")}</p>
+        <div className="btn-row">
+          <button type="button" className="btn" disabled={busy} onClick={pickStrokesPlus}>
+            {t("ui.data.sp_pick")}
+          </button>
+        </div>
+      </div>
+      {spPlan && <SpImportDialog plan={spPlan} onApply={(selected, mode) => applyStrokesPlus(spPlan, selected, mode)} onClose={() => setSpPlan(null)} />}
 
       <div className="pref-group">
         <h2>{t("ui.data.config_group")}</h2>

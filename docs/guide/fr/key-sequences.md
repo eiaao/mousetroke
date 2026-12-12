@@ -50,6 +50,7 @@ Le tableau ci-dessous énumère les noms acceptés par l’analyseur, y compris 
 | `{BREAK}` | Break (Windows uniquement) |
 | `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Touches média (Windows uniquement dans les séquences de touches) |
 | `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Touches de volume (Windows uniquement dans les séquences de touches) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Touches de navigateur (Windows uniquement dans les séquences de touches) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (Option sur Mac) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Touches modificateurs gauche/droite ; Alt est Option sur Mac |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Touche Windows ; Command sur Mac |

@@ -46,6 +46,18 @@ Em **Importar e exportar → Arquivo de configuração do Mousetroke**, clique e
 
 Antes de editar o JSON manualmente, exporte um backup. Para uma restauração direta, encerre o motor e feche as configurações, substitua `config.json` pelo backup e reabra o Mousetroke. Manter as configurações fechadas evita que o salvamento automático delas sobrescreva o arquivo restaurado.
 
+## Importar do StrokesPlus.net
+
+Em **Importar e exportar → Importar do StrokesPlus.net**, clique em **Escolher arquivo e visualizar…** e escolha o arquivo de configurações do StrokesPlus.net, `StrokesPlus.net.json`. A prévia lista cada ação por aplicativo, com seu desenho, a ação convertida, quantas vezes foi usada no StrokesPlus.net e seu status. Clique em **Original** para ver as etapas ou o script originais.
+
+- **Pronto**: é convertido por completo. As ações ativadas e já usadas no StrokesPlus.net vêm selecionadas por padrão.
+- **Revisar**: é convertido, mas pode não se comportar exatamente igual; por exemplo, um clique agora acontece na posição atual do ponteiro. Esses itens são importados desativados, com “(revisar)” depois do nome; confira-os e depois ative-os.
+- **Sem suporte**: não é importado, e o motivo é mostrado. Isso inclui scripts JavaScript alterados ou escritos por você (só os scripts não alterados que acompanham o StrokesPlus.net são convertidos), ações que misturam operações de janela ou aplicativo com outras etapas, atalhos independentes, expansões de texto, macros, ações de evento, acionamento por região da tela e regras de aplicativo que identificam classe ou título da janela.
+
+**Ocultar os nunca usados** vem ativado por padrão; desative-o para ver e selecionar ações nunca usadas. As formas dos gestos são adicionadas à biblioteca de gestos para que outros aplicativos possam reutilizá-las. As regras de aplicativo viram aplicativos; uma regra que lista vários nomes de programa com `|` vira um grupo; a regra de área de trabalho que acompanha o StrokesPlus.net vira **Área de trabalho**; os aplicativos ignorados viram aplicativos com gestos desativados.
+
+**Mesclar com as configurações atuais** acrescenta ao que você já tem; gestos com o mesmo desenho de um existente são importados desativados. **Substituir os gestos atuais** limpa primeiro seus gestos e a biblioteca de gestos e mantém suas preferências. Você pode desfazer a importação com Ctrl+Z enquanto as configurações estiverem abertas.
+
 ## Recarregar e redefinir
 
 O motor observa o carimbo de data/hora do arquivo de configuração. O Windows verifica cerca de uma vez por segundo; o Mac verifica no ramo de manutenção agendado a cada dois segundos. Uma alteração recebida durante um gesto é aplicada após o fim da captura. JSON inválido mantém a configuração ativa anterior em uso e registra um erro no log.

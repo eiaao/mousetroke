@@ -46,6 +46,18 @@ Klicken Sie unter **Import und Export → Mousetroke-Konfigurationsdatei** auf *
 
 Sichern Sie vor der manuellen JSON-Bearbeitung ein Backup. Für eine direkte Wiederherstellung beenden Sie die Engine und schließen die Einstellungen, ersetzen `config.json` durch das Backup und öffnen Mousetroke anschließend erneut. Geschlossene Einstellungen verhindern, dass ihr automatisches Speichern die wiederhergestellte Datei überschreibt.
 
+## Von StrokesPlus.net importieren
+
+Klicken Sie unter **Import und Export → Von StrokesPlus.net importieren** auf **Datei wählen und Vorschau…** und wählen Sie die StrokesPlus.net-Einstellungsdatei `StrokesPlus.net.json`. Die Vorschau listet jede Aktion nach App auf, mit ihrer Zeichnung, der umgewandelten Aktion, wie oft sie in StrokesPlus.net verwendet wurde, und ihrem Status. Klicken Sie auf **Original**, um die ursprünglichen Schritte oder das Skript zu sehen.
+
+- **Bereit**: wird vollständig umgewandelt. Aktionen, die aktiviert sind und in StrokesPlus.net verwendet wurden, sind standardmäßig ausgewählt.
+- **Prüfen**: wird umgewandelt, verhält sich aber möglicherweise nicht ganz gleich, zum Beispiel erfolgt ein Klick jetzt an der aktuellen Zeigerposition. Diese werden ausgeschaltet importiert, mit „(prüfen)“ hinter dem Namen; prüfen Sie sie und schalten Sie sie dann ein.
+- **Nicht unterstützt**: wird nicht importiert, der Grund wird angezeigt. Dazu gehören geänderte oder selbst geschriebene JavaScript-Skripte (nur unveränderte mitgelieferte Skripte von StrokesPlus.net werden umgewandelt), Aktionen, die Fenster- oder App-Vorgänge mit anderen Schritten mischen, eigenständige Hotkeys, Textbausteine, Makros, Ereignisaktionen, Auslöser über Bildschirmbereiche und App-Regeln, die nach Fensterklasse oder Titel abgleichen.
+
+**Nie verwendete ausblenden** ist standardmäßig aktiv; schalten Sie es aus, um nie verwendete Aktionen zu sehen und auszuwählen. Gestenformen werden zur Gestenbibliothek hinzugefügt, damit andere Apps sie wiederverwenden können. App-Regeln werden zu Apps; eine Regel mit mehreren Programmnamen, getrennt durch `|`, wird zu einer Gruppe; die mitgelieferte Desktop-Regel von StrokesPlus.net wird zu **Desktop**; ignorierte Anwendungen werden zu Apps mit ausgeschalteten Gesten.
+
+**Mit aktuellen Einstellungen zusammenführen** ergänzt Ihre vorhandenen Einstellungen; Gesten mit derselben Zeichnung wie eine vorhandene werden ausgeschaltet importiert. **Aktuelle Gesten ersetzen** leert zuerst Ihre Gesten und die Gestenbibliothek und behält Ihre Einstellungen. Sie können den Import mit Strg+Z rückgängig machen, solange die Einstellungen geöffnet sind.
+
 ## Neuladen und Zurücksetzen
 
 Die Engine überwacht den Datei-Zeitstempel der Konfiguration. Windows prüft etwa einmal pro Sekunde; der Mac prüft im Wartungszweig, der alle zwei Sekunden ausgeführt wird. Eine während einer Geste eingegangene Änderung wird nach dem Ende der Aufnahme angewendet. Ungültiges JSON lässt die zuvor aktive Konfiguration in Gebrauch und vermerkt einen Fehler im Protokoll.

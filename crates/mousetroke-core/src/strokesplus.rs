@@ -260,6 +260,9 @@ pub struct Plan {
     pub scopes: Vec<ScopeItem>,
     pub disabled_apps: Vec<DisabledApp>,
     pub unsupported: Vec<Unsupported>,
+    /// 预览里默认勾选的条目 id（见 [`Plan::default_selection`]）。
+    #[serde(default)]
+    pub default_selected: Vec<String>,
 }
 
 impl Plan {
@@ -294,7 +297,9 @@ pub fn analyze(json: &str) -> Result<Plan, String> {
     }
     let disabled_apps = raw.ignored_applications.iter().enumerate().map(|(i, app)| disabled_app(i, app)).collect();
     let library = ctx.library();
-    Ok(Plan { version: raw.version.clone(), library, scopes, disabled_apps, unsupported: unsupported_features(&raw) })
+    let mut plan = Plan { version: raw.version.clone(), library, scopes, disabled_apps, unsupported: unsupported_features(&raw), default_selected: Vec::new() };
+    plan.default_selected = plan.default_selection();
+    Ok(plan)
 }
 
 struct Ctx<'a> {

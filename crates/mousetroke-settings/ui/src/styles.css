@@ -4936,3 +4936,21 @@ button.stats-bar:hover {
 .rows .row.drop-after::after {
   bottom: -5px;
 }
+
+/* StrokesPlus.net 导入预览（#72） */
+.sp-import { overflow-y: auto; }
+.sp-tools { align-items: center; gap: 16px; margin: 4px 0 8px; }
+.sp-scope { margin-top: 14px; }
+.sp-scope h3 { font-size: 13px; margin: 0 0 6px; }
+.sp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
+.sp-row-main { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; }
+.sp-name { flex: 0 0 150px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-trigger, .sp-action { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.sp-count, .sp-off { flex: none; white-space: nowrap; }
+.sp-reason { flex: 1 1 0; font-size: 12px; color: var(--muted); }
+.sp-more { font-size: 12px; }
+.sp-detail, .sp-source { flex-basis: 100%; }
+.sp-source { margin: 4px 0 6px; padding: 6px 8px; max-height: 160px; overflow: auto; font-size: 11px; white-space: pre-wrap; background: var(--panel-2); border-radius: var(--radius-s); font-family: var(--font-code); }
+.sp-badge { flex: none; padding: 0 6px; border-radius: 8px; font-size: 11px; line-height: 18px; }
+.sp-review { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.sp-unsupported { background: var(--line); }
