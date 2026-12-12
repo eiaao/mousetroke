@@ -48,6 +48,8 @@ data=data
 
 ## 從 StrokesPlus.net 匯入
 
+僅 Windows 版提供。
+
 「匯入與匯出 → 從 StrokesPlus.net 匯入」中點「選擇檔案並預覽…」，選擇 StrokesPlus.net 的設定檔案 `StrokesPlus.net.json`，開啟匯入頁面。動作按程式分組，每行顯示畫法、轉換後的動作和在 StrokesPlus.net 裡用過的次數；點開一行可以看原來的步驟或指令碼。動作分在三個頁籤裡：
 
 - 「可匯入」：能完整轉換。預設勾選在 StrokesPlus.net 裡啟用並且用過的。

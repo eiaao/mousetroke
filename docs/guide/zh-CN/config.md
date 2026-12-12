@@ -48,6 +48,8 @@ data=data
 
 ## 从 StrokesPlus.net 导入
 
+仅 Windows 版提供。
+
 “导入与导出 → 从 StrokesPlus.net 导入”中点“选择文件并预览…”，选择 StrokesPlus.net 的配置文件 `StrokesPlus.net.json`，打开导入页面。动作按程序分组，每行显示画法、转换后的动作和在 StrokesPlus.net 里用过的次数；点开一行可以看原来的步骤或脚本。动作分在三个页签里：
 
 - **可导入**：能完整转换。默认勾选在 StrokesPlus.net 里启用并且用过的。

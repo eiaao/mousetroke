@@ -48,6 +48,8 @@ Avant de modifier le JSON à la main, exportez une sauvegarde. Pour une restaura
 
 ## Importer depuis StrokesPlus.net
 
+Disponible uniquement sous Windows.
+
 Sous **Importer et exporter → Importer depuis StrokesPlus.net**, cliquez sur **Choisir un fichier et prévisualiser…** et choisissez le fichier de réglages de StrokesPlus.net, `StrokesPlus.net.json`, pour ouvrir la page d’import. Les actions sont regroupées par appli ; chaque ligne affiche le tracé, l’action convertie et le nombre d’utilisations dans StrokesPlus.net. Cliquez sur une ligne pour voir les étapes ou le script d’origine. Les actions sont réparties dans trois onglets :
 
 - **Prêt** : se convertit entièrement. Les actions activées et déjà utilisées dans StrokesPlus.net sont sélectionnées par défaut.

@@ -166,11 +166,13 @@ fn app_rules_map_to_apps_groups_and_desktop() {
         vec![],
         vec![
             a("Excel", json!({ "Value": "EXCEL.EXE", "IsRegex": false })),
-            a("IDE", json!({ "Value": "idea64.exe|pycharm64\\.exe|TdxW(MPV 6.3.5 7.66).exe", "IsRegex": true })),
+            a("IDE", json!({ "Value": "idea64.exe|pycharm64\\.exe|TdxW\\(MPV 6\\.3\\.5 7\\.66\\)\\.exe", "IsRegex": true })),
             a("WoW", json!({ "Value": "Wow.*", "IsRegex": true })),
             desktop,
             path,
             class,
+            // 正则里没转义的括号是分组：SP 实际匹配不到带括号的文件名，不能当字面文件名
+            a("Group", json!({ "Value": "TdxW(MPV 6.3.5 7.66).exe|TdxW.exe", "IsRegex": true })),
         ],
         json!({}),
     ))
@@ -184,6 +186,8 @@ fn app_rules_map_to_apps_groups_and_desktop() {
     assert_eq!(s[5].target, Some(Target::App { exe: "happ.exe".into() }));
     assert_eq!(s[5].notes[0].key, "sp.note.path_dropped");
     assert_eq!(s[6].target, None);
+    assert_eq!(s[7].target, None);
+    assert_eq!(s[7].bindings[0].status, Status::Unsupported);
 }
 
 #[test]
@@ -331,4 +335,41 @@ fn official_default_config() {
     let count = |s: Status| plan.scopes.iter().flat_map(|x| &x.bindings).filter(|b| b.status == s).count();
     assert!(count(Status::Ready) >= 25, "{}", count(Status::Ready));
     assert_eq!(plan.library.len(), 27);
+}
+
+#[test]
+fn left_stroke_button_is_skipped() {
+    let plan = analyze(&config(vec![action("Close", "Up", json!({}), vec![hotkey(true, 0x57)])], vec![], json!({ "StrokeButton": 0x10_0000 }))).unwrap();
+    assert_eq!(reason(only(&plan)), "sp.reason.left_button");
+}
+
+#[test]
+fn import_review_fixes_from_pr_176() {
+    // 停用的程序规则里的动作不默认勾选
+    let mut off = app("Off", json!({ "Value": "off.exe", "IsRegex": false }), vec![action("Run", "Down", json!({}), vec![hotkey(false, 0x74)])]);
+    off["Active"] = json!(false);
+    let plan = analyze(&config(
+        vec![action("Close", "Up", json!({}), vec![hotkey(true, 0x57)])],
+        vec![off, app("Editor", json!({ "Value": "editor.exe", "IsRegex": false }), vec![action("Save", "Down", json!({}), vec![hotkey(true, 0x53)])])],
+        json!({}),
+    ))
+    .unwrap();
+    let selection = plan.default_selection();
+    assert!(selection.contains(&plan.scopes[0].bindings[0].id));
+    assert!(!selection.contains(&plan.scopes[1].bindings[0].id));
+
+    // 已有按完整路径匹配的程序：导入到它里面，不另建
+    let mut base = Config { scopes: vec![Scope { kind: ScopeKind::Global, app: None, ..app_scope("global".into(), "", false) }, app_scope("ed".into(), "C:\\Tools\\Editor.EXE", false)], ..Default::default() };
+    // 已有“右键 + 左 Ctrl”：和导入的“右键 + Ctrl”算同一画法
+    let close = plan.scopes[0].bindings[0].binding.clone().unwrap();
+    let mut left_ctrl = close.clone();
+    left_ctrl.pattern = vec![close.pattern[0].clone(), Step::Press { key: PatternKey::Keyboard(0xA2) }, close.pattern[1].clone()];
+    let mut ctrl = plan.clone();
+    ctrl.scopes[0].bindings[0].binding.as_mut().unwrap().pattern = vec![close.pattern[0].clone(), Step::Press { key: PatternKey::Keyboard(0x11) }, close.pattern[1].clone()];
+    base.scopes[0].bindings.push(left_ctrl);
+    let picked = vec![plan.scopes[0].bindings[0].id.clone(), plan.scopes[2].bindings[0].id.clone()];
+    let cfg = apply(&base, &ctrl, &picked, Mode::Merge, " (review)");
+    assert_eq!(cfg.scopes.len(), 2, "导入到已有的完整路径程序");
+    assert_eq!(cfg.scopes[1].bindings.len(), 1);
+    assert!(cfg.scopes[0].bindings[1].disabled, "左右 Ctrl 视为同一画法，导入的停用");
 }

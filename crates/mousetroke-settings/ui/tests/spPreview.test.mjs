@@ -4,7 +4,7 @@ import { createServer } from "vite";
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
 after(() => server.close());
-const { conflictsFor, initialSelection, skippedGroups } = await server.ssrLoadModule("/src/spPreview.ts");
+const { conflictsFor, groupMoves, initialSelection, skippedGroups } = await server.ssrLoadModule("/src/spPreview.ts");
 const { keyseqToCaps } = await server.ssrLoadModule("/src/gesture.ts");
 const { t } = await server.ssrLoadModule("/src/i18n/index.ts");
 
@@ -55,4 +55,18 @@ test("将跳过包含不支持的程序规则、动作及独立热键，原文�
   assert.deepEqual(skipped.map(g => g.length), [2, 1]);
   assert.equal(skipped[0][1].source, "X");
   assert.deepEqual(keyseqToCaps("{BROWSER_BACK}"), [[t("preset.action.browser.back.name")]]);
+});
+
+test("左右修饰键算同一画法，完整路径的程序算同一个，分组移动会提示", () => {
+  const R = { type: "press", key: "mouse:right" };
+  const config = { scopes: [
+    { kind: "app", app: { exe: "C:\\Tools\\Editor.exe" }, bindings: [{ name: "Old", pattern: [R, { type: "press", key: "kb:162" }] }] },
+    { kind: "group", id: "web", name: "Web", members: [{ exe: "chrome.exe" }, { exe: "msedge.exe" }], bindings: [] },
+  ] };
+  const plan = { default_selected: ["ctrl"], scopes: [scope({ type: "app", exe: "editor.exe" }, { ...item("ctrl"), binding: { name: "ctrl", pattern: [R, { type: "press", key: "kb:17" }] } })] };
+  assert.equal(conflictsFor(config, plan, "merge", new Set(["ctrl"])).get("ctrl"), "Old");
+  const target = { type: "group", members: ["chrome.exe", "firefox.exe"] };
+  assert.deepEqual(groupMoves(config, target, "merge").map((m) => [m.group.id, m.apps]), [["web", ["chrome.exe"]]]);
+  assert.deepEqual(groupMoves(config, target, "replace"), []);
+  assert.deepEqual(groupMoves(config, { type: "group", members: ["msedge.exe", "chrome.exe"] }, "merge"), [], "完全相同的分组直接复用");
 });

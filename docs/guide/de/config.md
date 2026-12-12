@@ -48,6 +48,8 @@ Sichern Sie vor der manuellen JSON-Bearbeitung ein Backup. Für eine direkte Wie
 
 ## Von StrokesPlus.net importieren
 
+Nur unter Windows verfügbar.
+
 Klicken Sie unter **Import und Export → Von StrokesPlus.net importieren** auf **Datei wählen und Vorschau…** und wählen Sie die StrokesPlus.net-Einstellungsdatei `StrokesPlus.net.json`, um die Importseite zu öffnen. Die Aktionen sind nach App gruppiert; jede Zeile zeigt die Zeichnung, die umgewandelte Aktion und wie oft sie in StrokesPlus.net verwendet wurde. Klicken Sie auf eine Zeile, um die ursprünglichen Schritte oder das Skript zu sehen. Die Aktionen sind auf drei Tabs verteilt:
 
 - **Bereit**: wird vollständig umgewandelt. Aktionen, die aktiviert sind und in StrokesPlus.net verwendet wurden, sind standardmäßig ausgewählt.

@@ -1272,12 +1272,11 @@ impl Engine {
 
     /// 一次触发：记入使用统计，再执行动作。
     fn run_binding(&mut self, b: &Binding) {
-        // 手势带修饰键：执行前松开还按着的修饰键，之后的物理抬起和自动重复都吞掉，程序不会收到孤立的抬起
-        if b.pattern.iter().any(|s| matches!(s, Step::Press { key: PatternKey::Keyboard(vk) } if matcher::modifier_class(*vk).is_some())) {
-            for vk in self.host.release_held_modifiers() {
-                if !self.swallowed_keys.contains(&vk) {
-                    self.swallowed_keys.push(vk);
-                }
+        // 执行前松开还按着的修饰键，否则发出的按键会叠上它们（按着 Ctrl 落到普通手势，F5 成了 Ctrl+F5）；
+        // 之后的物理抬起和自动重复都吞掉，程序不会收到孤立的抬起
+        for vk in self.host.release_held_modifiers() {
+            if !self.swallowed_keys.contains(&vk) {
+                self.swallowed_keys.push(vk);
             }
         }
         self.record_trigger(b);

@@ -268,9 +268,11 @@ pub struct Plan {
 impl Plan {
     /// 默认勾选：SP 里启用、能完整转换、用过的条目（未用过的默认被“隐藏未使用过的”过滤掉）。
     pub fn default_selection(&self) -> Vec<String> {
-        let bindings = self.scopes.iter().flat_map(|s| &s.bindings).filter(|b| b.sp_active && b.status == Status::Ready && b.match_count > 0).map(|b| b.id.clone());
+        // 所在程序规则在 SP 里停用的不默认勾选（仍可手动勾）
+        let suggested = || self.scopes.iter().filter(|s| !s.disabled).flat_map(|s| &s.bindings).filter(|b| b.sp_active && b.status == Status::Ready && b.match_count > 0);
+        let bindings = suggested().map(|b| b.id.clone());
         let apps = self.disabled_apps.iter().filter(|a| a.sp_active && a.status == Status::Ready).map(|a| a.id.clone());
-        let used: Vec<&str> = self.scopes.iter().flat_map(|s| &s.bindings).filter(|b| b.sp_active && b.status == Status::Ready && b.match_count > 0).filter_map(|b| b.library.as_deref()).collect();
+        let used: Vec<&str> = suggested().filter_map(|b| b.library.as_deref()).collect();
         let library = self.library.iter().filter(|g| used.contains(&g.id.as_str())).map(|g| g.id.clone());
         bindings.chain(apps).chain(library).collect()
     }
@@ -434,6 +436,10 @@ impl<'a> Ctx<'a> {
             return Err(note("sp.reason.touch", None));
         }
         let btn = if a.use_secondary_stroke_button { self.secondary.ok_or_else(|| note("sp.reason.secondary_missing", None))? } else { self.primary.ok_or_else(|| note("sp.reason.no_stroke_button", None))? };
+        // Mousetroke 的左键手势只接键盘键（#163），不能按住左键画轨迹
+        if btn == MouseButton::Left {
+            return Err(note("sp.reason.left_button", None));
+        }
         let gesture = a.gesture_name.as_deref().filter(|g| !g.is_empty());
         let wheel = match (a.wheel_up, a.wheel_down) {
             (true, false) => Some(-1),
@@ -534,9 +540,24 @@ fn is_desktop_rule(app: &RawApp) -> bool {
         && [&app.owner_window_text, &app.root_window_text, &app.parent_window_text, &app.control_window_text].iter().all(|m| value(m).is_empty())
 }
 
+/// 正则里的一个文件名：`\.`、`\(` 这类转义还原成字面字符；没转义的括号是分组，不是文件名，返回空。
+/// 没转义的 `.` 按字面处理（比 SP 的通配更窄，`chrome.exe` 本意就是字面）。
+fn regex_literal(arm: &str) -> Option<String> {
+    let mut out = String::new();
+    let mut chars = arm.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => out.push(chars.next().filter(|n| ".()-_ ".contains(*n))?),
+            '(' | ')' => return None,
+            c => out.push(c),
+        }
+    }
+    Some(out)
+}
+
 /// 文件名规则：普通文件名，或只是用 `|` 列出多个文件名的正则。返回文件名列表。
 fn file_names(m: &RawMatch) -> Option<Vec<String>> {
-    let names: Vec<String> = if m.is_regex { m.value.split('|').map(|s| s.replace("\\.", ".")).collect() } else { vec![m.value.clone()] };
+    let names: Vec<String> = if m.is_regex { m.value.split('|').map(regex_literal).collect::<Option<_>>()? } else { vec![m.value.clone()] };
     let plain = |s: &str| {
         let lower = s.to_ascii_lowercase();
         lower.len() > 4 && lower.ends_with(".exe") && s.chars().all(|c| c.is_alphanumeric() || " .()-_".contains(c))
@@ -1115,7 +1136,7 @@ pub fn apply(base: &Config, plan: &Plan, selected: &[String], mode: Mode, review
         for item in items {
             let mut b = item.binding.clone().unwrap();
             b.gesture = item.library.as_ref().and_then(|l| library_ids.get(l)).cloned();
-            let conflict = cfg.scopes[si].bindings.iter().any(|x| !x.disabled && x.pattern == b.pattern);
+            let conflict = cfg.scopes[si].bindings.iter().any(|x| !x.disabled && same_pattern(&x.pattern, &b.pattern));
             if item.status == Status::Review || conflict {
                 b.disabled = true;
                 b.name.push_str(review_suffix);
@@ -1125,7 +1146,7 @@ pub fn apply(base: &Config, plan: &Plan, selected: &[String], mode: Mode, review
     }
     for app in plan.disabled_apps.iter().filter(|a| a.status != Status::Unsupported && picked(&a.id)) {
         for exe in &app.exes {
-            match cfg.scopes.iter_mut().find(|s| s.kind == ScopeKind::App && s.app.as_ref().is_some_and(|m| crate::matcher::exe_matches(&m.exe, exe))) {
+            match cfg.scopes.iter_mut().find(|s| s.kind == ScopeKind::App && s.app.as_ref().is_some_and(|m| same_program(m, exe))) {
                 Some(s) => s.disabled = true,
                 None => {
                     let id = fresh_scope_id(&cfg);
@@ -1136,6 +1157,20 @@ pub fn apply(base: &Config, plan: &Plan, selected: &[String], mode: Mode, review
     }
     cfg.assign_binding_ids();
     cfg
+}
+
+/// 导入时判断已有程序是不是同一个：按文件名比，已有规则写了完整路径也算（#176 审查）。
+fn same_program(m: &AppMatch, exe: &str) -> bool {
+    !m.regex && crate::matcher::file_name(&m.exe).eq_ignore_ascii_case(crate::matcher::file_name(exe))
+}
+
+/// 冲突检查：左右修饰键按同一个键算，与引擎匹配一致。
+fn same_pattern(a: &[Step], b: &[Step]) -> bool {
+    let canon = |s: &Step| match s {
+        Step::Press { key: PatternKey::Keyboard(vk) } => Step::Press { key: PatternKey::Keyboard(crate::matcher::modifier_class(*vk).unwrap_or(*vk)) },
+        s => s.clone(),
+    };
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| canon(x) == canon(y))
 }
 
 fn fresh_scope_id(cfg: &Config) -> String {
@@ -1163,9 +1198,9 @@ fn find_or_add_scope(cfg: &mut Config, target: &Target, item: &ScopeItem) -> usi
     let found = cfg.scopes.iter().position(|s| match target {
         Target::Global => s.kind == ScopeKind::Global,
         Target::Desktop => s.kind == ScopeKind::Special && s.special == Some(SpecialArea::Desktop),
-        Target::App { exe } => s.kind == ScopeKind::App && s.app.as_ref().is_some_and(|m| crate::matcher::exe_matches(&m.exe, exe)),
+        Target::App { exe } => s.kind == ScopeKind::App && s.app.as_ref().is_some_and(|m| same_program(m, exe)),
         Target::Group { members } => {
-            s.kind == ScopeKind::Group && s.members.len() == members.len() && members.iter().all(|e| s.members.iter().any(|m| crate::matcher::exe_matches(&m.exe, e)))
+            s.kind == ScopeKind::Group && s.members.len() == members.len() && members.iter().all(|e| s.members.iter().any(|m| same_program(m, e)))
         }
     });
     if let Some(i) = found {
@@ -1179,7 +1214,7 @@ fn find_or_add_scope(cfg: &mut Config, target: &Target, item: &ScopeItem) -> usi
         Target::Group { members } => {
             // 一个程序只能在一个分组里：先从别的分组移出
             for s in cfg.scopes.iter_mut().filter(|s| s.kind == ScopeKind::Group) {
-                s.members.retain(|m| !members.iter().any(|e| crate::matcher::exe_matches(&m.exe, e)));
+                s.members.retain(|m| !members.iter().any(|e| same_program(m, e)));
             }
             Scope { kind: ScopeKind::Group, app: None, name: item.name.clone(), members: members.iter().map(AppMatch::new).collect(), icon: Some("folder".into()), ..app_scope(id, "", false) }
         }

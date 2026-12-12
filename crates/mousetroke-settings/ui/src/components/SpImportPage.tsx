@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Action, Config, SpBindingItem, SpNote, SpPlan, SpScopeItem, SpStatus } from "../types";
 import { actionSummary, describePattern, fileName } from "../gesture";
-import { t, type MsgKey } from "../i18n";
-import { conflictsFor, initialSelection, itemTitle, skippedGroups, type ImportMode } from "../spPreview";
+import { displayName, t, type MsgKey } from "../i18n";
+import { conflictsFor, groupMoves, initialSelection, itemTitle, skippedGroups, type ImportMode } from "../spPreview";
 import { PatternGlyph } from "./Glyph";
 import { Caps } from "./KeysInput";
 import { NavIcon, ScopeIcon } from "./Icons";
@@ -214,6 +214,9 @@ export function SpImportPage({ config, filename, plan, busy, onApply, onClose }:
                 <Group key={s.id} label={name} tip={info || undefined} count={summary(s.bindings)}
                   icon={<ScopeIcon scope={{ kind: target.type, app: target.type === "app" ? target : undefined }} size={18} />}
                   check={multi(name, s.bindings)} open={s.id === open} onToggle={() => toggle(s.id)}>
+                  {groupMoves(config, target, mode).map(({ group, apps }) => (
+                    <p key={group.id} className="sp-note">{t("ui.sp.group_moves", { apps: apps.join(", "), group: displayName(group.name, group.name_key) })}</p>
+                  ))}
                   {s.notes?.map((n, i) => <p key={i} className="sp-note">{noteText(n)}</p>)}
                   {s.bindings.map(row)}
                 </Group>

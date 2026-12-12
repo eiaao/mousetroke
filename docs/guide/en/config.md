@@ -48,6 +48,8 @@ Before editing JSON manually, export a backup. For a direct restore, quit the en
 
 ## Import from StrokesPlus.net
 
+Available on Windows only.
+
 Under **Import & export → Import from StrokesPlus.net**, click **Choose file and preview…** and pick the StrokesPlus.net settings file `StrokesPlus.net.json` to open the import page. Actions are grouped by app; each row shows the drawing, the converted action and how often it was used in StrokesPlus.net. Click a row to see the original steps or script. Actions are sorted into three tabs:
 
 - **Ready**: converts completely. Actions that are enabled and have been used in StrokesPlus.net are selected by default.

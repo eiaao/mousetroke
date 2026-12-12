@@ -1886,7 +1886,8 @@ fn modifiers_held_before_the_trigger_select_modifier_gestures() {
     gesture(&mut t, &[0x11], None);
     gesture(&mut t, &[0x11], Some(0xA3)); // 右 Ctrl 的自动重复
     gesture(&mut t, &[], None);
-    gesture(&mut t, &[0x10], None); // 没有 Shift 手势：照旧
+    gesture(&mut t, &[0x10], None); // 没有 Shift 手势：照旧，执行前同样松开 Shift
+    assert_eq!(t.e.handle(InputEvent::KeyUp(0x10)), Verdict::Swallow);
     assert_eq!(t.executed(), ["ctrl_down", "ctrl_down", "down", "down"]);
     // 右键单击照常补发
     *t.mods.borrow_mut() = vec![0x11];

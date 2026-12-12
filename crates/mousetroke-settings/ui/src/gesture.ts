@@ -257,7 +257,8 @@ export function describePattern(pattern: Step[]): string {
 function stepKey(s: Step): string {
   switch (s.type) {
     case "press":
-      return s.key;
+      // 左右修饰键按同一个键算，与引擎匹配一致
+      return modClass(s.key) !== null ? `kb:${modClass(s.key)}` : s.key;
     case "edge":
       return `edge:${s.edge}`;
     case "wheel":

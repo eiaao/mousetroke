@@ -89,7 +89,7 @@ pub trait Host {
         Vec::new()
     }
     /// 松开用户此刻按着的修饰键，返回松开的键码（引擎吞掉它们随后的物理抬起与自动重复）。
-    /// 带修饰键的手势执行前调用，否则发出的按键会叠上它们：按着 Alt 时 Ctrl+= 成了 Ctrl+Alt+=（#72）。
+    /// 每次执行手势前调用，否则发出的按键会叠上它们：按着 Alt 时 Ctrl+= 成了 Ctrl+Alt+=（#72）。
     fn release_held_modifiers(&self) -> Vec<u16> {
         Vec::new()
     }

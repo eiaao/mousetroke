@@ -392,7 +392,8 @@ export function DataPage({
         <p className="field-help">{t("ui.data.undo_help")}</p>
       </div>
 
-      <div className="pref-group">
+      {/* StrokesPlus.net 只有 Windows 版，程序规则按 exe 名，Mac 上对不上（#176 审查） */}
+      {!isMac() && <div className="pref-group">
         <h2>{t("ui.data.sp_group")}</h2>
         <p>{t("ui.data.sp_help")}</p>
         <div className="btn-row">
@@ -400,7 +401,7 @@ export function DataPage({
             {t("ui.data.sp_pick")}
           </button>
         </div>
-      </div>
+      </div>}
 
       <div className="pref-group">
         <h2>{t("ui.data.config_group")}</h2>
