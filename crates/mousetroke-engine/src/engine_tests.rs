@@ -137,6 +137,7 @@ fn bind(name: &str, pattern: Vec<Step>) -> Binding {
         hide_label: false,
         secured: false,
         draft: false,
+        added_at: None,
         disabled: false,
     }
 }

@@ -221,6 +221,9 @@ pub struct Binding {
     /// 草稿：尚未完成的绑定，读取时统一停用，完成后由设置界面启用。
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub draft: bool,
+    /// 添加时间（Unix 秒），设置界面按“最近添加”排序用；内置、导入和旧配置里的没有（#170）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_at: Option<u64>,
 }
 
 // ================================================================ 模式步骤
@@ -1259,6 +1262,16 @@ mod builtin_tests {
         let base = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config"))
             .unwrap_or_else(|| ".".into());
         assert_eq!(default_config_path(), base.join("mousetroke/config.json"));
+    }
+
+    #[test]
+    fn binding_added_at_round_trips_and_stays_optional() {
+        let mut cfg = Config::builtin();
+        assert!(cfg.all_bindings().all(|b| b.added_at.is_none()), "内置手势没有添加时间");
+        assert!(!cfg.to_json().contains("added_at"), "没有时间时不写这个字段");
+        cfg.scopes[0].bindings[0].added_at = Some(1_765_500_000);
+        let back = Config::from_json(&cfg.to_json()).unwrap();
+        assert_eq!(back.scopes[0].bindings[0].added_at, Some(1_765_500_000));
     }
 
     #[test]

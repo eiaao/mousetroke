@@ -1,5 +1,5 @@
 import type { Binding, Config } from "./types";
-import { conflicts, uid } from "./gesture";
+import { conflicts, nowSeconds, uid } from "./gesture";
 
 export type TransferMode = "copy" | "move";
 export type ConflictChoice = "skip" | "replace";
@@ -47,7 +47,7 @@ export function transferBinding(
     // Several destinations must own separate drawings; a one-target move is the same gesture relocated:
     // it keeps its library link and its id (usage stats are counted per id; the source is removed below).
     const relocate = mode === "move" && targets.length === 1;
-    scope.bindings.push({ ...structuredClone(binding), uiId: relocate ? binding.uiId : uid(), gesture: relocate ? binding.gesture : undefined });
+    scope.bindings.push({ ...structuredClone(binding), uiId: relocate ? binding.uiId : uid(), added_at: relocate ? binding.added_at : nowSeconds(), gesture: relocate ? binding.gesture : undefined });
   }
   if (mode === "move") {
     scopes[source.scope].bindings.splice(source.binding, 1);

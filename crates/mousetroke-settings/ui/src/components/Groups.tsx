@@ -5,7 +5,7 @@ import { api } from "../api";
 import { displayName, t } from "../i18n";
 import { isMac } from "../platform";
 import { fileName } from "../gesture";
-import { groupIndexOf, identityKey, isGroup, otherGroupsOf } from "../groups";
+import { groupIndexOf, identityKey, isGroup, otherGroupsOf, shownTemplates } from "../groups";
 import { Modal } from "./Dialogs";
 import { AppIcon, GROUP_ICON_CATEGORIES, GroupIcon, TrashIcon } from "./Icons";
 import { scopeTitle } from "./Sidebar";
@@ -14,6 +14,11 @@ import { InfoTip } from "./Tip";
 // ---------------------------------------------------------------- 成员显示名
 
 const nameCache = new Map<string, string | null>();
+
+/** 已取到的显示名（Mac 访达名称）；还没取过或取不到时为空。 */
+export function cachedAppName(exe: string): string | undefined {
+  return nameCache.get(exe) ?? undefined;
+}
 
 /** 成员程序的显示名：Windows 用 exe 文件名（去掉 .exe），Mac 用访达里的名称（取不到时用 bundle id）。 */
 export function useAppName(exe: string): string {
@@ -58,7 +63,7 @@ export function NewGroupDialog({
   useEffect(() => {
     api.groupTemplates().then(setTemplates, () => setTemplates([]));
   }, []);
-  const existing = new Set(config.scopes.filter(isGroup).map((s) => s.name_key).filter(Boolean));
+  const shown = useMemo(() => shownTemplates(templates ?? [], config), [templates, config]);
   const choose = (tp: GroupTemplate | "blank") => {
     setPicked(tp);
     if (tp === "blank") {
@@ -78,22 +83,6 @@ export function NewGroupDialog({
         <div className="modal-body group-templates-body">
           <p className="muted">{t("ui.groups.new_hint")}</p>
           <ul className="app-list group-templates">
-            {templates === null && <li className="muted">{t("ui.picker.loading")}</li>}
-            {templates?.map((tp) => {
-              const found = tp.members.filter((m) => m.installed).length;
-              return (
-                <li key={tp.id}>
-                  <button type="button" onClick={() => choose(tp)}>
-                    <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><GroupIcon icon={tp.icon} size={20} /></span>
-                    <strong>{displayName(tp.name, tp.name_key)}</strong>
-                    <span className="muted">
-                      {existing.has(tp.name_key) ? t("ui.groups.template_added") + " · " : ""}
-                      {t("ui.groups.template_found", { count: found })}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
             <li>
               <button type="button" onClick={() => choose("blank")}>
                 <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><GroupIcon icon="folder" size={20} /></span>
@@ -101,6 +90,25 @@ export function NewGroupDialog({
                 <span className="muted">{t("ui.groups.blank_hint")}</span>
               </button>
             </li>
+            {templates === null && <li className="muted">{t("ui.picker.loading")}</li>}
+            {shown.length > 0 && (
+              <li className="app-group">
+                <span>{t("ui.groups.recommended")}</span>
+                <span className="muted">{t("ui.groups.recommended_hint")}</span>
+              </li>
+            )}
+            {shown.map(({ template: tp, found, added }) => (
+              <li key={tp.id}>
+                <button type="button" onClick={() => choose(tp)}>
+                  <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><GroupIcon icon={tp.icon} size={20} /></span>
+                  <strong>{displayName(tp.name, tp.name_key)}</strong>
+                  <span className="muted">
+                    {added ? t("ui.groups.template_added") + " · " : ""}
+                    {t("ui.groups.template_found", { count: found })}
+                  </span>
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
       </Modal>
@@ -217,22 +225,29 @@ export function IconPicker({ value, members: all, onPick, onClose }: { value?: s
 // ---------------------------------------------------------------- 分组页：成员
 
 let templateKeys: Promise<Set<string>> | null = null;
+let templateKeysDone: Set<string> | null = null;
+/**
+ * 检测到已安装的程序，各处共用：侧栏和分组页同一份，切换页面不用重新等待；任何一处检测到都通知其余各处。
+ * 只记“已安装”：没检测到的每次重新检测，免得程序后来装上或启动了，还按旧结果提示清除。
+ */
+const installedCache = new Set<string>();
+const installedListeners = new Set<(found: Record<string, boolean>) => void>();
 
 /** 所有内置模板成员的 identityKey（只取一次；没有成员要判断时不取）。 */
 function useTemplateKeys(needed: boolean): Set<string> | null {
-  const [keys, setKeys] = useState<Set<string> | null>(null);
+  const [keys, setKeys] = useState<Set<string> | null>(templateKeysDone);
   useEffect(() => {
-    if (!needed) return;
+    if (!needed || keys) return;
     templateKeys ??= api.groupTemplates().then(
-      (ts) => new Set((ts ?? []).flatMap((tp) => tp.members.map((m) => identityKey(m.exe)))),
-      () => new Set<string>(),
+      (ts) => (templateKeysDone = new Set((ts ?? []).flatMap((tp) => tp.members.map((m) => identityKey(m.exe))))),
+      () => (templateKeysDone = new Set<string>()),
     );
     let live = true;
     templateKeys.then((k) => live && setKeys(k));
     return () => {
       live = false;
     };
-  }, [needed]);
+  }, [needed]); // eslint-disable-line react-hooks/exhaustive-deps
   return needed ? keys : EMPTY;
 }
 
@@ -244,13 +259,24 @@ const EMPTY = new Set<string>();
  * 模板成员在检测出已安装之前不列出，避免未安装的闪一下；增删成员时其余行不跟着重排。
  */
 export function useShownMembers(exes: string[]) {
-  const [found, setFound] = useState<Record<string, boolean>>({});
+  const [found, setFound] = useState<Record<string, boolean>>(() => Object.fromEntries([...installedCache].map((e) => [e, true])));
   const tplKeys = useTemplateKeys(exes.length > 0);
   const key = exes.join("\n");
   useEffect(() => {
+    const onFound = (r: Record<string, boolean>) => setFound((f) => ({ ...f, ...r }));
+    installedListeners.add(onFound);
+    return () => void installedListeners.delete(onFound);
+  }, []);
+  useEffect(() => {
     if (!exes.length) return;
     let live = true;
-    api.appsInstalled(exes).then((r) => live && setFound((f) => ({ ...f, ...r })), () => {});
+    api.appsInstalled(exes).then((r) => {
+      if (!live) return;
+      setFound((f) => ({ ...f, ...r }));
+      const hits = Object.fromEntries(Object.entries(r).filter(([e, ok]) => ok && !installedCache.has(e)));
+      Object.keys(hits).forEach((e) => installedCache.add(e));
+      if (Object.keys(hits).length) installedListeners.forEach((l) => l(hits));
+    }, () => {});
     return () => {
       live = false;
     };

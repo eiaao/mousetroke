@@ -51,3 +51,13 @@ test("清除成员与冲突检测", () => {
   assert.deepEqual(g.otherGroupsOf(dup, "chrome.exe", 3), [2]);
   assert.deepEqual(g.otherGroupsOf(base(), "chrome.exe", 2), []);
 });
+
+test("推荐模板：本机没找到程序的不展示，已有同名分组的排到最后", () => {
+  const tp = (id, installed) => ({ id, name: id, name_key: `builtin.group.${id}`, icon: "folder", members: installed.map((on, i) => ({ exe: `${id}${i}.exe`, installed: on })) });
+  const templates = [tp("browsers", [true, false]), tp("office", [false]), tp("chat", [true, true]), tp("media", [true])];
+  const config = { scopes: [scope("global", "global"), scope("b", "group", { name_key: "builtin.group.browsers", members: [] })] };
+  const shown = g.shownTemplates(templates, config);
+  assert.deepEqual(shown.map((s) => s.template.id), ["chat", "media", "browsers"]);
+  assert.deepEqual(shown.map((s) => [s.found, s.added]), [[2, false], [1, false], [1, true]]);
+  assert.deepEqual(g.shownTemplates([tp("office", [false])], config), []);
+});

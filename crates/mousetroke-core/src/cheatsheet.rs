@@ -114,7 +114,7 @@ mod tests {
     }
 
     fn binding(name: &str, pattern: Vec<Step>, action: Action) -> Binding {
-        Binding { id: String::new(), name: name.into(), name_key: None, gesture: None, pattern, action, execute_on_match: false, hide_label: false, secured: false, disabled: false, draft: false }
+        Binding { id: String::new(), name: name.into(), name_key: None, gesture: None, pattern, action, execute_on_match: false, hide_label: false, secured: false, disabled: false, draft: false, added_at: None }
     }
 
     fn close(name: &str, pattern: Vec<Step>) -> Binding {

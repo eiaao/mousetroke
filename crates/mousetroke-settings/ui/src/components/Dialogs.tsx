@@ -1,7 +1,7 @@
 import { appIdentity, isMac } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AppIcon, NavIcon } from "./Icons";
+import { AppIcon, GroupIcon, NavIcon } from "./Icons";
 import type { Config, PresetApp, RunningApp, Scope } from "../types";
 import { api, errText } from "../api";
 import { fileName, quoteJoin } from "../gesture";
@@ -43,13 +43,17 @@ export function AppPicker({
   onPickDesktop,
   onPickMany,
   onClose,
+  defaultGroup = -1,
 }: {
   scopes: Scope[];
+  /** 添加程序时默认放进的分组（作用域位置，-1 = 不放进分组）。 */
+  defaultGroup?: number;
   /** Adding a destination from a gesture transfer always creates an enabled app scope. */
   setupOnly?: boolean;
   /** 给分组添加成员：标题改为“添加到分组”，已在本组的置灰。 */
   memberOf?: Scope;
-  onPick: (exe: string, disable: boolean, name?: string) => void;
+  /** `group`：要放进的分组（作用域位置），-1 或缺省 = 不放进分组。 */
+  onPick: (exe: string, disable: boolean, name?: string, group?: number) => void;
   /** 选中桌面（仅 Windows 提供）。 */
   onPickDesktop?: (disable: boolean) => void;
   /** 一次禁用多个（建议清单「全部禁用」）。 */
@@ -58,6 +62,10 @@ export function AppPicker({
 }) {
   // 添加后的用途：单独设置手势，还是在里面禁用手势（远程桌面、3D 软件常用）
   const [disable, setDisable] = useState(false);
+  // 放进分组（#170）：只在添加程序、单独设置手势时提供
+  const groups = setupOnly || memberOf ? [] : scopes.flatMap((s, i) => (s.kind === "group" ? [{ i, s }] : []));
+  const [group, setGroup] = useState(groups.some((g) => g.i === defaultGroup) ? defaultGroup : -1);
+  const pickOne = (exe: string) => onPick(exe, disable, undefined, disable ? -1 : group);
   const [apps, setApps] = useState<RunningApp[] | null>(null);
   const [presets, setPresets] = useState<PresetApp[] | null>(null);
   const [q, setQ] = useState("");
@@ -73,7 +81,7 @@ export function AppPicker({
     try {
       const p = await api.pickWindow();
       if (p?.desktop) onPickDesktop?.(disable);
-      else if (p) onPick(p.exe, disable);
+      else if (p) pickOne(p.exe);
     } catch (e) {
       setPickError(errText(e));
     } finally {
@@ -122,7 +130,20 @@ export function AppPicker({
             {t("ui.picker.mode_disable")}
           </button>
         </div>}
-        <input className="search" type="search" placeholder={disable ? t("ui.picker.search_off") : t("ui.picker.search_on")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="picker-search-row">
+          <input className="search" type="search" placeholder={disable ? t("ui.picker.search_off") : t("ui.picker.search_on")} value={q} onChange={(e) => setQ(e.target.value)} />
+          {!disable && groups.length > 0 && (
+            <label className={"picker-group" + (group >= 0 ? " on" : "")} data-tip={t("ui.picker.into_group")}>
+              <GroupIcon icon={group >= 0 ? groups.find((g) => g.i === group)?.s.icon : "folder"} size={15} />
+              <select aria-label={t("ui.picker.into_group")} value={group} onChange={(e) => setGroup(Number(e.target.value))}>
+                <option value={-1}>{t("ui.picker.no_group")}</option>
+                {groups.map(({ i, s }) => (
+                  <option key={s.id} value={i}>{displayName(s.name, s.name_key) || t("ui.groups.unnamed")}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
         <ul className="app-list">
           {typedRow && (
             <li>
@@ -130,7 +151,7 @@ export function AppPicker({
                 type="button"
                 className="picker-typed"
                 disabled={typedNew.length === 0}
-                onClick={() => (typedNew.length === 1 ? onPick(typedNew[0], disable) : onPickMany(typedNew.map((exe) => ({ exe, name: exe, category: "", path: null }))))}
+                onClick={() => (typedNew.length === 1 ? pickOne(typedNew[0]) : onPickMany(typedNew.map((exe) => ({ exe, name: exe, category: "", path: null }))))}
               >
                 <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><NavIcon kind="add-app" /></span>
                 <strong>{t("ui.picker.add_typed", { names: quoteJoin(typed.names) })}</strong>
@@ -180,7 +201,7 @@ export function AppPicker({
           {apps !== null && shown.length === 0 && !typedRow && <li className="muted">{t("ui.picker.no_match")}</li>}
           {shown.map((a) => (
             <li key={a.exe}>
-              <button type="button" disabled={disable ? isOff(a.exe) : taken(a.exe)} onClick={() => onPick(a.exe, disable)}>
+              <button type="button" disabled={disable ? isOff(a.exe) : taken(a.exe)} onClick={() => pickOne(a.exe)}>
                 <AppIcon exe={a.exe} size={24} />
                 <strong>{isMac() ? a.title || a.exe : fileName(a.exe)}</strong>
                 <span className="muted">
@@ -202,7 +223,7 @@ export function AppPicker({
           className="btn"
           onClick={async () => {
             const p = await api.pickFile("exe", false, t("ui.picker.title"));
-            if (p) onPick(p, disable);
+            if (p) pickOne(p);
           }}
         >
           {t("common.browse")}
