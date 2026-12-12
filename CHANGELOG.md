@@ -2,6 +2,34 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.2 — 2026-12-12
+
+### English
+
+- New trigger **Hold down the left button**: hold the left mouse button, press one or more keyboard keys (for example `B` or `EW`), then release the button to run the action. Ordinary clicking, dragging and text selection are not affected, modifier keys are never intercepted, and only keys that continue one of these gestures are blocked. (#163)
+- New action **Disable gestures in this app** (Mousetroke category): turns gestures off for the app under the cursor. Turn them back on in Settings. It doesn't apply to the desktop or the settings window. (#162)
+- Windows: **Add app…** accepts a file name you type. If the search finds nothing, choose **Add "photos.exe"** (`.exe` is added for you); several names separated by commas or spaces can be added to the disabled list at once. Names match regardless of case or install folder. **Suggested to turn off** now lists only apps found on this computer. (#162)
+- The **Volume up**, **Volume down**, **Brighter** and **Darker** actions have a **Step per action (%)** setting (1–50). The built-in wheel gestures keep their behavior; switch their action to one of these to change it. (#166)
+- Windows portable edition: new optional `local=` in `mousetroke.ini` (for example `local=%LOCALAPPDATA%\mousetroke`) keeps the log, statistics, update state and the settings window's WebView cache on each PC, so the portable folder can be synced between computers without conflicts. The About page shows this folder with an **Open folder** button. Thanks to @opuslux. (#169)
+- The gesture list shows what each action does (site, app, text, menu items and so on), with the full value on hover, and search matches it too. A single click now only selects a gesture; double-click, press Enter or click ✎ to edit it. (#164)
+- Screen edge and corner gestures no longer bring the window under the corner to the front, so a corner set to Alt+Tab switches correctly between a maximized and a small window. Other gestures still activate the window under the cursor first. (#166)
+- Fast wheel scrolling: the label shows only the latest message instead of queuing every tick. On Windows, brightness is now set without starting PowerShell, and quick scrolls are combined, so it keeps up instead of lagging further behind. (#166)
+- **Mousetroke config updated** is no longer shown when Mousetroke changes the settings file itself. The settings window reloads the file when it comes back to the front if it was changed elsewhere. (#162)
+- Windows: a label shown while the trail is fading out no longer fades out with it. (#162)
+
+### 中文
+
+- 新增触发方式“按住左键”：按住鼠标左键，按一个或一串键盘键（如 `B`、`EW`），松开左键执行动作。普通的点击、拖动、选文字不受影响；Ctrl/Shift/Alt/Win 从不拦截，只拦下能接上这类手势的键。（#163）
+- 新动作“在当前程序中禁用手势”（Mousetroke 分类）：在哪个程序里触发就禁用哪个，之后可在设置里重新打开。桌面和设置窗口不适用。（#162）
+- Windows：“添加程序”可以直接输入文件名。搜不到时选“添加「photos.exe」”（自动补 `.exe`）；在禁用列表里可以用逗号或空格一次加多个。按文件名匹配，不分大小写，装在哪个目录都算。“建议禁用”只列本机检测到的程序。（#162）
+- “音量加”“音量减”“调亮屏幕”“调暗屏幕”动作可以设置“每次调整（%）”（1–50）。内置的滚轮手势行为不变，想改幅度就把动作换成这几个。（#166）
+- Windows 便携版：`mousetroke.ini` 新增可选的 `local=`（如 `local=%LOCALAPPDATA%\mousetroke`），日志、统计、更新状态和设置窗口的 WebView 缓存放在各自电脑上，便携文件夹可以在多台电脑之间同步而不冲突。“关于”页会显示这个文件夹，并有“打开文件夹”按钮。感谢 @opuslux。（#169）
+- 手势列表显示动作的具体内容（网址、程序、文字、菜单项等），悬停看完整内容，搜索也能搜到。单击只选中手势，双击、回车或点 ✎ 才打开编辑。（#164）
+- 屏幕边缘和角落的手势不再先激活角落下的窗口，用触发角发 Alt+Tab 在最大化窗口和小窗口之间切换正常了。其他手势仍先激活鼠标下的窗口。（#166）
+- 快速滚动滚轮时，提示只显示最新一条，不再逐条排队；Windows 调亮度不再经过 PowerShell，连续滚动会合并调节，不再越调越慢。（#166）
+- Mousetroke 自己修改配置文件时不再弹“Mousetroke 配置已更新”。设置窗口回到前台时，若配置文件在别处被改过，会重新载入。（#162）
+- Windows：轨迹淡出过程中出现的提示不再跟着一起淡掉。（#162）
+
 ## 0.4.1 — 2026-12-10
 
 ### English
