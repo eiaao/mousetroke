@@ -137,11 +137,11 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 8
 | Wiedergabe / Pause<br>`media.play_pause` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | — | ✓ | ✓ |
 | Vorheriger Titel<br>`media.previous` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | — | ✓ | ✓ |
 | Nächster Titel<br>`media.next` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | — | ✓ | ✓ |
-| Lauter<br>`media.volume_up` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | — | ✓ | ✓ |
-| Leiser<br>`media.volume_down` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | — | ✓ | ✓ |
+| Lauter<br>`media.volume_up` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | Schrittweite (%) (`step`): Standard: `2` | ✓ | ✓ |
+| Leiser<br>`media.volume_down` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | Schrittweite (%) (`step`): Standard: `2` | ✓ | ✓ |
 | Stumm<br>`media.mute` | Medientasten des Systems; Unterstützung durch den Player erforderlich. | — | ✓ | ✓ |
-| Heller<br>`display.brightness_up` | Systemhelligkeit; hängt von Bildschirm und Treiber ab. | — | ✓ | ✓ |
-| Dunkler<br>`display.brightness_down` | Systemhelligkeit; hängt von Bildschirm und Treiber ab. | — | ✓ | ✓ |
+| Heller<br>`display.brightness_up` | Systemhelligkeit; hängt von Bildschirm und Treiber ab. | Schrittweite (%) (`step`): Standard: `10` | ✓ | ✓ |
+| Dunkler<br>`display.brightness_down` | Systemhelligkeit; hängt von Bildschirm und Treiber ab. | Schrittweite (%) (`step`): Standard: `10` | ✓ | ✓ |
 
 ### Öffnen
 

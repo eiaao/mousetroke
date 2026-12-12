@@ -137,11 +137,11 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 87 voci. ✓
 | Riproduci / pausa<br>`media.play_pause` | Tasti multimediali di sistema; richiede il supporto del lettore. | — | ✓ | ✓ |
 | Traccia precedente<br>`media.previous` | Tasti multimediali di sistema; richiede il supporto del lettore. | — | ✓ | ✓ |
 | Traccia successiva<br>`media.next` | Tasti multimediali di sistema; richiede il supporto del lettore. | — | ✓ | ✓ |
-| Alza il volume<br>`media.volume_up` | Tasti multimediali di sistema; richiede il supporto del lettore. | — | ✓ | ✓ |
-| Abbassa il volume<br>`media.volume_down` | Tasti multimediali di sistema; richiede il supporto del lettore. | — | ✓ | ✓ |
+| Alza il volume<br>`media.volume_up` | Tasti multimediali di sistema; richiede il supporto del lettore. | Passo per azione (%) (`step`): predefinito: `2` | ✓ | ✓ |
+| Abbassa il volume<br>`media.volume_down` | Tasti multimediali di sistema; richiede il supporto del lettore. | Passo per azione (%) (`step`): predefinito: `2` | ✓ | ✓ |
 | Silenzia<br>`media.mute` | Tasti multimediali di sistema; richiede il supporto del lettore. | — | ✓ | ✓ |
-| Più luminoso<br>`display.brightness_up` | Luminosità di sistema; dipende da schermo e driver. | — | ✓ | ✓ |
-| Meno luminoso<br>`display.brightness_down` | Luminosità di sistema; dipende da schermo e driver. | — | ✓ | ✓ |
+| Più luminoso<br>`display.brightness_up` | Luminosità di sistema; dipende da schermo e driver. | Passo per azione (%) (`step`): predefinito: `10` | ✓ | ✓ |
+| Meno luminoso<br>`display.brightness_down` | Luminosità di sistema; dipende da schermo e driver. | Passo per azione (%) (`step`): predefinito: `10` | ✓ | ✓ |
 
 ### Apri
 

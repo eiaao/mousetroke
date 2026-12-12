@@ -1283,6 +1283,7 @@
   "preset.cheatsheet.empty": "No gestures available for this app",
   "preset.param.method": "Input method",
   "preset.param.paste_delay_ms": "Wait after paste (ms)",
+  "preset.param.step": "Step per action (%)",
   "preset.param.text": "Text",
   "preset.param.format": "Date and time format",
   "preset.param.custom_format": "Custom format",

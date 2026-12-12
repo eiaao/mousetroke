@@ -374,8 +374,12 @@ pub enum Action {
         #[serde(default)]
         allow_child: bool,
     },
-    /// 系统功能键（亮度/媒体等）。
-    SystemKey { key: String },
+    /// 系统功能键（亮度/媒体等）。`step`：音量、亮度每次调整的幅度（%），缺省按系统默认（#166）。
+    SystemKey {
+        key: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        step: Option<u32>,
+    },
     /// 预置动作在执行时按平台和界面语言展开。
     Preset {
         id: String,
@@ -431,7 +435,11 @@ enum KnownAction {
         #[serde(default)]
         allow_child: bool,
     },
-    SystemKey { key: String },
+    SystemKey {
+        key: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        step: Option<u32>,
+    },
     Preset {
         id: String,
         #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]

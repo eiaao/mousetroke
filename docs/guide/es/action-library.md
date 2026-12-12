@@ -137,11 +137,11 @@ Las tablas siguientes se generan a partir del registro e incluyen las 87 entrada
 | Reproducir / pausar<br>`media.play_pause` | Teclas multimedia del sistema; requieren un reproductor compatible. | — | ✓ | ✓ |
 | Pista anterior<br>`media.previous` | Teclas multimedia del sistema; requieren un reproductor compatible. | — | ✓ | ✓ |
 | Pista siguiente<br>`media.next` | Teclas multimedia del sistema; requieren un reproductor compatible. | — | ✓ | ✓ |
-| Subir volumen<br>`media.volume_up` | Teclas multimedia del sistema; requieren un reproductor compatible. | — | ✓ | ✓ |
-| Bajar volumen<br>`media.volume_down` | Teclas multimedia del sistema; requieren un reproductor compatible. | — | ✓ | ✓ |
+| Subir volumen<br>`media.volume_up` | Teclas multimedia del sistema; requieren un reproductor compatible. | Paso por acción (%) (`step`): predeterminado: `2` | ✓ | ✓ |
+| Bajar volumen<br>`media.volume_down` | Teclas multimedia del sistema; requieren un reproductor compatible. | Paso por acción (%) (`step`): predeterminado: `2` | ✓ | ✓ |
 | Silenciar<br>`media.mute` | Teclas multimedia del sistema; requieren un reproductor compatible. | — | ✓ | ✓ |
-| Más brillo<br>`display.brightness_up` | Brillo del sistema; depende de la pantalla y sus controladores. | — | ✓ | ✓ |
-| Menos brillo<br>`display.brightness_down` | Brillo del sistema; depende de la pantalla y sus controladores. | — | ✓ | ✓ |
+| Más brillo<br>`display.brightness_up` | Brillo del sistema; depende de la pantalla y sus controladores. | Paso por acción (%) (`step`): predeterminado: `10` | ✓ | ✓ |
+| Menos brillo<br>`display.brightness_down` | Brillo del sistema; depende de la pantalla y sus controladores. | Paso por acción (%) (`step`): predeterminado: `10` | ✓ | ✓ |
 
 ### Abrir
 

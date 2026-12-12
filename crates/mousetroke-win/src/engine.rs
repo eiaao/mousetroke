@@ -232,8 +232,9 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
     let activate_identity = action.activates_app_identity();
     match action {
         Action::KeySequence { keys, .. } => {
-            // 按键发给手势开始时鼠标下的窗口：它不在前台就先激活（#159）。
-            if let Some(t) = &target {
+            // 按键发给手势开始时鼠标下的窗口：它不在前台就先激活（#159）；
+            // 触发角发给当前前台窗口（#166：角落下的最大化窗口被激活后 Alt+Tab 只会切回原窗口）
+            if let Some(t) = target.as_ref().filter(|t| !t.keep_focus) {
                 if input::bring_to_front(t.hwnd) {
                     std::thread::sleep(std::time::Duration::from_millis(30));
                 }
@@ -287,7 +288,7 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
                 }
             });
         }
-        Action::SystemKey { key } => input::inject_system_key(&key),
+        Action::SystemKey { key, step } => input::inject_system_key(&key, step),
         Action::Lua { code } => {
             let ctx = crate::lua::LuaCtx::from_vars(
                 pos,
@@ -324,7 +325,7 @@ mod tests {
 
     #[test]
     fn windows_host_preserves_ignored_targets() {
-        let mut target = Target { wid: 0, pid: 0, exe: None, is_desktop: false, class: String::new() };
+        let mut target = Target { wid: 0, pid: 0, exe: None, is_desktop: false, class: String::new(), keep_focus: false };
         for class in [
             "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland",
             "Xaml_WindowedPopupClass", "XamlExplorerHostIslandWindow", "Windows.UI.Core.CoreWindow", "#32768",
@@ -359,6 +360,7 @@ mod tests {
                 exe: Some(r"C:\app\chrome.exe".into()),
                 is_desktop: true,
                 class: "WorkerW".into(),
+                keep_focus: true,
             };
             let shared: Target = target.clone().into();
             assert_eq!(shared.wid, wid);
@@ -368,6 +370,7 @@ mod tests {
             assert_eq!(restored.exe, target.exe);
             assert_eq!(restored.is_desktop, target.is_desktop);
             assert_eq!(restored.class, target.class);
+            assert_eq!(restored.keep_focus, target.keep_focus);
         }
     }
 }

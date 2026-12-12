@@ -137,11 +137,11 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 87 entrad
 | Reproduzir / pausar<br>`media.play_pause` | Teclas de mídia do sistema; exige suporte do player. | — | ✓ | ✓ |
 | Faixa anterior<br>`media.previous` | Teclas de mídia do sistema; exige suporte do player. | — | ✓ | ✓ |
 | Faixa seguinte<br>`media.next` | Teclas de mídia do sistema; exige suporte do player. | — | ✓ | ✓ |
-| Aumentar volume<br>`media.volume_up` | Teclas de mídia do sistema; exige suporte do player. | — | ✓ | ✓ |
-| Diminuir volume<br>`media.volume_down` | Teclas de mídia do sistema; exige suporte do player. | — | ✓ | ✓ |
+| Aumentar volume<br>`media.volume_up` | Teclas de mídia do sistema; exige suporte do player. | Passo por ação (%) (`step`): padrão: `2` | ✓ | ✓ |
+| Diminuir volume<br>`media.volume_down` | Teclas de mídia do sistema; exige suporte do player. | Passo por ação (%) (`step`): padrão: `2` | ✓ | ✓ |
 | Sem som<br>`media.mute` | Teclas de mídia do sistema; exige suporte do player. | — | ✓ | ✓ |
-| Aumentar brilho<br>`display.brightness_up` | Brilho do sistema; depende da tela e do driver. | — | ✓ | ✓ |
-| Diminuir brilho<br>`display.brightness_down` | Brilho do sistema; depende da tela e do driver. | — | ✓ | ✓ |
+| Aumentar brilho<br>`display.brightness_up` | Brilho do sistema; depende da tela e do driver. | Passo por ação (%) (`step`): padrão: `10` | ✓ | ✓ |
+| Diminuir brilho<br>`display.brightness_down` | Brilho do sistema; depende da tela e do driver. | Passo por ação (%) (`step`): padrão: `10` | ✓ | ✓ |
 
 ### Abrir
 

@@ -694,8 +694,9 @@ fn shell_process() -> Option<u32> {
     (pid != 0).then_some(pid)
 }
 
-/// 注入系统功能键（媒体键）。
-pub fn inject_system_key(key: &str) {
+/// 注入系统功能键（媒体键）。`step`：音量、亮度每次调整的幅度（%）；
+/// 音量键每下 2%，按幅度折算成按几下（#166）。
+pub fn inject_system_key(key: &str, step: Option<u32>) {
     let upper = key.to_ascii_uppercase();
     let vk: u16 = match upper.as_str() {
         "PREVIOUS" => 0xB1,
@@ -706,7 +707,8 @@ pub fn inject_system_key(key: &str) {
         "SOUND_UP" | "VOLUME_UP" => 0xAF,
         "BRIGHTNESS_UP" | "BRIGHTNESS_DOWN" => {
             let (x, y) = get_cursor_pos();
-            let delta = if upper == "BRIGHTNESS_UP" { 10 } else { -10 };
+            let step = step.unwrap_or(10).min(50) as i32;
+            let delta = if upper == "BRIGHTNESS_UP" { step } else { -step };
             use mousetroke_core::i18n::{keys, t, tf};
             match crate::brightness::adjust(x, y, delta) {
                 Some(v) => crate::engine::push_toast(tf(keys::OVERLAY_BRIGHTNESS, &[("value", &v.to_string())]), 900),
@@ -719,8 +721,16 @@ pub fn inject_system_key(key: &str) {
             return;
         }
     };
-    send_vk(vk, true);
-    send_vk(vk, false);
+    let presses = if matches!(vk, 0xAE | 0xAF) { volume_presses(step) } else { 1 };
+    for _ in 0..presses {
+        send_vk(vk, true);
+        send_vk(vk, false);
+    }
+}
+
+/// Windows 音量键每下 2%：幅度折算成按几下，至少一下。
+fn volume_presses(step: Option<u32>) -> u32 {
+    step.map_or(1, |s| s.min(50).div_ceil(2)).max(1)
 }
 
 /// 在 (x, y) 弹出自定义菜单（**必须在专用工作线程调用**——模态循环），
@@ -1374,5 +1384,17 @@ mod selection_capture_tests {
         eprintln!("没有选中文字 / 全选后取到的内容: {captured:?}");
         assert_eq!(captured.0, None, "把剪贴板里的旧内容当成了选中文字");
         assert_eq!(captured.1.as_deref(), Some("mtselected"), "全选后应取到刚放进去的文字");
+    }
+}
+
+#[cfg(test)]
+mod volume_step_tests {
+    use super::*;
+
+    #[test]
+    fn volume_step_becomes_key_presses() {
+        for (step, presses) in [(None, 1), (Some(1), 1), (Some(2), 1), (Some(3), 2), (Some(10), 5), (Some(50), 25), (Some(u32::MAX), 25)] {
+            assert_eq!(volume_presses(step), presses, "{step:?}");
+        }
     }
 }

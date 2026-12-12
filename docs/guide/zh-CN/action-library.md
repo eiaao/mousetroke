@@ -137,11 +137,11 @@ order: 5.5
 | 播放/暂停<br>`media.play_pause` | 系统媒体键；需要播放器支持。 | — | ✓ | ✓ |
 | 上一曲<br>`media.previous` | 系统媒体键；需要播放器支持。 | — | ✓ | ✓ |
 | 下一曲<br>`media.next` | 系统媒体键；需要播放器支持。 | — | ✓ | ✓ |
-| 音量加<br>`media.volume_up` | 系统媒体键；需要播放器支持。 | — | ✓ | ✓ |
-| 音量减<br>`media.volume_down` | 系统媒体键；需要播放器支持。 | — | ✓ | ✓ |
+| 音量加<br>`media.volume_up` | 系统媒体键；需要播放器支持。 | 每次调整（%） (`step`): 默认 `2` | ✓ | ✓ |
+| 音量减<br>`media.volume_down` | 系统媒体键；需要播放器支持。 | 每次调整（%） (`step`): 默认 `2` | ✓ | ✓ |
 | 静音<br>`media.mute` | 系统媒体键；需要播放器支持。 | — | ✓ | ✓ |
-| 调亮屏幕<br>`display.brightness_up` | 系统亮度控制；取决于显示器和驱动支持。 | — | ✓ | ✓ |
-| 调暗屏幕<br>`display.brightness_down` | 系统亮度控制；取决于显示器和驱动支持。 | — | ✓ | ✓ |
+| 调亮屏幕<br>`display.brightness_up` | 系统亮度控制；取决于显示器和驱动支持。 | 每次调整（%） (`step`): 默认 `10` | ✓ | ✓ |
+| 调暗屏幕<br>`display.brightness_down` | 系统亮度控制；取决于显示器和驱动支持。 | 每次调整（%） (`step`): 默认 `10` | ✓ | ✓ |
 
 ### 打开
 

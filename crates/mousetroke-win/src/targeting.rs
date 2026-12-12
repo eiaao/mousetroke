@@ -19,6 +19,8 @@ pub struct Target {
     pub is_desktop: bool,
     /// 根窗口类名。
     pub class: String,
+    /// 见 [`mousetroke_engine::Target::keep_focus`]。
+    pub keep_focus: bool,
 }
 
 /// 系统外壳界面：任务栏、通知区域及其溢出面板、开始菜单、弹出菜单等。
@@ -46,13 +48,13 @@ pub(crate) fn is_shell_ui_class(class: &str) -> bool {
 
 impl From<Target> for mousetroke_engine::Target {
     fn from(t: Target) -> Self {
-        Self { wid: t.hwnd.0 as usize, pid: t.pid, exe: t.exe, is_desktop: t.is_desktop, class: t.class }
+        Self { wid: t.hwnd.0 as usize, pid: t.pid, exe: t.exe, is_desktop: t.is_desktop, class: t.class, keep_focus: t.keep_focus }
     }
 }
 
 impl From<mousetroke_engine::Target> for Target {
     fn from(t: mousetroke_engine::Target) -> Self {
-        Self { hwnd: HWND(t.wid as *mut _), pid: t.pid, exe: t.exe, is_desktop: t.is_desktop, class: t.class }
+        Self { hwnd: HWND(t.wid as *mut _), pid: t.pid, exe: t.exe, is_desktop: t.is_desktop, class: t.class, keep_focus: t.keep_focus }
     }
 }
 
@@ -84,6 +86,7 @@ pub fn resolve_under_cursor(x: i32, y: i32) -> Target {
             exe: if is_desktop { None } else { exe_of(pid) },
             is_desktop,
             class,
+            keep_focus: false,
         }
     }
 }
@@ -216,7 +219,7 @@ pub fn fullscreen_target() -> Option<Target> {
     }
     let mut pid = 0;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)); }
-    Some(Target { hwnd, pid, exe: exe_of(pid), is_desktop: false, class: class_name(hwnd) })
+    Some(Target { hwnd, pid, exe: exe_of(pid), is_desktop: false, class: class_name(hwnd), keep_focus: false })
 }
 
 /// 见 [`is_foreground_fullscreen`]。

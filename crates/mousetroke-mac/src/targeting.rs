@@ -102,6 +102,7 @@ fn target(app: &NSRunningApplication, wid: usize) -> Target {
         exe,
         class,
         is_desktop: false,
+        keep_focus: false,
     }
 }
 pub fn ignored(target: &Target) -> bool {
@@ -251,6 +252,7 @@ pub fn at(x: i32, y: i32) -> Target {
                 exe: None,
                 class: String::new(),
                 is_desktop: false,
+                keep_focus: false,
             });
         let elapsed = start.elapsed();
         if elapsed.as_micros() > 2000 && !snapshot.warned_slow {

@@ -1339,6 +1339,7 @@
   "preset.cheatsheet.empty": "Для этого приложения нет жестов",
   "preset.param.method": "Способ ввода",
   "preset.param.paste_delay_ms": "Ожидание после вставки (мс)",
+  "preset.param.step": "Шаг за раз (%)",
   "preset.param.text": "Текст",
   "preset.param.format": "Формат даты и времени",
   "preset.param.custom_format": "Свой формат",

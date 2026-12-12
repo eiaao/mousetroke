@@ -174,6 +174,9 @@ const TRANSLATE_PARAMS: &[Param] = &[
         Choice { value: "it-IT", label_key: "lang.name.it_it" }, Choice { value: "ko-KR", label_key: "lang.name.ko_kr" },
     ] }, default: ParamDefault::Literal("ui"), visible_when: None },
 ];
+/// 音量、亮度每次调整的幅度（%，#166）。默认值即原来的固定步进：Windows 音量键每下 2%，亮度 10%。
+const VOLUME_PARAMS: &[Param] = &[Param { name: "step", label_key: "preset.param.step", kind: ParamKind::Number { min: 1, max: 50, step: 1 }, default: ParamDefault::Literal("2"), visible_when: None }];
+const BRIGHTNESS_PARAMS: &[Param] = &[Param { name: "step", label_key: "preset.param.step", kind: ParamKind::Number { min: 1, max: 50, step: 1 }, default: ParamDefault::Literal("10"), visible_when: None }];
 const WEBSITE_PARAMS: &[Param] = &[Param { name: "url", label_key: "preset.param.url", kind: ParamKind::Url, default: ParamDefault::Literal("https://mousetroke.com/"), visible_when: None }];
 const FOLDER_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Literal(""), visible_when: None }];
 const FILE_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::File }, default: ParamDefault::Literal(""), visible_when: None }];
@@ -286,11 +289,11 @@ pub static REGISTRY: &[Preset] = &[
     preset!("media.play_pause", Media, system("PLAY_PAUSE"), system("PLAY_PAUSE")),
     preset!("media.previous", Media, system("PREVIOUS"), system("PREVIOUS")),
     preset!("media.next", Media, system("NEXT"), system("NEXT")),
-    preset!("media.volume_up", Media, system("VOLUME_UP"), system("VOLUME_UP")),
-    preset!("media.volume_down", Media, system("VOLUME_DOWN"), system("VOLUME_DOWN")),
+    preset!("media.volume_up", Media, system("VOLUME_UP"), system("VOLUME_UP"), VOLUME_PARAMS),
+    preset!("media.volume_down", Media, system("VOLUME_DOWN"), system("VOLUME_DOWN"), VOLUME_PARAMS),
     preset!("media.mute", Media, system("MUTE"), system("MUTE")),
-    preset!("display.brightness_up", Media, system("BRIGHTNESS_UP"), system("BRIGHTNESS_UP")),
-    preset!("display.brightness_down", Media, system("BRIGHTNESS_DOWN"), system("BRIGHTNESS_DOWN")),
+    preset!("display.brightness_up", Media, system("BRIGHTNESS_UP"), system("BRIGHTNESS_UP"), BRIGHTNESS_PARAMS),
+    preset!("display.brightness_down", Media, system("BRIGHTNESS_DOWN"), system("BRIGHTNESS_DOWN"), BRIGHTNESS_PARAMS),
     preset!("open.website", Open, implemented(Expansion::Website), implemented(Expansion::Website), WEBSITE_PARAMS),
     preset!("open.folder", Open, implemented(Expansion::OpenPath), implemented(Expansion::OpenPath), FOLDER_PARAMS),
     preset!("open.file", Open, implemented(Expansion::OpenPath), implemented(Expansion::OpenPath), FILE_PARAMS),
@@ -386,7 +389,13 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
         Expansion::Native(_) => unreachable!(),
         Expansion::Keys(keys) => Action::KeySequence { keys: keys.into(), mode: SendMode::DownUp, secured: false },
         Expansion::Window(op) => Action::WindowOp { op, allow_child: false },
-        Expansion::SystemKey(key) => Action::SystemKey { key: key.into() },
+        Expansion::SystemKey(key) => {
+            let step = match values.get("step") {
+                None => None,
+                Some(v) => Some(v.as_str().and_then(|s| s.trim().parse::<u32>().ok()).filter(|n| (1..=50).contains(n)).ok_or_else(|| invalid("step"))?),
+            };
+            Action::SystemKey { key: key.into(), step }
+        }
         Expansion::Launch(exe) => launch_action(exe, None),
         Expansion::Shell(script) => Action::Shell { script: script.into() },
         Expansion::SelectedUrl => url_action("%MS_SELECTED_TEXT%"),

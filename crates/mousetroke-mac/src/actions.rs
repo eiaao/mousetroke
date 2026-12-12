@@ -428,8 +428,9 @@ fn dispatch(request: Request) {
     } = &request;
     match action {
         Action::KeySequence { .. } => {
-            // 按键发给手势开始时鼠标下的窗口：先激活其应用并把该窗口提到最前（#159）。
-            let Some(target) = target else {
+            // 按键发给手势开始时鼠标下的窗口：先激活其应用并把该窗口提到最前（#159）；
+            // 触发角发给当前前台（#166）
+            let Some(target) = target.as_ref().filter(|t| !t.keep_focus) else {
                 crate::input::enqueue(action.clone());
                 return;
             };
@@ -490,7 +491,7 @@ fn dispatch(request: Request) {
             url_template,
             browser,
         } => open_url(&vars::expand_url(url_template, vars), browser.as_deref()),
-        Action::SystemKey { key } => system_key(key),
+        Action::SystemKey { key, step } => system_key(key, *step),
         Action::Menu { items, .. } => {
             if let Some(mtm) = MainThreadMarker::new() {
                 if let Some(action) = crate::menu::popup(items, *pos, mtm) {
@@ -655,7 +656,9 @@ fn process(build: impl FnOnce() -> Command + Send + 'static, shell: bool) {
         PROCESSES.fetch_sub(1, Ordering::Relaxed);
     });
 }
-fn system_key(key: &str) {
+/// `step`：音量、亮度每次调整的幅度（%）。系统键每下一档（1/16 ≈ 6.25%），
+/// 按幅度折算成按几下，向下取整、至少一下（默认的 2%/10% 仍是一下，#166）。
+fn system_key(key: &str, step: Option<u32>) {
     let Some(code) = helpers::media_code(key) else {
         crate::log!("未知系统键，跳过动作");
         return;
@@ -673,8 +676,11 @@ fn system_key(key: &str) {
         crate::log!("创建系统键事件失败");
         return;
     };
-    for event in events {
-        CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&event));
+    let presses = if code <= 3 { helpers::media_presses(step) } else { 1 };
+    for _ in 0..presses {
+        for event in &events {
+            CGEvent::post(CGEventTapLocation::HIDEventTap, Some(event));
+        }
     }
 }
 
@@ -700,7 +706,7 @@ mod tests {
                 url_template: "%MS_SELECTED_TEXT%".into(),
                 browser: None,
             },
-            Action::SystemKey { key: "PLAY".into() },
+            Action::SystemKey { key: "PLAY".into(), step: None },
             Action::Menu {
                 columns: 2,
                 items: Vec::new(),

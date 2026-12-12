@@ -137,11 +137,11 @@ order: 5.5
 | 播放/暫停<br>`media.play_pause` | 系統媒體鍵；需要播放器支援。 | — | ✓ | ✓ |
 | 上一首<br>`media.previous` | 系統媒體鍵；需要播放器支援。 | — | ✓ | ✓ |
 | 下一首<br>`media.next` | 系統媒體鍵；需要播放器支援。 | — | ✓ | ✓ |
-| 調高音量<br>`media.volume_up` | 系統媒體鍵；需要播放器支援。 | — | ✓ | ✓ |
-| 調低音量<br>`media.volume_down` | 系統媒體鍵；需要播放器支援。 | — | ✓ | ✓ |
+| 調高音量<br>`media.volume_up` | 系統媒體鍵；需要播放器支援。 | 每次調整（%） (`step`): 預設 `2` | ✓ | ✓ |
+| 調低音量<br>`media.volume_down` | 系統媒體鍵；需要播放器支援。 | 每次調整（%） (`step`): 預設 `2` | ✓ | ✓ |
 | 靜音<br>`media.mute` | 系統媒體鍵；需要播放器支援。 | — | ✓ | ✓ |
-| 調亮螢幕<br>`display.brightness_up` | 系統亮度控制；取決於顯示器和驅動支援。 | — | ✓ | ✓ |
-| 調暗螢幕<br>`display.brightness_down` | 系統亮度控制；取決於顯示器和驅動支援。 | — | ✓ | ✓ |
+| 調亮螢幕<br>`display.brightness_up` | 系統亮度控制；取決於顯示器和驅動支援。 | 每次調整（%） (`step`): 預設 `10` | ✓ | ✓ |
+| 調暗螢幕<br>`display.brightness_down` | 系統亮度控制；取決於顯示器和驅動支援。 | 每次調整（%） (`step`): 預設 `10` | ✓ | ✓ |
 
 ### 開啟
 
