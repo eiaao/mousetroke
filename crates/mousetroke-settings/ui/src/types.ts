@@ -55,7 +55,7 @@ export type AdvancedAction =
       activate_by_identity?: boolean;
     }
   | { type: "window_op"; op: WindowOpKind; allow_child?: boolean }
-  | { type: "system_key"; key: string };
+  | { type: "system_key"; key: string; step?: number };
 
 export interface PresetAction { type: "preset"; id: string; params?: Record<string, unknown> }
 /** 原始未来类型直接往返；界面通过类型守卫展示只读卡片，不增加 JSON 包装。 */

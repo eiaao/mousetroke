@@ -137,11 +137,11 @@ The tables below are generated from the registry and include all 87 entries. ✓
 | Play / pause<br>`media.play_pause` | System media keys; requires player support. | — | ✓ | ✓ |
 | Previous track<br>`media.previous` | System media keys; requires player support. | — | ✓ | ✓ |
 | Next track<br>`media.next` | System media keys; requires player support. | — | ✓ | ✓ |
-| Volume up<br>`media.volume_up` | System media keys; requires player support. | — | ✓ | ✓ |
-| Volume down<br>`media.volume_down` | System media keys; requires player support. | — | ✓ | ✓ |
+| Volume up<br>`media.volume_up` | System media keys; requires player support. | Step per action (%) (`step`): default `2` | ✓ | ✓ |
+| Volume down<br>`media.volume_down` | System media keys; requires player support. | Step per action (%) (`step`): default `2` | ✓ | ✓ |
 | Mute<br>`media.mute` | System media keys; requires player support. | — | ✓ | ✓ |
-| Brighter<br>`display.brightness_up` | System brightness control; depends on display and driver support. | — | ✓ | ✓ |
-| Darker<br>`display.brightness_down` | System brightness control; depends on display and driver support. | — | ✓ | ✓ |
+| Brighter<br>`display.brightness_up` | System brightness control; depends on display and driver support. | Step per action (%) (`step`): default `10` | ✓ | ✓ |
+| Darker<br>`display.brightness_down` | System brightness control; depends on display and driver support. | Step per action (%) (`step`): default `10` | ✓ | ✓ |
 
 ### Open
 

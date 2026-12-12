@@ -341,6 +341,7 @@ fn convert_command(c: &LegacyCommand) -> Action {
                 .find(|(k, _)| k != &"$type")
                 .map(|(_, v)| v.to_string().trim_matches('"').to_string())
                 .unwrap_or_default(),
+            step: None,
         },
     }
 }

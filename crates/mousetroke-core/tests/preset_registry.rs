@@ -293,3 +293,19 @@ fn windows_system_program_presets_use_explicit_system_root_paths() {
         assert!(exe.contains("%SystemRoot%"));
     }
 }
+
+/// 音量、亮度的步进参数（#166）：默认即原来的固定步进，可自定义 1–50%，超范围拒绝。
+#[test]
+fn volume_and_brightness_presets_carry_step() {
+    let step = |id: &str, value: Option<&str>| {
+        let mut params = Params::new();
+        if let Some(v) = value { params.insert("step".into(), serde_json::Value::String(v.into())); }
+        expand(id, Platform::Windows, &params, Lang::EnUs)
+    };
+    assert_eq!(step("media.volume_up", None), Ok(Action::SystemKey { key: "VOLUME_UP".into(), step: Some(2) }));
+    assert_eq!(step("display.brightness_down", None), Ok(Action::SystemKey { key: "BRIGHTNESS_DOWN".into(), step: Some(10) }));
+    assert_eq!(step("display.brightness_up", Some("5")), Ok(Action::SystemKey { key: "BRIGHTNESS_UP".into(), step: Some(5) }));
+    assert!(step("media.volume_down", Some("0")).is_err());
+    assert!(step("media.volume_down", Some("51")).is_err());
+    assert_eq!(step("media.mute", None), Ok(Action::SystemKey { key: "MUTE".into(), step: None }));
+}

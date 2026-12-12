@@ -442,7 +442,8 @@ impl Engine {
             crate::log!("空闲，归还工作集");
             self.host.trim_memory();
         }
-        let next = TOASTS.lock().ok().and_then(|mut q| q.pop_front());
+        // 只显示最新的一条：连续滚轮调亮度时每格一条，逐条排队会越积越久、跟不上（#166）
+        let next = TOASTS.lock().ok().and_then(|mut q| q.drain(..).next_back());
         if let Some((msg, dur)) = next {
             self.label_deadline = Some(now + dur);
             let (x, y) = self.host.cursor_pos();
@@ -937,6 +938,9 @@ impl Engine {
         self.start_capture(Trigger::Edge(e), x, y);
         if let Some(cap) = &mut self.capture {
             cap.edge_screen = Some(screen);
+        }
+        if let Some(t) = &mut self.target {
+            t.keep_focus = true;
         }
         let steps = vec![matcher::build_steps(Trigger::Edge(e), &[], None)];
         if let Some(b) = self.match_steps(&steps, &[], None) {

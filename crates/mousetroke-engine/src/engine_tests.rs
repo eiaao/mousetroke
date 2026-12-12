@@ -12,6 +12,8 @@ use super::*;
 struct Log {
     replays: Vec<(B, bool)>,
     executed: Vec<String>,
+    /// 每次执行时目标的 keep_focus。
+    keep_focus: Vec<bool>,
     /// execute_then_release 补发的抬起（在动作之后）。
     releases: Vec<B>,
     lines: usize,
@@ -72,7 +74,7 @@ impl Host for FakeHost {
     }
     fn target_at(&self, _: i32, _: i32) -> Target {
         let (class, exe) = self.under.borrow().clone();
-        Target { wid: 0, pid: 0, exe, is_desktop: false, class }
+        Target { wid: 0, pid: 0, exe, is_desktop: false, class, keep_focus: false }
     }
     fn ignore_target(&self, target: &Target) -> bool {
         // 假宿主按 Windows 用例标记需要放行的窗口；平台判定留在宿主。
@@ -97,9 +99,10 @@ impl Host for FakeHost {
     fn replay(&self, btn: B, click: bool) {
         self.log.borrow_mut().replays.push((btn, click));
     }
-    fn execute(&self, action: Action, _: Option<Target>, _: Vars, _: (i32, i32)) {
+    fn execute(&self, action: Action, target: Option<Target>, _: Vars, _: (i32, i32)) {
         if let Action::Shell { script } = action {
             self.log.borrow_mut().executed.push(script);
+            self.log.borrow_mut().keep_focus.push(target.is_some_and(|t| t.keep_focus));
         }
     }
     fn execute_then_release(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: B) {
@@ -231,7 +234,7 @@ impl T {
         *self.under.borrow_mut() = (class.into(), exe.map(Into::into));
     }
     fn fullscreen(&self, exe: Option<&str>) {
-        *self.fullscreen.borrow_mut() = Some(Target { wid: 1, pid: 1, exe: exe.map(Into::into), is_desktop: false, class: String::new() });
+        *self.fullscreen.borrow_mut() = Some(Target { wid: 1, pid: 1, exe: exe.map(Into::into), is_desktop: false, class: String::new(), keep_focus: false });
     }
     fn down(&mut self, btn: B) -> Verdict {
         let (x, y) = self.pos;
@@ -870,7 +873,7 @@ fn overlong_scribble_throws_a_bomb_with_cooldown_and_opt_out() {
     cfg.settings.pause_on_fullscreen = false;
     drop(t);
     let mut t = T::with_config(cfg);
-    *t.fullscreen.borrow_mut() = Some(Target { wid: 0, pid: 0, exe: Some("game.exe".into()), is_desktop: false, class: String::new() });
+    *t.fullscreen.borrow_mut() = Some(Target { wid: 0, pid: 0, exe: Some("game.exe".into()), is_desktop: false, class: String::new(), keep_focus: false });
     scribble(&mut t);
     assert!(t.log.borrow().effects.is_empty());
 }
@@ -1814,4 +1817,30 @@ fn disable_here_adds_disabled_app_scope_to_config_file() {
     // 提示队列是全局的：清掉，免得被后面的测试取到
     TOASTS.lock().unwrap().clear();
     std::fs::remove_file(&path).unwrap();
+}
+
+/// 触发角的按键发给当前前台窗口，不先激活角落下的窗口（#166）；普通手势仍先激活鼠标下的窗口（#159）。
+#[test]
+fn edge_actions_keep_focus_other_gestures_activate() {
+    let mut t = T::new(false);
+    t.dwell(0, 1079); // 左下角 = start
+    t.to(960, 540);
+    t.down(B::Right);
+    t.drag(960, 740);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["start", "down"]);
+    assert_eq!(t.log.borrow().keep_focus, [true, false]);
+}
+
+/// 连续滚轮调亮度时每格一条提示：只显示最新的一条，不逐条排队（#166）。
+#[test]
+fn toast_tick_shows_only_the_newest_toast() {
+    let mut t = T::new(false);
+    TOASTS.lock().unwrap().clear();
+    for v in ["亮度 40%", "亮度 50%", "亮度 60%"] {
+        push_toast(v.into(), 900);
+    }
+    t.e.toast_tick();
+    assert_eq!(t.log.borrow().labels, ["亮度 60%"]);
+    assert!(TOASTS.lock().unwrap().is_empty());
 }

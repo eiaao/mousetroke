@@ -1252,6 +1252,7 @@
   "preset.cheatsheet.empty": "이 앱에서 사용할 수 있는 제스처가 없습니다",
   "preset.param.method": "입력 방식",
   "preset.param.paste_delay_ms": "붙여넣기 후 대기 시간(ms)",
+  "preset.param.step": "한 번에 조절할 양(%)",
   "preset.param.text": "텍스트",
   "preset.param.format": "날짜 및 시간 형식",
   "preset.param.custom_format": "사용자 지정 형식",

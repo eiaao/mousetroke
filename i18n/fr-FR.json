@@ -1280,6 +1280,7 @@
   "preset.cheatsheet.empty": "Aucun geste disponible pour cette app",
   "preset.param.method": "Méthode de saisie",
   "preset.param.paste_delay_ms": "Attente après collage (ms)",
+  "preset.param.step": "Pas par action (%)",
   "preset.param.text": "Texte",
   "preset.param.format": "Format de date et d’heure",
   "preset.param.custom_format": "Format personnalisé",

@@ -137,11 +137,11 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Lecture / pause<br>`media.play_pause` | Touches multimédias système ; lecteur compatible requis. | — | ✓ | ✓ |
 | Piste précédente<br>`media.previous` | Touches multimédias système ; lecteur compatible requis. | — | ✓ | ✓ |
 | Piste suivante<br>`media.next` | Touches multimédias système ; lecteur compatible requis. | — | ✓ | ✓ |
-| Volume +<br>`media.volume_up` | Touches multimédias système ; lecteur compatible requis. | — | ✓ | ✓ |
-| Volume −<br>`media.volume_down` | Touches multimédias système ; lecteur compatible requis. | — | ✓ | ✓ |
+| Volume +<br>`media.volume_up` | Touches multimédias système ; lecteur compatible requis. | Pas par action (%) (`step`): par défaut : `2` | ✓ | ✓ |
+| Volume −<br>`media.volume_down` | Touches multimédias système ; lecteur compatible requis. | Pas par action (%) (`step`): par défaut : `2` | ✓ | ✓ |
 | Muet<br>`media.mute` | Touches multimédias système ; lecteur compatible requis. | — | ✓ | ✓ |
-| Plus lumineux<br>`display.brightness_up` | Luminosité système ; dépend de l’écran et des pilotes. | — | ✓ | ✓ |
-| Moins lumineux<br>`display.brightness_down` | Luminosité système ; dépend de l’écran et des pilotes. | — | ✓ | ✓ |
+| Plus lumineux<br>`display.brightness_up` | Luminosité système ; dépend de l’écran et des pilotes. | Pas par action (%) (`step`): par défaut : `10` | ✓ | ✓ |
+| Moins lumineux<br>`display.brightness_down` | Luminosité système ; dépend de l’écran et des pilotes. | Pas par action (%) (`step`): par défaut : `10` | ✓ | ✓ |
 
 ### Ouvrir
 

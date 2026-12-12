@@ -12,6 +12,8 @@ pub struct Target {
     pub is_desktop: bool,
     /// 目标窗口类别，用于捕获日志。
     pub class: String,
+    /// 按键发给当前前台窗口，不先激活这个目标（触发角：角落下的窗口不是要操作的对象，#166）。
+    pub keep_focus: bool,
 }
 
 /// 轨迹/标签绘制面。全部方法在引擎线程调用；输入回调内须快速返回，

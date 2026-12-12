@@ -1280,6 +1280,7 @@
   "preset.cheatsheet.empty": "当前程序没有可用的手势",
   "preset.param.method": "输入方式",
   "preset.param.paste_delay_ms": "粘贴后等待（毫秒）",
+  "preset.param.step": "每次调整（%）",
   "preset.param.text": "文字",
   "preset.param.format": "日期时间格式",
   "preset.param.custom_format": "自定义格式",
