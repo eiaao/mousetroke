@@ -39,6 +39,29 @@ export function useAppName(exe: string): string {
   return name || fallback;
 }
 
+/**
+ * 搜索用：一次取齐这些程序的显示名（Mac 访达名称），让没展开过的分组里的程序也能按名称搜到。
+ * 返回值在取到新名称后变化，用来触发重新过滤。Windows 显示名就是文件名，不用取。
+ */
+export function useAppNames(exes: string[], enabled: boolean): number {
+  const [tick, setTick] = useState(0);
+  const key = exes.join("\n");
+  useEffect(() => {
+    if (!enabled || !isMac()) return;
+    const todo = exes.filter((e) => !nameCache.has(e));
+    if (!todo.length) return;
+    let live = true;
+    api.appNames(todo).then((r) => {
+      for (const e of todo) nameCache.set(e, r[e] ?? null);
+      if (live) setTick((n) => n + 1);
+    }, () => {});
+    return () => {
+      live = false;
+    };
+  }, [key, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  return tick;
+}
+
 function AppName({ exe }: { exe: string }) {
   return <>{useAppName(exe)}</>;
 }

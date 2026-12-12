@@ -120,6 +120,8 @@ export function keyseqToCaps(keys: string): string[][] {
     const u = k.toUpperCase();
     const named: Partial<Record<string, MsgKey>> = {
       SPACE: "key.space",
+      BROWSER_BACK: "preset.action.browser.back.name", BROWSER_FORWARD: "preset.action.browser.forward.name",
+      BROWSER_REFRESH: "preset.action.browser.reload.name",
       MOUSE_LEFT: "button.left", MOUSE_RIGHT: "button.right", MOUSE_MIDDLE: "button.middle",
       MEDIA_NEXT: "syskey.next", MEDIA_PREV: "syskey.previous",
       MEDIA_PLAY_PAUSE: "syskey.play_pause", MEDIA_PLAY: "syskey.play_pause",

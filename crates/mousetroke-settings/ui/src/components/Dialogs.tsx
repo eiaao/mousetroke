@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
 import type { Config, PresetApp, RunningApp, Scope, SpPlan } from "../types";
-import { SpImportDialog } from "./SpImportDialog";
+import { SpImportPage } from "./SpImportPage";
 import { api, errText } from "../api";
 import { fileName, quoteJoin } from "../gesture";
 import { displayName, t } from "../i18n";
@@ -339,19 +339,19 @@ export function DataPage({
   };
 
   /** StrokesPlus.net：先分析出导入计划，预览勾选后再写入（#72）。 */
-  const [spPlan, setSpPlan] = useState<SpPlan | null>(null);
+  const [preview, setPreview] = useState<{ plan: SpPlan; filename: string } | null>(null);
   const pickStrokesPlus = () =>
     run(async () => {
       const path = await api.pickFile("json", false, t("ui.data.sp_group"));
-      if (path) setSpPlan(await api.spAnalyze(path));
+      if (path) setPreview({ plan: await api.spAnalyze(path), filename: fileName(path) });
     });
   const applyStrokesPlus = (plan: SpPlan, selected: string[], mode: "merge" | "replace") =>
     run(async () => {
-      const library = new Set(plan.library.map((g) => g.id));
-      const count = selected.filter((id) => !library.has(id)).length;
+      const ids = new Set(selected);
+      const count = selected.length - plan.library.filter((g) => ids.has(g.id)).length;
       const next = await api.spApply(config, plan, selected, mode);
-      setSpPlan(null);
-      await onReplace(next, t("ui.sp.imported", { count }));
+      await onReplace(next, count ? t("ui.sp.imported", { count }) : t("ui.gestures.imported", { count: selected.length }));
+      setPreview(null);
     });
 
   /** 导入旧格式（gestures.json + 同目录可选的 prefs.json）。 */
@@ -365,6 +365,14 @@ export function DataPage({
       if (mode === "replace") await onReplace(incoming, t("ui.data.imported", { count: n }));
       else await onReplace(mergeConfigs(config, incoming), t("ui.data.merged", { count: n }));
     });
+
+  if (preview) {
+    return (
+      <SpImportPage {...preview} config={config} busy={busy}
+        onApply={(selected, mode) => applyStrokesPlus(preview.plan, selected, mode)}
+        onClose={() => setPreview(null)} />
+    );
+  }
 
   return (
     <section className="prefs" aria-label={t("ui.data.title")}>
@@ -393,7 +401,6 @@ export function DataPage({
           </button>
         </div>
       </div>
-      {spPlan && <SpImportDialog plan={spPlan} onApply={(selected, mode) => applyStrokesPlus(spPlan, selected, mode)} onClose={() => setSpPlan(null)} />}
 
       <div className="pref-group">
         <h2>{t("ui.data.config_group")}</h2>

@@ -75,3 +75,17 @@ export function groupOfSelection(c: Pick<Config, "scopes">, sel: { index?: numbe
   const s = sel.index != null ? c.scopes[sel.index] : undefined;
   return s?.kind === "app" && s.app && !s.app.regex ? groupIndexOf(c, s.app.exe) : -1;
 }
+
+/** 搜索时保留命中成员的父分组；命中组名则显示整组。 */
+export function filterTree(nodes: NavNode[], scopes: Scope[], title: (s: Scope) => string, query: string, appName: (exe: string) => string | undefined): NavNode[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return nodes;
+  const matches = (...labels: (string | undefined)[]) => labels.some((s) => s?.toLowerCase().includes(q));
+  const matchScope = (i: number) => matches(title(scopes[i]), scopes[i].app?.exe);
+  return nodes.flatMap((node): NavNode[] => {
+    if (matchScope(node.index)) return [node];
+    if (node.type === "scope") return [];
+    const children = node.children.filter((c) => c.type === "scope" ? matchScope(c.index) : matches(c.exe, appName(c.exe)));
+    return children.length ? [{ ...node, children }] : [];
+  });
+}

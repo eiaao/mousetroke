@@ -425,3 +425,31 @@ test("group members list uninstalled template apps that have their own gestures"
   await v.close();
   Object.assign(api, saved);
 });
+
+test("StrokesPlus import page: per-tab select all/none, restore suggestions, usage counts", async () => {
+  const { SpImportPage } = await server.ssrLoadModule("/src/components/SpImportPage.tsx");
+  const item = (id, pattern, status, match_count) => ({ id, name: id, status, match_count, sp_active: true, notes: [], binding: bind(id, pattern) });
+  const plan = {
+    version: "1", library: [], disabled_apps: [], unsupported: [], default_selected: ["A", "B"],
+    scopes: [{ id: "s1", name: "", notes: [], target: { type: "global" }, bindings: [item("A", LEFT, "ready", 3), item("B", UP, "ready", 0), item("C", DOWN, "review", 1)] }],
+  };
+  let applied = null;
+  const v = await mount(createElement(SpImportPage, { config: { scopes: [] }, filename: "sp.json", plan, busy: false, onApply: (sel) => (applied = sel), onClose: () => {} }));
+  const box = (id) => v.el.querySelector(`input[aria-label="${id}"]`);
+  const tab = (key) => [...v.el.querySelectorAll(".sp-tab")].find((b) => b.textContent.startsWith(t(key)));
+  const tool = (key) => [...v.el.querySelectorAll(".sp-tools button")].find((b) => b.textContent === t(key));
+  assert.ok(v.el.textContent.includes(t("ui.sp.used", { count: 3 })));
+  await click(tab("ui.sp.status_review"));
+  await click(tool("ui.sp.select_all"));
+  assert.equal(box("C").checked, true);
+  await click(tab("ui.sp.status_ready"));
+  await click(tool("ui.sp.select_none"));
+  assert.equal(box("A").checked, false);
+  await click(tab("ui.sp.status_review"));
+  assert.equal(box("C").checked, true, "全不选只影响当前页签");
+  await click(tool("ui.sp.select_default"));
+  assert.equal(box("C").checked, false);
+  await click(v.el.querySelector(".sp-footer .btn.primary"));
+  assert.deepEqual([...applied].sort(), ["A", "B"]);
+  await v.close();
+});

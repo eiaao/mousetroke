@@ -66,8 +66,14 @@ export function EdgeIcon({ edge, size = 16 }: { edge?: number; size?: number }) 
 }
 
 /** 侧栏图标。 */
-export function NavIcon({ kind }: { kind: "global" | "desktop" | "app" | "gestures" | "prefs" | "data" | "stats" | "add" | "add-app" | "add-group" | "pick" | "about" }) {
+export function NavIcon({ kind }: { kind: "search" | "global" | "desktop" | "app" | "gestures" | "prefs" | "data" | "stats" | "add" | "add-app" | "add-group" | "pick" | "about" }) {
   const p = {
+    search: (
+      <>
+        <circle className="ico-line" cx="6.8" cy="6.8" r="5.1" />
+        <path className="ico-line" d="m10.6 10.6 3.9 3.9" />
+      </>
+    ),
     global: (
       <>
         <circle className="ico-line" cx="8" cy="8" r="6.2" />
