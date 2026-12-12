@@ -231,7 +231,14 @@ function Main({ init }: { init: InitState }) {
 
   // ---- 自动保存（防抖；引擎约 1 秒内热加载）
   const lastSaved = useRef(store.revision);
+  // 从磁盘重新载入的那次改动本来就和磁盘一致，不再写回（否则引擎又热加载、弹“配置已更新”）
+  const reloaded = useRef(false);
   useEffect(() => {
+    if (reloaded.current) {
+      reloaded.current = false;
+      lastSaved.current = store.revision;
+      return;
+    }
     if (loadError || store.revision === lastSaved.current) return;
     if (hasIncompleteStroke(config)) {
       setSaveState("incomplete");
@@ -251,6 +258,20 @@ function Main({ init }: { init: InitState }) {
     }, 350);
     return () => clearTimeout(t0);
   }, [store.revision, config, notify, loadError]);
+
+  // ---- 引擎也会改配置（用手势在某程序里禁用手势，#162）：窗口回到前台时重新载入，免得下次保存把它覆盖
+  useEffect(() => {
+    const onFocus = () =>
+      api.reloadIfChanged().then((c) => {
+        if (!c) return;
+        reloaded.current = true;
+        store.load(c, true);
+        setLoadError(null); // 外面修好了损坏的配置：解除保存锁定
+        notify(t("ui.app.reloaded"));
+      }, () => {});
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [store.load, notify]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- 关闭窗口前（含托盘「退出」）把防抖中尚未写盘的修改存掉
   const pending = useRef({ config, revision: store.revision, loadError });

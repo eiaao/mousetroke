@@ -49,7 +49,11 @@ Lors de la première sauvegarde d’une configuration contenant des groupes, l�
 
 Sélectionnez l’application dans la barre latérale et désactivez **Utiliser les gestes**. Cela désactive ses propres gestes, les gestes globaux et les déclencheurs de bords d’écran. Les boutons droit, du milieu et latéraux passent normalement. Les liaisons enregistrées sont conservées ; réactiver **Utiliser les gestes** les rétablit. Le bouton corbeille **Retirer cette application**, en haut à droite de la page de l’application, supprime la portée propre à l’application.
 
-C’est utile pour le bureau à distance, les machines virtuelles, la modélisation 3D, les outils de conception et les éditeurs de jeux qui utilisent le glisser au bouton droit ou du milieu. La liste **Désactivation conseillée** du sélecteur comprend des applications connues de ces catégories. Les applications installées détectées peuvent être ajoutées ensemble.
+C’est utile pour le bureau à distance, les machines virtuelles, la modélisation 3D, les outils de conception et les éditeurs de jeux qui utilisent le glisser au bouton droit ou du milieu. La liste **Désactivation conseillée** du sélecteur affiche les applications connues de ces catégories détectées sur cet ordinateur et permet de toutes les désactiver en une fois.
+
+Sous Windows, vous pouvez aussi saisir dans le champ de recherche du sélecteur un nom de fichier de programme, comme `photoshop.exe` ; séparez plusieurs noms par des virgules ou des espaces pour tous les désactiver en une fois. La correspondance porte sur le nom du fichier, ignore la casse et fonctionne quel que soit l’emplacement d’installation.
+
+Vous pouvez aussi attribuer à un geste l’action **Désactiver les gestes dans cette appli** : tracez-le dans une appli pour y désactiver les gestes. Les gestes ne peuvent pas les y réactiver ; rouvrez les réglages et réactivez **Utiliser les gestes**.
 
 ## Plein écran et premier démarrage
 

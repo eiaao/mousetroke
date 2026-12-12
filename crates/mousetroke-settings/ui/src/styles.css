@@ -3071,29 +3071,41 @@ select.lang-select {
 }
 
 /* 选择程序：分组标题与未安装项 */
+/* 分组表头：标题与操作在一行，说明另起一行，避免窄窗口里被挤成竖排（#162） */
 .app-list li.app-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 2px 8px;
   padding: 10px 10px 4px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
 }
 
+.app-list li.app-group > span:first-child,
+.app-list li.app-group .link {
+  white-space: nowrap;
+}
+
 .app-list li.app-group .muted {
+  order: 1;
+  flex-basis: 100%;
   font-weight: 400;
   font-size: 12px;
 }
 
-.app-list li.app-group .link {
+/* 覆盖列表行按钮的整行宽度与内边距 */
+.app-list li.app-group > button.link {
+  display: inline;
+  width: auto;
   margin-left: auto;
+  padding: 0;
   font-size: 12.5px;
 }
 
-.app-list li.not-installed .app-ico,
-.app-list li.not-installed strong {
-  opacity: 0.6;
+.app-list li.app-group > button.link:hover:not(:disabled) {
+  background: none;
 }
 
 /* ------------------------------------------------------------ 使用引导 */

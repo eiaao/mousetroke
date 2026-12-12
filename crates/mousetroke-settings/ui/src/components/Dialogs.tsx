@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { AppIcon, NavIcon } from "./Icons";
 import type { Config, PresetApp, RunningApp, Scope } from "../types";
 import { api, errText } from "../api";
-import { fileName } from "../gesture";
+import { fileName, quoteJoin } from "../gesture";
 import { displayName, t } from "../i18n";
 import { mergeLibraries } from "../library";
 
@@ -89,14 +89,27 @@ export function AppPicker({
   const inGroup = (exe: string) => !!memberOf?.members?.some((m) => appIdentity(m.exe).toLowerCase() === appIdentity(exe).toLowerCase());
   const taken = (exe: string) => (memberOf ? inGroup(exe) : !!scopeOf(exe));
   const isOff = (exe: string) => !!scopeOf(exe)?.disabled;
-  // 建议清单：已安装的在前；搜索时一起过滤
+  // 建议清单：只列本机检测到的（#162）；搜索时一起过滤
   const suggestions = useMemo(
-    () =>
-      (presets ?? [])
-        .filter((p) => !k || displayName(p.name, p.name_key).toLowerCase().includes(k) || p.exe.toLowerCase().includes(k))
-        .sort((a, b) => Number(!a.path) - Number(!b.path)),
+    () => (presets ?? []).filter((p) => p.path && (!k || displayName(p.name, p.name_key).toLowerCase().includes(k) || p.exe.toLowerCase().includes(k))),
     [presets, k],
   );
+  // 直接输入程序文件名（Windows，#162）：按文件名全匹配、不分大小写，装在哪里都算；
+  // 没写 .exe 时自动补上（输到一半的 .e/.ex 也算），逗号、分号或空白分隔可一次添加多个。
+  // 写了 .exe 总是给出这一行；没写时只在搜不到任何程序时才给出
+  const typed = useMemo(() => {
+    if (isMac()) return { names: [] as string[], explicit: false };
+    const seen = new Set<string>();
+    // 空格只在 .exe 之后才算分隔，带空格的程序名（Cinema 4D.exe）保持完整
+    const tokens = q.replace(/\.exe\s+/gi, ".exe,").split(/[,;\uff0c\uff1b\u3001]+/).map((s) => s.trim()).filter((s) => /^[^\\/:*?|\u0022\u003c\u003e]+$/.test(s));
+    const names = tokens
+      .map((s) => (/\.exe$/i.test(s) ? s : s.replace(/\.(ex?)?$/i, "") + ".exe"))
+      .filter((s) => s.length > 4 && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
+    return { names, explicit: tokens.some((s) => /\.exe$/i.test(s)) };
+  }, [q]);
+  const nothingFound = apps !== null && shown.length === 0 && !(disable && suggestions.length > 0) && !showDesktop;
+  const typedNew = typed.names.filter((exe) => !(disable ? isOff(exe) : taken(exe)));
+  const typedRow = typed.names.length > 0 && (typed.explicit || nothingFound) && (typed.names.length === 1 || disable || !!memberOf);
   const installedToDisable = suggestions.filter((p) => p.path && !isOff(p.exe));
   return (
     <Modal title={memberOf ? t("ui.groups.add_member_title", { group: displayName(memberOf.name, memberOf.name_key) }) : t("ui.picker.title")} onClose={onClose}>
@@ -111,6 +124,20 @@ export function AppPicker({
         </div>}
         <input className="search" type="search" placeholder={disable ? t("ui.picker.search_off") : t("ui.picker.search_on")} value={q} onChange={(e) => setQ(e.target.value)} />
         <ul className="app-list">
+          {typedRow && (
+            <li>
+              <button
+                type="button"
+                className="picker-typed"
+                disabled={typedNew.length === 0}
+                onClick={() => (typedNew.length === 1 ? onPick(typedNew[0], disable) : onPickMany(typedNew.map((exe) => ({ exe, name: exe, category: "", path: null }))))}
+              >
+                <span className="app-ico app-ico-generic" style={{ width: 24, height: 24 }}><NavIcon kind="add-app" /></span>
+                <strong>{t("ui.picker.add_typed", { names: quoteJoin(typed.names) })}</strong>
+                <span className="muted">{typedNew.length === 0 ? (disable ? t("ui.picker.already_off") : t("ui.picker.added")) : t("ui.picker.add_typed_hint")}</span>
+              </button>
+            </li>
+          )}
           {disable && suggestions.length > 0 && (
             <>
               <li className="app-group">
@@ -123,12 +150,12 @@ export function AppPicker({
                 )}
               </li>
               {suggestions.map((p) => (
-                <li key={p.exe} className={p.path ? "" : "not-installed"}>
+                <li key={p.exe}>
                   <button type="button" disabled={isOff(p.exe)} onClick={() => onPick(p.exe, true, p.name_key)}>
                     <AppIcon exe={p.path ?? p.exe} size={24} />
                     <strong>{displayName(p.name, p.name_key)}</strong>
                     <span className="muted">
-                      {isOff(p.exe) ? t("ui.picker.already_off") : p.path ? t("ui.picker.cat_installed", { category: displayName(p.category, p.category_key) }) : t("ui.picker.not_installed")}
+                      {isOff(p.exe) ? t("ui.picker.already_off") : t("ui.picker.cat_installed", { category: displayName(p.category, p.category_key) })}
                     </span>
                   </button>
                 </li>
@@ -150,7 +177,7 @@ export function AppPicker({
             </li>
           )}
           {apps === null && <li className="muted">{t("ui.picker.loading")}</li>}
-          {apps !== null && shown.length === 0 && <li className="muted">{t("ui.picker.no_match")}</li>}
+          {apps !== null && shown.length === 0 && !typedRow && <li className="muted">{t("ui.picker.no_match")}</li>}
           {shown.map((a) => (
             <li key={a.exe}>
               <button type="button" disabled={disable ? isOff(a.exe) : taken(a.exe)} onClick={() => onPick(a.exe, disable)}>

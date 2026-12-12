@@ -1774,3 +1774,44 @@ fn right_gestures_unaffected_by_left_keys() {
     t.up(B::Right);
     assert_eq!(t.replays().last(), Some(&(B::Right, true)));
 }
+
+// ---------------------------------------------------------------- 在当前程序中禁用手势（#162）
+
+#[test]
+fn disable_here_adds_disabled_app_scope_to_config_file() {
+    let mut cfg = config(false);
+    let mut b = bind("off", vec![RIGHT, trace(&DOWN)]);
+    b.action = Action::Preset { id: "mousetroke.disable_here".into(), params: Default::default() };
+    let mut left = bind("off-left", vec![LEFT, kb(VK_B)]);
+    left.action = b.action.clone();
+    cfg.scopes[0].bindings = vec![b, left];
+    let path = std::env::temp_dir().join(format!("mousetroke-disable-here-{}.json", std::process::id()));
+    cfg.save(&path).unwrap();
+    let mut t = T::with_config(cfg);
+    t.e.watch = Some(ConfigWatch::new(path.clone()));
+
+    // 左键 + 键也要走到这里（这条路径不经过 run_binding）
+    t.down(B::Left);
+    t.tap(VK_B);
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert_eq!(t.releases(), vec![B::Left], "照常补发左键抬起");
+    let saved = Config::load(&path).unwrap();
+    let app = saved.scopes.iter().find(|s| s.kind == ScopeKind::App).expect("加了程序作用域");
+    assert!(app.disabled);
+    assert!(matcher::exe_matches(&app.app.as_ref().unwrap().exe, r"C:\app\chrome.exe"));
+    assert!(t.executed().is_empty(), "不交给平台执行");
+    // 引擎自己写的改动热加载时不再提示“配置已更新”，免得顶掉“已禁用”的提示
+    assert!(matches!(t.e.poll_config(), Some(Reload::Applied { quiet: true, .. })));
+
+    // 再触发一次不会重复添加
+    t.e.apply_config(saved.clone());
+    t.e.cfg.scopes.retain(|s| s.kind != ScopeKind::App); // 模拟引擎还没热加载
+    t.down(B::Right);
+    t.drag(960, 940);
+    t.up(B::Right);
+    let again = Config::load(&path).unwrap();
+    assert_eq!(again.scopes.iter().filter(|s| s.kind == ScopeKind::App).count(), 1);
+    // 提示队列是全局的：清掉，免得被后面的测试取到
+    TOASTS.lock().unwrap().clear();
+    std::fs::remove_file(&path).unwrap();
+}

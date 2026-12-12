@@ -173,6 +173,7 @@ The tables below are generated from the registry and include all 87 entries. ✓
 | Pause / resume gestures<br>`mousetroke.toggle_pause` | Pauses or resumes gesture recognition in Mousetroke. | — | ✓ | ✓ |
 | Open settings<br>`mousetroke.settings` | Opens Mousetroke settings. | — | ✓ | ✓ |
 | Show gesture list<br>`mousetroke.cheatsheet` | Lists the gestures for the current app at the cursor; pick one to run it. | — | ✓ | ✓ |
+| Disable gestures in this app<br>`mousetroke.disable_here` | Stops all gestures in the app under the pointer. To undo it, find the app in settings and turn gestures back on. | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 

@@ -254,12 +254,14 @@ impl Runtime {
             if let Some(Some(reload)) = with_engine(Engine::poll_config) {
                 match reload {
                     Reload::Applied {
-                        scopes, bindings, ..
+                        scopes, bindings, quiet, ..
                     } => {
                         crate::log!("配置已更新: scopes={scopes}, bindings={bindings}");
                         let selftest = self.selftest.is_some();
                         with_engine(|engine| apply_settings(engine.config(), selftest));
-                        mousetroke_engine::push_toast(t(keys::TOAST_CONFIG_UPDATED).into(), 1200);
+                        if !quiet {
+                            mousetroke_engine::push_toast(t(keys::TOAST_CONFIG_UPDATED).into(), 1200);
+                        }
                     }
                     Reload::Failed(error) => {
                         crate::log!("配置更新失败: {error}");

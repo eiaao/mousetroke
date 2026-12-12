@@ -173,6 +173,7 @@ order: 5.5
 | 暂停 / 恢复手势<br>`mousetroke.toggle_pause` | 暂停或恢复 Mousetroke 的手势识别。 | — | ✓ | ✓ |
 | 打开设置<br>`mousetroke.settings` | 打开 Mousetroke 设置。 | — | ✓ | ✓ |
 | 显示手势列表<br>`mousetroke.cheatsheet` | 在光标处列出当前程序可用的手势，选中即执行。 | — | ✓ | ✓ |
+| 在当前程序中禁用手势<br>`mousetroke.disable_here` | 以后在鼠标下的这个程序里不再响应任何手势。要恢复，在设置里找到这个程序重新启用。 | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 

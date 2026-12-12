@@ -49,7 +49,11 @@ Beim ersten Speichern einer Konfiguration mit Gruppen wird die bisherige als `co
 
 Wählen Sie die App in der Seitenleiste und schalten Sie **Gesten verwenden** aus. Das schaltet eigene Gesten, globale Gesten und Rand-Auslöser aus. Rechte, mittlere und seitliche Tasten werden normal durchgereicht. Die gespeicherten Bindungen bleiben; stellt **Gesten verwenden** sie wieder her, sobald Sie es wieder einschalten. Die Papierkorb-Schaltfläche **Diese App entfernen** oben rechts auf der App-Seite entfernt den app-spezifischen Bereich.
 
-Das ist nützlich für Remotedesktop, virtuelle Maschinen, 3D-Modellierung, Design-Werkzeuge und Spiele-Editoren, die Rechts-/Mittelklick-Ziehen verwenden. Die Liste **Ausschalten empfohlen** der Auswahl enthält bekannte Anwendungen aus diesen Kategorien. Erkannte installierte Apps lassen sich gemeinsam hinzufügen.
+Das ist nützlich für Remotedesktop, virtuelle Maschinen, 3D-Modellierung, Design-Werkzeuge und Spiele-Editoren, die Rechts-/Mittelklick-Ziehen verwenden. Die Liste **Ausschalten empfohlen** der Auswahl zeigt bekannte Apps aus diesen Kategorien, die auf diesem Rechner erkannt wurden, und kann sie alle auf einmal ausschalten.
+
+Unter Windows können Sie im Suchfeld der Auswahl auch einen Programmdateinamen wie `photoshop.exe` eingeben; mehrere Namen trennen Sie durch Kommas oder Leerzeichen, um sie alle auf einmal auszuschalten. Verglichen wird der Dateiname, Groß- und Kleinschreibung spielt keine Rolle, und der Installationsort ist egal.
+
+Sie können einer Geste auch die Aktion **Gesten in dieser App deaktivieren** zuweisen: Zeichnen Sie sie in einer App, um dort die Gesten auszuschalten. Per Geste lassen sie sich in dieser App nicht wieder einschalten; öffnen Sie die Einstellungen und schalten Sie **Gesten verwenden** wieder ein.
 
 ## Vollbild und erster Start
 

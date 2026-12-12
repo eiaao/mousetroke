@@ -181,7 +181,8 @@ impl Capture {
 
 /// 热加载结果（托盘据此提示/重注册热键）。
 pub enum Reload {
-    Applied { scopes: usize, bindings: usize, hotkey_changed: Option<String> },
+    /// `quiet`：引擎自己写的改动（如“在当前程序中禁用手势”），已有专门提示，不再提示“配置已更新”。
+    Applied { scopes: usize, bindings: usize, hotkey_changed: Option<String>, quiet: bool },
     Failed(String),
 }
 
@@ -189,14 +190,16 @@ pub enum Reload {
 struct ConfigWatch {
     path: PathBuf,
     stamp: Option<(SystemTime, u64)>,
-    /// 捕获进行中读到的新配置，等手势结束再换。
-    pending: Option<Config>,
+    /// 捕获进行中读到的新配置，等手势结束再换；bool = 引擎自己写的。
+    pending: Option<(Config, bool)>,
+    /// 引擎自己写盘后的指纹。
+    own: std::cell::Cell<Option<(SystemTime, u64)>>,
 }
 
 impl ConfigWatch {
     fn new(path: PathBuf) -> Self {
         let stamp = Self::stamp_of(&path);
-        Self { path, stamp, pending: None }
+        Self { path, stamp, pending: None, own: Default::default() }
     }
 
     fn stamp_of(path: &std::path::Path) -> Option<(SystemTime, u64)> {
@@ -329,20 +332,21 @@ impl Engine {
         let stamp = ConfigWatch::stamp_of(&watch.path);
         if stamp.is_some() && stamp != watch.stamp {
             watch.stamp = stamp;
+            let own = watch.own.take() == stamp;
             match Config::load(&watch.path) {
-                Ok(cfg) => watch.pending = Some(cfg),
+                Ok(cfg) => watch.pending = Some((cfg, own)),
                 Err(e) => return Some(Reload::Failed(e)),
             }
         }
         if self.capture.is_some() {
             return None; // 捕获中不换配置
         }
-        let cfg = self.watch.as_mut()?.pending.take()?;
+        let (cfg, quiet) = self.watch.as_mut()?.pending.take()?;
         let hotkey_changed =
             (cfg.settings.pause_hotkey != self.cfg.settings.pause_hotkey).then(|| cfg.settings.pause_hotkey.clone());
         let (scopes, bindings) = (cfg.scopes.len(), cfg.all_bindings().count());
         self.apply_config(cfg);
-        Some(Reload::Applied { scopes, bindings, hotkey_changed })
+        Some(Reload::Applied { scopes, bindings, hotkey_changed, quiet })
     }
 
     pub fn is_paused(&self) -> bool {
@@ -1248,6 +1252,62 @@ impl Engine {
         self.run_action(b.action.clone());
     }
 
+    /// 把鼠标下的程序设为“禁用手势”（#162）：改配置文件，引擎约 1 秒内热加载，
+    /// 设置窗口回到前台时重新载入。桌面、设置窗口和认不出程序的窗口不处理。
+    fn disable_here(&self) {
+        use mousetroke_core::i18n::{keys, t, tf};
+        use mousetroke_core::schema::{AppMatch, ScopeKind};
+        let unavailable = || push_toast(t(keys::OVERLAY_DISABLE_HERE_UNAVAILABLE).into(), 1500);
+        let exe = self.target.as_ref().filter(|t| !t.is_desktop && !self.host.is_settings_target(t)).and_then(|t| t.exe.as_deref());
+        let (Some(exe), Some(path)) = (exe, self.watch.as_ref().map(|w| w.path.as_path())) else {
+            return unavailable();
+        };
+        // 以磁盘上的为准：设置窗口刚保存、引擎还没热加载的改动也保留
+        let mut cfg = match Config::load(path) {
+            Ok(cfg) => cfg,
+            Err(e) => {
+                crate::log!("禁用当前程序：读取配置失败 {e}");
+                return unavailable();
+            }
+        };
+        let name = matcher::file_name(exe).to_string();
+        match cfg.scopes.iter_mut().find(|s| s.kind == ScopeKind::App && s.app.as_ref().is_some_and(|m| matcher::exe_matches(&m.exe, exe))) {
+            Some(scope) => scope.disabled = true,
+            None => {
+                let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default();
+                // Windows 按文件名匹配（与设置界面添加程序一致），Mac 用程序身份
+                let rule = if cfg!(target_os = "windows") { name.clone() } else { exe.to_string() };
+                cfg.scopes.push(Scope {
+                    id: format!("app-{stamp}"),
+                    name: name.clone(),
+                    name_key: None,
+                    kind: ScopeKind::App,
+                    app: Some(AppMatch::new(rule)),
+                    special: None,
+                    members: Vec::new(),
+                    icon: None,
+                    inherit_global: true,
+                    fullscreen_policy: Default::default(),
+                    disabled: true,
+                    bindings: Vec::new(),
+                });
+            }
+        }
+        match cfg.save_live(path) {
+            Ok(()) => {
+                if let Some(w) = &self.watch {
+                    w.own.set(ConfigWatch::stamp_of(path));
+                }
+                crate::log!("已在 {name} 中禁用手势");
+                push_toast(tf(keys::OVERLAY_DISABLED_HERE, &[("app", &name)]), 2500);
+            }
+            Err(e) => {
+                crate::log!("禁用当前程序：写入配置失败 {e}");
+                unavailable();
+            }
+        }
+    }
+
     /// 只发送事件，计数与写盘在统计线程。
     fn record_trigger(&self, b: &Binding) {
         let (Some(stats), Some(now)) = (&self.stats, self.host.local_now()) else { return };
@@ -1274,7 +1334,12 @@ impl Engine {
     }
 
     /// 展开速查表、跳过桌面上不适用的动作；None = 不执行。
+    /// “在当前程序中禁用手势”在这里由引擎自己处理（所有触发方式都经过这里）。
     fn prepare_action(&self, mut action: Action) -> Option<Action> {
+        if matches!(&action, Action::Preset { id, .. } if id == "mousetroke.disable_here") {
+            self.disable_here();
+            return None;
+        }
         if !mousetroke_core::cheatsheet::expand(&mut action, &self.active_scopes()) {
             push_toast(mousetroke_core::i18n::t("preset.cheatsheet.empty").into(), 1600);
             return None;

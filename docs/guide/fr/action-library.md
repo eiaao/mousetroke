@@ -173,6 +173,7 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Suspendre / reprendre les gestes<br>`mousetroke.toggle_pause` | Suspend ou reprend la reconnaissance des gestes de Mousetroke. | — | ✓ | ✓ |
 | Ouvrir les réglages<br>`mousetroke.settings` | Ouvre les réglages de Mousetroke. | — | ✓ | ✓ |
 | Afficher la liste des gestes<br>`mousetroke.cheatsheet` | Liste les gestes de l’app actuelle sous le curseur ; choisissez-en un pour l’exécuter. | — | ✓ | ✓ |
+| Désactiver les gestes dans cette appli<br>`mousetroke.disable_here` | Désactive tous les gestes dans l’appli située sous le pointeur. Pour annuler, retrouvez l’appli dans les réglages et réactivez les gestes. | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 

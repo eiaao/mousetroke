@@ -49,7 +49,11 @@ Na primeira vez que se salva uma configuração com grupos, a anterior é copiad
 
 Selecione o aplicativo na barra lateral e desative **Usar gestos**. Isso desativa os gestos dele, os gestos globais e os gatilhos de borda da tela. Os botões direito, do meio e laterais passam direto normalmente. Os vínculos armazenados permanecem; ao reativar **Usar gestos**, eles são restaurados. O botão de lixeira **Remover este aplicativo**, no canto superior direito da página do aplicativo, remove o escopo específico do aplicativo.
 
-Isso é útil para área de trabalho remota, máquinas virtuais, modelagem 3D, ferramentas de design e editores de jogos que usam arrastar com o botão direito/do meio. A lista **Sugestão de desativação** do seletor inclui aplicativos conhecidos dessas categorias. Aplicativos instalados detectados podem ser adicionados em grupo.
+Isso é útil para área de trabalho remota, máquinas virtuais, modelagem 3D, ferramentas de design e editores de jogos que usam arrastar com o botão direito/do meio. A lista **Sugestão de desativação** do seletor mostra os aplicativos conhecidos dessas categorias detectados neste computador e pode desativá-los todos de uma vez.
+
+No Windows, você também pode digitar na caixa de busca do seletor o nome de arquivo de um programa, como `photoshop.exe`; separe vários nomes com vírgulas ou espaços para desativá-los todos de uma vez. A correspondência usa o nome do arquivo, ignora maiúsculas e minúsculas e vale onde quer que o programa esteja instalado.
+
+Você também pode atribuir a um gesto a ação **Desativar gestos neste aplicativo**: desenhe-o em um aplicativo para desativar os gestos nele. Os gestos não podem reativá-los nesse aplicativo; abra as configurações novamente e ative **Usar gestos** de novo.
 
 ## Tela cheia e primeira execução
 

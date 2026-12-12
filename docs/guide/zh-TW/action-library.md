@@ -173,6 +173,7 @@ order: 5.5
 | 暫停 / 恢復手勢<br>`mousetroke.toggle_pause` | 暫停或恢復 Mousetroke 的手勢識別。 | — | ✓ | ✓ |
 | 開啟設定<br>`mousetroke.settings` | 開啟 Mousetroke 設定。 | — | ✓ | ✓ |
 | 顯示手勢清單<br>`mousetroke.cheatsheet` | 在游標處列出目前程式可用的手勢，選取即執行。 | — | ✓ | ✓ |
+| 在目前程式中停用手勢<br>`mousetroke.disable_here` | 往後在滑鼠下的這個程式裡不再回應任何手勢。要恢復，請在設定裡找到這個程式重新啟用。 | — | ✓ | ✓ |
 
 <!-- action-library:generated:end -->
 

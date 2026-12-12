@@ -516,6 +516,12 @@ impl Overlay {
     /// 以 (cx, cy)（屏幕坐标）为中心绘制手势名：深色半透明圆角底板 + 文字
     /// （GDI 灰度抗锯齿 → alpha 掩码）。底板保证白底网页上也看得清。
     pub fn draw_label(&mut self, text: &str, cx: i32, cy: i32, color: &str) {
+        // 轨迹淡出中再画提示（如手势执行后的提示）会被一起淡掉、一闪而过：
+        // 先结束淡出并清掉旧轨迹（与 Mac 覆盖层一致）
+        let interrupted = self.fade_frames > 0;
+        if interrupted {
+            self.finish();
+        }
         unsafe {
             // 懒初始化暂存 DC；字体随语言与字号更新。
             let lang = mousetroke_core::i18n::lang();
@@ -655,7 +661,8 @@ impl Overlay {
                 rect = union_rect(&rect, &RECT { left: l, top: t, right: r, bottom: b });
             }
             self.union_bounds(&rect);
-            self.present_dirty(&rect, false);
+            // 刚为中断淡出强制提交过：这次不强制会被 6ms 节流暂存，之后没有提交把它带出来
+            self.present_dirty(&rect, interrupted);
         }
     }
 
@@ -846,6 +853,25 @@ mod tests {
             o.line_to(o.vx + 40, o.vy + 10);
             o.draw_label("测试", o.vx + 100, o.vy + 100, "#FFFFFF08");
             o.finish();
+        }
+    }
+
+    /// 淡出途中画提示（手势执行后的提示）：结束淡出、清掉旧轨迹，提示不跟着淡掉。
+    #[test]
+    fn label_during_fade_stops_fade() {
+        let mut o = Overlay::new("#00C2FF08", 2.0).expect("overlay");
+        let (vx, vy) = (o.vx, o.vy);
+        o.start_session(vx + 100, vy + 100);
+        for i in 1..20 {
+            o.line_to(vx + 100 + i * 3, vy + 100);
+        }
+        o.fade_out();
+        o.tick_fade();
+        o.draw_label("提示", vx + 300, vy + 300, "#FFFFFF08");
+        assert_eq!(o.fade_frames, 0, "不再淡出");
+        let px = |o: &Overlay, x: i32, y: i32| unsafe { *o.pixels.add(y as usize * o.width as usize + x as usize) };
+        for x in 90..180 {
+            assert_eq!(px(&o, x, 100), 0, "轨迹残留于 ({x},100)");
         }
     }
 

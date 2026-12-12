@@ -317,12 +317,14 @@ fn open_config_dir() {
 
 fn poll_config(hwnd: HWND) {
     match with_engine(|e| e.poll_config()).flatten() {
-        Some(Reload::Applied { scopes, bindings, hotkey_changed }) => {
+        Some(Reload::Applied { scopes, bindings, hotkey_changed, quiet }) => {
             crate::log!("配置已热加载: {scopes} 作用域 / {bindings} 绑定");
             if let Some((enabled, popup)) = with_engine(|e| (e.config().settings.update_check, e.config().settings.update_notify)) {
                 crate::update::set_automatic(enabled, popup);
             }
-            crate::engine::push_toast(t(keys::TOAST_CONFIG_UPDATED).into(), 1200);
+            if !quiet {
+                crate::engine::push_toast(t(keys::TOAST_CONFIG_UPDATED).into(), 1200);
+            }
             if let Some(hk) = hotkey_changed {
                 register_pause_hotkey(hwnd, &hk);
             }

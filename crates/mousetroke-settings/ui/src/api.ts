@@ -20,6 +20,8 @@ export const api = {
   expandPreset: (id: string, params: Record<string, unknown>, uiLang: string) => invoke<Action>("expand_preset", { id, params, uiLang }),
   validatePreset: (id: string, params: Record<string, string>, uiLang: string) => invoke<void>("validate_preset", { id, params, uiLang }),
   saveConfig: (config: Config) => invoke<void>("save_config", { config: persistedConfig(config) }),
+  /** 配置文件在设置窗口之外被改过时返回新内容（#162），否则 null。 */
+  reloadIfChanged: () => invoke<Config | null>("reload_if_changed"),
   setRecorderArea: (rect: { x: number; y: number; w: number; h: number } | null) => invoke<void>("set_recorder_area", { rect }),
   engineStatus: () => invoke<EngineStatus>("get_engine_status"),
   setUiLang: (tag: string) => invoke<void>("set_ui_lang", { tag }),
