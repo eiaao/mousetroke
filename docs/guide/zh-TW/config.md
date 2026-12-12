@@ -31,6 +31,7 @@ data=data
 - 程式所在的資料夾需要可寫入。放在 `C:\Program Files` 等受保護的目錄時，資料寫不進去，自動更新也會失敗。
 - 開啟「開機時自動啟用手勢」仍會在登錄檔寫入啟動項；第一次彈出系統通知時會登記通知所需的應用程式名稱。兩者都在目前使用者之下，不需要系統管理員權限。
 - 從一般版換成可攜版：先從系統匣「結束」Mousetroke 並關閉設定，再把 `%APPDATA%\mousetroke` 裡的檔案複製到 `data` 資料夾；也可以啟動可攜版後用「匯入與匯出」。同時刪除 `mousetroke.ini` 和 `mousetroke.ini.sample` 即回到一般版（只刪 `mousetroke.ini` 時，下次啟動會由範本重新產生）。修改或刪除 `mousetroke.ini` 後，要結束 Mousetroke、關閉設定再重新啟動才會生效。
+- 可攜版資料夾要在多台電腦之間同步（例如用 Syncthing）時，在 `mousetroke.ini` 裡再加一行 `local=%LOCALAPPDATA%\mousetroke`。這樣統計、執行日誌、更新狀態和設定視窗的快取都留在各台電腦本機，只同步 `mousetroke.exe`、`mousetroke.ini` 和 `config.json`。換到新電腦時，直接執行同步資料夾裡的 `mousetroke.exe` 即可。`%變數%` 會被展開；變數不存在時會忽略 `local=`。設定仍然一次只在一台電腦上修改。
 - 不要讓兩台電腦上的 Mousetroke 同時使用同一份資料（例如同步碟裡的同一個 `data`），後儲存的設定會覆蓋先儲存的。
 
 ## 全螢幕暫停設定

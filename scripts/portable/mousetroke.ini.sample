@@ -12,3 +12,10 @@ edition=portable
 ; Data folder: relative to mousetroke.exe, or an absolute path such as D:\Sync\mousetroke.
 ; 数据文件夹：相对 mousetroke.exe 所在目录，也可以写绝对路径，例如 D:\Sync\mousetroke。
 data=data
+
+; Optional local folder for this PC's runtime data (stats, log, update state, settings window cache).
+; Use it when this folder is synced between PCs, so only mousetroke.exe, mousetroke.ini and config.json are shared.
+; %VARIABLES% are expanded. Without local=, runtime data stays in the data folder.
+; 可选：本机运行数据（统计、日志、更新状态、设置窗口缓存）的文件夹，支持 %变量%。
+; 本文件夹在多台电脑间同步时使用，只共享 mousetroke.exe、mousetroke.ini 和 config.json。不写则与数据文件夹相同。
+;local=%LOCALAPPDATA%\mousetroke

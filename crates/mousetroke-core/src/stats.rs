@@ -1,13 +1,13 @@
 //! 使用统计：每次触发（画手势、屏幕边角、按键）记一次，按本地日期累计。
-//! 只存本机（与配置同目录的 `stats.json`），只记次数，不记内容。
+//! 只存本机（`stats.json`，与配置同目录；便携版设了 `local=` 时在本机目录），只记次数，不记内容。
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-/// 统计文件放在配置旁边。
+/// 统计文件放在配置旁边，便携版设了 `local=` 时放在本机运行数据目录。
 pub fn path_for(config: &Path) -> PathBuf {
-    config.with_file_name("stats.json")
+    crate::schema::local_file(config, "stats.json")
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

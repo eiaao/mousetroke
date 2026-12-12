@@ -172,6 +172,18 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
             {t("ui.about.open_folder")}
           </button>
         </div>
+        {info?.portable && (
+          <div className="pref-row">
+            <span className="pref-label">
+              {t("ui.about.runtime_dir")}
+              <small className="path">{info.runtimeDir}</small>
+              <small>{info.runtimeLocal ? t("ui.about.runtime_dir_local_help") : t("ui.about.runtime_dir_portable_help", { line: "local=%LOCALAPPDATA%\\mousetroke" })}</small>
+            </span>
+            <button type="button" className="btn small" onClick={() => open("runtime_dir")}>
+              {t("ui.about.open_folder")}
+            </button>
+          </div>
+        )}
         <div className="pref-row">
           <span className="pref-label">
             {t("ui.about.log_file")}

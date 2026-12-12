@@ -927,21 +927,47 @@ pub const PORTABLE_INI: &str = "mousetroke.ini";
 /// 便携版 zip 附带的模板。zip 不直接带 `mousetroke.ini`，解压覆盖升级时就不会冲掉用户改过的 `data=`（#143）。
 pub const PORTABLE_INI_SAMPLE: &str = "mousetroke.ini.sample";
 
-/// 便携版数据目录（仅 Windows）：exe 旁的 `mousetroke.ini` 写有 `edition=portable` 时启用，
-/// 默认是 exe 旁的 `data` 文件夹，`data=` 可改为相对 exe 目录或绝对的路径。进程内只读一次。
-/// 只有模板、没有 `mousetroke.ini` 时（首次解压），先由模板生成 `mousetroke.ini`。
-pub fn portable_data_dir() -> Option<&'static std::path::Path> {
-    static DIR: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
-    DIR.get_or_init(|| {
+/// 便携版的两个目录。`data` 放配置（适合多台电脑同步）；`local` 放本机运行数据
+/// （统计、日志、更新状态、设置窗口的 WebView2 缓存），未设置时与配置同目录。
+#[derive(Debug, PartialEq)]
+struct PortableDirs {
+    data: std::path::PathBuf,
+    local: Option<std::path::PathBuf>,
+}
+
+fn portable_dirs() -> Option<&'static PortableDirs> {
+    static DIRS: std::sync::OnceLock<Option<PortableDirs>> = std::sync::OnceLock::new();
+    DIRS.get_or_init(|| {
         if !cfg!(windows) {
             return None;
         }
         let exe = std::env::current_exe().ok()?;
         let dir = exe.parent()?;
         let text = portable_ini_text(dir)?;
-        parse_portable_ini(&text, dir)
+        parse_portable_ini(&text, dir, |name| std::env::var(name).ok())
     })
-    .as_deref()
+    .as_ref()
+}
+
+/// 便携版数据目录（仅 Windows）：exe 旁的 `mousetroke.ini` 写有 `edition=portable` 时启用，
+/// 默认是 exe 旁的 `data` 文件夹，`data=` 可改为相对 exe 目录或绝对的路径。进程内只读一次。
+/// 只有模板、没有 `mousetroke.ini` 时（首次解压），先由模板生成 `mousetroke.ini`。
+pub fn portable_data_dir() -> Option<&'static std::path::Path> {
+    portable_dirs().map(|d| d.data.as_path())
+}
+
+/// 便携版本机运行数据目录：ini 里写了 `local=` 时才有值。
+/// 例如 `local=%LOCALAPPDATA%\mousetroke`：exe、ini 与配置放在同步文件夹里，每台电脑的运行数据留在本机。
+pub fn portable_local_dir() -> Option<&'static std::path::Path> {
+    portable_dirs().and_then(|d| d.local.as_deref())
+}
+
+/// 本机运行数据文件的路径：设置了 `local=` 时放在该目录，否则与配置文件同目录（原有行为）。
+pub fn local_file(config: &std::path::Path, name: &str) -> std::path::PathBuf {
+    match portable_local_dir() {
+        Some(dir) => dir.join(name),
+        None => config.with_file_name(name),
+    }
 }
 
 /// 读取 exe 目录下的便携版配置。`mousetroke.ini` 存在就只认它；
@@ -997,9 +1023,11 @@ fn decode_ansi(_bytes: &[u8]) -> Option<String> {
 }
 
 /// 解析便携版标记：忽略节名、注释和未知键；键名不区分大小写，值可加引号。
-fn parse_portable_ini(text: &str, exe_dir: &std::path::Path) -> Option<std::path::PathBuf> {
+/// `local=` 可含 `%变量%`（`env` 取值）；有变量取不到时忽略 `local=`，运行数据仍与配置同目录。
+fn parse_portable_ini(text: &str, exe_dir: &std::path::Path, env: impl Fn(&str) -> Option<String>) -> Option<PortableDirs> {
     let mut portable = false;
     let mut data = None;
+    let mut local = None;
     for line in text.lines() {
         let line = line.trim_start_matches('\u{feff}').trim();
         let Some((key, value)) = line.split_once('=') else { continue };
@@ -1011,9 +1039,32 @@ fn parse_portable_ini(text: &str, exe_dir: &std::path::Path) -> Option<std::path
             portable = value.eq_ignore_ascii_case("portable");
         } else if key.eq_ignore_ascii_case("data") && !value.is_empty() {
             data = Some(std::path::PathBuf::from(value));
+        } else if key.eq_ignore_ascii_case("local") {
+            local = expand_env_vars(value, &env).filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
         }
     }
-    portable.then(|| exe_dir.join(data.unwrap_or_else(|| "data".into())))
+    portable.then(|| PortableDirs {
+        data: exe_dir.join(data.unwrap_or_else(|| "data".into())),
+        local: local.map(|l| exe_dir.join(l)),
+    })
+}
+
+/// 展开 `%名称%`；`%%` 为字面 `%`。变量不存在或 `%` 不成对时返回 None，不猜测路径。
+fn expand_env_vars(value: &str, env: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let mut out = String::with_capacity(value.len());
+    let mut rest = value;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        let end = after.find('%')?;
+        match &after[..end] {
+            "" => out.push('%'),
+            name => out.push_str(&env(name)?),
+        }
+        rest = &after[end + 1..];
+    }
+    out.push_str(rest);
+    Some(out)
 }
 
 pub fn default_config_path() -> std::path::PathBuf {
@@ -1099,7 +1150,7 @@ mod builtin_tests {
     #[test]
     fn portable_ini_selects_the_data_folder() {
         let exe = std::path::Path::new(r"D:\Tools\Mousetroke");
-        let parse = |text: &str| parse_portable_ini(text, exe);
+        let parse = |text: &str| parse_portable_ini(text, exe, |_| None).map(|d| d.data);
         assert_eq!(parse("[mousetroke]\nedition=portable\n"), Some(exe.join("data")));
         assert_eq!(parse("\u{feff}[mousetroke]\r\nEdition = Portable\r\n; data=ignored\r\n"), Some(exe.join("data")));
         assert_eq!(parse("edition=portable\ndata=\"..\\shared\""), Some(exe.join(r"..\shared")));
@@ -1108,6 +1159,42 @@ mod builtin_tests {
         assert_eq!(parse("edition=standard\ndata=x"), None);
         assert_eq!(parse("; edition=portable"), None);
         assert_eq!(parse(""), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn portable_ini_selects_a_local_runtime_folder() {
+        use std::path::PathBuf;
+        let exe = std::path::Path::new(r"D:\Sync\Mousetroke");
+        let env = |name: &str| (name == "LOCALAPPDATA").then(|| r"C:\Users\me\AppData\Local".to_owned());
+        let local = |text: &str| parse_portable_ini(text, exe, env).and_then(|d| d.local);
+        // 不写 local=：运行数据跟随配置（原有行为）
+        assert_eq!(local("edition=portable\ndata=data"), None);
+        assert_eq!(local("edition=portable\nlocal="), None);
+        // 变量展开、绝对路径、相对 exe 目录
+        assert_eq!(local("edition=portable\nlocal=%LOCALAPPDATA%\\mousetroke"), Some(PathBuf::from(r"C:\Users\me\AppData\Local\mousetroke")));
+        assert_eq!(local("edition=portable\nLOCAL = \"%LOCALAPPDATA%\\mousetroke\""), Some(PathBuf::from(r"C:\Users\me\AppData\Local\mousetroke")));
+        assert_eq!(local("edition=portable\nlocal=E:\\Mousetroke"), Some(PathBuf::from(r"E:\Mousetroke")));
+        assert_eq!(local("edition=portable\nlocal=runtime"), Some(exe.join("runtime")));
+        // 取不到的变量、不成对的 % → 忽略 local=，不会在 exe 旁建出名为 %X% 的文件夹
+        assert_eq!(local("edition=portable\nlocal=%NOPE%\\mousetroke"), None);
+        assert_eq!(local("edition=portable\nlocal=%LOCALAPPDATA\\mousetroke"), None);
+        // 不是便携版时 local= 无效
+        assert_eq!(parse_portable_ini("edition=standard\nlocal=E:\\x", exe, env), None);
+        // data= 与 local= 互不影响
+        let dirs = parse_portable_ini("edition=portable\ndata=data\nlocal=%LOCALAPPDATA%\\mt", exe, env).unwrap();
+        assert_eq!(dirs, PortableDirs { data: exe.join("data"), local: Some(PathBuf::from(r"C:\Users\me\AppData\Local\mt")) });
+    }
+
+    #[test]
+    fn env_vars_expand_strictly() {
+        let env = |name: &str| match name { "A" => Some("x".to_owned()), "EMPTY" => Some(String::new()), _ => None };
+        assert_eq!(expand_env_vars("plain", env).as_deref(), Some("plain"));
+        assert_eq!(expand_env_vars("%A%\\%A%", env).as_deref(), Some("x\\x"));
+        assert_eq!(expand_env_vars("100%%", env).as_deref(), Some("100%"));
+        assert_eq!(expand_env_vars("%EMPTY%", env).as_deref(), Some(""));
+        assert_eq!(expand_env_vars("%B%", env), None);
+        assert_eq!(expand_env_vars("50%", env), None);
     }
 
     #[cfg(windows)]
@@ -1127,7 +1214,7 @@ mod builtin_tests {
         assert_eq!(portable_ini_text(&dir).as_deref(), Some("edition=portable\ndata=E:\\Sync\n"));
         // 另存为 ANSI：非 ASCII 的 data= 路径按系统代码页还原（é 在 1252 与 936 里都有）
         std::fs::write(dir.join(PORTABLE_INI), ansi("edition=portable\r\ndata=D:\\Café\\同步\r\n").unwrap_or_else(|| ansi("edition=portable\r\ndata=D:\\Café\r\n").unwrap())).unwrap();
-        let path = parse_portable_ini(&portable_ini_text(&dir).unwrap(), &dir).unwrap();
+        let path = parse_portable_ini(&portable_ini_text(&dir).unwrap(), &dir, |_| None).unwrap().data;
         assert!(path.starts_with(r"D:\Café"), "{path:?}");
         assert!(!dir.read_dir().unwrap().any(|e| e.unwrap().file_name().to_string_lossy().ends_with(".tmp")));
         std::fs::remove_dir_all(&dir).unwrap();

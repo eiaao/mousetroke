@@ -613,6 +613,18 @@ struct AppInfo {
     config_path: String,
     log_path: String,
     portable: bool,
+    /// 运行数据（日志、统计、WebView 缓存）所在文件夹：便携版 `local=` 指定的本机文件夹，否则为配置文件夹。
+    runtime_dir: String,
+    /// 是否由 `local=` 指定（不随便携版文件夹同步）。
+    runtime_local: bool,
+}
+
+/// 运行数据所在文件夹：便携版 `local=` 指定的本机文件夹，否则与配置文件同一文件夹（见 `schema::local_file`）。
+fn runtime_dir(paths: &AppPaths) -> PathBuf {
+    match mousetroke_core::schema::portable_local_dir() {
+        Some(dir) => dir.to_path_buf(),
+        None => paths.config.parent().map(Path::to_path_buf).unwrap_or_default(),
+    }
 }
 
 /// 关于页：版本与文件位置。
@@ -624,6 +636,8 @@ fn app_info(paths: State<AppPaths>) -> AppInfo {
         config_path: paths.config.to_string_lossy().into_owned(),
         log_path: platform::log_path().to_string_lossy().into_owned(),
         portable: mousetroke_core::schema::portable_data_dir().is_some(),
+        runtime_dir: runtime_dir(&paths).to_string_lossy().into_owned(),
+        runtime_local: mousetroke_core::schema::portable_local_dir().is_some(),
     }
 }
 
@@ -684,6 +698,7 @@ fn open_path(what: String, paths: State<AppPaths>) -> MsgResult<()> {
             let dir = paths.config.parent().map(Path::to_path_buf).unwrap_or_default();
             platform::open_folder(&dir)?;
         }
+        "runtime_dir" => platform::open_folder(&runtime_dir(&paths))?,
         _ => {
             let Some(url) = project_url(&what, mousetroke_core::i18n::lang().tag()) else {
                 return Err(Msg::new(keys::ERROR_UNKNOWN_LOCATION, &[("what", what)]));
@@ -904,9 +919,13 @@ async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> Ms
 pub fn run(config: Option<PathBuf>) {
     // 启动时按配置确定语言：窗口标题等少量原生文字依赖它
     let config = config.unwrap_or_else(platform::default_config_path);
-    // 便携版：设置窗口的 WebView2 缓存也放进数据目录，不写 %LOCALAPPDATA%（环境变量优先于 Tauri 的默认目录）
+    // 便携版：设置窗口的 WebView2 缓存也放进数据目录，不写 %LOCALAPPDATA%（环境变量优先于 Tauri 的默认目录）；
+    // 设了 `local=` 时放进本机运行数据目录，同步文件夹里就不会有被 WebView2 独占打开的文件
     if let Some(dir) = mousetroke_core::schema::portable_data_dir() {
-        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("webview"));
+        let webview = mousetroke_core::schema::portable_local_dir().unwrap_or(dir).join("webview");
+        // 新电脑上本机目录可能还不存在（引擎没先启动过）
+        let _ = std::fs::create_dir_all(&webview);
+        std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", webview);
     }
     mousetroke_core::i18n::init_from_config(&config, &platform::system_langs());
     ABOUT.store(std::env::args().any(|s| s == "--about"), Ordering::Release);
