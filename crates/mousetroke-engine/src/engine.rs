@@ -661,6 +661,12 @@ impl Engine {
         let slop = self.click_slop();
         let trail_slop = (self.cfg.settings.min_stroke_px as i32 / 2).max(slop);
         let drag_timeout = Duration::from_millis(self.cfg.settings.drag_timeout_ms as u64);
+        // 按下前就按住了修饰键、且有带这些修饰键的手势：在等后续的滚轮或按键（伸手去拨滚轮常超过超时），
+        // 不按“按住不动”交还原生拖拽（#72）
+        let awaiting_mods = self.capture.as_ref().is_some_and(|c| {
+            c.state == CaptureState::Active && !c.mods.is_empty() && !c.moved && c.is_plain_click() && c.started.elapsed() > drag_timeout
+                && self.feasible(&c.candidates(None, false)[..1])
+        });
         let Some(cap) = &mut self.capture else {
             self.detect_edge(x, y);
             return Verdict::Pass;
@@ -678,7 +684,7 @@ impl Engine {
         }
 
         // 按住触发键不动超时 → 补发按下，此后放行（保留原生拖拽）。已开始移动则不再超时。
-        if !cap.moved && cap.is_plain_click() && cap.started.elapsed() > drag_timeout {
+        if !cap.moved && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods {
             let b = cap.button().unwrap();
             crate::log!("{b:?} 按住不动超过 {}ms，交还原生拖拽", drag_timeout.as_millis());
             cap.state = CaptureState::Passthrough;
@@ -1265,7 +1271,15 @@ impl Engine {
     }
 
     /// 一次触发：记入使用统计，再执行动作。
-    fn run_binding(&self, b: &Binding) {
+    fn run_binding(&mut self, b: &Binding) {
+        // 手势带修饰键：执行前松开还按着的修饰键，之后的物理抬起和自动重复都吞掉，程序不会收到孤立的抬起
+        if b.pattern.iter().any(|s| matches!(s, Step::Press { key: PatternKey::Keyboard(vk) } if matcher::modifier_class(*vk).is_some())) {
+            for vk in self.host.release_held_modifiers() {
+                if !self.swallowed_keys.contains(&vk) {
+                    self.swallowed_keys.push(vk);
+                }
+            }
+        }
         self.record_trigger(b);
         if let Some(action) = self.prepare_action(b.action.clone()) {
             // 触发角的按键发给当前前台窗口，不先激活角落下的窗口（#166）；

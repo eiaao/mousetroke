@@ -70,6 +70,9 @@ impl Host for FakeHost {
     fn held_modifiers(&self) -> Vec<u16> {
         self.mods.borrow().clone()
     }
+    fn release_held_modifiers(&self) -> Vec<u16> {
+        std::mem::take(&mut *self.mods.borrow_mut())
+    }
     fn play_effect(&self, effect: mousetroke_core::presets::native::FunEffect, x: i32, y: i32) {
         self.log.borrow_mut().effects.push((effect, x, y));
     }
@@ -1901,4 +1904,35 @@ fn modifiers_held_before_the_trigger_select_modifier_gestures() {
     t.up(B::Right);
     assert_eq!(t.executed(), ["shift_click"]);
     assert!(t.replays().is_empty());
+}
+
+#[test]
+fn modifier_gesture_waits_for_the_wheel_past_the_drag_timeout() {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("alt_wheel", vec![RIGHT, press(PatternKey::Keyboard(0x12)), press(PatternKey::Wheel(-1))]));
+    let mut t = T::with_config(cfg);
+    *t.mods.borrow_mut() = vec![0x12];
+    t.to(960, 540);
+    t.down(B::Right);
+    t.key(0xA4); // 按住 Alt 的自动重复
+    // 伸手去拨滚轮超过了“按住不动”超时，手抖了一下也不交还原生拖拽
+    t.e.capture.as_mut().unwrap().started = Instant::now() - Duration::from_secs(2);
+    assert_eq!(t.to(961, 540), Verdict::Pass);
+    assert!(t.replays().is_empty());
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    // 执行前已松开 Alt：之后的自动重复和物理抬起都吞掉
+    assert_eq!(t.e.handle(InputEvent::KeyDown(0x12)), Verdict::Swallow);
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["alt_wheel", "alt_wheel"]);
+    assert!(t.replays().is_empty());
+    assert_eq!(t.e.handle(InputEvent::KeyUp(0x12)), Verdict::Swallow);
+    assert_eq!(t.e.handle(InputEvent::KeyUp(0x12)), Verdict::Pass);
+
+    // 没有带 Shift 的手势：按住 Shift 照旧按超时交还原生拖拽
+    *t.mods.borrow_mut() = vec![0x10];
+    t.down(B::Right);
+    t.e.capture.as_mut().unwrap().started = Instant::now() - Duration::from_secs(2);
+    t.to(962, 540);
+    assert_eq!(t.replays(), [(B::Right, false)]);
 }

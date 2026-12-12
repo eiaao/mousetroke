@@ -141,6 +141,15 @@ impl Host for SystemHost {
     fn cursor_pos(&self) -> (i32, i32) {
         input::get_cursor_pos()
     }
+    fn release_held_modifiers(&self) -> Vec<u16> {
+        // 分左右查：引擎按物理键码吞抬起
+        let held: Vec<u16> = [0xA2u16, 0xA3, 0xA0, 0xA1, 0xA4, 0xA5, 0x5B, 0x5C]
+            .into_iter()
+            .filter(|vk| input::is_vk_pressed(mousetroke_core::keyseq::Key::Vk(*vk)))
+            .collect();
+        input::release_modifiers(&held);
+        held
+    }
     fn held_modifiers(&self) -> Vec<u16> {
         [0x11u16, 0x10, 0x12].into_iter().filter(|vk| input::is_vk_pressed(mousetroke_core::keyseq::Key::Vk(*vk))).collect()
     }

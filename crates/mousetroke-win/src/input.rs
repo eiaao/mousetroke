@@ -143,6 +143,18 @@ fn send_vk(vk: u16, down: bool) {
     unsafe { SendInput(&[key_input(vk, down)], std::mem::size_of::<INPUT>() as i32) };
 }
 
+/// 松开这些修饰键（带修饰键的手势执行前，#72）。松开 Alt 或 Win 前先按一下未分配的 0xE8，
+/// 否则单独的按下抬起会激活菜单栏或弹出开始菜单。
+pub fn release_modifiers(vks: &[u16]) {
+    if vks.iter().any(|vk| matches!(vk, 0xA4 | 0xA5 | 0x5B | 0x5C)) {
+        send_vk(0xE8, true);
+        send_vk(0xE8, false);
+    }
+    for &vk in vks {
+        send_vk(vk, false);
+    }
+}
+
 fn mod_vk(m: ModKey) -> u16 {
     match m {
         ModKey::Ctrl => 0x11,

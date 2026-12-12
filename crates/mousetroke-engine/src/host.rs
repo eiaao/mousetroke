@@ -88,6 +88,11 @@ pub trait Host {
     fn held_modifiers(&self) -> Vec<u16> {
         Vec::new()
     }
+    /// 松开用户此刻按着的修饰键，返回松开的键码（引擎吞掉它们随后的物理抬起与自动重复）。
+    /// 带修饰键的手势执行前调用，否则发出的按键会叠上它们：按着 Alt 时 Ctrl+= 成了 Ctrl+Alt+=（#72）。
+    fn release_held_modifiers(&self) -> Vec<u16> {
+        Vec::new()
+    }
     /// 查询系统首选语言；仅启动/配置热加载调用。
     fn system_langs(&self) -> Vec<String>;
     /// 语言变化后刷新平台菜单；仅启动/配置热加载调用。
