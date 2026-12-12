@@ -4954,3 +4954,50 @@ button.stats-bar:hover {
 .sp-badge { flex: none; padding: 0 6px; border-radius: 8px; font-size: 11px; line-height: 18px; }
 .sp-review { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .sp-unsupported { background: var(--line); }
+
+/* 带修饰键的手势：图标右下角的角标 */
+.glyph-mods-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.glyph-mods {
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pattern-mods {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip-mod {
+  padding: 3px 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chip-mod:hover {
+  border-color: var(--trail);
+}
+
+.chip-mod[aria-pressed="true"] {
+  border-color: var(--trail);
+  background: var(--trail-soft);
+  color: inherit;
+  font-weight: 600;
+}

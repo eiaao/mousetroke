@@ -374,3 +374,28 @@ async function typeIn(el, value) {
     el.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
   });
 }
+
+// ================================================================ 修饰键（#72）
+
+test("leading modifiers are described first, generic and in engine order", async () => {
+  const j = t("ui.pattern.join");
+  const kb = (vk) => ({ type: "press", key: `kb:${vk}` });
+  assert.equal(keys.describePattern([R, kb(0xa2), ...DOWN.slice(1)]), ["Ctrl", t("ui.pattern.hold_btn.right"), t("ui.pattern.draw", { arrows: "↓" })].join(j));
+  assert.equal(keys.describePattern([R, kb(0x10)]), ["Shift", t("ui.pattern.click_btn.right")].join(j));
+  // 轨迹之后的修饰键是普通步骤
+  assert.equal(keys.describePattern([...DOWN, kb(0x11)]), [t("ui.pattern.hold_btn.right"), t("ui.pattern.draw", { arrows: "↓" }), "Ctrl"].join(j));
+  const m = keys.withMods(keys.decompose([R, kb(0x10), ...DOWN.slice(1)]), [0x10, 0x11]);
+  assert.deepEqual(keys.compose(m), [R, kb(0x11), kb(0x10), ...DOWN.slice(1)]);
+
+  const { PatternEditor } = await server.ssrLoadModule("/src/components/PatternEditor.tsx");
+  let got = null;
+  const v = await mount(createElement(PatternEditor, { pattern: DOWN, onChange: (p) => (got = p), others: [] }));
+  await click(byText(v.el, "Alt"));
+  assert.deepEqual(got, [R, kb(0x12), ...DOWN.slice(1)]);
+  await v.close();
+  // 已选的修饰键不出现在“然后”的步骤里
+  const w = await mount(createElement(PatternEditor, { pattern: got, onChange: () => {}, others: [] }));
+  assert.equal(w.el.querySelector(".chip-mod[aria-pressed=true]")?.textContent, "Alt");
+  assert.equal([...w.el.querySelectorAll(".chips .chip")].filter((c) => !c.classList.contains("chip-add")).length, 1);
+  await w.close();
+});

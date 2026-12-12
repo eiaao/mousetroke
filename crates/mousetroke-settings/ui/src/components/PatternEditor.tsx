@@ -2,7 +2,7 @@ import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import type { Binding, MouseButton, Step } from "../types";
 import { api, errText } from "../api";
-import { EDGE, arrows, buttonName, buttonPhrase, codeToVk, compose, decompose, isLeftKeyTag, isModifierVk, keyTagName, type PatternItem, type PatternModel } from "../gesture";
+import { EDGE, arrows, buttonName, buttonPhrase, codeToVk, compose, decompose, isLeftKeyTag, isModifierVk, keyTagName, leadingMods, modChoices, vkName, withMods, type PatternItem, type PatternModel } from "../gesture";
 import { t } from "../i18n";
 import { EdgePicker } from "./EdgePicker";
 import { Recorder } from "./Recorder";
@@ -40,6 +40,9 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
   // 按住左键只能接键盘键（#163）：不画轨迹、不点鼠标、不滚滚轮
   const leftKeys = model.trigger.kind === "button" && model.trigger.button === "left";
   const showRecorder = (model.trigger.kind === "button" && !leftKeys) || stroke != null || wantTrace;
+  // 紧跟鼠标键的修饰键单独一行勾选，“然后”里只列其余步骤
+  const mods = leadingMods(model);
+  const toggleMod = (c: number) => set(withMods(model, mods.includes(c) ? mods.filter((m) => m !== c) : [...mods, c]));
 
   const setTrigger = (id: string) => {
     if (id === "edge") set({ ...model, trigger: { kind: "edge", edge: model.trigger.kind === "edge" ? model.trigger.edge : EDGE.leftBottom } });
@@ -128,13 +131,25 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
         {leftKeys && <p className="field-help">{t("ui.pattern.left_keys_help")}</p>}
       </div>
 
+      {model.trigger.kind === "button" && !leftKeys && (
+        <div className="field">
+          <label className="field-label">{t("ui.pattern.mods_label")}</label>
+          <div className="pattern-mods">
+            {modChoices().map((c) => (
+              <button key={c} type="button" className="chip chip-mod" aria-pressed={mods.includes(c)} onClick={() => toggleMod(c)}>
+                {vkName(c)}
+              </button>
+            ))}
+          </div>
+          <p className="field-help">{t("ui.pattern.mods_help")}</p>
+        </div>
+      )}
+
       <div className="field">
         <label className="field-label">{t("ui.pattern.then_label")}</label>
         <div className="chips">
-          {model.items.length === 0 && <span className="muted chips-empty">{leftKeys ? t("ui.pattern.left_keys_empty") : model.trigger.kind === "button" ? t("ui.pattern.draw_below") : t("ui.pattern.none_execute")}</span>}
-          {model.items.map((it, i) => (
-            <Chip key={i} item={it} onRemove={() => removeItem(i)} />
-          ))}
+          {model.items.length === mods.length && <span className="muted chips-empty">{leftKeys ? t("ui.pattern.left_keys_empty") : model.trigger.kind === "button" ? t("ui.pattern.draw_below") : t("ui.pattern.none_execute")}</span>}
+          {model.items.map((it, i) => i >= mods.length && <Chip key={i} item={it} onRemove={() => removeItem(i)} />)}
           <AddStepMenu
             hasTrace={trace !== null}
             hasShape={stroke?.kind === "shape"}

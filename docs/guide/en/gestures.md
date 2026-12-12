@@ -24,7 +24,7 @@ Under **Then**, click **+ Add a step**. You can add **Draw a stroke**, **Draw a 
 
 For example, start with the right button and add a left click, or add wheel-up to run a volume action repeatedly while holding the trigger. Steps are ordered: perform them in the displayed order while retaining the trigger button. Remove a step with its × button.
 
-Ctrl, Shift or Alt placed right after the trigger button can also be held before you press the trigger: with the steps **Right button → Ctrl → draw ↓**, holding Ctrl and then drawing with the right button works the same as pressing Ctrl after the right button. Left and right modifier keys count as the same key. When no gesture uses the modifier you hold, gestures without it are recognized as usual.
+Under **Hold modifiers**, tick Ctrl, Shift or Alt (and ⌘ on Mac) to use them together with the trigger button. Hold them before or after you press the trigger button; a modifier plus a plain click of the trigger button works too (for example **Shift + right-click**). Left and right modifier keys count as the same key. In the gesture list, these gestures are described starting with the modifier and show it as a small badge on the icon. When no gesture uses the modifier you hold, gestures without it are recognized as usual.
 
 ### Hold left button + keys
 

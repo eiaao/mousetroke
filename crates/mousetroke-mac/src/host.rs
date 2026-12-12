@@ -206,7 +206,7 @@ impl Host for SystemHost {
     fn held_modifiers(&self) -> Vec<u16> {
         use objc2_core_graphics::{CGEventFlags as Flags, CGEventSource, CGEventSourceStateID};
         let flags = CGEventSource::flags_state(CGEventSourceStateID::CombinedSessionState);
-        [(Flags::MaskControl, 0x11u16), (Flags::MaskShift, 0x10), (Flags::MaskAlternate, 0x12)]
+        [(Flags::MaskControl, 0x11u16), (Flags::MaskShift, 0x10), (Flags::MaskAlternate, 0x12), (Flags::MaskCommand, 0x5B)]
             .into_iter()
             .filter(|(mask, _)| flags.contains(*mask))
             .map(|(_, vk)| vk)

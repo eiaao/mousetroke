@@ -1,5 +1,6 @@
 import type { Step } from "../types";
-import { decompose, traceOf } from "../gesture";
+import { decompose, leadingMods, modName, traceOf } from "../gesture";
+import { isMac } from "../platform";
 
 /** 轨迹点 → SVG 路径坐标（等比缩放进 size×size，留边距）。 */
 export function tracePath(points: number[], size: number, pad: number, shape = false): [number, number][] {
@@ -104,8 +105,20 @@ export function MouseGlyph({ size = 40, wheel }: { size?: number; wheel?: boolea
   );
 }
 
-/** 列表里的手势图标：优先轨迹，其次边角，最后鼠标。 */
+/** 列表里的手势图标：优先轨迹，其次边角，最后鼠标；带修饰键时右下角加角标。 */
 export function PatternGlyph({ pattern, size = 40 }: { pattern: Step[]; size?: number }) {
+  const mods = leadingMods(decompose(pattern));
+  const glyph = <BareGlyph pattern={pattern} size={size} />;
+  if (mods.length === 0) return glyph;
+  return (
+    <span className="glyph-mods-wrap">
+      {glyph}
+      <span className="glyph-mods">{mods.map(modName).join(isMac() ? "" : "+")}</span>
+    </span>
+  );
+}
+
+function BareGlyph({ pattern, size }: { pattern: Step[]; size: number }) {
   const shape = pattern.find((s) => s.type === "shape");
   if (shape?.type === "shape" && shape.templates[0]) return <ShapeGlyph template={shape.templates[0]} size={size} />;
   const trace = traceOf(pattern);
