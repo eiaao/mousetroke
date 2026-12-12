@@ -126,6 +126,9 @@ struct Capture {
     consumed: bool,
     /// 边缘捕获中第一个附加键是触发键 → 也可回落为该键的普通手势。
     as_button: Option<MouseButton>,
+    /// 按下触发键时已按住的修饰键（Ctrl/Shift/Alt，不分左右）：优先匹配“触发键 + 修饰键”开头的手势，
+    /// 没有这样的手势时照旧按不带修饰键匹配（#72）。
+    mods: Vec<PatternKey>,
 }
 
 type Steps = Vec<mousetroke_core::schema::Step>;
@@ -151,7 +154,12 @@ impl Capture {
         let mut presses = self.presses.clone();
         presses.extend(extra);
         let trace_at = self.trace_at.or(with_trace_now.then_some(self.presses.len()));
-        let mut out = vec![matcher::build_steps(self.trigger, &presses, trace_at)];
+        let mut out = Vec::with_capacity(2);
+        if !self.mods.is_empty() {
+            let with_mods: Vec<_> = self.mods.iter().chain(&presses).copied().collect();
+            out.push(matcher::build_steps(self.trigger, &with_mods, trace_at.map(|t| t + self.mods.len())));
+        }
+        out.push(matcher::build_steps(self.trigger, &presses, trace_at));
         if let (Trigger::Edge(_), Some(b)) = (self.trigger, self.as_button) {
             if trace_at.is_none_or(|t| t >= 1) {
                 out.push(matcher::build_steps(Trigger::Button(b), &presses[1..], trace_at.map(|t| t - 1)));
@@ -780,6 +788,10 @@ impl Engine {
             self.live_label = None;
             return Verdict::Swallow;
         }
+        // 按下触发键前就按住的修饰键：按着不放的自动重复不算新的附加键
+        if matcher::modifier_class(vk).is_some_and(|c| cap.mods.contains(&PatternKey::Keyboard(c))) {
+            return Verdict::Pass;
+        }
         let key = PatternKey::Keyboard(vk);
         let (is_edge, steps) = (matches!(cap.trigger, Trigger::Edge(_)), cap.candidates(Some(key), false));
         if is_edge && !self.feasible(&steps) {
@@ -905,6 +917,10 @@ impl Engine {
     }
 
     fn start_capture_at(&mut self, trigger: Trigger, x: i32, y: i32, target: Target) {
+        let mods = match trigger {
+            Trigger::Button(_) => self.host.held_modifiers().into_iter().map(PatternKey::Keyboard).collect(),
+            Trigger::Edge(_) => Vec::new(),
+        };
         // 开始别的手势：左键跟踪作废（已吞下的键抬起照样吞）
         self.left_hold = None;
         self.start_path(x, y);
@@ -929,6 +945,7 @@ impl Engine {
             state: CaptureState::Active,
             consumed: false,
             as_button: None,
+            mods,
         });
     }
 

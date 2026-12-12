@@ -203,6 +203,15 @@ impl Host for SystemHost {
             .map(|p| (p.x as i32, p.y as i32))
             .unwrap_or((0, 0))
     }
+    fn held_modifiers(&self) -> Vec<u16> {
+        use objc2_core_graphics::{CGEventFlags as Flags, CGEventSource, CGEventSourceStateID};
+        let flags = CGEventSource::flags_state(CGEventSourceStateID::CombinedSessionState);
+        [(Flags::MaskControl, 0x11u16), (Flags::MaskShift, 0x10), (Flags::MaskAlternate, 0x12)]
+            .into_iter()
+            .filter(|(mask, _)| flags.contains(*mask))
+            .map(|(_, vk)| vk)
+            .collect()
+    }
     fn system_langs(&self) -> Vec<String> {
         system_langs()
     }

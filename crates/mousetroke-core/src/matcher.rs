@@ -134,7 +134,7 @@ pub fn is_feasible_prefix(scope: &Scope, built: &[Step]) -> bool {
 
 fn step_equal(pattern: &Step, built: &Step) -> bool {
     match (pattern, built) {
-        (Step::Press { key: a }, Step::Press { key: b }) => a == b,
+        (Step::Press { key: a }, Step::Press { key: b }) => a == b || same_modifier(*a, *b),
         // 旧格式 Scroll 元素（垂直）视为任意方向的滚轮 press
         (Step::Wheel { horizontal: false }, Step::Press { key: PatternKey::Wheel(_) }) => true,
         (Step::Edge { edge: a }, Step::Edge { edge: b }) => a == b,
@@ -263,6 +263,24 @@ pub fn trigger_buttons(cfg: &Config) -> Vec<MouseButton> {
         }
     }
     buttons
+}
+
+/// 修饰键不分左右：Shift 0x10、Ctrl 0x11、Alt 0x12、Win 0x5B；其他键返回 None。
+pub fn modifier_class(vk: u16) -> Option<u16> {
+    match vk {
+        0x10 | 0xA0 | 0xA1 => Some(0x10),
+        0x11 | 0xA2 | 0xA3 => Some(0x11),
+        0x12 | 0xA4 | 0xA5 => Some(0x12),
+        0x5B | 0x5C => Some(0x5B),
+        _ => None,
+    }
+}
+
+fn same_modifier(a: PatternKey, b: PatternKey) -> bool {
+    match (a, b) {
+        (PatternKey::Keyboard(a), PatternKey::Keyboard(b)) => modifier_class(a).is_some() && modifier_class(a) == modifier_class(b),
+        _ => false,
+    }
 }
 
 /// 修饰键（Shift/Ctrl/Alt/Win 及左右区分）：按住左键时永不拦截，也不能作为左键手势的步骤。

@@ -84,6 +84,10 @@ pub trait Host {
     }
     /// 查询当前光标；仅提示定时器调用，须快速返回。
     fn cursor_pos(&self) -> (i32, i32);
+    /// 当前按住的修饰键，统一为不分左右的虚拟键码：Shift 0x10、Ctrl 0x11、Alt 0x12（#72）。
+    fn held_modifiers(&self) -> Vec<u16> {
+        Vec::new()
+    }
     /// 查询系统首选语言；仅启动/配置热加载调用。
     fn system_langs(&self) -> Vec<String>;
     /// 语言变化后刷新平台菜单；仅启动/配置热加载调用。

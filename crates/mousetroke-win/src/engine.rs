@@ -141,6 +141,9 @@ impl Host for SystemHost {
     fn cursor_pos(&self) -> (i32, i32) {
         input::get_cursor_pos()
     }
+    fn held_modifiers(&self) -> Vec<u16> {
+        [0x11u16, 0x10, 0x12].into_iter().filter(|vk| input::is_vk_pressed(mousetroke_core::keyseq::Key::Vk(*vk))).collect()
+    }
     fn system_langs(&self) -> Vec<String> {
         crate::system_langs()
     }
