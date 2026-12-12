@@ -96,7 +96,7 @@ export function Sidebar({
   const [expanded, setExpanded] = useExpanded();
   // 与分组页同一规则：内置模板带来、本机没装的成员不列出；用户自己加的程序照常列出（#170）
   const memberExes = useMemo(() => [...new Set(scopes.flatMap((s) => (s.kind === "group" ? (s.members ?? []).filter((m) => !m.regex).map((m) => m.exe) : [])))], [scopes]);
-  const { shown } = useShownMembers(memberExes);
+  const { shown } = useShownMembers(memberExes, scopes);
   const shownSet = new Set(shown);
   const tree = sidebarTree({ scopes }, scopeTitle, currentLang(), (exe) => !shownSet.has(exe));
   // 选中分组里的程序时展开它所在的分组（之后仍可手动收起）

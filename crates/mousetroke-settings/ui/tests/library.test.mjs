@@ -399,3 +399,29 @@ test("leading modifiers are described first, generic and in engine order", async
   assert.equal([...w.el.querySelectorAll(".chips .chip")].filter((c) => !c.classList.contains("chip-add")).length, 1);
   await w.close();
 });
+
+test("group members list uninstalled template apps that have their own gestures", async () => {
+  const { GroupMembers } = await server.ssrLoadModule("/src/components/Groups.tsx");
+  const saved = { groupTemplates: api.groupTemplates, appsInstalled: api.appsInstalled, appNames: api.appNames, appIcons: api.appIcons };
+  api.groupTemplates = async () => [{ name_key: "builtin.group.chat", icon: "chat", members: [{ exe: "WeChat.exe", installed: false }, { exe: "QQ.exe", installed: false }] }];
+  api.appsInstalled = async (exes) => Object.fromEntries(exes.map((e) => [e, false]));
+  api.appNames = async () => ({});
+  api.appIcons = async () => ({});
+  const app = (exe) => ({ exe, regex: false });
+  const config = {
+    version: 3,
+    settings,
+    scopes: [
+      { id: "general", name: "general", kind: "global", bindings: [] },
+      { id: "chat", name: "chat", kind: "group", icon: "chat", members: [app("WeChat.exe"), app("QQ.exe")], bindings: [] },
+      // 导入带来的微信规则：本机没装，但有自己的手势，侧栏把它挂在“聊天”下
+      { id: "wechat", name: "WeChat", kind: "app", app: app("WeChat.exe"), bindings: [bind("x", DOWN)] },
+    ],
+  };
+  const v = await mount(createElement(GroupMembers, { config, index: 1, onAdd: () => {}, onRemove: () => {} }));
+  await act(async () => new Promise((r) => setTimeout(r, 0)));
+  const names = [...v.el.querySelectorAll(".group-member-name")].map((e) => e.dataset.tip);
+  assert.deepEqual(names, ["WeChat.exe"]);
+  await v.close();
+  Object.assign(api, saved);
+});
