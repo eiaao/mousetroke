@@ -1,5 +1,5 @@
 import { initPlatform, primaryModifier, appIdentity, isMac } from "./platform";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -107,15 +107,18 @@ interface ToastMsg {
 function Main({ init }: { init: InitState }) {
   const store = useConfigStore(init.config);
   const { config, edit } = store;
-  // 撤销／重做后选中项跟着原来的手势走（调整顺序后撤销，按位置会落到别的手势上，#170）
-  const selKey = useRef<string | undefined>(undefined);
-  const followSel = useRef<string | undefined>(undefined);
+  // 快捷键撤销／重做后，页面和选中项跟着原来的作用域和手势走（#170）：
+  // 调整顺序后撤销，按位置会选到别的手势；组内程序第一次修改后撤销，按位置会落到别的作用域上。
+  // 提示条里的“撤销”自己指定撤销后的页面和选中，直接调 store.undo，不走这里
+  type Follow = { scope?: string; exe?: string; sel?: string };
+  const here = useRef<Follow>({});
+  const follow = useRef<Follow | null>(null);
   const undo = useCallback(() => {
-    followSel.current = selKey.current;
+    follow.current = here.current;
     store.undo();
   }, [store.undo]); // eslint-disable-line react-hooks/exhaustive-deps
   const redo = useCallback(() => {
-    followSel.current = selKey.current;
+    follow.current = here.current;
     store.redo();
   }, [store.redo]); // eslint-disable-line react-hooks/exhaustive-deps
   const configRef = useRef(config);
@@ -353,9 +356,7 @@ function Main({ init }: { init: InitState }) {
   }, [selected, libSelected]);
 
   // 分组里还没有单独设置的程序（#170）：先用临时的程序作用域显示，第一次修改时才写进配置
-  // 第一次修改写进配置后又被撤销：在作用域被删掉的这一帧就按成员页显示，不落到别的作用域上
-  const undoneMember = view.kind === "scope" && view.member && appScopeIndex(config, view.member) < 0 && groupIndexOf(config, view.member) >= 0 ? view.member : null;
-  const memberExe = view.kind === "member" ? view.exe : undoneMember;
+  const memberExe = view.kind === "member" ? view.exe : null;
   const memberId = useMemo(() => uid(), [memberExe]); // eslint-disable-line react-hooks/exhaustive-deps
   const memberScope = useMemo<Scope | undefined>(() => {
     if (!memberExe) return undefined;
@@ -368,30 +369,45 @@ function Main({ init }: { init: InitState }) {
   useEffect(() => {
     if (!memberExe) return;
     const i = appScopeIndex(config, memberExe);
-    if (i >= 0) setView({ kind: "scope", index: i, member: memberExe });
-    else if (undoneMember) {
-      setView({ kind: "member", exe: memberExe });
-      setSelected(null);
-    } else if (groupIndexOf(config, memberExe) < 0) {
+    if (i >= 0) setView({ kind: "scope", index: i });
+    else if (groupIndexOf(config, memberExe) < 0) {
       setView({ kind: "scope", index: globalIdx });
       setSelected(null);
     }
-  }, [config, memberExe, undoneMember, globalIdx]);
+  }, [config, memberExe, globalIdx]);
 
   // 撤销可能删掉当前作用域/绑定：纠正越界的选择
   // 成员视图刚写进配置、还没切到程序页的那一帧，直接用配置里的程序作用域（否则选中的新手势会被当成越界而收起编辑器）
   const memberReal = memberExe ? appScopeIndex(config, memberExe) : -1;
-  const scopeView = view.kind === "scope" && !undoneMember;
-  const scopeIdx = scopeView ? Math.min(view.index, config.scopes.length - 1) : memberReal >= 0 ? memberReal : memberScope ? config.scopes.length : -1;
-  const scope: Scope | undefined = scopeView || memberReal >= 0 ? (scopeIdx >= 0 ? config.scopes[scopeIdx] : undefined) : memberScope;
+  const scopeIdx = view.kind === "scope" ? Math.min(view.index, config.scopes.length - 1) : memberReal >= 0 ? memberReal : memberScope ? config.scopes.length : -1;
+  const scope: Scope | undefined = view.kind === "scope" || memberReal >= 0 ? (scopeIdx >= 0 ? config.scopes[scopeIdx] : undefined) : memberScope;
   const sel = scope && selected != null && selected < scope.bindings.length ? selected : null;
-  selKey.current = sel != null ? scope?.bindings[sel]?.uiId : undefined;
-  useEffect(() => {
-    const key = followSel.current;
-    followSel.current = undefined;
-    if (!key || !scope) return;
-    const i = scope.bindings.findIndex((b) => b.uiId === key);
-    setSelected(i >= 0 ? i : null);
+  here.current = {
+    scope: view.kind === "scope" ? scope?.id : undefined,
+    exe: scope?.kind === "app" && scope.app && !scope.app.regex ? scope.app.exe : undefined,
+    sel: sel != null ? scope?.bindings[sel]?.uiId : undefined,
+  };
+  // 绘制前纠正，不闪一下别的页面
+  useLayoutEffect(() => {
+    const f = follow.current;
+    follow.current = null;
+    if (!f) return;
+    let s = scope;
+    if (f.scope) {
+      const i = config.scopes.findIndex((x) => x.id === f.scope);
+      if (i >= 0) {
+        if (view.kind !== "scope" || view.index !== i) setView({ kind: "scope", index: i });
+        s = config.scopes[i];
+      } else if (f.exe && groupIndexOf(config, f.exe) >= 0) {
+        // 组内程序的程序项被撤销掉：回到它的成员页
+        setView({ kind: "member", exe: f.exe });
+        setSelected(null);
+        return;
+      }
+    }
+    if (!f.sel || !s) return;
+    const j = s.bindings.findIndex((b) => b.uiId === f.sel);
+    setSelected(j >= 0 ? j : null);
   }, [config]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clash = useMemo(() => (scope ? conflicts(scope.bindings) : new Map<number, number[]>()), [scope]);
@@ -410,7 +426,7 @@ function Main({ init }: { init: InitState }) {
     edit((c) => updateScope(c, scopeIdx, (s) => ({ ...s, bindings: s.bindings.filter((_, j) => j !== i) })));
     setSelected(null);
     notify(t("ui.app.deleted", { name }), t("common.undo"), () => {
-      undo();
+      store.undo();
       setSelected(i);
     });
   };
@@ -582,7 +598,7 @@ function Main({ init }: { init: InitState }) {
     const name = scope ? scopeTitle(scope) : exe;
     edit((c) => removeMembers(c, g, [exe]));
     notify(t("ui.groups.member_removed", { name, group: scopeTitle(config.scopes[g]) }), t("common.undo"), () => {
-      undo();
+      store.undo();
       setView({ kind: "member", exe });
     });
   };
@@ -593,7 +609,7 @@ function Main({ init }: { init: InitState }) {
     setView({ kind: "scope", index: globalIdx > scopeIdx ? globalIdx - 1 : globalIdx });
     setSelected(null);
     notify(t("ui.app.deleted", { name: title }), t("common.undo"), () => {
-      undo();
+      store.undo();
       setView({ kind: "scope", index: scopeIdx });
     });
   };
@@ -742,7 +758,7 @@ function Main({ init }: { init: InitState }) {
     setLibSelected(null);
     const text = !n ? t("ui.gestures.deleted", { name: gestureName(g) }) : mode === "cascade" ? t("ui.gestures.deleted_cascade", { count: n }) : t("ui.gestures.deleted_detach", { count: n });
     notify(text, t("common.undo"), () => {
-      undo();
+      store.undo();
       setLibSelected(g.id);
     });
   };
