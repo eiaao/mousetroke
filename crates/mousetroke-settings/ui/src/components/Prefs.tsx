@@ -1,4 +1,6 @@
-import type { EngineStatus, Settings } from "../types";
+import { useState } from "react";
+import { api, errText } from "../api";
+import type { EngineStatus, Settings, WebDav } from "../types";
 import { KeysInput } from "./KeysInput";
 import { LANGS, t, useLang, type Lang, type LangSetting, type MsgKey } from "../i18n";
 import { isMac } from "../platform";
@@ -118,6 +120,11 @@ export function Prefs({
       </div>
 
       <div className="pref-group">
+        <h2>{t("ui.sync.title")}</h2>
+        <WebDavSettings webdav={s.webdav ?? DEFAULT_WEBDAV} onChange={onChange} />
+      </div>
+
+      <div className="pref-group">
         <h2>{t("ui.prefs.group_recognition")}</h2>
         <Slider
           label={t("ui.prefs.drag_timeout")}
@@ -166,5 +173,84 @@ export function Prefs({
         <Toggle label={t("ui.prefs.scribble_bomb")} help={t("ui.prefs.scribble_bomb_help")} checked={s.scribble_bomb ?? true} onChange={(v) => onChange((x) => ({ ...x, scribble_bomb: v }))} />
       </div>
     </section>
+  );
+}
+
+/** 后端的 WebDav 默认值与 schema.rs 保持一致（旧配置没有这一项时）。 */
+const DEFAULT_WEBDAV: WebDav = {
+  enabled: false,
+  url: "https://dav.jianguoyun.com/dav/",
+  username: "",
+  password: "",
+  path: "mousetroke/config.json",
+};
+
+/** 同步设置。测试连接总是用输入框里的值，不要求先保存。 */
+function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s: Settings) => Settings, coalesce?: string) => void }) {
+  const [testing, setTesting] = useState(false);
+  const [ok, setOk] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const patch = (p: Partial<WebDav>, coalesce?: string) => {
+    setOk(null);
+    setError(null);
+    onChange((x) => ({ ...x, webdav: { ...DEFAULT_WEBDAV, ...x.webdav, ...p } }), coalesce);
+  };
+  const complete = webdav.url.trim() !== "" && webdav.username.trim() !== "" && webdav.password !== "";
+  const test = async () => {
+    if (!complete) {
+      setOk(null);
+      setError(t("ui.sync.incomplete"));
+      return;
+    }
+    setTesting(true);
+    setOk(null);
+    setError(null);
+    try {
+      await api.webdavTest(webdav);
+      setOk(t("ui.sync.test_ok"));
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setTesting(false);
+    }
+  };
+  return (
+    <>
+      <Toggle label={t("ui.sync.enabled")} help={t("ui.sync.enabled_help")} checked={webdav.enabled} onChange={(v) => patch({ enabled: v })} />
+      <div className="pref-row">
+        <span className="pref-label">{t("ui.sync.url")}</span>
+        <span className="pref-control">
+          <input type="text" className="mono-input" value={webdav.url} spellCheck={false} onChange={(e) => patch({ url: e.target.value }, "sync-url")} />
+        </span>
+      </div>
+      <div className="pref-row">
+        <span className="pref-label">{t("ui.sync.username")}</span>
+        <span className="pref-control">
+          <input type="text" value={webdav.username} spellCheck={false} autoComplete="off" onChange={(e) => patch({ username: e.target.value }, "sync-username")} />
+        </span>
+      </div>
+      <div className="pref-row">
+        <span className="pref-label">
+          {t("ui.sync.password")}
+          <small>{t("ui.sync.password_help")}</small>
+        </span>
+        <span className="pref-control">
+          <input type="password" value={webdav.password} autoComplete="off" onChange={(e) => patch({ password: e.target.value }, "sync-password")} />
+        </span>
+      </div>
+      <div className="pref-row">
+        <span className="pref-label">{t("ui.sync.path")}</span>
+        <span className="pref-control">
+          <input type="text" className="mono-input" value={webdav.path} spellCheck={false} onChange={(e) => patch({ path: e.target.value }, "sync-path")} />
+        </span>
+      </div>
+      <div className="btn-row">
+        <button type="button" className="btn" disabled={testing} onClick={test}>
+          {t("ui.sync.test")}
+        </button>
+        {ok && <span className="field-help">{ok}</span>}
+      </div>
+      {error && <p className="field-error">{error}</p>}
+    </>
   );
 }

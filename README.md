@@ -23,6 +23,8 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script
 - A gesture library to reuse one gesture in several apps; copy or move gestures between apps
+- Config sync over WebDAV: keep a copy of the configuration on Jianguoyun or another WebDAV server and
+  download it on another computer; the uploaded copy leaves out the account and app password
 - Show or hide the trail, the direction arrows and the gesture name separately, with a live preview
 - Pauses automatically for fullscreen games, video and presentations, with global and per-app controls; `Win+Esc` pauses any time
 - About 19 MB of memory; a single exe (≈16 MB) or a portable zip; 11 interface languages

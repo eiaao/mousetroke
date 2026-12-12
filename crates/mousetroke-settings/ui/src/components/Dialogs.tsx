@@ -305,6 +305,9 @@ export function DataPage({
   notify: (msg: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [confirmSync, setConfirmSync] = useState(false);
+  const sync = config.settings.webdav;
+  const syncReady = !!sync?.enabled && sync.url.trim() !== "" && sync.username.trim() !== "" && sync.password !== "" && sync.path.trim() !== "";
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
     try {
@@ -385,6 +388,54 @@ export function DataPage({
           </button>
         </div>
       </div>
+
+      <div className="pref-group">
+        <h2>{t("ui.sync.title")}</h2>
+        <p>{t("ui.sync.upload_help")}</p>
+        <div className="btn-row">
+          <button
+            type="button"
+            className="btn primary"
+            disabled={busy || !syncReady}
+            onClick={() => run(async () => {
+              await api.webdavUpload(config, sync!);
+              notify(t("ui.sync.uploaded"));
+            })}
+          >
+            {t("ui.sync.upload")}
+          </button>
+          <button type="button" className="btn" disabled={busy || !syncReady} onClick={() => setConfirmSync(true)}>
+            {t("ui.sync.download")}
+          </button>
+        </div>
+        <p className="field-help">{t("ui.sync.download_warn")}</p>
+        {!syncReady && <p className="field-help">{t("ui.sync.not_configured")}</p>}
+      </div>
+
+      {confirmSync && sync && createPortal(
+        <Modal title={t("ui.sync.download")} onClose={() => setConfirmSync(false)}>
+          <p>{t("ui.sync.download_warn")}</p>
+          <footer className="modal-foot">
+            <button type="button" className="btn" onClick={() => setConfirmSync(false)}>
+              {t("common.cancel")}
+            </button>
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => {
+                setConfirmSync(false);
+                void run(async () => {
+                  const c = await api.webdavDownload(sync);
+                  await onReplace(c, t("ui.sync.downloaded"));
+                });
+              }}
+            >
+              {t("ui.sync.download")}
+            </button>
+          </footer>
+        </Modal>,
+        document.body,
+      )}
     </section>
   );
 }

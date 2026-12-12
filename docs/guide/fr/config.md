@@ -46,6 +46,10 @@ Sous **Importer et exporter → Fichier de configuration Mousetroke**, cliquez s
 
 Avant de modifier le JSON à la main, exportez une sauvegarde. Pour une restauration directe, quittez le moteur et fermez les paramètres, remplacez `config.json` par la sauvegarde, puis rouvrez Mousetroke. Garder les paramètres fermés évite que son enregistrement automatique n’écrase le fichier restauré.
 
+## Synchroniser avec WebDAV
+
+Les paramètres peuvent conserver une copie de la configuration sur un serveur WebDAV comme Jianguoyun (坚果云). Ouvrez **Préférences → Synchronisation de la configuration (WebDAV)**, activez-la et renseignez l'adresse du serveur (`https://dav.jianguoyun.com/dav/` par défaut), le compte, un mot de passe d'application et le chemin du fichier distant. Testez la connexion à cet endroit, puis utilisez **Importer et exporter → Synchronisation de la configuration** pour envoyer la configuration actuelle ou la télécharger et la remplacer. Les mots de passe d'application Jianguoyun se créent dans Informations du compte → Sécurité ; utilisez ce mot de passe, pas celui de connexion. La synchronisation est manuelle et ne tourne jamais en arrière-plan ; l'envoi écrase le fichier distant et le téléchargement remplace la configuration de cet ordinateur (Ctrl+Z ou ⌘+Z l'annule tant que les paramètres sont ouverts). Les identifiants sont stockés en clair dans `config.json` et absents du rapport de diagnostic.  La copie envoyée omet le compte, le mot de passe d'application et les réglages de synchronisation : chaque ordinateur renseigne les siens, et tout le reste, préférences comprises, voyage avec le fichier.
+
 ## Rechargement et réinitialisation
 
 Le moteur surveille l’horodatage du fichier de configuration. Windows vérifie environ une fois par seconde ; Mac vérifie dans la branche de maintenance planifiée toutes les deux secondes. Un changement reçu pendant un geste est appliqué après la fin de la capture. Un JSON invalide laisse la configuration active précédente en vigueur et enregistre une erreur dans le journal.

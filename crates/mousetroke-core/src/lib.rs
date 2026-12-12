@@ -37,5 +37,6 @@ pub mod schema;
 pub mod shape;
 pub mod stats;
 pub mod vars;
+pub mod webdav;
 
 pub mod update;

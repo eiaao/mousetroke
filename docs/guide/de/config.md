@@ -46,6 +46,10 @@ Klicken Sie unter **Import und Export → Mousetroke-Konfigurationsdatei** auf *
 
 Sichern Sie vor der manuellen JSON-Bearbeitung ein Backup. Für eine direkte Wiederherstellung beenden Sie die Engine und schließen die Einstellungen, ersetzen `config.json` durch das Backup und öffnen Mousetroke anschließend erneut. Geschlossene Einstellungen verhindern, dass ihr automatisches Speichern die wiederhergestellte Datei überschreibt.
 
+## Mit WebDAV synchronisieren
+
+Die Einstellungen können eine Kopie der Konfiguration auf einem WebDAV-Server wie Jianguoyun (坚果云) ablegen. Öffne **Einstellungen → Konfigurationssynchronisierung (WebDAV)**, aktiviere sie und trage Serveradresse (standardmäßig `https://dav.jianguoyun.com/dav/`), Konto, App-Passwort und den Pfad der entfernten Datei ein. Teste dort die Verbindung und nutze dann **Import und Export → Konfigurationssynchronisierung**, um die aktuelle Konfiguration hochzuladen oder herunterzuladen und zu ersetzen. Jianguoyun-App-Passwörter legst du unter Kontoinformationen → Sicherheit an; verwende dieses Passwort, nicht dein Anmeldepasswort. Die Synchronisierung ist manuell und läuft nie im Hintergrund; Hochladen überschreibt die entfernte Datei, Herunterladen ersetzt die Konfiguration dieses Computers (Strg+Z bzw. ⌘+Z macht das bei offenen Einstellungen rückgängig). Die Zugangsdaten stehen im Klartext in `config.json` und fehlen im Diagnosebericht.  Die hochgeladene Kopie enthält Konto, App-Passwort und Synchronisierungseinstellungen nicht – jedes Gerät trägt seine eigenen ein; alles andere, Einstellungen inklusive, reist mit der Datei.
+
 ## Neuladen und Zurücksetzen
 
 Die Engine überwacht den Datei-Zeitstempel der Konfiguration. Windows prüft etwa einmal pro Sekunde; der Mac prüft im Wartungszweig, der alle zwei Sekunden ausgeführt wird. Eine während einer Geste eingegangene Änderung wird nach dem Ende der Aufnahme angewendet. Ungültiges JSON lässt die zuvor aktive Konfiguration in Gebrauch und vermerkt einen Fehler im Protokoll.

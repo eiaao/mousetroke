@@ -2,6 +2,18 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.3 — 2026-12-12
+
+### English
+
+- New **Config sync (WebDAV)**: keep a copy of the configuration on a WebDAV server such as Jianguoyun. Turn it on under **Preferences → Config sync (WebDAV)** with the server URL (Jianguoyun by default), account, app password and remote file path, and test the connection there; then upload the current configuration or download and replace it under **Import & export**. Sync is manual only and never runs in the background.
+- The uploaded file leaves out your account and app password, and diagnostics hide them too, so one remote configuration can be downloaded on every computer. Downloading replaces the configuration on this computer (Ctrl+Z or ⌘+Z undoes it while settings is open). A wrong account or password, a missing file, a locked file, not enough space and a file that is too large each get their own message, and the server URL must be `https://` (plain `http://` is accepted only for `127.0.0.1` and `localhost`).
+
+### 中文
+
+- 新增“配置同步（WebDAV）”：把配置存一份到坚果云等 WebDAV 服务器。在“偏好设置 → 配置同步（WebDAV）”里启用，填服务器地址（默认坚果云）、账号、应用密码和远端文件路径，在那里测试连接；然后在“导入与导出”上传当前配置，或下载并替换本机配置。同步只在手动操作时发生，不会在后台运行。
+- 上传的文件不含账号和应用密码，诊断信息里也会隐藏，因此一份远端配置可以在每台电脑上下载。下载会替换这台电脑上的配置（设置窗口仍打开时可用 Ctrl+Z 或 ⌘+Z 撤销）。账号或应用密码错误、远端没有文件、文件被锁定、空间不足、文件过大各有对应提示；服务器地址需要是 `https://`（仅 `127.0.0.1` 和 `localhost` 允许 `http://`）。
+
 ## 0.4.2 — 2026-12-12
 
 ### English
