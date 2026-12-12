@@ -205,6 +205,12 @@ export function BindingList({
           onPointerMove: (e: React.PointerEvent<HTMLLIElement>) => {
             const d = drag.current;
             if (!d) return;
+            // 在行外松开时这一行收不到 pointerup（还没捕获指针）：左键已松开就放弃这次拖动
+            if (!(e.buttons & 1)) {
+              drag.current = null;
+              setDragging(null);
+              return;
+            }
             if (!d.active) {
               if (Math.abs(e.clientY - d.y) < 4) return;
               d.active = true;
@@ -487,7 +493,7 @@ export function BindingList({
       ) : (
         <ul key={`${tab}-${activeFilter}`} ref={listRef} className={`rows ${off ? "dimmed" : ""} ${canDrag ? "can-drag" : ""} ${dragging ? "dragging" : ""}`} role="listbox" aria-label={t("ui.list.rows_aria")} tabIndex={0} onKeyDown={onListKey}>
           {visible.map(({ b, i }, n) => (
-            <Row key={i} n={n} i={i} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)}
+            <Row key={b.uiId ?? i} n={n} i={i} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)}
               drop={dragging && dragging.to !== dragging.from && dragging.to !== dragging.from + 1 ? (dragging.to === i ? "before" : n === visible.length - 1 && dragging.to === i + 1 ? "after" : undefined) : undefined}
               lifted={dragging?.from === i}
               drag={dragHandlers(i)}

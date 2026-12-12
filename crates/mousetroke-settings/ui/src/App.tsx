@@ -106,7 +106,18 @@ interface ToastMsg {
 
 function Main({ init }: { init: InitState }) {
   const store = useConfigStore(init.config);
-  const { config, edit, undo, redo } = store;
+  const { config, edit } = store;
+  // 撤销／重做后选中项跟着原来的手势走（调整顺序后撤销，按位置会落到别的手势上，#170）
+  const selKey = useRef<string | undefined>(undefined);
+  const followSel = useRef<string | undefined>(undefined);
+  const undo = useCallback(() => {
+    followSel.current = selKey.current;
+    store.undo();
+  }, [store.undo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const redo = useCallback(() => {
+    followSel.current = selKey.current;
+    store.redo();
+  }, [store.redo]); // eslint-disable-line react-hooks/exhaustive-deps
   const configRef = useRef(config);
   configRef.current = config;
   // 语言订阅放在根组件：切换语言时整棵树重渲染（t() 在渲染期取词条）
@@ -342,7 +353,9 @@ function Main({ init }: { init: InitState }) {
   }, [selected, libSelected]);
 
   // 分组里还没有单独设置的程序（#170）：先用临时的程序作用域显示，第一次修改时才写进配置
-  const memberExe = view.kind === "member" ? view.exe : null;
+  // 第一次修改写进配置后又被撤销：在作用域被删掉的这一帧就按成员页显示，不落到别的作用域上
+  const undoneMember = view.kind === "scope" && view.member && appScopeIndex(config, view.member) < 0 && groupIndexOf(config, view.member) >= 0 ? view.member : null;
+  const memberExe = view.kind === "member" ? view.exe : undoneMember;
   const memberId = useMemo(() => uid(), [memberExe]); // eslint-disable-line react-hooks/exhaustive-deps
   const memberScope = useMemo<Scope | undefined>(() => {
     if (!memberExe) return undefined;
@@ -355,19 +368,31 @@ function Main({ init }: { init: InitState }) {
   useEffect(() => {
     if (!memberExe) return;
     const i = appScopeIndex(config, memberExe);
-    if (i >= 0) setView({ kind: "scope", index: i });
-    else if (groupIndexOf(config, memberExe) < 0) {
+    if (i >= 0) setView({ kind: "scope", index: i, member: memberExe });
+    else if (undoneMember) {
+      setView({ kind: "member", exe: memberExe });
+      setSelected(null);
+    } else if (groupIndexOf(config, memberExe) < 0) {
       setView({ kind: "scope", index: globalIdx });
       setSelected(null);
     }
-  }, [config, memberExe, globalIdx]);
+  }, [config, memberExe, undoneMember, globalIdx]);
 
   // 撤销可能删掉当前作用域/绑定：纠正越界的选择
   // 成员视图刚写进配置、还没切到程序页的那一帧，直接用配置里的程序作用域（否则选中的新手势会被当成越界而收起编辑器）
   const memberReal = memberExe ? appScopeIndex(config, memberExe) : -1;
-  const scopeIdx = view.kind === "scope" ? Math.min(view.index, config.scopes.length - 1) : memberReal >= 0 ? memberReal : memberScope ? config.scopes.length : -1;
-  const scope: Scope | undefined = view.kind === "scope" || memberReal >= 0 ? (scopeIdx >= 0 ? config.scopes[scopeIdx] : undefined) : memberScope;
+  const scopeView = view.kind === "scope" && !undoneMember;
+  const scopeIdx = scopeView ? Math.min(view.index, config.scopes.length - 1) : memberReal >= 0 ? memberReal : memberScope ? config.scopes.length : -1;
+  const scope: Scope | undefined = scopeView || memberReal >= 0 ? (scopeIdx >= 0 ? config.scopes[scopeIdx] : undefined) : memberScope;
   const sel = scope && selected != null && selected < scope.bindings.length ? selected : null;
+  selKey.current = sel != null ? scope?.bindings[sel]?.uiId : undefined;
+  useEffect(() => {
+    const key = followSel.current;
+    followSel.current = undefined;
+    if (!key || !scope) return;
+    const i = scope.bindings.findIndex((b) => b.uiId === key);
+    setSelected(i >= 0 ? i : null);
+  }, [config]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clash = useMemo(() => (scope ? conflicts(scope.bindings) : new Map<number, number[]>()), [scope]);
 
@@ -475,7 +500,7 @@ function Main({ init }: { init: InitState }) {
     // 「在其他程序中使用 → 添加程序」：加完直接为它选动作，留在手势库页
     if (pendingAssign) {
       setPendingAssign(false);
-      const idx = addApps([exe], false, false, nameKey ? { [exe]: nameKey } : {});
+      const idx = addApps([exe], false, false, nameKey ? { [exe]: nameKey } : {}, group);
       if (idx >= 0) setAssignScope(idx);
       return;
     }

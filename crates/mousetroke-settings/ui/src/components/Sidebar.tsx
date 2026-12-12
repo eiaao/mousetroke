@@ -9,7 +9,8 @@ import { useUpdateHint } from "../updateHint";
 import { useAppName } from "./Groups";
 
 /** `member`：分组里还没有单独设置的程序（没有独立手势），按程序标识打开。 */
-export type View = { kind: "scope"; index: number } | { kind: "member"; exe: string } | { kind: "gestures" } | { kind: "prefs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
+/** `member`：这个程序作用域是从分组成员页第一次修改时建的，撤销掉后回到成员页（#170）。 */
+export type View = { kind: "scope"; index: number; member?: string } | { kind: "member"; exe: string } | { kind: "gestures" } | { kind: "prefs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
 
 const EXPANDED_KEY = "mousetroke.sidebar.expanded";
 
