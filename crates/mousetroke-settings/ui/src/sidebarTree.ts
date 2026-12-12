@@ -12,7 +12,7 @@ export type NavChild =
 
 export type NavNode =
   | { type: "scope"; index: number }
-  | { type: "group"; index: number; memberCount: number; children: NavChild[] };
+  | { type: "group"; index: number; children: NavChild[] };
 
 /** 成员没有作用域时的显示名（与新建程序作用域时的默认名一致）。 */
 export function memberFallbackName(exe: string): string {
@@ -29,7 +29,7 @@ export function appScopeIndex(c: Pick<Config, "scopes">, exe: string): number {
  * 顺序：所有程序 → 特殊区域 → 分组（配置顺序，与引擎取第一个命中的分组一致）→ 不在分组里的程序。
  * 一个程序同时在多个分组里时（手改的配置）只挂在第一个分组下，与引擎一致。
  */
-export function sidebarTree(c: Pick<Config, "scopes">, title: (s: Scope) => string, lang: string): NavNode[] {
+export function sidebarTree(c: Pick<Config, "scopes">, title: (s: Scope) => string, lang: string, hidden: (exe: string) => boolean = () => false): NavNode[] {
   const cmp = (a: string, b: string) => a.localeCompare(b, lang);
   const rank = (s: Scope) => (s.kind === "global" ? 0 : s.kind === "special" ? 1 : 2);
   const top: NavNode[] = c.scopes
@@ -55,10 +55,10 @@ export function sidebarTree(c: Pick<Config, "scopes">, title: (s: Scope) => stri
       if (ai >= 0) {
         placed.add(ai);
         children.push({ child: { type: "scope", index: ai }, name: title(c.scopes[ai]) });
-      } else children.push({ child: { type: "member", exe: appIdentity(m.exe), regex: false }, name: memberFallbackName(m.exe) });
+      } else if (!hidden(m.exe)) children.push({ child: { type: "member", exe: appIdentity(m.exe), regex: false }, name: memberFallbackName(m.exe) });
     }
     children.sort((a, b) => cmp(a.name, b.name));
-    top.push({ type: "group", index: gi, memberCount: (g.members ?? []).length, children: children.map((x) => x.child) });
+    top.push({ type: "group", index: gi, children: children.map((x) => x.child) });
   });
 
   c.scopes

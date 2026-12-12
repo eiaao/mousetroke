@@ -209,8 +209,6 @@
   "ui.sidebar.disabled_badge": "Disattivati",
   "ui.sidebar.gesture_count_one": "{count} gesto",
   "ui.sidebar.gesture_count_other": "{count} gesti",
-  "ui.sidebar.member_count_one": "{count} app",
-  "ui.sidebar.member_count_other": "{count} app",
   "ui.sidebar.expand": "Espandi «{name}»",
   "ui.sidebar.collapse": "Comprimi «{name}»",
   "scope.global": "Tutte le app",

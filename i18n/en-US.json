@@ -209,8 +209,6 @@
   "ui.sidebar.disabled_badge": "Gestures off",
   "ui.sidebar.gesture_count_one": "{count} gesture",
   "ui.sidebar.gesture_count_other": "{count} gestures",
-  "ui.sidebar.member_count_one": "{count} app",
-  "ui.sidebar.member_count_other": "{count} apps",
   "ui.sidebar.expand": "Expand “{name}”",
   "ui.sidebar.collapse": "Collapse “{name}”",
   "scope.global": "All apps",

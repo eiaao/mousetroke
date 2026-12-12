@@ -209,8 +209,6 @@
   "ui.sidebar.disabled_badge": "Aus",
   "ui.sidebar.gesture_count_one": "{count} Geste",
   "ui.sidebar.gesture_count_other": "{count} Gesten",
-  "ui.sidebar.member_count_one": "{count} App",
-  "ui.sidebar.member_count_other": "{count} Apps",
   "ui.sidebar.expand": "„{name}“ aufklappen",
   "ui.sidebar.collapse": "„{name}“ zuklappen",
   "scope.global": "Alle Apps",

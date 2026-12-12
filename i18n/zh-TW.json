@@ -209,8 +209,6 @@
   "ui.sidebar.disabled_badge": "已停用",
   "ui.sidebar.gesture_count_one": "{count} 個手勢",
   "ui.sidebar.gesture_count_other": "{count} 個手勢",
-  "ui.sidebar.member_count_one": "{count} 個程式",
-  "ui.sidebar.member_count_other": "{count} 個程式",
   "ui.sidebar.expand": "展開「{name}」",
   "ui.sidebar.collapse": "收合「{name}」",
   "scope.global": "所有程式",

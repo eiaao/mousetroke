@@ -34,7 +34,6 @@ test("顺序：所有程序 → 特殊区域 → 分组（配置顺序）→ 不
 
 test("分组下列出全部成员：有单独设置的指向程序作用域，其余作为成员；按名称排序", () => {
   const browsers = tree.sidebarTree(config(), title, "en").find((n) => n.type === "group" && n.index === 1);
-  assert.equal(browsers.memberCount, 3);
   assert.deepEqual(browsers.children, [
     { type: "scope", index: 3 },
     { type: "member", exe: "firefox.exe", regex: false },
@@ -44,10 +43,18 @@ test("分组下列出全部成员：有单独设置的指向程序作用域，�
 
 test("同一程序在多个分组里时只挂在第一个分组下，与引擎一致；正则成员照原样列出", () => {
   const work = tree.sidebarTree(config(), title, "en").find((n) => n.type === "group" && n.index === 5);
-  assert.equal(work.memberCount, 3);
   assert.deepEqual(work.children, [
     { type: "member", exe: "^excel.*", regex: true },
     { type: "member", exe: "WINWORD.EXE", regex: false },
+  ]);
+});
+
+test("按分组页同一规则隐藏的成员不列出；有单独设置的照常列出", () => {
+  const hidden = (exe) => exe === "firefox.exe" || exe === "chrome.exe";
+  const browsers = tree.sidebarTree(config(), title, "en", hidden).find((n) => n.type === "group" && n.index === 1);
+  assert.deepEqual(browsers.children, [
+    { type: "scope", index: 3 },
+    { type: "member", exe: "msedge.exe", regex: false },
   ]);
 });
 

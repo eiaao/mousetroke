@@ -225,22 +225,25 @@ export function IconPicker({ value, members: all, onPick, onClose }: { value?: s
 // ---------------------------------------------------------------- 分组页：成员
 
 let templateKeys: Promise<Set<string>> | null = null;
+let templateKeysDone: Set<string> | null = null;
+/** 本机是否装了某程序的检测结果，各处共用（侧栏和分组页同一份，切换页面不再重新等待） */
+const installedCache: Record<string, boolean> = {};
 
 /** 所有内置模板成员的 identityKey（只取一次；没有成员要判断时不取）。 */
 function useTemplateKeys(needed: boolean): Set<string> | null {
-  const [keys, setKeys] = useState<Set<string> | null>(null);
+  const [keys, setKeys] = useState<Set<string> | null>(templateKeysDone);
   useEffect(() => {
-    if (!needed) return;
+    if (!needed || keys) return;
     templateKeys ??= api.groupTemplates().then(
-      (ts) => new Set((ts ?? []).flatMap((tp) => tp.members.map((m) => identityKey(m.exe)))),
-      () => new Set<string>(),
+      (ts) => (templateKeysDone = new Set((ts ?? []).flatMap((tp) => tp.members.map((m) => identityKey(m.exe))))),
+      () => (templateKeysDone = new Set<string>()),
     );
     let live = true;
     templateKeys.then((k) => live && setKeys(k));
     return () => {
       live = false;
     };
-  }, [needed]);
+  }, [needed]); // eslint-disable-line react-hooks/exhaustive-deps
   return needed ? keys : EMPTY;
 }
 
@@ -252,13 +255,16 @@ const EMPTY = new Set<string>();
  * 模板成员在检测出已安装之前不列出，避免未安装的闪一下；增删成员时其余行不跟着重排。
  */
 export function useShownMembers(exes: string[]) {
-  const [found, setFound] = useState<Record<string, boolean>>({});
+  const [found, setFound] = useState<Record<string, boolean>>(() => ({ ...installedCache }));
   const tplKeys = useTemplateKeys(exes.length > 0);
   const key = exes.join("\n");
   useEffect(() => {
     if (!exes.length) return;
     let live = true;
-    api.appsInstalled(exes).then((r) => live && setFound((f) => ({ ...f, ...r })), () => {});
+    api.appsInstalled(exes).then((r) => {
+      Object.assign(installedCache, r);
+      if (live) setFound((f) => ({ ...f, ...r }));
+    }, () => {});
     return () => {
       live = false;
     };

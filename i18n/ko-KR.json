@@ -193,7 +193,6 @@
   "ui.sidebar.save_failed": "저장 실패",
   "ui.sidebar.disabled_badge": "꺼짐",
   "ui.sidebar.gesture_count_other": "제스처 {count}개",
-  "ui.sidebar.member_count_other": "앱 {count}개",
   "ui.sidebar.expand": "‘{name}’ 펼치기",
   "ui.sidebar.collapse": "‘{name}’ 접기",
   "scope.global": "모든 앱",

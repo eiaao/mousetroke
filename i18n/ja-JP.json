@@ -193,7 +193,6 @@
   "ui.sidebar.save_failed": "保存に失敗",
   "ui.sidebar.disabled_badge": "オフ",
   "ui.sidebar.gesture_count_other": "ジェスチャ {count} 個",
-  "ui.sidebar.member_count_other": "アプリ {count} 個",
   "ui.sidebar.expand": "「{name}」を展開",
   "ui.sidebar.collapse": "「{name}」を折りたたむ",
   "scope.global": "すべてのアプリ",

@@ -209,8 +209,6 @@
   "ui.sidebar.disabled_badge": "已禁用",
   "ui.sidebar.gesture_count_one": "{count} 个手势",
   "ui.sidebar.gesture_count_other": "{count} 个手势",
-  "ui.sidebar.member_count_one": "{count} 个程序",
-  "ui.sidebar.member_count_other": "{count} 个程序",
   "ui.sidebar.expand": "展开「{name}」",
   "ui.sidebar.collapse": "收起「{name}」",
   "scope.global": "所有程序",

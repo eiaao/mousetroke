@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { EngineStatus, Scope } from "../types";
 import { fileName } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
@@ -6,7 +6,7 @@ import { AppIcon, NavIcon, ScopeIcon } from "./Icons";
 import { identityKey } from "../groups";
 import { groupOfSelection, sidebarTree, type NavChild } from "../sidebarTree";
 import { useUpdateHint } from "../updateHint";
-import { useAppName } from "./Groups";
+import { useAppName, useShownMembers } from "./Groups";
 
 /** `member`：分组里还没有单独设置的程序（没有独立手势），按程序标识打开。 */
 export type View = { kind: "scope"; index: number } | { kind: "member"; exe: string } | { kind: "gestures" } | { kind: "prefs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
@@ -94,7 +94,11 @@ export function Sidebar({
 }) {
   const updateHint = useUpdateHint();
   const [expanded, setExpanded] = useExpanded();
-  const tree = sidebarTree({ scopes }, scopeTitle, currentLang());
+  // 与分组页同一规则：内置模板带来、本机没装的成员不列出；用户自己加的程序照常列出（#170）
+  const memberExes = useMemo(() => [...new Set(scopes.flatMap((s) => (s.kind === "group" ? (s.members ?? []).filter((m) => !m.regex).map((m) => m.exe) : [])))], [scopes]);
+  const { shown } = useShownMembers(memberExes);
+  const shownSet = new Set(shown);
+  const tree = sidebarTree({ scopes }, scopeTitle, currentLang(), (exe) => !shownSet.has(exe));
   // 选中分组里的程序时展开它所在的分组（之后仍可手动收起）
   const selGroup = view.kind === "scope" ? groupOfSelection({ scopes }, { index: view.index }) : view.kind === "member" ? groupOfSelection({ scopes }, { exe: view.exe }) : -1;
   const selGroupId = selGroup >= 0 ? scopes[selGroup]?.id : undefined;
@@ -178,10 +182,6 @@ export function Sidebar({
                 >
                   <ScopeIcon scope={g} />
                   <span className="nav-label">{title}</span>
-                  <span className="nav-members" data-tip={t("ui.sidebar.member_count", { count: node.memberCount })}>
-                    <NavIcon kind="app" />
-                    {node.memberCount}
-                  </span>
                   {g.disabled ? (
                     <span className="nav-count nav-off" data-tip={t("ui.sidebar.disabled_badge")}>{t("ui.sidebar.disabled_badge")}</span>
                   ) : (

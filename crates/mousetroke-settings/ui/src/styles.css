@@ -4625,22 +4625,6 @@ button.stats-bar:hover {
 }
 
 /* 分组里的程序数：与手势数的徽标区分开，只用浅色图标加数字 */
-.nav-members {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex-shrink: 0;
-  color: var(--faint);
-  font-size: 11.5px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-
-.nav-members svg {
-  width: 12px;
-  height: 12px;
-}
-
 /* 选择程序：搜索框右侧的“放进分组”，和搜索框同高同风格 */
 .picker-search-row {
   display: flex;

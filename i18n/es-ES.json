@@ -209,8 +209,6 @@
   "ui.sidebar.disabled_badge": "Desactivado",
   "ui.sidebar.gesture_count_one": "{count} gesto",
   "ui.sidebar.gesture_count_other": "{count} gestos",
-  "ui.sidebar.member_count_one": "{count} aplicación",
-  "ui.sidebar.member_count_other": "{count} aplicaciones",
   "ui.sidebar.expand": "Desplegar «{name}»",
   "ui.sidebar.collapse": "Contraer «{name}»",
   "scope.global": "Todas las aplicaciones",
