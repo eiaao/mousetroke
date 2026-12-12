@@ -801,7 +801,7 @@
   "ui.groups.new_name": "新しいグループ",
   "ui.groups.name_label": "グループ名",
   "ui.groups.in_another": "「{group}」に入っています。チェックするとこのグループに移動します",
-  "ui.groups.not_found": "このパソコンでは見つかりませんでした",
+  "ui.groups.not_found": "ユーザー定義",
   "ui.groups.blank_members_hint": "作成後、グループのページでアプリを追加します。",
   "ui.groups.back": "戻る",
   "ui.groups.create": "グループを作成",

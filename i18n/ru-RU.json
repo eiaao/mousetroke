@@ -870,7 +870,7 @@
   "ui.groups.new_name": "Новая группа",
   "ui.groups.name_label": "Название группы",
   "ui.groups.in_another": "Входит в «{group}»; если отметить, будет перенесена в эту группу",
-  "ui.groups.not_found": "Не найдена на этом компьютере",
+  "ui.groups.not_found": "Пользовательская",
   "ui.groups.blank_members_hint": "Добавьте программы на странице группы после её создания.",
   "ui.groups.back": "Назад",
   "ui.groups.create": "Создать группу",

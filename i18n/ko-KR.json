@@ -801,7 +801,7 @@
   "ui.groups.new_name": "새 그룹",
   "ui.groups.name_label": "그룹 이름",
   "ui.groups.in_another": "“{group}”에 속해 있습니다. 선택하면 이 그룹으로 옮겨집니다",
-  "ui.groups.not_found": "이 컴퓨터에서 발견되지 않음",
+  "ui.groups.not_found": "사용자 지정",
   "ui.groups.blank_members_hint": "만든 뒤 그룹 페이지에서 앱을 추가하세요.",
   "ui.groups.back": "뒤로",
   "ui.groups.create": "그룹 만들기",

@@ -824,7 +824,7 @@
   "ui.groups.new_name": "新分组",
   "ui.groups.name_label": "分组名称",
   "ui.groups.in_another": "在「{group}」里，勾选后移到这个分组",
-  "ui.groups.not_found": "本机未检测到",
+  "ui.groups.not_found": "用户自定义",
   "ui.groups.blank_members_hint": "创建后在分组页添加程序。",
   "ui.groups.back": "返回",
   "ui.groups.create": "创建分组",

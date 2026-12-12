@@ -824,7 +824,7 @@
   "ui.groups.new_name": "Novo grupo",
   "ui.groups.name_label": "Nome do grupo",
   "ui.groups.in_another": "Em “{group}”; ao marcar, ele passa para este grupo",
-  "ui.groups.not_found": "Não encontrado neste computador",
+  "ui.groups.not_found": "Personalizado",
   "ui.groups.blank_members_hint": "Adicione aplicativos na página do grupo depois de criá-lo.",
   "ui.groups.back": "Voltar",
   "ui.groups.create": "Criar grupo",

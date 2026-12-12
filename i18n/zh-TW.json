@@ -824,7 +824,7 @@
   "ui.groups.new_name": "新群組",
   "ui.groups.name_label": "群組名稱",
   "ui.groups.in_another": "在「{group}」裡，勾選後移到這個群組",
-  "ui.groups.not_found": "本機未檢測到",
+  "ui.groups.not_found": "使用者自訂",
   "ui.groups.blank_members_hint": "建立後在群組頁新增程式。",
   "ui.groups.back": "返回",
   "ui.groups.create": "建立群組",
