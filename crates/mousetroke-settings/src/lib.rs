@@ -276,8 +276,8 @@ fn config_snapshot(path: &Path) -> (Config, bool, Option<String>) {
             }
         }
     } else {
-        // 首次运行（引擎还没生成配置文件）：展示内置默认手势，保存时写盘
-        (Config::builtin(), None)
+        // 首次运行（引擎还没生成配置文件）：展示这台电脑的默认配置，保存时写盘
+        (Config::builtin_installed(app_installed), None)
     };
     (config, exists, load_error)
 }
@@ -500,7 +500,7 @@ fn recover_config(paths: State<AppPaths>, config: Option<Config>) -> MsgResult<C
         validate_config(&config)?;
         Config::recover_to(&paths.config, config, std::time::SystemTime::now())
     } else {
-        Config::recover_defaults(&paths.config, std::time::SystemTime::now())
+        Config::recover_defaults(&paths.config, app_installed, std::time::SystemTime::now())
     };
     recovered
         .map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", paths.config.display().to_string()), ("err", e)]))
@@ -611,9 +611,15 @@ fn group_templates() -> Vec<GroupTemplateInfo> {
             name: mousetroke_core::i18n::t(g.name_key).into(),
             name_key: g.name_key.into(),
             icon: g.icon.into(),
-            members: g.members.iter().map(|exe| GroupTemplateMember { exe: (*exe).into(), installed: icons::resolve_exe(exe).is_some() }).collect(),
+            members: g.members.iter().map(|exe| GroupTemplateMember { exe: (*exe).into(), installed: app_installed(exe) }).collect(),
         })
         .collect()
+}
+
+/// 程序（Windows exe 名或路径、Mac bundle id）在这台电脑上是否找得到。
+/// 新建分组的推荐、首次引导和首次生成的默认配置都按它判断，结果一致。
+pub fn app_installed(identity: &str) -> bool {
+    icons::resolve_exe(identity).is_some()
 }
 
 /// 一批程序是否在这台电脑上找得到（分组成员灰显“未检测到”用）。
@@ -621,7 +627,7 @@ fn group_templates() -> Vec<GroupTemplateInfo> {
 #[cfg_attr(target_os = "macos", tauri::command)]
 fn apps_installed(exes: Vec<String>) -> std::collections::HashMap<String, bool> {
     exes.into_iter().map(|e| {
-        let found = icons::resolve_exe(&e).is_some();
+        let found = app_installed(&e);
         (e, found)
     }).collect()
 }

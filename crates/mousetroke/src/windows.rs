@@ -169,7 +169,7 @@ fn cmd_run(args: &[String]) {
         }
         i += 1;
     }
-    let cfg = match Config::load_or_init(&path) {
+    let cfg = match Config::load_or_init(&path, mousetroke_settings::app_installed) {
         Ok((cfg, saved)) => {
             if let Some(e) = saved {
                 eprintln!("{}", tf(keys::CLI_RUN_LOAD_FAILED, &[("err", &e)]));

@@ -434,7 +434,7 @@ fn run_main(mtm: MainThreadMarker, config_path: Option<std::path::PathBuf>) -> R
         }
         config
     } else {
-        let (config, saved) = Config::load_or_init(&path)?;
+        let (config, saved) = Config::load_or_init(&path, |id| crate::targeting::app_path(id).is_some())?;
         if let Some(error) = saved {
             crate::log!("配置回落诊断: {error}");
         }

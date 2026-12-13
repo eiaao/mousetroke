@@ -1,5 +1,6 @@
 use mousetroke_core::caps::Platform;
-use mousetroke_core::schema::{Action, Config, Scope, Settings};
+use mousetroke_core::presets;
+use mousetroke_core::schema::{Action, Config, Scope, ScopeKind, Settings};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -87,7 +88,7 @@ fn existing_non_file_config_is_a_fatal_read_error() {
     let dir = Temp::new();
     let path = dir.config();
     std::fs::create_dir(&path).unwrap();
-    assert!(Config::load_or_init(&path).is_err());
+    assert!(Config::load_or_init(&path, |_| true).is_err());
     assert!(path.is_dir());
     assert_eq!(std::fs::read_dir(&path).unwrap().count(), 0);
 }
@@ -99,7 +100,7 @@ fn broken_configs_are_never_overwritten_or_renamed() {
         let path = dir.config();
         std::fs::write(&path, bytes).unwrap();
         assert!(Config::load(&path).is_err());
-        let (fallback, warning) = Config::load_or_init(&path).unwrap();
+        let (fallback, warning) = Config::load_or_init(&path, |_| true).unwrap();
         assert!(warning.is_some());
         assert!(fallback.all_bindings().count() >= 40);
         assert!(fallback.save_live(&path).is_err());
@@ -115,7 +116,7 @@ fn v1_is_preserved_until_a_preset_save_and_backup_is_created_once() {
     let backup = dir.0.join("config.v1.bak.json");
     let original = "\u{feff}{ \"version\": 1, \"scopes\": [] }\n";
     std::fs::write(&path, original).unwrap();
-    let (cfg, warning) = Config::load_or_init(&path).unwrap();
+    let (cfg, warning) = Config::load_or_init(&path, |_| true).unwrap();
     assert!(warning.is_none());
     assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
     cfg.save_live(&path).unwrap();
@@ -181,7 +182,7 @@ fn unified_defaults_initialize_both_platforms() {
         assert!(!dir.0.join("config.v1.bak.json").exists());
     }
     let dir = Temp::new();
-    let (cfg, warning) = Config::load_or_init(&dir.config()).unwrap();
+    let (cfg, warning) = Config::load_or_init(&dir.config(), |_| true).unwrap();
     assert!(warning.is_none());
     assert_eq!(cfg, Config::load(&dir.config()).unwrap());
 }
@@ -206,18 +207,18 @@ fn corrupt_config_reports_location_and_explicit_recovery_preserves_exact_bytes()
     let path = dir.config();
     let original = b"{\n  \"scopes\": [!\n}";
     std::fs::write(&path, original).unwrap();
-    let (fallback, error) = Config::load_or_init(&path).unwrap();
+    let (fallback, error) = Config::load_or_init(&path, |_| true).unwrap();
     assert!(error.unwrap().contains("line 2 column 14"));
     assert_eq!(fallback, Config::builtin());
     assert_eq!(std::fs::read(&path).unwrap(), original);
     let now = UNIX_EPOCH + Duration::from_secs(1792886707);
-    let restored = Config::recover_defaults(&path, now).unwrap();
+    let restored = Config::recover_defaults(&path, |_| true, now).unwrap();
     let backup = dir.0.join("config.broken-20261025-000507.json");
     assert_eq!(std::fs::read(&backup).unwrap(), original);
     assert_eq!(Config::load(&path).unwrap(), restored);
-    assert!(Config::recover_defaults(&path, now).is_err(), "可读文件不能被恢复入口覆盖");
+    assert!(Config::recover_defaults(&path, |_| true, now).is_err(), "可读文件不能被恢复入口覆盖");
     std::fs::write(&path, b"another broken file").unwrap();
-    assert!(Config::recover_defaults(&path, now).is_err(), "同一秒的备份不能被覆盖");
+    assert!(Config::recover_defaults(&path, |_| true, now).is_err(), "同一秒的备份不能被覆盖");
     assert_eq!(std::fs::read(&path).unwrap(), b"another broken file");
     assert_eq!(std::fs::read(&backup).unwrap(), original);
 }
@@ -229,7 +230,7 @@ fn failed_recovery_keeps_original_when_defaults_cannot_be_written() {
     std::fs::write(&path, b"bad").unwrap();
     let tmp = path.with_extension("json.tmp");
     std::fs::create_dir(&tmp).unwrap();
-    assert!(Config::recover_defaults(&path, std::time::UNIX_EPOCH).is_err());
+    assert!(Config::recover_defaults(&path, |_| true, std::time::UNIX_EPOCH).is_err());
     assert_eq!(std::fs::read(&path).unwrap(), b"bad");
     assert!(!dir.0.join("config.broken-19700101-000000.json").exists());
     std::fs::remove_dir(tmp).unwrap();
@@ -259,4 +260,46 @@ fn imported_recovery_writes_config_and_preserves_or_rolls_back_bad_bytes() {
             assert!(Config::recover_to(&path, Config::builtin(), std::time::UNIX_EPOCH).is_err());
         }
     }
+}
+
+fn is_group(s: &Scope) -> bool { s.kind == ScopeKind::Group }
+fn is_disabled_app(s: &Scope) -> bool { s.kind == ScopeKind::App && s.disabled }
+
+#[test]
+fn defaults_only_include_groups_and_disabled_apps_found_on_this_computer() {
+    let full = Config::builtin();
+    let none = Config::builtin_installed(|_| false);
+    assert!(!none.scopes.iter().any(|s| is_group(s) || is_disabled_app(s)));
+    // 其他作用域、手势和手势库不受影响
+    let rest = |c: &Config| c.scopes.iter().filter(|s| !is_group(s) && !is_disabled_app(s)).cloned().collect::<Vec<_>>();
+    assert_eq!(rest(&none), rest(&full));
+    assert_eq!(none.gestures, full.gestures);
+    // 只装了一个浏览器：只建浏览器分组，成员保留完整清单，以后装上的同类程序自动归入
+    let browsers = &presets::group_templates_for(Platform::CURRENT)[0];
+    let one = Config::builtin_installed(|id| id == browsers.members[0]);
+    let groups: Vec<&Scope> = one.scopes.iter().filter(|s| is_group(s)).collect();
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].id, format!("group-{}", browsers.id));
+    assert_eq!(groups[0].members.len(), browsers.members.len());
+    // 建议禁用的程序（Mac 默认配置带）：只建装了的
+    if let Some(app) = full.scopes.iter().find(|s| is_disabled_app(s)) {
+        let exe = app.app.as_ref().unwrap().exe.clone();
+        let only = Config::builtin_installed(|id| id == exe);
+        assert_eq!(only.scopes.iter().filter(|s| is_disabled_app(s)).map(|s| s.id.as_str()).collect::<Vec<_>>(), [app.id.as_str()]);
+    }
+    // 全都装了：与原默认配置相同
+    assert_eq!(Config::builtin_installed(|_| true), full);
+}
+
+#[test]
+fn first_run_and_recovery_write_defaults_for_this_computer() {
+    let dir = Temp::new();
+    let (cfg, warning) = Config::load_or_init(&dir.config(), |_| false).unwrap();
+    assert!(warning.is_none());
+    assert_eq!(cfg, Config::builtin_installed(|_| false));
+    assert_eq!(Config::load(&dir.config()).unwrap(), cfg);
+    std::fs::write(dir.config(), "broken").unwrap();
+    let restored = Config::recover_defaults(&dir.config(), |_| false, std::time::SystemTime::now()).unwrap();
+    assert_eq!(restored, cfg);
+    assert_eq!(Config::load(&dir.config()).unwrap(), cfg);
 }
