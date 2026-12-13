@@ -1593,6 +1593,101 @@ fn trail_arrows_and_names_are_independent() {
     }
 }
 
+// #173：手腕带弧度地左划，再水平返回。前两格都被量化成 ↙。
+fn curved_return(t: &mut T) {
+    t.to(960, 540);
+    t.down(B::Right);
+    for i in 1..=320 {
+        let y = (64.0 * (1.0 - (1.0 - i as f64 / 320.0).powi(4))).round() as i32;
+        t.to(960 - i, 540 + y);
+    }
+    for i in 1..=320 {
+        t.to(640 + i, 604);
+    }
+    assert_eq!(recognizer::arrows(&t.e.tracker.strokes()), "↙ ← →");
+}
+
+#[test]
+fn curved_return_is_tolerated_once_on_release() {
+    let mut cfg = config(false);
+    let mut b = bind("backspace", vec![RIGHT, trace(&[50, 0, 0, 0, 50, 0])]);
+    b.execute_on_match = true;
+    cfg.scopes[0].bindings.push(b);
+    let mut t = T::with_config(cfg);
+    curved_return(&mut t);
+    // 松手前就显示名称，但不提前执行
+    assert_eq!(t.log.borrow().labels.last().unwrap(), "backspace");
+    assert!(t.executed().is_empty());
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["backspace"]);
+    assert_eq!(t.log.borrow().labels.last().unwrap(), "backspace");
+    assert!(t.replays().is_empty());
+}
+
+#[test]
+fn curved_return_never_overrides_shape_or_uses_a_disabled_binding() {
+    let mut cfg = config(false);
+    let mut b = bind("backspace", vec![RIGHT, trace(&[50, 0, 0, 0, 50, 0])]);
+    b.disabled = true;
+    cfg.scopes[0].bindings.push(b);
+    let shape = {
+        let mut t = T::with_config(cfg.clone());
+        curved_return(&mut t);
+        let shape = Step::shape_from_samples(&[t.e.path.clone()]).unwrap();
+        t.up(B::Right);
+        assert!(t.executed().is_empty());
+        shape
+    };
+    cfg.scopes[0].bindings.last_mut().unwrap().disabled = false;
+    cfg.scopes[0].bindings.push(bind("shape", vec![RIGHT, shape]));
+    let mut t = T::with_config(cfg);
+    curved_return(&mut t);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["shape"]);
+}
+
+#[test]
+fn curved_return_respects_explicit_binding_and_ambiguity() {
+    let mut cfg = config(false);
+    let pattern = vec![RIGHT, trace(&[50, 0, 0, 0, 50, 0])];
+    cfg.scopes[0].bindings.push(bind("backspace", pattern.clone()));
+    cfg.scopes[0].bindings.push(bind("other", pattern));
+    {
+        let mut t = T::with_config(cfg.clone());
+        curved_return(&mut t);
+        t.up(B::Right);
+        assert!(t.executed().is_empty(), "容错后有多个匹配，不能猜");
+    }
+    cfg.scopes[0].bindings.pop();
+    // 用户确实绑定了 ↙←→，即使三段长度比例偏差过大，也不能误触发退格。
+    cfg.scopes[0].bindings.push(bind("three", vec![RIGHT, trace(&[100, 0, 50, 50, 0, 50, 50, 50])]));
+    {
+        let mut t = T::with_config(cfg.clone());
+        curved_return(&mut t);
+        t.up(B::Right);
+        assert!(t.executed().is_empty());
+    }
+    cfg.scopes[0].bindings.pop();
+    cfg.scopes[0].bindings.push(bind("explicit", vec![RIGHT, trace(&[550, 0, 450, 100, 0, 100, 500, 100])]));
+    let mut t = T::with_config(cfg);
+    curved_return(&mut t);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["explicit"]);
+}
+
+#[test]
+fn curved_return_with_modifier_does_not_fall_back_to_the_plain_gesture() {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("backspace", vec![RIGHT, trace(&[50, 0, 0, 0, 50, 0])]));
+    // 按住 Ctrl 时用户确实绑定了 ↙←→，只是这次比例偏差过大没命中
+    cfg.scopes[0].bindings.push(bind("ctrl_three", vec![RIGHT, press(PatternKey::Keyboard(0x11)), trace(&[100, 0, 50, 50, 0, 50, 50, 50])]));
+    let mut t = T::with_config(cfg);
+    *t.mods.borrow_mut() = vec![0x11];
+    curved_return(&mut t);
+    t.up(B::Right);
+    assert!(t.executed().is_empty(), "不能降级到不带 Ctrl 的退格");
+}
+
 /// #151：画的过程中，提示要跟着最后一段变长重新匹配，而不是停在上一个手势或箭头上。
 #[test]
 fn live_label_follows_the_growing_last_segment() {

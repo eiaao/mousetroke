@@ -2,7 +2,7 @@
 //!
 //! 纯逻辑（不依赖平台），由引擎在识别中/识别结束时调用。
 
-use crate::recognizer::{best_score, Segment, EXACT_EPS};
+use crate::recognizer::{best_score, match_polyline, Segment, ACCEPT_MAX, EXACT_EPS};
 use crate::schema::{Action, Binding, Config, FullscreenPolicy, MouseButton, PatternKey, Scope, ScopeKind, Step};
 use crate::shape;
 
@@ -235,6 +235,49 @@ pub fn match_chain_path<'a>(scopes: &[&'a Scope], built: &[Step], segs: &[Segmen
             .or_else(|| polyline.map(|(binding, _)| binding))
             .map(|binding| (binding, *s))
     })
+}
+
+/// 常规匹配全部失败后，用按拐点重新分出的段再匹配一次（#173，见 [`segment_by_corners`]）。
+///
+/// `candidates` 按优先级排列（如带修饰键、不带修饰键），一起判断：
+/// 原分段在任一候选下能对上某个绑定（只是比例超限）时不改判；
+/// 任一候选在同一作用域对上不同绑定时整体放弃，不再降级到后面的候选。
+/// 沿用作用域优先级和模糊匹配上限。
+///
+/// [`segment_by_corners`]: crate::recognizer::segment_by_corners
+pub fn match_chain_corners<'a>(scopes: &[&'a Scope], candidates: &[Vec<Step>], segs: &[Segment], corners: &[Segment]) -> Option<&'a Binding> {
+    let traces = |scope: &'a Scope, built: &[Step]| -> Vec<(&'a Binding, &'a [i32])> {
+        scope.bindings.iter().filter(|b| !b.disabled)
+            .filter_map(|b| match compare(&b.pattern, built) {
+                Some(Some(points)) => Some((b, points)),
+                _ => None,
+            })
+            .collect()
+    };
+    let bound = candidates.iter()
+        .flat_map(|built| scopes.iter().flat_map(|s| traces(s, built)))
+        .any(|(_, points)| match_polyline(points, segs).is_some());
+    if bound || corners.is_empty() {
+        return None;
+    }
+    for built in candidates {
+        for scope in scopes {
+            let mut hit: Option<&Binding> = None;
+            for (binding, points) in traces(scope, built) {
+                if !match_polyline(points, corners).is_some_and(|score| score <= ACCEPT_MAX) {
+                    continue;
+                }
+                if hit.is_some_and(|h| !std::ptr::eq(h, binding)) {
+                    return None;
+                }
+                hit = Some(binding);
+            }
+            if hit.is_some() {
+                return hit;
+            }
+        }
+    }
+    None
 }
 
 /// exe 匹配：规则含路径分隔符时比较完整路径，否则只比较文件名（均大小写不敏感）。

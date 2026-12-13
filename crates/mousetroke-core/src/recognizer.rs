@@ -7,6 +7,9 @@
 //! 例：旧格式"截图"手势 `[0,50, 0,-50, 50,0, 0,50, -50,0]` = ↑ → ↓ ← 画方框。
 //! 验证样本：刷新 = ←↑→、ESC = →↑←、最小化 = ↙ 对角线、新建标签 = →↓。
 
+mod corners;
+pub use corners::segment_by_corners;
+
 /// 量化后的轨迹段（网格步数，x 正=右、y 正=下）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Segment {
@@ -75,7 +78,7 @@ fn seg_len(s: &Segment) -> i32 {
 /// - 拐角过渡：1 格的斜段夹在两段 ≥2 格之间，且其 x/y 方向分别来自前后两段（如 ← ↖ ↑ 中的 ↖）
 /// - 首尾钩子：起笔/收笔处 1 格的小段（最长段 ≥4 格时）
 ///
-/// 之后合并同象限的相邻段。
+/// 之后合并八方向相同的相邻段。
 pub fn denoise(segs: &[Segment]) -> Vec<Segment> {
     let longest = segs.iter().map(seg_len).max().unwrap_or(0);
     let n = segs.len();
@@ -94,8 +97,10 @@ pub fn denoise(segs: &[Segment]) -> Vec<Segment> {
                 continue;
             }
         }
+        // 按八方向合并（#173）：←5 与稍偏下的 ←4 是同一笔，不能算两段。
+        // 录制出的模式不会有相邻同向段，所以合并不会让原本对得上的序列对不上。
         match kept.last_mut() {
-            Some(last) if last.x.signum() == s.x.signum() && last.y.signum() == s.y.signum() => {
+            Some(last) if direction(last.x, last.y) == direction(s.x, s.y) => {
                 last.x += s.x;
                 last.y += s.y;
             }
@@ -256,6 +261,14 @@ mod tests {
         assert_eq!(arrows(&[s(5, 0), s(1, 6), s(4, 0)]), "→ ↓ →");
         assert_eq!(arrows(&[s(-3, -3), s(0, -2)]), "↖ ↑");
         assert_eq!(arrows(&[]), "");
+    }
+
+    #[test]
+    fn denoise_merges_by_eight_directions() {
+        let seg = |x, y| Segment { x, y };
+        // 日志实测：稍偏下的 ←4 与前后的 ← 是同一笔
+        assert_eq!(denoise(&[seg(-5, 0), seg(-4, 1), seg(-5, 0), seg(6, 0)]), [seg(-14, 1), seg(6, 0)]);
+        assert_eq!(arrows(&denoise(&[seg(-5, 0), seg(-4, 1), seg(-5, 0), seg(6, 0)])), "← →");
     }
 
     #[test]
