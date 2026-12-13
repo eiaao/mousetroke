@@ -83,7 +83,28 @@ fn offset(p: Point, a: Point, b: Point) -> f64 {
     distance(p, (a.0 + t * dx, a.1 + t * dy))
 }
 
-/// Douglas–Peucker：保留偏离超过 `eps` 的点（用栈代替递归）。
+/// 沿首尾连线方向往回走超过 `eps` 时，返回往回走之前最远的点。
+/// 折返点可能正好落在首尾连线上（如 ←→← 画在同一条线上），只看偏离会把它抹掉。
+fn turnaround(path: &[Point], eps: f64) -> Option<usize> {
+    let (a, b) = (path[0], path[path.len() - 1]);
+    let len = distance(a, b);
+    if len == 0.0 {
+        return None;
+    }
+    let (ux, uy) = ((b.0 - a.0) / len, (b.1 - a.1) / len);
+    let (mut far, mut at) = (0.0, 0);
+    for (i, p) in path.iter().enumerate() {
+        let along = (p.0 - a.0) * ux + (p.1 - a.1) * uy;
+        if along > far {
+            (far, at) = (along, i);
+        } else if along < far - eps {
+            return (at > 0).then_some(at);
+        }
+    }
+    None
+}
+
+/// Douglas–Peucker：保留偏离超过 `eps` 的点和折返点（用栈代替递归）。
 fn simplify(path: &[Point], eps: f64) -> Vec<Point> {
     let n = path.len();
     let mut keep = vec![false; n];
@@ -93,7 +114,9 @@ fn simplify(path: &[Point], eps: f64) -> Vec<Point> {
     while let Some((a, b)) = stack.pop() {
         let far = (a + 1..b).map(|i| (i, offset(path[i], path[a], path[b])))
             .max_by(|x, y| x.1.total_cmp(&y.1));
-        if let Some((i, _)) = far.filter(|&(_, d)| d > eps) {
+        let split = far.filter(|&(_, d)| d > eps).map(|(i, _)| i)
+            .or_else(|| turnaround(&path[a..=b], eps).map(|i| a + i));
+        if let Some(i) = split {
             keep[i] = true;
             stack.push((a, i));
             stack.push((i, b));

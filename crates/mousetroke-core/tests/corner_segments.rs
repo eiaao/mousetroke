@@ -1,7 +1,7 @@
 //! #173：用不同幅度、弧度和鼠标事件密度回放手势，不需要真实桌面。
 use mousetroke_core::caps::Platform;
 use mousetroke_core::matcher::{self, Trigger};
-use mousetroke_core::recognizer::{arrows, segment_by_corners, PathTracker, Segment};
+use mousetroke_core::recognizer::{arrows, match_polyline, segment_by_corners, PathTracker, Segment, ACCEPT_MAX};
 use mousetroke_core::schema::{Config, MouseButton};
 
 type Point = (f64, f64);
@@ -124,6 +124,11 @@ fn short_reversals_are_kept_not_guessed_as_single_strokes() {
     // CodeRabbit 的例子：←10 后拐回 ↘ 85px，不能变成后退
     let (seen, hit) = recognize(&[(960., 540.), (660., 540.), (720., 600.)]);
     assert_eq!(hit, None, "{seen}");
+    // CodeRabbit 的例子：同一条线上 ←→←，折返点落在首尾连线上也要保留，不能变成后退
+    let raw = [(960., 540.), (660., 540.), (900., 540.), (360., 540.)];
+    assert_eq!(arrows(&segment_by_corners(&replay(&raw, 30.0).1, 30.0)), "← → ←");
+    let (seen, hit) = recognize(&raw);
+    assert_eq!(hit, None, "{seen}");
     // 实测：回程只有去程 20%～30% 的 ←→，以前被当成收笔钩去掉，触发了最小化、后退
     for coords in [
         "1567,693 1475,731 1268,821 1185,857 1088,899 1062,910 1066,908 1080,900 1098,890 1123,876 1194,850 1212,847",
@@ -149,4 +154,18 @@ fn same_gesture_with_skewed_or_short_return_is_recovered() {
         let (seen, hit) = recognize(&logged(coords));
         assert_eq!(hit.as_deref(), Some("builtin.gesture.backspace"), "{seen}");
     }
+}
+
+#[test]
+fn rounded_corner_with_hook_still_matches_the_rectangle() {
+    // #188 截图：↑→↓← 四边都斜，右下角圆弧带出一段 ↖，原分段多出一段对不上
+    let corners = [(208., 492.), (200., 400.), (190., 250.), (187., 120.), (195., 127.), (400., 95.), (600., 72.),
+        (958., 66.), (960., 300.), (958., 550.), (945., 632.), (920., 598.), (870., 575.), (700., 553.), (450., 538.), (226., 524.)];
+    let raw = wobbly(&corners, 0.0, 1.0);
+    let (segs, path) = replay(&raw, 30.0);
+    let rect = [0, 50, 0, 0, 50, 0, 50, 50, 0, 50];
+    assert_eq!(match_polyline(&rect, &segs), None, "{}", arrows(&segs));
+    let corners = segment_by_corners(&path, 30.0);
+    assert_eq!(arrows(&corners), "↑ → ↓ ←");
+    assert!(match_polyline(&rect, &corners).is_some_and(|s| s <= ACCEPT_MAX));
 }
