@@ -67,6 +67,8 @@ const TOO_LONG_LABEL: Duration = Duration::from_millis(1500);
 const CLICK_SLOP_MIN: i32 = 6;
 /// 原始路径复用固定容量；满时原地隔点抽稀，钩子内不扩容。
 const SHAPE_PATH_CAP: usize = 2048;
+/// 分段没变时，光标每移动这么多像素刷新一次实时名称（拐点分段依赖原始轨迹）。
+const LIVE_REFRESH_PX: i32 = 10;
 /// 内置手势最长仅 4 段；放宽到 50 段容纳复杂笔画，超过就当作乱画截断（并可能触发涂鸦彩蛋）。
 const MAX_STROKE_SEGMENTS: usize = 50;
 /// 涂鸦彩蛋的冷却时间。
@@ -237,6 +239,8 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
+    /// 上次刷新实时名称时的光标位置。
+    live_checked_at: (i32, i32),
     /// 当前/最近一次手势的变量上下文。
     vars: Vars,
     last_pos: (i32, i32),
@@ -303,6 +307,7 @@ impl Engine {
             edge_triggers: Vec::new(),
             paused: false,
             live_label: None,
+            live_checked_at: (0, 0),
             vars: Vars::new(),
             last_pos: (0, 0),
             label_deadline: None,
@@ -1083,9 +1088,15 @@ impl Engine {
             if let Some(cap) = &mut self.capture {
                 cap.trace_at.get_or_insert(cap.presses.len());
             }
+            self.live_checked_at = (x, y);
             self.after_input();
         } else if grew {
+            self.live_checked_at = (x, y);
             self.after_input();
+        } else if (x - self.live_checked_at.0).abs().max((y - self.live_checked_at.1).abs()) >= LIVE_REFRESH_PX {
+            // 分段没变也可能拐了个小弯：拐点分段的结果会变，名称要跟上
+            self.live_checked_at = (x, y);
+            self.refresh_live_label();
         }
     }
 
@@ -1119,6 +1130,26 @@ impl Engine {
         }
         // 拐点分段只用来及时显示名称，不提前执行
         let hit = hit.or_else(|| self.match_corners(cap, &steps, &segs).1);
+        self.show_live(hit, &segs);
+    }
+
+    /// 分段没变、但原始轨迹又走了一段时：只刷新实时名称（拐点分段和 Shape 依赖原始轨迹）。
+    /// 常规折线结果不变，「识别即执行」已在 [`Self::after_input`] 处理过，这里不执行。
+    fn refresh_live_label(&mut self) {
+        let Some(cap) = &self.capture else { return };
+        if cap.state != CaptureState::Active || cap.trace_at.is_none() {
+            return;
+        }
+        let steps = cap.candidates(None, false);
+        let segs = self.tracker.strokes();
+        let hit = self.match_steps(&steps, &segs, Some(self.path.as_slice()))
+            .or_else(|| self.match_corners(cap, &steps, &segs).1);
+        self.show_live(hit, &segs);
+    }
+
+    /// 实时标签：对上了显示名称，否则显示已识别出的方向。
+    fn show_live(&mut self, hit: Option<Binding>, segs: &[Segment]) {
+        let Some(cap) = &self.capture else { return };
         let drawing = cap.moved && (matches!(cap.trigger, Trigger::Button(_)) || !cap.presses.is_empty());
         let (names, arrows) = (self.cfg.settings.label.show, self.cfg.settings.label.arrows);
         match hit {
@@ -1127,7 +1158,7 @@ impl Engine {
             // 否则显示已识别出的方向（→ ↓ →），让人知道引擎"看到"了什么；
             // 边缘捕获在按下附加键之前只是沿边移动，不提示
             _ if drawing && !segs.is_empty() && arrows => {
-                let text = recognizer::arrows(&segs);
+                let text = recognizer::arrows(segs);
                 if self.live_label.as_deref() != Some(text.as_str()) {
                     let color = self.cfg.settings.label.color_normal.clone();
                     self.show_text(&text, &color, None);

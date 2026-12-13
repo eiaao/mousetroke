@@ -240,7 +240,7 @@ pub fn match_chain_path<'a>(scopes: &[&'a Scope], built: &[Step], segs: &[Segmen
 /// 常规匹配全部失败后，用按拐点重新分出的段再匹配一次（#173，见 [`segment_by_corners`]）。
 ///
 /// `candidates` 按优先级排列（如带修饰键、不带修饰键），一起判断：
-/// 原分段在任一候选下能对上某个绑定（只是比例超限）时不改判；
+/// 原分段在任一候选下方向对得上某些绑定（只是比例超限）时，只能在这些绑定里选，不改判成别的手势；
 /// 任一候选在同一作用域对上不同绑定时整体放弃，不再降级到后面的候选。
 /// 沿用作用域优先级和模糊匹配上限。
 ///
@@ -254,10 +254,12 @@ pub fn match_chain_corners<'a>(scopes: &[&'a Scope], candidates: &[Vec<Step>], s
             })
             .collect()
     };
-    let bound = candidates.iter()
+    let bound: Vec<&Binding> = candidates.iter()
         .flat_map(|built| scopes.iter().flat_map(|s| traces(s, built)))
-        .any(|(_, points)| match_polyline(points, segs).is_some());
-    if bound || corners.is_empty() {
+        .filter(|(_, points)| match_polyline(points, segs).is_some())
+        .map(|(b, _)| b)
+        .collect();
+    if corners.is_empty() {
         return None;
     }
     for built in candidates {
@@ -272,8 +274,9 @@ pub fn match_chain_corners<'a>(scopes: &[&'a Scope], candidates: &[Vec<Step>], s
                 }
                 hit = Some(binding);
             }
-            if hit.is_some() {
-                return hit;
+            if let Some(h) = hit {
+                let allowed = bound.is_empty() || bound.iter().any(|b| std::ptr::eq(*b, h));
+                return allowed.then_some(h);
             }
         }
     }

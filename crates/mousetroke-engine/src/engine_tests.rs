@@ -1688,6 +1688,26 @@ fn curved_return_with_modifier_does_not_fall_back_to_the_plain_gesture() {
     assert!(t.executed().is_empty(), "不能降级到不带 Ctrl 的退格");
 }
 
+#[test]
+fn corner_label_follows_raw_points_within_one_grid() {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("right_up", vec![RIGHT, trace(&[0, 50, 50, 50, 50, 0])]));
+    let mut t = T::with_config(cfg);
+    t.to(960, 540);
+    t.down(B::Right);
+    for x in (965..=1020).step_by(5) {
+        t.to(x, 540);
+    }
+    // 拐回、上提都在原来分段的一格以内：只有按拐点分段能看出 →↑
+    for (x, y) in [(1015, 548), (1010, 555), (1005, 560), (1005, 550), (1005, 540), (1005, 530), (1005, 520)] {
+        t.to(x, y);
+    }
+    assert_eq!(t.log.borrow().labels.last().unwrap(), "right_up");
+    assert!(t.executed().is_empty(), "拐点分段命中只在松手时执行");
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["right_up"]);
+}
+
 /// #151：画的过程中，提示要跟着最后一段变长重新匹配，而不是停在上一个手势或箭头上。
 #[test]
 fn live_label_follows_the_growing_last_segment() {

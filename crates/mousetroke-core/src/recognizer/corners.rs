@@ -2,7 +2,7 @@
 //!
 //! 原有方式每移动一格判断一次方向，手一抖就多切出一段。这里先在整条原始轨迹上做
 //! Douglas–Peucker 化简：偏离不到容差的抖动直接抹平，只留下真正的拐点；
-//! 每段方向按首尾连线吸附到八方向，相邻同向的段合并，起笔、收笔和圆角带出的短段并掉。
+//! 每段方向按首尾连线吸附到八方向，相邻同向的段合并，圆角和起笔、收笔顺手带偏的短段并掉。
 
 use super::{direction, Segment};
 
@@ -31,14 +31,24 @@ pub fn segment_by_corners(path: &[Point], grid: f64) -> Vec<Segment> {
         merge_same_direction(&mut points);
         let lens: Vec<f64> = points.windows(2).map(|w| distance(w[0], w[1])).collect();
         let longest = lens.iter().copied().fold(0.0, f64::max);
-        let Some((k, &len)) = lens.iter().enumerate().min_by(|a, b| a.1.total_cmp(b.1)) else { break };
-        if lens.len() < 2 || len >= (longest * SHORT).max(grid) {
-            break;
-        }
+        let last = lens.len().saturating_sub(1);
+        let heads: Vec<(i32, i32)> = points.windows(2).map(|w| heading(w[0], w[1])).collect();
+        // 起笔、收笔的短段只有顺手带偏（与相邻段差 45°）才算手抖；折返或拐弯是有意画的，
+        // 去掉会把没绑定的形状猜成别的手势（如 ←↘ 变成后退）
+        let drift = |a: (i32, i32), b: (i32, i32)| a.0 * b.0 + a.1 * b.1 == 1 && a != b;
+        let removable = |k: usize| match k {
+            0 => drift(heads[0], heads[1]),
+            k if k == last => drift(heads[k], heads[k - 1]),
+            _ => true,
+        };
+        let short = (longest * SHORT).max(grid);
+        let Some((k, _)) = lens.iter().enumerate()
+            .filter(|&(k, &len)| last >= 1 && len < short && removable(k))
+            .min_by(|a, b| a.1.total_cmp(b.1)) else { break };
         // 起笔、收笔的短段直接去掉；中间的短段两端收成一点
         if k == 0 {
             points.remove(0);
-        } else if k == lens.len() - 1 {
+        } else if k == last {
             points.pop();
         } else {
             let (a, b) = (points[k], points[k + 1]);
