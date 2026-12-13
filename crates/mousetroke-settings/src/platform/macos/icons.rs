@@ -14,10 +14,7 @@ pub fn resolve_exe(identity: &str) -> Option<PathBuf> {
     if Path::new(identity).is_absolute() {
         return Path::new(identity).exists().then(|| identity.into());
     }
-    NSWorkspace::sharedWorkspace()
-        .URLForApplicationWithBundleIdentifier(&NSString::from_str(identity))?
-        .path()
-        .map(|p| PathBuf::from(p.to_string()))
+    mousetroke_mac::app_path(identity)
 }
 
 /// 程序在访达里显示的名字（跟随系统语言，去掉 .app）；找不到程序时为 None。

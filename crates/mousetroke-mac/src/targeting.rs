@@ -115,6 +115,14 @@ pub fn is_settings(target: &Target) -> bool {
         && matches!(target.class.as_str(), "io.github.eiaao.mousetroke" | "io.github.eiaao.mousetroke-settings" | "dev.mousetroke.settings")
 }
 
+/// bundle id → 本机安装的 .app 位置；Launch Services 找不到即视为没装。
+pub fn app_path(bundle_id: &str) -> Option<std::path::PathBuf> {
+    NSWorkspace::sharedWorkspace()
+        .URLForApplicationWithBundleIdentifier(&objc2_foundation::NSString::from_str(bundle_id))?
+        .path()
+        .map(|p| p.to_string().into())
+}
+
 /// 自身与系统外壳不作为手势目标，也不出现在设置的作用域候选里。
 pub fn ignored_bundle(id: &str) -> bool {
     matches!(

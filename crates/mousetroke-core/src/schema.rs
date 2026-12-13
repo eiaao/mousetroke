@@ -786,6 +786,19 @@ impl Config {
         cfg
     }
 
+    /// 写给这台电脑的默认配置：分组只建本机至少装了一个成员的，建议禁用的程序只建装了的，
+    /// 免得侧栏里堆着用不到的分组和程序。分组成员保留完整清单：以后装上的同类程序自动归入。
+    /// `installed` 判断程序身份（Windows exe 名、Mac bundle id）在本机是否找得到。
+    pub fn builtin_installed(installed: impl Fn(&str) -> bool) -> Self {
+        let mut cfg = Self::builtin();
+        cfg.scopes.retain(|scope| match scope.kind {
+            ScopeKind::Group => scope.members.iter().any(|m| installed(&m.exe)),
+            ScopeKind::App if scope.disabled => scope.app.as_ref().is_some_and(|app| installed(&app.exe)),
+            _ => true,
+        });
+        cfg
+    }
+
     /// 读取配置文件；文件不存在时返回 `Ok(None)`（首次运行）。
     pub fn load_existing(path: &std::path::Path) -> Result<Option<Self>, String> {
         if !path.exists() {
@@ -794,9 +807,9 @@ impl Config {
         Self::load(path).map(Some)
     }
 
-    /// 读取配置；首次运行（文件不存在）写入内置默认值，设置界面随后读到的也是这一份。
+    /// 读取配置；首次运行（文件不存在）写入这台电脑的默认配置（[`Self::builtin_installed`]），设置界面随后读到的也是这一份。
     /// 读取失败直接返回错误；第二项是解析失败或首次写盘失败的原因，调用方须通知用户并暂停设置写盘。
-    pub fn load_or_init(path: &std::path::Path) -> Result<(Self, Option<String>), String> {
+    pub fn load_or_init(path: &std::path::Path, installed: impl Fn(&str) -> bool) -> Result<(Self, Option<String>), String> {
         let bytes = match std::fs::read(path) {
             Ok(bytes) => Some(bytes),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
@@ -810,7 +823,7 @@ impl Config {
                 Err(error) => Ok((Self::builtin(), Some(format!("解析 {} 失败: {error}", path.display())))), // i18n:allow 配置损坏时的诊断信息
             };
         }
-        let cfg = Self::builtin();
+        let cfg = Self::builtin_installed(installed);
         let saved = cfg.save_live(path).err();
         Ok((cfg, saved))
     }
@@ -852,8 +865,8 @@ impl Config {
     }
 
     /// 显式恢复：先完整保留坏文件，再写默认值；失败时恢复原文件。
-    pub fn recover_defaults(path: &std::path::Path, now: std::time::SystemTime) -> Result<Self, String> {
-        Self::recover_to(path, Self::builtin(), now)
+    pub fn recover_defaults(path: &std::path::Path, installed: impl Fn(&str) -> bool, now: std::time::SystemTime) -> Result<Self, String> {
+        Self::recover_to(path, Self::builtin_installed(installed), now)
     }
 
     /// 显式恢复为指定配置：先完整备份坏文件，写入失败时回滚。
