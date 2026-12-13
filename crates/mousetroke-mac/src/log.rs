@@ -12,8 +12,9 @@ pub fn path() -> PathBuf {
         .join("Library/Logs/mousetroke/mousetroke.log")
 }
 
-/// 只在写日志线程调用；格式器按线程缓存，每次调用释放临时 Objective-C 对象。
-fn timestamp() -> String {
+/// 本地时间，格式与日志行一致（写日志线程和设置进程的看门狗都用）。
+/// 格式器按线程缓存，每次调用释放临时 Objective-C 对象。
+pub fn timestamp() -> String {
     thread_local! {
         static FORMATTER: Retained<NSDateFormatter> = {
             let formatter = NSDateFormatter::new();

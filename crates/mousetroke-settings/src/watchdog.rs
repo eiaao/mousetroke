@@ -15,14 +15,26 @@ static ACK: AtomicU64 = AtomicU64::new(0);
 /// 正在执行的命令及开始时刻。
 static CURRENT: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 
+/// 直接追加一行到运行日志，写完即关闭。设置进程不持有日志文件、也不参与轮转：
+/// 轮转只由引擎进程负责，否则两个进程各自轮转会删掉 `.log.old` 里的历史。
 macro_rules! log {
-    ($($arg:tt)*) => {{
-        #[cfg(windows)]
-        mousetroke_win::log!($($arg)*);
-        #[cfg(target_os = "macos")]
-        mousetroke_mac::log!($($arg)*);
-    }};
+    ($($arg:tt)*) => { append(format_args!($($arg)*)) };
 }
+
+#[cfg(any(windows, target_os = "macos"))]
+fn append(line: std::fmt::Arguments) {
+    use std::io::Write;
+    #[cfg(windows)]
+    use mousetroke_win::log::{path, timestamp};
+    #[cfg(target_os = "macos")]
+    use mousetroke_mac::log::{path, timestamp};
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path()) {
+        let _ = writeln!(file, "{} {line}", timestamp());
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn append(_line: std::fmt::Arguments) {}
 
 fn now_ms() -> u64 {
     START.get_or_init(Instant::now).elapsed().as_millis() as u64
@@ -55,10 +67,6 @@ fn current() -> String {
 
 /// 启动看门狗线程。
 pub fn start(app: tauri::AppHandle) {
-    #[cfg(windows)]
-    mousetroke_win::log::init();
-    #[cfg(target_os = "macos")]
-    let _ = mousetroke_mac::log::init();
     ACK.store(now_ms(), Ordering::Relaxed);
     let _ = std::thread::Builder::new().name("settings-watchdog".into()).spawn(move || {
         let mut hung_since: Option<u64> = None;

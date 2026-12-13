@@ -7,7 +7,8 @@ pub fn path() -> std::path::PathBuf {
     mousetroke_core::schema::local_file(&mousetroke_core::schema::default_config_path(), "mousetroke.log")
 }
 
-fn timestamp() -> String {
+/// 本地时间，格式与日志行一致（设置进程直接追加日志时也用）。
+pub fn timestamp() -> String {
     let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
     format!(
         "{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}",
