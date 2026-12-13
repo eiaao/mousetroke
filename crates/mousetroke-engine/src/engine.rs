@@ -67,6 +67,8 @@ const TOO_LONG_LABEL: Duration = Duration::from_millis(1500);
 const CLICK_SLOP_MIN: i32 = 6;
 /// 原始路径复用固定容量；满时原地隔点抽稀，钩子内不扩容。
 const SHAPE_PATH_CAP: usize = 2048;
+/// 分段没变时，光标每移动这么多像素刷新一次实时名称（拐点分段依赖原始轨迹）。
+const LIVE_REFRESH_PX: i32 = 10;
 /// 内置手势最长仅 4 段；放宽到 50 段容纳复杂笔画，超过就当作乱画截断（并可能触发涂鸦彩蛋）。
 const MAX_STROKE_SEGMENTS: usize = 50;
 /// 涂鸦彩蛋的冷却时间。
@@ -237,6 +239,8 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
+    /// 上次刷新实时名称时的光标位置。
+    live_checked_at: (i32, i32),
     /// 当前/最近一次手势的变量上下文。
     vars: Vars,
     last_pos: (i32, i32),
@@ -262,6 +266,17 @@ pub struct Engine {
     watch: Option<ConfigWatch>,
     /// 使用统计（有配置文件时才记）。
     stats: Option<crate::stats::Recorder>,
+}
+
+/// 日志用：带格数的箭头，如 `←6 ↙2 →9`。
+fn described(segs: &[Segment]) -> String {
+    segs.iter().map(|s| format!("{}{}", recognizer::arrows(&[*s]), s.x.abs().max(s.y.abs()))).collect::<Vec<_>>().join(" ")
+}
+
+/// 诊断开关：`MOUSETROKE_TRACE_LOG=1` 时把每次手势的原始轨迹坐标写进日志。
+fn trace_log() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("MOUSETROKE_TRACE_LOG").as_deref() == Some(std::ffi::OsStr::new("1")))
 }
 
 impl Engine {
@@ -292,6 +307,7 @@ impl Engine {
             edge_triggers: Vec::new(),
             paused: false,
             live_label: None,
+            live_checked_at: (0, 0),
             vars: Vars::new(),
             last_pos: (0, 0),
             label_deadline: None,
@@ -1072,9 +1088,15 @@ impl Engine {
             if let Some(cap) = &mut self.capture {
                 cap.trace_at.get_or_insert(cap.presses.len());
             }
+            self.live_checked_at = (x, y);
             self.after_input();
         } else if grew {
+            self.live_checked_at = (x, y);
             self.after_input();
+        } else if (x - self.live_checked_at.0).abs().max((y - self.live_checked_at.1).abs()) >= LIVE_REFRESH_PX {
+            // 分段没变也可能拐了个小弯：拐点分段的结果会变，名称要跟上
+            self.live_checked_at = (x, y);
+            self.refresh_live_label();
         }
     }
 
@@ -1106,6 +1128,28 @@ impl Engine {
                 return;
             }
         }
+        // 拐点分段只用来及时显示名称，不提前执行
+        let hit = hit.or_else(|| self.match_corners(cap, &steps, &segs).1);
+        self.show_live(hit, &segs);
+    }
+
+    /// 分段没变、但原始轨迹又走了一段时：只刷新实时名称（拐点分段和 Shape 依赖原始轨迹）。
+    /// 常规折线结果不变，「识别即执行」已在 [`Self::after_input`] 处理过，这里不执行。
+    fn refresh_live_label(&mut self) {
+        let Some(cap) = &self.capture else { return };
+        if cap.state != CaptureState::Active || cap.trace_at.is_none() {
+            return;
+        }
+        let steps = cap.candidates(None, false);
+        let segs = self.tracker.strokes();
+        let hit = self.match_steps(&steps, &segs, Some(self.path.as_slice()))
+            .or_else(|| self.match_corners(cap, &steps, &segs).1);
+        self.show_live(hit, &segs);
+    }
+
+    /// 实时标签：对上了显示名称，否则显示已识别出的方向。
+    fn show_live(&mut self, hit: Option<Binding>, segs: &[Segment]) {
+        let Some(cap) = &self.capture else { return };
         let drawing = cap.moved && (matches!(cap.trigger, Trigger::Button(_)) || !cap.presses.is_empty());
         let (names, arrows) = (self.cfg.settings.label.show, self.cfg.settings.label.arrows);
         match hit {
@@ -1114,7 +1158,7 @@ impl Engine {
             // 否则显示已识别出的方向（→ ↓ →），让人知道引擎"看到"了什么；
             // 边缘捕获在按下附加键之前只是沿边移动，不提示
             _ if drawing && !segs.is_empty() && arrows => {
-                let text = recognizer::arrows(&segs);
+                let text = recognizer::arrows(segs);
                 if self.live_label.as_deref() != Some(text.as_str()) {
                     let color = self.cfg.settings.label.color_normal.clone();
                     self.show_text(&text, &color, None);
@@ -1177,7 +1221,20 @@ impl Engine {
         let segs = self.tracker.strokes();
         let steps = cap.candidates(None, false);
         let path = cap.trace_at.is_some().then_some(self.path.as_slice());
-        match self.match_steps(&steps, &segs, path) {
+        if trace_log() {
+            let raw: Vec<String> = self.path.iter().map(|(x, y)| format!("{x:.0},{y:.0}")).collect();
+            crate::log!("轨迹坐标: {}", raw.join(" "));
+        }
+        let mut hit = self.match_steps(&steps, &segs, path);
+        let mut corners = Vec::new();
+        if hit.is_none() {
+            let (c, h) = self.match_corners(&cap, &steps, &segs);
+            if h.is_some() {
+                crate::log!("按拐点重新分段后命中（原分段 {} → {}）", described(&segs), described(&c));
+            }
+            (corners, hit) = (c, h);
+        }
+        match hit {
             // 连续滚轮执行过后松开：只剩触发本身，不再匹配一次
             Some(b) if !(cap.consumed && segs.is_empty() && cap.presses.len() <= cap.as_button.is_some() as usize) => {
                 crate::log!("手势命中: {}（作用域 {}）", b.name, self.scope_name());
@@ -1195,7 +1252,7 @@ impl Engine {
                     self.replay(b, true);
                 } else {
                     // 画了但没识别：不补发（否则会弹出意料之外的右键菜单），屏幕上提示一下
-                    crate::log!("手势未识别（{} 段轨迹，{} 个附加键）", segs.len(), cap.presses.len());
+                    crate::log!("手势未识别（分段 {}；按拐点 {}；{} 个附加键）", described(&segs), described(&corners), cap.presses.len());
                     self.end_visuals(false);
                     if self.cfg.settings.label.show {
                         let arrows = if self.cfg.settings.label.arrows { recognizer::arrows(&segs) } else { String::new() };
@@ -1221,6 +1278,19 @@ impl Engine {
                 self.host.shape_sample(shape::encode(&normalized));
             }
         }
+    }
+
+    /// #173：常规匹配失败后按原始轨迹的拐点重新分段再认一次。只用于按键画线，
+    /// 不参与连续滚轮、沿边摩擦，也不触发「识别即执行」（调用方负责）。
+    fn match_corners(&self, cap: &Capture, steps: &[Steps], segs: &[Segment]) -> (Vec<Segment>, Option<Binding>) {
+        let eligible = cap.trace_at.is_some() && !cap.consumed && matches!(cap.trigger, Trigger::Button(_));
+        if !eligible {
+            return (Vec::new(), None);
+        }
+        let corners = recognizer::segment_by_corners(&self.path, self.cfg.settings.min_stroke_px as f64);
+        let scopes = self.active_scopes();
+        let hit = matcher::match_chain_corners(&scopes, steps, segs, &corners).cloned();
+        (corners, hit)
     }
 
     /// 按候选顺序匹配，返回第一个命中。
