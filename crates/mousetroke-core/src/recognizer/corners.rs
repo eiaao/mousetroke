@@ -33,17 +33,14 @@ pub fn segment_by_corners(path: &[Point], grid: f64) -> Vec<Segment> {
         let longest = lens.iter().copied().fold(0.0, f64::max);
         let last = lens.len().saturating_sub(1);
         let heads: Vec<(i32, i32)> = points.windows(2).map(|w| heading(w[0], w[1])).collect();
-        // 起笔、收笔的短段只有顺手带偏（与相邻段差 45°）才算手抖；折返或拐弯是有意画的，
-        // 去掉会把没绑定的形状猜成别的手势（如 ←↘ 变成后退）
+        // 短段只有顺手带偏（与某个相邻段差 45°，如圆角带出的斜段）才算手抖；
+        // 折返和直角是有意画的，去掉会把没绑定的形状猜成别的手势（←↘、←→← 变成后退），
+        // 或把扁矩形的短边抹掉。不到一格的段原分段本来就看不见，一律算手抖
         let drift = |a: (i32, i32), b: (i32, i32)| a.0 * b.0 + a.1 * b.1 == 1 && a != b;
-        let removable = |k: usize| match k {
-            0 => drift(heads[0], heads[1]),
-            k if k == last => drift(heads[k], heads[k - 1]),
-            _ => true,
-        };
+        let removable = |k: usize| (k > 0 && drift(heads[k], heads[k - 1])) || (k < last && drift(heads[k], heads[k + 1]));
         let short = (longest * SHORT).max(grid);
         let Some((k, _)) = lens.iter().enumerate()
-            .filter(|&(k, &len)| last >= 1 && len < short && removable(k))
+            .filter(|&(k, &len)| last >= 1 && len < short && (len < grid || removable(k)))
             .min_by(|a, b| a.1.total_cmp(b.1)) else { break };
         // 起笔、收笔的短段直接去掉；中间的短段两端收成一点
         if k == 0 {

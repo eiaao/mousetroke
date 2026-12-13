@@ -2,7 +2,7 @@
 use mousetroke_core::caps::Platform;
 use mousetroke_core::matcher::{self, Trigger};
 use mousetroke_core::recognizer::{arrows, match_polyline, segment_by_corners, PathTracker, Segment, ACCEPT_MAX};
-use mousetroke_core::schema::{Config, MouseButton};
+use mousetroke_core::schema::{Action, Binding, Config, MouseButton, PatternKey, Scope, ScopeKind, Step, WindowOpKind};
 
 type Point = (f64, f64);
 
@@ -106,6 +106,10 @@ fn corners_keep_real_turns() {
     assert_eq!(arrows_of(&[(0., 0.), (-180., 180.)]), "↙");
     assert_eq!(arrows_of(&[(0., 0.), (-240., 0.), (0., 0.)]), "← →");
     assert_eq!(arrows_of(&[(0., 0.), (0., -150.), (150., -150.), (150., 0.), (0., 0.)]), "↑ → ↓ ←");
+    // 扁矩形较短的竖边是真实的边，不是手抖（#188 实测：↑→↓← 被并成 ↑→←）
+    assert_eq!(arrows_of(&[(0., 0.), (0., -330.), (900., -330.), (900., -90.), (450., -90.)]), "↑ → ↓ ←");
+    // 直线中途一格的台阶是手抖，不算拐弯
+    assert_eq!(arrows_of(&[(0., 0.), (300., 0.), (300., 30.), (600., 30.)]), "→");
     // 直线不会被抖动拆成斜线（#73）
     assert_eq!(arrows_of(&wobbly(&[(0., 0.), (300., 0.)], 8., 60.)), "→");
 }
@@ -126,6 +130,11 @@ fn short_reversals_are_kept_not_guessed_as_single_strokes() {
     assert_eq!(hit, None, "{seen}");
     // CodeRabbit 的例子：同一条线上 ←→←，折返点落在首尾连线上也要保留，不能变成后退
     let raw = [(960., 540.), (660., 540.), (900., 540.), (360., 540.)];
+    assert_eq!(arrows(&segment_by_corners(&replay(&raw, 30.0).1, 30.0)), "← → ←");
+    let (seen, hit) = recognize(&raw);
+    assert_eq!(hit, None, "{seen}");
+    // CodeRabbit 的例子：中间的折返很短（不到最长段 30%），也不能并掉变成后退
+    let raw = [(960., 540.), (660., 540.), (750., 540.), (150., 540.)];
     assert_eq!(arrows(&segment_by_corners(&replay(&raw, 30.0).1, 30.0)), "← → ←");
     let (seen, hit) = recognize(&raw);
     assert_eq!(hit, None, "{seen}");
@@ -168,4 +177,57 @@ fn rounded_corner_with_hook_still_matches_the_rectangle() {
     let corners = segment_by_corners(&path, 30.0);
     assert_eq!(arrows(&corners), "↑ → ↓ ←");
     assert!(match_polyline(&rect, &corners).is_some_and(|s| s <= ACCEPT_MAX));
+}
+
+fn binding(name: &str, points: Vec<i32>) -> Binding {
+    Binding { id: name.into(), name: name.into(), name_key: None, gesture: None,
+        pattern: vec![Step::Press { key: PatternKey::Mouse(MouseButton::Right) }, Step::Trace { points }],
+        action: Action::WindowOp { op: WindowOpKind::Close, allow_child: false },
+        execute_on_match: false, hide_label: false, secured: false, disabled: false, draft: false, added_at: None }
+}
+
+fn scope(bindings: Vec<Binding>) -> Scope {
+    Scope { id: "test".into(), name: "test".into(), name_key: None, kind: ScopeKind::Global,
+        app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, bindings }
+}
+
+/// 与引擎相同：先按原分段匹配，失败再按拐点分段；返回命中的绑定名。
+fn recognize_in(scope: &Scope, raw: &[Point]) -> Option<String> {
+    let steps = matcher::build_steps(Trigger::Button(MouseButton::Right), &[], Some(0));
+    let (segs, path) = replay(raw, 30.0);
+    let corners = segment_by_corners(&path, 30.0);
+    matcher::match_chain(&[scope], &steps, &segs).map(|(b, _)| b)
+        .or_else(|| matcher::match_chain_corners(&[scope], std::slice::from_ref(&steps), &segs, &corners))
+        .map(|b| b.name.clone())
+}
+
+const RECT: [i32; 10] = [0, 50, 0, 0, 50, 0, 50, 50, 0, 50];
+
+#[test]
+fn wide_rectangle_matches_a_square_recording() {
+    // 录制的手势每段一格，不带长短；画成 3:1 的扁矩形也是这个手势（#188 实测）
+    let rect = scope(vec![binding("rect", RECT.to_vec())]);
+    let steps = matcher::build_steps(Trigger::Button(MouseButton::Right), &[], Some(0));
+    let seg = |x, y| Segment { x, y };
+    for segs in [
+        [seg(0, -10), seg(29, 0), seg(0, 9), seg(-26, 0)], // 实测原分段
+        [seg(0, -11), seg(30, 0), seg(0, 8), seg(-15, 0)],
+        [seg(0, -12), seg(28, 0), seg(0, 10), seg(-22, 0)], // 实测拐点分段
+        [seg(0, -9), seg(27, 0), seg(0, 11), seg(-22, 0)],
+    ] {
+        assert!(matcher::match_chain(&[&rect], &steps, &segs).is_some(), "{}", arrows(&segs));
+    }
+    assert_eq!(recognize_in(&rect, &wobbly(&[(0., 0.), (0., -300.), (870., -300.), (870., -30.), (90., -30.)], 0.0, 1.0)).as_deref(), Some("rect"));
+    // 最短边不到最长边 23%：太扁，不认
+    assert!(matcher::match_chain(&[&rect], &steps, &[seg(0, -6), seg(30, 0), seg(0, 6), seg(-30, 0)]).is_none());
+}
+
+#[test]
+fn short_finishing_stroke_does_not_turn_into_another_gesture() {
+    // 同时绑了 ↑→↓ 和 ↑→↓←：收笔的 ← 一格是手抖；不到最长段 23% 不猜；够长才算 ↑→↓←
+    let both = scope(vec![binding("urd", vec![0, 50, 0, 0, 50, 0, 50, 50]), binding("urdl", RECT.to_vec())]);
+    let draw = |tail: f64| wobbly(&[(0., 0.), (0., -300.), (300., -300.), (300., 0.), (300. - tail, 0.)], 0.0, 1.0);
+    assert_eq!(recognize_in(&both, &draw(30.)).as_deref(), Some("urd"));
+    assert_eq!(recognize_in(&both, &draw(60.)), None);
+    assert_eq!(recognize_in(&both, &draw(90.)).as_deref(), Some("urdl"));
 }

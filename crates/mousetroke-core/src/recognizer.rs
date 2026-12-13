@@ -147,6 +147,21 @@ pub fn arrows(segs: &[Segment]) -> String {
 pub const EXACT_EPS: f64 = 0.25;
 /// 模糊匹配接受上限（且要求唯一最优）。
 pub const ACCEPT_MAX: f64 = 1.25;
+/// 每段一格、三段及以上的手势：最短段不短于最长段的这个比例即接受。
+/// 录制的手势不带长短，按分数比会要求各段近乎等长（矩形最多约 2:1）；
+/// 0.23 是两段手势在 [`ACCEPT_MAX`] 下的实际界线，各种段数从此一致。
+pub const MIN_SIDE_RATIO: f64 = 0.23;
+
+/// 方向已对上的候选是否接受：分数不超过 [`ACCEPT_MAX`]，
+/// 或手势每段一格、三段及以上且最短 / 最长不小于 [`MIN_SIDE_RATIO`]。
+pub fn acceptable(points: &[i32], segments: &[Segment], score: f64) -> bool {
+    if score <= ACCEPT_MAX {
+        return true;
+    }
+    let unit = points.chunks(2).zip(points.chunks(2).skip(1)).all(|(a, b)| (b[0] - a[0]).abs().max((b[1] - a[1]).abs()) == 50);
+    let (shortest, longest) = segments.iter().map(seg_len).fold((i32::MAX, 0), |(lo, hi), n| (lo.min(n), hi.max(n)));
+    unit && segments.len() >= 3 && shortest as f64 >= longest as f64 * MIN_SIDE_RATIO
+}
 
 /// 计算轨迹与 trace 点序列的匹配分（越小越像，归一化后）。
 /// 返回 `None` 表示方向或结构不符（段数不同 / 非法编码）。
@@ -189,7 +204,7 @@ pub fn match_polyline(points: &[i32], segments: &[Segment]) -> Option<f64> {
     Some(score)
 }
 
-/// 从多个候选中选最佳匹配：优先精确匹配，否则取不超过 [`ACCEPT_MAX`] 的唯一最小分。
+/// 从多个候选中选最佳匹配：优先精确匹配，否则取唯一最小分，且须 [`acceptable`]。
 pub fn best_score(candidates: &[(&[i32], &[Segment])]) -> Option<(usize, f64)> {
     let mut best: Option<(usize, f64)> = None;
     let mut ties = false;
@@ -207,7 +222,7 @@ pub fn best_score(candidates: &[(&[i32], &[Segment])]) -> Option<(usize, f64)> {
     }
     match best {
         Some((idx, s)) if s < EXACT_EPS => Some((idx, s)),
-        Some((idx, s)) if s <= ACCEPT_MAX && !ties => Some((idx, s)),
+        Some((idx, s)) if !ties && acceptable(candidates[idx].0, candidates[idx].1, s) => Some((idx, s)),
         _ => None,
     }
 }
@@ -402,6 +417,22 @@ mod tests {
                 assert!(best_score(&[(&points, &[seg])]).is_some(), "{points:?} rejected {seg:?}");
             }
         }
+    }
+
+    #[test]
+    fn proportions_only_relax_for_unit_patterns_with_three_or_more_segments() {
+        let seg = |x, y| Segment { x, y };
+        let accepted = |points: &[i32], segs: &[Segment]| best_score(&[(points, segs)]).is_some();
+        // 两段：与原分数线一致（短/长约 0.23 为界）
+        let turn = [0, 0, 0, 50, 50, 50];
+        assert!(!accepted(&turn, &[seg(0, 30), seg(6, 0)]));
+        assert!(accepted(&turn, &[seg(0, 30), seg(8, 0)]));
+        // 每段一格的矩形：只看最短 / 最长
+        let rect = [0, 50, 0, 0, 50, 0, 50, 50, 0, 50];
+        assert!(accepted(&rect, &[seg(0, -10), seg(29, 0), seg(0, 9), seg(-26, 0)]));
+        assert!(!accepted(&rect, &[seg(0, -6), seg(30, 0), seg(0, 6), seg(-30, 0)]));
+        // 手写的带长短比例的手势仍按原分数：↓3 →1 ↑3 不接受等长的画法
+        assert!(!accepted(&[0, 0, 0, 150, 50, 150, 50, 0], &[seg(0, 10), seg(10, 0), seg(0, -10)]));
     }
 
     #[test]

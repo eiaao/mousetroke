@@ -2,7 +2,7 @@
 //!
 //! 纯逻辑（不依赖平台），由引擎在识别中/识别结束时调用。
 
-use crate::recognizer::{best_score, match_polyline, Segment, ACCEPT_MAX, EXACT_EPS};
+use crate::recognizer::{acceptable, best_score, match_polyline, Segment, EXACT_EPS};
 use crate::schema::{Action, Binding, Config, FullscreenPolicy, MouseButton, PatternKey, Scope, ScopeKind, Step};
 use crate::shape;
 
@@ -242,7 +242,7 @@ pub fn match_chain_path<'a>(scopes: &[&'a Scope], built: &[Step], segs: &[Segmen
 /// `candidates` 按优先级排列（如带修饰键、不带修饰键），一起判断：
 /// 原分段在任一候选下方向对得上某些绑定（只是比例超限）时，只能在这些绑定里选，不改判成别的手势；
 /// 任一候选在同一作用域对上不同绑定时整体放弃，不再降级到后面的候选。
-/// 沿用作用域优先级和模糊匹配上限。
+/// 沿用作用域优先级和接受条件（[`acceptable`]）。
 ///
 /// [`segment_by_corners`]: crate::recognizer::segment_by_corners
 pub fn match_chain_corners<'a>(scopes: &[&'a Scope], candidates: &[Vec<Step>], segs: &[Segment], corners: &[Segment]) -> Option<&'a Binding> {
@@ -266,7 +266,7 @@ pub fn match_chain_corners<'a>(scopes: &[&'a Scope], candidates: &[Vec<Step>], s
         for scope in scopes {
             let mut hit: Option<&Binding> = None;
             for (binding, points) in traces(scope, built) {
-                if !match_polyline(points, corners).is_some_and(|score| score <= ACCEPT_MAX) {
+                if !match_polyline(points, corners).is_some_and(|score| acceptable(points, corners, score)) {
                     continue;
                 }
                 if hit.is_some_and(|h| !std::ptr::eq(h, binding)) {
