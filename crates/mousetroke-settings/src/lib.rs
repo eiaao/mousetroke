@@ -9,6 +9,7 @@
 //! 只发布一个主程序，但界面仍是独立进程——常驻的引擎进程里没有 WebView。
 
 mod diagnostics;
+mod watchdog;
 mod platform;
 #[cfg(target_os = "macos")]
 mod mac_permissions;
@@ -951,6 +952,64 @@ pub fn run(config: Option<PathBuf>) {
     ABOUT.store(std::env::args().any(|s| s == "--about"), Ordering::Release);
     #[cfg(target_os = "macos")]
     SETUP.store(std::env::args().any(|s| s == "--setup"), Ordering::Release);
+    let handler: fn(tauri::ipc::Invoke) -> bool = tauri::generate_handler![
+        init_state,
+        reload_if_changed,
+        action_catalog,
+        expand_preset,
+        validate_preset,
+        preview_effect,
+        save_config,
+        set_recorder_area,
+        get_engine_status,
+        set_ui_lang,
+        validate_keys,
+        record_trace,
+        classify_stroke,
+        shape_sample,
+        shape_compare,
+        shape_limits,
+        analyze_gesture_import,
+        import_legacy,
+        sp_analyze,
+        sp_apply,
+        load_config_file,
+        export_config,
+        pick_file,
+        pick_folder,
+        recover_config,
+        running_apps,
+        app_names,
+        usage_stats,
+        installed_apps,
+        app_icons,
+        resolve_app,
+        preset_apps,
+        group_templates,
+        apps_installed,
+        app_info,
+        check_update,
+        install_update,
+        download_update,
+        take_about_request,
+        #[cfg(target_os = "macos")]
+        take_setup_request,
+        #[cfg(target_os = "macos")]
+        mac_permissions::get_permissions,
+        #[cfg(target_os = "macos")]
+        mac_permissions::request_permission,
+        #[cfg(target_os = "macos")]
+        mac_permissions::restart_engine,
+        open_path,
+        export_diagnostics,
+        pick_window,
+        desktop_scope,
+        set_autostart,
+        start_engine,
+        reveal_config,
+        update_hint,
+        ignore_update,
+    ];
     tauri::Builder::default()
         // 必须最先注册：已有实例时把参数转交过去并立即退出，不再创建窗口
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -962,66 +1021,14 @@ pub fn run(config: Option<PathBuf>) {
             show_window(app, argv.iter().any(|a| a == "--about"));
         }))
         .manage(AppPaths { config })
-        .invoke_handler(tauri::generate_handler![
-            init_state,
-            reload_if_changed,
-            action_catalog,
-            expand_preset,
-            validate_preset,
-            preview_effect,
-            save_config,
-            set_recorder_area,
-            get_engine_status,
-            set_ui_lang,
-            validate_keys,
-            record_trace,
-            classify_stroke,
-            shape_sample,
-            shape_compare,
-            shape_limits,
-            analyze_gesture_import,
-            import_legacy,
-            sp_analyze,
-            sp_apply,
-            load_config_file,
-            export_config,
-            pick_file,
-            pick_folder,
-            recover_config,
-            running_apps,
-            app_names,
-            usage_stats,
-            installed_apps,
-            app_icons,
-            resolve_app,
-            preset_apps,
-            group_templates,
-            apps_installed,
-            app_info,
-            check_update,
-            install_update,
-            download_update,
-            take_about_request,
-            #[cfg(target_os = "macos")]
-            take_setup_request,
-            #[cfg(target_os = "macos")]
-            mac_permissions::get_permissions,
-            #[cfg(target_os = "macos")]
-            mac_permissions::request_permission,
-            #[cfg(target_os = "macos")]
-            mac_permissions::restart_engine,
-            open_path,
-            export_diagnostics,
-            pick_window,
-            desktop_scope,
-            set_autostart,
-            start_engine,
-            reveal_config,
-            update_hint,
-            ignore_update,
-        ])
+        // 记下正在执行的命令：同步命令在界面线程上跑，卡住时看门狗据此写日志
+        .invoke_handler(move |invoke| {
+            let _busy = watchdog::command(invoke.message.command());
+            handler(invoke)
+        })
         .setup(|app| {
             platform::setup(app);
+            watchdog::start(app.handle().clone());
             // 窗口标题在显示前就按当前语言设好（tauri.conf.json 里是中文占位，
             // 前端 init 后的 set_ui_lang 才来不及闪）；兜底：1.5s 后仍未显示则强制显示，避免"打不开"
             let w = app.get_webview_window("main").expect("main 窗口"); // i18n:allow 内部断言
