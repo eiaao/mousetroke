@@ -4,7 +4,7 @@
 //! 它是隐藏的顶层窗口（不是 message-only），以便收到 `WM_DISPLAYCHANGE` 与
 //! `TaskbarCreated` 广播（Explorer 重启后需重新添加托盘图标）。
 //!
-//! 交互：左键单击图标 → 打开设置；右键 → 菜单（暂停/设置/配置文件夹/开机自启/退出）。
+//! 交互：左键单击图标 → 打开设置；右键 → 菜单（暂停/设置/配置文件夹/开机自启/重启/退出）。
 //! 暂停时图标变灰，提示文字同步更新。
 
 use std::cell::RefCell;
@@ -40,6 +40,7 @@ const MENU_SETTINGS: u32 = 3;
 const MENU_OPEN_DIR: u32 = 4;
 const MENU_AUTOSTART: u32 = 5;
 const MENU_UPDATE: u32 = 6;
+const MENU_RESTART: u32 = 7;
 const HOTKEY_PAUSE_ID: i32 = 1;
 const TOAST_TIMER_ID: usize = 2;
 const CONFIG_TIMER_ID: usize = 3;
@@ -365,12 +366,14 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
                         Err(e) => { notify(&tf(keys::ERROR_AUTOSTART, &[("err", &e)])); }
                     }
                 }
-                MENU_QUIT => {
-                    // 退出时设置程序一起关（它会先保存未写盘的修改）
-                    crate::targeting::close_app_windows(&crate::targeting::own_exe_name());
-                    crate::targeting::close_app_windows("mousetroke-settings.exe"); // 开发版的独立设置程序
-                    PostQuitMessage(0)
-                }
+                MENU_RESTART => match restart() {
+                    Ok(()) => quit(),
+                    Err(e) => {
+                        crate::log!("重启失败: {e}");
+                        notify(&tf(keys::TRAY_RESTART_FAILED, &[("err", &e)]));
+                    }
+                },
+                MENU_QUIT => quit(),
                 _ => {}
             }
             LRESULT(0)
@@ -439,6 +442,27 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
     }
 }
 
+/// 退出时设置程序一起关（它会先保存未写盘的修改）。
+fn quit() {
+    crate::targeting::close_app_windows(&crate::targeting::own_exe_name());
+    crate::targeting::close_app_windows("mousetroke-settings.exe"); // 开发版的独立设置程序
+    unsafe { PostQuitMessage(0) }
+}
+
+/// 沿用更新后的重启参数：新进程等本进程退出再接管单实例。直接创建进程，
+/// 管理员身份运行时新进程仍是管理员（ShellExecute 会降权，见 `input::shell_execute`）。
+fn restart() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args(["--after-update", &std::process::id().to_string(), "0"]);
+    if let Some(cfg) = cfg_path() {
+        cmd.arg("--config").arg(cfg);
+    }
+    cmd.spawn().map_err(|e| e.to_string())?;
+    crate::log!("从托盘菜单重启");
+    Ok(())
+}
+
 /// 设置进程查找引擎控制窗口；窗口 PID 用于更新后的有界等待。
 pub fn engine_window() -> Option<(HWND, u32)> {
     use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
@@ -494,6 +518,7 @@ unsafe fn show_menu(hwnd: HWND) {
     item(MENU_AUTOSTART, t(keys::TRAY_MENU_AUTOSTART), crate::autostart::is_enabled());
     item(MENU_OPEN_DIR, t(keys::TRAY_MENU_OPEN_DIR), false);
     sep();
+    item(MENU_RESTART, t(keys::TRAY_MENU_RESTART), false);
     item(MENU_QUIT, t(keys::TRAY_MENU_QUIT), false);
 
     let mut pt = POINT::default();

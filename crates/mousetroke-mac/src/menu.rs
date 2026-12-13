@@ -66,6 +66,13 @@ define_class!(
                 if !NSWorkspace::sharedWorkspace().openURL(&url) { crate::log!("打开日志失败"); }
             });
         }
+        #[unsafe(method(restart:))]
+        fn restart(&self, _sender: Option<&NSObject>) {
+            guard(|| {
+                crate::log!("从菜单栏重启");
+                crate::app::request_restart();
+            });
+        }
         #[unsafe(method(quit:))]
         fn quit(&self, _sender: Option<&NSObject>) { guard(|| crate::app::request_quit(0)); }
         #[unsafe(method(openSettings:))]
@@ -156,6 +163,7 @@ pub struct Menu {
     settings: Retained<NSMenuItem>,
     about: Retained<NSMenuItem>,
     update: Retained<NSMenuItem>,
+    restart: Retained<NSMenuItem>,
     quit: Retained<NSMenuItem>,
 }
 
@@ -198,6 +206,7 @@ impl Menu {
         let about = entry(Some(sel!(openAbout:)));
         let update = entry(Some(sel!(openAbout:)));
         update.setHidden(true);
+        let restart = entry(Some(sel!(restart:)));
         let quit = entry(Some(sel!(quit:)));
         let item = NSStatusBar::systemStatusBar().statusItemWithLength(24.0);
         let drawing = RcBlock::new(|rect: NSRect| -> Bool {
@@ -240,6 +249,7 @@ impl Menu {
             settings,
             about,
             update,
+            restart,
             quit,
         }
     }
@@ -281,6 +291,7 @@ impl Menu {
             .setTitle(&NSString::from_str(t(keys::UI_ABOUT_OPEN_LOG)));
         self.settings.setTitle(&NSString::from_str(t(keys::TRAY_MENU_SETTINGS)));
         self.about.setTitle(&NSString::from_str(t(keys::MAC_MENU_ABOUT)));
+        self.restart.setTitle(&NSString::from_str(t(keys::TRAY_MENU_RESTART)));
         self.quit.setTitle(&NSString::from_str(t(keys::TRAY_MENU_QUIT)));
         if let Some(button) = self.item.button(mtm) {
             button.setAppearsDisabled(paused || !active);

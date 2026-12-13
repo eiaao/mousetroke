@@ -159,6 +159,12 @@ pub(crate) fn request_quit(code: i32) {
     QUIT.with(|slot| slot.set(Some(code)));
 }
 
+/// 清理完成并释放单实例锁后再启动新进程（见 `run` 末尾）。
+pub(crate) fn request_restart() {
+    RESTART.store(true, Ordering::Relaxed);
+    request_quit(0);
+}
+
 struct Runtime {
     menu: Menu,
     permissions: Permissions,
@@ -220,8 +226,7 @@ impl Runtime {
             request_quit(0);
         } else if crate::control::take(crate::control::Request::Restart) {
             crate::log!("设置页请求重启引擎");
-            RESTART.store(true, Ordering::Relaxed);
-            request_quit(0);
+            request_restart();
         }
         if DISPLAY_CHANGED.swap(false, Ordering::Relaxed) {
             host::refresh_screen(mtm);

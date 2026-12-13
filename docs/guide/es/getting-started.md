@@ -18,9 +18,9 @@ La beta de Mac está autofirmada y no está notarizada. Si se bloquea, usa **Aju
 
 ## Abrir la configuración y terminar la guía
 
-En Windows, haz clic izquierdo en el icono del área de notificación para abrir la configuración. El clic derecho ofrece **Configuración…**, **Pausar gestos** / **Reanudar gestos**, **Iniciar automáticamente**, **Abrir carpeta de configuración** y **Salir**. También puede aparecer un elemento de nueva versión cuando hay una actualización disponible.
+En Windows, haz clic izquierdo en el icono del área de notificación para abrir la configuración. El clic derecho ofrece **Configuración…**, **Pausar gestos** / **Reanudar gestos**, **Iniciar automáticamente**, **Abrir carpeta de configuración**, **Reiniciar** y **Salir**. También puede aparecer un elemento de nueva versión cuando hay una actualización disponible.
 
-En Mac, usa el icono de la barra de menús para abrir **Configuración…**, pausar o reanudar, o **Salir**. Los elementos de permisos y de actualización aparecen cuando procede. **Acerca de Mousetroke** abre la ventana Acerca de.
+En Mac, usa el icono de la barra de menús para abrir **Configuración…**, pausar o reanudar, **Reiniciar** o **Salir**. Los elementos de permisos y de actualización aparecen cuando procede. **Acerca de Mousetroke** abre la ventana Acerca de.
 
 La guía de primera ejecución explica el dibujo, los bordes de pantalla, las exclusiones de aplicaciones y la pausa. Revisa las aplicaciones marcadas antes de terminar: en esas aplicaciones los gestos quedarán desactivados. Puedes volver a abrirla con **Acerca de → Ver la guía de primeros pasos**. Los cambios en la configuración se guardan automáticamente; un trazo incompleto debe grabarse antes de poder guardarse.
 
