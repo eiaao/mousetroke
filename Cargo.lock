@@ -2103,7 +2103,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "mousetroke-core",
  "mousetroke-mac",
@@ -2115,7 +2115,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-core"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -2123,18 +2123,18 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-engine"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "mousetroke-core",
 ]
 
 [[package]]
 name = "mousetroke-fx"
-version = "0.4.2"
+version = "0.4.3"
 
 [[package]]
 name = "mousetroke-lua"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "mlua",
  "mousetroke-core",
@@ -2142,7 +2142,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-mac"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "block2",
  "mousetroke-core",
@@ -2160,7 +2160,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-settings"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "mousetroke-core",
  "mousetroke-mac",
@@ -2181,7 +2181,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-win"
-version = "0.4.2"
+version = "0.4.3"
 dependencies = [
  "mlua",
  "mousetroke-core",

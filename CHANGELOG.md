@@ -2,6 +2,30 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.3 — 2026-12-13
+
+### English
+
+- **Import from StrokesPlus.net** (Import & export): choose `StrokesPlus.net.json`, review the **Ready**, **Review** and **Skipped** tabs, then merge or replace. Each action is either converted completely or marked as unsupported; app rules become apps or groups, ignored apps become apps with gestures turned off. Ctrl+Z undoes the import while the settings window is open. Standalone hotkeys, text expansion, macros, floating buttons, event actions and rules matched by window class or title aren't supported yet. (#72)
+- Hold Ctrl, Shift or Alt (and ⌘ on Mac) **before** pressing the trigger button and it still matches gestures that use that modifier, either side. Without such a gesture, the plain gesture runs as before. (#72)
+- New actions **Maximize** (only maximizes), **Restore** (only restores), **Move to previous display** and **Set volume** (0–100). Key sequences accept the browser keys `BROWSER_BACK` … `BROWSER_HOME`. (#72)
+- Gestures drawn a little crooked are recognized more reliably. Small wobbles no longer split a stroke into extra directions, and if a gesture still isn't recognized, Mousetroke looks for its real corners: rounded corners, a small hook when you lift the mouse and slanted sides are tolerated. Shapes that only become a match this way run when you release the button. Gestures with three or more sides (such as a rectangle) no longer need sides of nearly equal length. Back-and-forth strokes on one line are not mistaken for a single stroke. (#173, #179, #188)
+- The sidebar is a tree: groups expand to show their apps, with app and gesture counts. Search apps or groups, add apps and groups from one **+** menu, and choose a group when adding an app. (#170)
+- Gesture lists can be sorted by **Manual order**, **Recently added**, **Name**, **Drawing** or **Most used**. In manual order, drag gestures or press Alt+↑/↓ (⌥ on Mac) to move them. (#170)
+- A new installation only creates the suggested groups (and, on Mac, the apps suggested to turn off) for apps found on this computer. Each group still lists every suggested app, so similar apps installed later join it automatically. Windows now also finds apps through the installed-programs list, so QQ, WeChat, JetBrains IDEs and others are detected even when they aren't running. (#148)
+- If the settings window stops responding for more than 2 seconds, this is written to the log to help diagnose freezes. (#177)
+
+### 中文
+
+- 新增“从 StrokesPlus.net 导入”（导入与导出）：选择 `StrokesPlus.net.json`，按“可导入”“需确认”“将跳过”查看后再合并或替换。一个动作要么完整转换，要么标为不支持；程序规则转成程序或分组，忽略的程序转成禁用手势的程序。设置窗口打开期间可以用 Ctrl+Z 撤销导入。独立热键、文本扩展、宏、浮动按钮、事件动作和按窗口类名或标题匹配的规则暂不支持。（#72）
+- 先按住 Ctrl、Shift、Alt（Mac 上还有 ⌘）再按触发键，也能匹配带这个修饰键的手势，不分左右；没有对应手势时照常执行不带修饰键的手势。（#72）
+- 新增动作“最大化”（只最大化）、“还原”（只还原）、“移到上一个显示器”、“设定音量”（0–100）。键序列支持浏览器键 `BROWSER_BACK` 到 `BROWSER_HOME`。（#72）
+- 手势画得稍微歪一点也更容易认出来：轻微抖动不再切出多余的方向；还认不出时，会按真正的拐点重新判断，圆角、收笔带出的小钩、倾斜的边都能容忍，这样认出的手势在松开按键时执行。三条边及以上的手势（如矩形）不再要求各边几乎等长。在同一条线上来回画不会被当成一笔。（#173、#179、#188）
+- 侧栏改为树形：分组可以展开看组内程序，显示程序数和手势数。可以搜索程序或分组，添加程序和分组合进一个“+”菜单，添加程序时可以直接选择放进哪个分组。（#170）
+- 手势列表可以按手动顺序、最近添加、名称、画法、使用次数排序；手动顺序下可以拖动或按 Alt+↑/↓（Mac 上 ⌥）调整位置。（#170）
+- 全新安装只建本机检测到程序的推荐分组（Mac 上建议禁用的程序也一样）；组内仍保留完整的推荐程序清单，以后装上的同类程序自动归入。Windows 还会从已安装程序列表里查找，QQ、微信、JetBrains 系列等没在运行也能检测到。（#148）
+- 设置窗口无响应超过 2 秒时写入日志，便于排查卡顿。（#177）
+
 ## 0.4.2 — 2026-12-12
 
 ### English
