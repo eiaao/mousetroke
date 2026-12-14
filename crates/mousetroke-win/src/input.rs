@@ -438,6 +438,41 @@ pub fn capture_selected_text() -> Option<String> {
     }
 }
 
+/// 按住左键时读选中文字（#181）：先给焦点控件发 WM_COPY（[`clipboard_message`]），不支持再按 Ctrl+C。
+pub fn capture_selected_text_held() -> Option<String> {
+    // 同 capture_selected_text：先让“延迟提供”的旧内容补写完，免得被当成这次复制的结果
+    let _ = get_clipboard_text();
+    if clipboard_message(false) {
+        return get_clipboard_text().filter(|s| !s.trim().is_empty());
+    }
+    capture_selected_text()
+}
+
+/// 给前台窗口的焦点控件发 WM_COPY / WM_CUT（#181）。左键按着时 Notepad++ 等程序不理会 Ctrl+C，
+/// 消息不经过键盘，照样复制，格式与 Ctrl+C 相同。只认剪贴板序号变了：浏览器、VS Code 等不处理这条消息，
+/// 序号不变，返回 false 由调用方改发按键。无响应的程序最多等 300 ms。
+pub fn clipboard_message(cut: bool) -> bool {
+    use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, SendMessageTimeoutW, GUITHREADINFO, SMTO_ABORTIFHUNG,
+        WM_COPY, WM_CUT,
+    };
+    let focus = unsafe {
+        let thread = GetWindowThreadProcessId(GetForegroundWindow(), None);
+        let mut info = GUITHREADINFO { cbSize: std::mem::size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+        if thread == 0 || GetGUIThreadInfo(thread, &mut info).is_err() || info.hwndFocus.is_invalid() {
+            return false;
+        }
+        info.hwndFocus
+    };
+    let before = unsafe { GetClipboardSequenceNumber() };
+    let msg = if cut { WM_CUT } else { WM_COPY };
+    let sent = unsafe { SendMessageTimeoutW(focus, msg, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 300, None) };
+    let copied = sent.0 != 0 && unsafe { GetClipboardSequenceNumber() } != before;
+    crate::log!("按住左键{}：{}", if cut { "剪切" } else { "复制" }, if copied { "焦点控件已处理消息" } else { "控件不处理消息，改发按键" });
+    copied
+}
+
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }

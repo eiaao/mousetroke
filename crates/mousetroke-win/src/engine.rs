@@ -104,8 +104,13 @@ impl Host for SystemHost {
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, mut vars: Vars, pos: (i32, i32), btn: MouseButton) {
         std::thread::spawn(move || {
             let (platform, lang) = (mousetroke_core::caps::Platform::Windows, mousetroke_core::i18n::lang());
-            if let Some(action) = action.clone().filter(|a| vars::copies_selection(a, platform, lang)) {
-                // 复制、剪切：抬起被当成单击会清掉选区，仍先执行，完成后（最多约 500 ms）再补发
+            if let Some((action, command)) = action.clone().and_then(|a| vars::clipboard_command(&a, platform, lang).map(|c| (a, c))) {
+                // 复制、剪切：抬起被当成单击会清掉选区，仍先执行，完成后（最多约 500 ms）再补发。
+                // 先发 WM_COPY / WM_CUT：左键按着时 Notepad++ 等不理会按键；不处理消息的程序再发按键
+                if input::clipboard_message(command == vars::ClipboardCommand::Cut) {
+                    input::send_mouse(btn, false);
+                    return;
+                }
                 let (done, wait) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
                     execute(action, target.map(Into::into), vars, pos);
@@ -118,7 +123,7 @@ impl Host for SystemHost {
             let reads = action.as_ref().is_some_and(|a| vars::reads_selection(a, platform, lang));
             if reads {
                 // 补发的抬起会被当成单击、可能清掉选区：先读（最多约 500 ms）。没读到记为空，执行时按“没读到”处理
-                vars.insert("MS_SELECTED_TEXT".into(), input::capture_selected_text().unwrap_or_default());
+                vars.insert("MS_SELECTED_TEXT".into(), input::capture_selected_text_held().unwrap_or_default());
             }
             input::send_mouse(btn, false);
             if let Some(action) = action {
@@ -332,7 +337,7 @@ fn fill_lazy_vars(template: &str, vars: &mut Vars) -> bool {
     let mut selected = true;
     if template.contains("%MS_SELECTED_TEXT%") {
         if !vars.contains_key("MS_SELECTED_TEXT") {
-            vars.insert("MS_SELECTED_TEXT".into(), input::capture_selected_text().unwrap_or_default());
+            vars.insert("MS_SELECTED_TEXT".into(), input::capture_selected_text_held().unwrap_or_default());
         }
         // 空 = 没读到：采集只返回非空文字，“按住左键”提前读的结果也一样记
         selected = vars.get("MS_SELECTED_TEXT").is_some_and(|text| !text.is_empty());

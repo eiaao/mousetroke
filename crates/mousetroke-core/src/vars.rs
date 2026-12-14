@@ -112,22 +112,40 @@ pub fn reads_selection(action: &crate::schema::Action, platform: crate::caps::Pl
     }
 }
 
+/// 动作整串就是复制或剪切（[`clipboard_command`]）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardCommand {
+    Copy,
+    Cut,
+}
+
 /// “按住左键 + 键”的动作整串就是复制或剪切（预置动作展开后判断）：保持先执行、再补发左键抬起。
 /// 先补发抬起会被当成在选区里单击，选区没了，编辑器还会改成复制整行（#181）。
 pub fn copies_selection(action: &crate::schema::Action, platform: crate::caps::Platform, lang: crate::i18n::Lang) -> bool {
+    clipboard_command(action, platform, lang).is_some()
+}
+
+/// 动作整串是复制还是剪切；其他动作为 None。见 [`copies_selection`]。
+pub fn clipboard_command(action: &crate::schema::Action, platform: crate::caps::Platform, lang: crate::i18n::Lang) -> Option<ClipboardCommand> {
     use crate::presets::native::PreparedAction;
     use crate::schema::Action;
     match action {
-        Action::Preset { id, params } => matches!(
-            crate::presets::actions::resolve(id, platform, params, lang),
-            Ok(PreparedAction::Advanced(expanded)) if copies_selection(&expanded, platform, lang)
-        ),
+        Action::Preset { id, params } => match crate::presets::actions::resolve(id, platform, params, lang) {
+            Ok(PreparedAction::Advanced(expanded)) => clipboard_command(&expanded, platform, lang),
+            _ => None,
+        },
         Action::KeySequence { keys, .. } => {
             let command = if platform == crate::caps::Platform::Macos { '#' } else { '^' };
             let keys = keys.trim().to_ascii_lowercase();
-            [format!("{command}c"), format!("{command}x")].contains(&keys)
+            if keys == format!("{command}c") {
+                Some(ClipboardCommand::Copy)
+            } else if keys == format!("{command}x") {
+                Some(ClipboardCommand::Cut)
+            } else {
+                None
+            }
         }
-        _ => false,
+        _ => None,
     }
 }
 
@@ -239,6 +257,8 @@ mod tests {
         for platform in [Platform::Windows, Platform::Macos] {
             assert!(copies_selection(&preset("edit.copy"), platform, Lang::ZhCn), "{platform:?}");
             assert!(copies_selection(&preset("edit.cut"), platform, Lang::ZhCn), "{platform:?}");
+            assert_eq!(clipboard_command(&preset("edit.copy"), platform, Lang::ZhCn), Some(ClipboardCommand::Copy));
+            assert_eq!(clipboard_command(&preset("edit.cut"), platform, Lang::ZhCn), Some(ClipboardCommand::Cut));
             assert!(!copies_selection(&preset("edit.paste"), platform, Lang::ZhCn), "{platform:?}");
             assert!(!copies_selection(&preset("text.search"), platform, Lang::ZhCn), "{platform:?}");
         }
