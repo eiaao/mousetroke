@@ -1890,6 +1890,49 @@ fn left_keys_respect_disabled_apps_and_fullscreen() {
 }
 
 #[test]
+fn left_hold_then_right_click_runs_without_context_menu() {
+    let mut cfg = left_config();
+    cfg.scopes[0].bindings.push(bind("copy", vec![LEFT, RIGHT]));
+    let mut t = T::with_config(cfg);
+    // 拖选文字时点一下右键（#190）
+    assert_eq!(t.down(B::Left), Verdict::Pass);
+    t.drag(1100, 600);
+    assert_eq!(t.down(B::Right), Verdict::Swallow, "右键按下不开始右键手势");
+    assert_eq!(t.up(B::Right), Verdict::Swallow, "抬起也吞，不弹右键菜单");
+    assert!(t.executed().is_empty(), "松开左键才执行");
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert_eq!(t.executed(), ["copy"]);
+    assert_eq!(t.releases(), [B::Left]);
+    assert!(t.replays().is_empty(), "不补发右键单击");
+
+    // 先松开左键、再松开右键：右键抬起照样吞
+    t.down(B::Left);
+    t.down(B::Right);
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.executed(), ["copy", "copy"]);
+
+    // 拖选超过 3 秒才点右键也认：超时只针对键盘键
+    t.down(B::Left);
+    t.e.left_hold.as_mut().unwrap().started -= LEFT_KEYS_TIMEOUT + Duration::from_millis(10);
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    t.up(B::Right);
+    t.up(B::Left);
+    assert_eq!(t.executed(), ["copy", "copy", "copy"]);
+}
+
+#[test]
+fn right_click_during_left_hold_passes_without_binding() {
+    let mut t = T::with_config(left_config());
+    t.down(B::Left);
+    assert_eq!(t.down(B::Right), Verdict::Swallow, "没有左键 + 右键手势：照旧开始右键捕获");
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.replays().last(), Some(&(B::Right, true)), "补发右键单击");
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert!(t.executed().is_empty());
+}
+
+#[test]
 fn right_gestures_unaffected_by_left_keys() {
     let mut t = T::with_config(left_config());
     assert_eq!(t.down(B::Right), Verdict::Swallow);

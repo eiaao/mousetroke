@@ -37,7 +37,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  // 按住左键只能接键盘键（#163）：不画轨迹、不点鼠标、不滚滚轮
+  // 按住左键只能接键盘键和点击别的鼠标键（#163、#190）：不画轨迹、不滚滚轮
   const leftKeys = model.trigger.kind === "button" && model.trigger.button === "left";
   const showRecorder = (model.trigger.kind === "button" && !leftKeys) || stroke != null || wantTrace;
   // 紧跟鼠标键的修饰键单独一行勾选，“然后”里只列其余步骤
@@ -47,7 +47,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
   const setTrigger = (id: string) => {
     if (id === "edge") set({ ...model, trigger: { kind: "edge", edge: model.trigger.kind === "edge" ? model.trigger.edge : EDGE.leftBottom } });
     else if (id === "left") {
-      // 只保留键盘键，一次编辑，可撤销
+      // 只保留键盘键和鼠标键，一次编辑，可撤销
       setWantTrace(false);
       setLastDrawing(null);
       setError(null);
@@ -272,6 +272,7 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, key
               {t("ui.pattern.draw_shape")}
             </button>
           )}
+          </>}
           <div className="popover-group">{t("ui.pattern.click_mouse")}</div>
           <div className="popover-row">
             {buttons
@@ -282,6 +283,7 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, key
                 </button>
               ))}
           </div>
+          {!keysOnly && <>
           <div className="popover-group">{t("ui.pattern.scroll_wheel")}</div>
           <div className="popover-row">
             <button role="menuitem" onClick={() => pick("wheel:-1")}>

@@ -323,12 +323,13 @@ export function withMods(m: PatternModel, mods: number[]): PatternModel {
   return { ...m, items: [...sorted.map((c): PatternItem => ({ kind: "key", key: `kb:${c}` })), ...rest] };
 }
 
-/** 可用作“按住左键”后续步骤的键标签：非修饰键的键盘键。 */
+/** 可用作“按住左键”后续步骤的键标签：非修饰键的键盘键，或左键以外的鼠标键（#190）。 */
 export function isLeftKeyTag(key: string): boolean {
+  if (key.startsWith("mouse:")) return key !== "mouse:left";
   return key.startsWith("kb:") && !isModifierVk(Number(key.slice(3)));
 }
 
-/** “按住左键 + 键盘键”手势（#163），与引擎 `is_left_keys_pattern` 一致。 */
+/** “按住左键 + 键”手势（#163、#190），与引擎 `is_left_keys_pattern` 一致。 */
 export function isLeftKeysPattern(pattern: Step[]): boolean {
   const [first, ...rest] = pattern;
   return first?.type === "press" && first.key === "mouse:left" && rest.length > 0 && rest.every((s) => s.type === "press" && isLeftKeyTag(s.key));
