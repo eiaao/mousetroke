@@ -427,6 +427,18 @@ fn validate_config(config: &Config) -> MsgResult<()> {
     library::validate(config).map_err(|_| Msg::new(keys::UI_GESTURES_SAVE_INVALID, &[]))
 }
 
+/// 远端内容是否像一份配置：`version`（正整数）与 `scopes`（数组）、`settings`（对象）必须有且类型正确，
+/// `gestures` 可以为空且空库不写出，故只要求存在时是数组。只看顶层，用于挡掉 `{"error":…}`、
+/// `{"version":3}` 这类会被补成空配置的无关 JSON。
+fn is_config_document(raw: &serde_json::Value) -> bool {
+    let Some(map) = raw.as_object() else { return false };
+    let version = map.get("version").and_then(serde_json::Value::as_u64).is_some_and(|v| (1..=1000).contains(&v));
+    let scopes = map.get("scopes").is_some_and(serde_json::Value::is_array);
+    let settings = map.get("settings").is_some_and(serde_json::Value::is_object);
+    let gestures = map.get("gestures").is_none_or(serde_json::Value::is_array);
+    version && scopes && settings && gestures
+}
+
 fn validate_strokes(config: &Config) -> MsgResult<()> {
     for binding in config.scopes.iter().flat_map(|s| &s.bindings) {
         for step in &binding.pattern {
@@ -904,6 +916,9 @@ async fn webdav_upload(mut config: Config, webdav: WebDav) -> MsgResult<()> {
         if !webdav.enabled {
             return Err(webdav::Error::Disabled);
         }
+        if webdav.path.split('/').any(|s| s == "." || s == "..") {
+            return Err(webdav::Error::Invalid);
+        }
         let target = webdav::target(&webdav.url, &webdav.path)?;
         sync_request(webdav::Method::Put, &target, &webdav::authorization(&webdav.username, &webdav.password), body.as_bytes())?.take().map(|_| ())
     })
@@ -922,14 +937,17 @@ async fn webdav_download(webdav: WebDav) -> MsgResult<Config> {
         if !webdav.enabled {
             return Err(sync_msg(webdav::Error::Disabled));
         }
+        // `.` / `..` 段拼进完整地址后会被规范化，指到别的资源（如 `./config.json`），用 invalid 提示拒绝。
+        if webdav.path.split('/').any(|s| s == "." || s == "..") {
+            return Err(Msg::new(keys::UI_SYNC_ERROR_INVALID, &[]));
+        }
         let target = webdav::target(&webdav.url, &webdav.path).map_err(sync_msg)?;
         let body = sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[]).map_err(sync_msg)?.take().map_err(sync_msg)?;
         let text = String::from_utf8(body).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
-        // 服务端可能回 200 但内容不是配置（如 {"error":"maintenance"}）：Config 会给缺失字段补默认值，
-        // 直接解析得到空配置会清空本机设置。先确认顶层至少有一个可识别的配置字段再解析。
+        // 服务端可能回 200 但内容不是配置：Config 会给缺失字段补默认值，只靠解析会得到一份空配置
+        // 并清空本机设置，所以先核对顶层结构。
         let raw: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
-        let recognized = raw.as_object().is_some_and(|m| ["version", "scopes", "settings", "gestures"].iter().any(|k| m.contains_key(*k)));
-        if !recognized {
+        if !is_config_document(&raw) {
             return Err(sync_msg(webdav::Error::InvalidContent));
         }
         let mut config = Config::from_json(&text).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
@@ -1161,6 +1179,26 @@ mod tests {
         let mail = mail_url("0.3.7", "d.txt", "summary");
         assert!(mail.starts_with(&format!("mailto:{FEEDBACK_EMAIL}?subject=Mousetroke%200.3.7%20feedback&body=")));
         assert!(mail.contains("d.txt") && mail.contains("%0D%0A") && !mail.contains(' '));
+    }
+
+    #[test]
+    fn remote_document_must_carry_the_config_shape() {
+        let cfg = |json: &str| serde_json::from_str::<serde_json::Value>(json).unwrap();
+        // 只有 version：Config 会补出空 scopes/gestures 与默认 settings，会把本机配置清空。
+        assert!(!is_config_document(&cfg(r#"{"version":3}"#)));
+        assert!(!is_config_document(&cfg(r#"{"error":"maintenance"}"#)));
+        assert!(!is_config_document(&cfg("[]")));
+        // 类型不对、版本号不合理的同样拒绝。
+        assert!(!is_config_document(&cfg(r#"{"version":"3","scopes":[],"settings":{}}"#)));
+        assert!(!is_config_document(&cfg(r#"{"version":0,"scopes":[],"settings":{}}"#)));
+        assert!(!is_config_document(&cfg(r#"{"version":3,"scopes":{},"settings":{}}"#)));
+        assert!(!is_config_document(&cfg(r#"{"version":3,"scopes":[],"gestures":[]}"#)));
+        assert!(!is_config_document(&cfg(r#"{"version":3,"scopes":[],"settings":{},"gestures":{}}"#)));
+        // 空手势库在上传时会整体省略，因此 gestures 可缺省。
+        assert!(is_config_document(&cfg(r#"{"version":3,"scopes":[],"settings":{}}"#)));
+        assert!(is_config_document(&cfg(r#"{"version":3,"scopes":[],"settings":{},"gestures":[]}"#)));
+        // 真实配置一定通过。
+        assert!(is_config_document(&serde_json::from_str(&Config::builtin().to_json()).unwrap()));
     }
 
     #[test]

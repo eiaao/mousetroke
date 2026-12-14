@@ -78,6 +78,7 @@ pub fn target(url: &str, path: &str) -> Result<String, Error> {
     root(url)?;
     let mut encoded = String::new();
     for segment in path.trim().split('/').filter(|s| !s.is_empty()) {
+        // `.` 与 `..` 都是相对目录段：拼进完整地址后会被规范化，指到别的资源，一律拒绝。
         if segment == "." || segment == ".." {
             return Err(Error::Invalid);
         }
@@ -147,8 +148,10 @@ mod tests {
         assert_eq!(target("https://dav.jianguoyun.com/dav/", "mousetroke/config.json").unwrap(), "https://dav.jianguoyun.com/dav/mousetroke/config.json");
         assert_eq!(target("https://dav.jianguoyun.com/dav", "/my dir/配置.json").unwrap(), "https://dav.jianguoyun.com/dav/my%20dir/%E9%85%8D%E7%BD%AE.json");
         assert!(parse_url(&target("https://example.com/dav/", "a b.json").unwrap()).is_some());
-        for bad in ["", "   ", "../x", "a/../x", "a/./x"] {
-            assert_eq!(target("https://example.com/", bad), Err(Error::Invalid), "{bad:?}");
+        // 单点段同样会被规范化（`config/./..`），指向别的资源，与 `..` 一并拒绝。
+        for bad in ["", "   ", "../x", "a/../x", "a/./x", "./config.json", "config.json"] {
+            let expected = if bad == "config.json" { Ok("https://example.com/config.json".into()) } else { Err(Error::Invalid) };
+            assert_eq!(target("https://example.com/", bad), expected, "{bad:?}");
         }
         for bad in ["http://", "example.com", "https://example.com/?a=b", "https://user@example.com/"] {
             assert_eq!(target(bad, "x.json"), Err(Error::Invalid), "{bad:?}");

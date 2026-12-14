@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
 after(() => server.close());
 const { DataPage, mergeConfigs } = await server.ssrLoadModule("/src/components/Dialogs.tsx");
+const { downloadIsFresh } = await server.ssrLoadModule("/src/sync.ts");
 const { Prefs } = await server.ssrLoadModule("/src/components/Prefs.tsx");
 const { initLang, t } = await server.ssrLoadModule("/src/i18n/index.ts");
 const { api } = await server.ssrLoadModule("/src/api.ts");
@@ -102,7 +103,13 @@ test("DataPage uploads the current config and downloads only after confirming", 
   api.webdavDownload = async (w) => { resolved = w; return { ...config, settings: { ...config.settings, language: "en-US" } }; };
   const replaced = [];
   const notes = [];
-  const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: false, onReplace: async (c, msg) => { replaced.push({ c, msg }); }, notify: (m) => notes.push(m) });
+  const sent = [];
+  const props = () => ({
+    config, configPath: "/tmp/config.json", hasIncomplete: false, revision: 7,
+    onReplace: async (c, msg) => { replaced.push({ c, msg }); },
+    onReplaceDownloaded: async (c, s) => { sent.push(s); replaced.push({ c, msg: t("ui.sync.downloaded") }); return true; },
+    notify: (m) => notes.push(m),
+  });
   const view = await mount(createElement(DataPage, props()));
   try {
     const buttons = [...view.el.querySelectorAll("button")];
@@ -122,6 +129,9 @@ test("DataPage uploads the current config and downloads only after confirming", 
     const confirm = [...dialog.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.download"));
     await act(async () => confirm.click());
     assert.equal(resolved.username, "u");
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].revision, 7);
+    assert.equal(sent[0].webdav.username, "u");
     assert.equal(replaced.length, 1);
     assert.equal(replaced[0].msg, t("ui.sync.downloaded"));
     assert.equal(document.querySelector('[role="dialog"]'), null);
@@ -130,7 +140,7 @@ test("DataPage uploads the current config and downloads only after confirming", 
 
 test("DataPage keeps sync actions disabled until configured", async () => {
   const config = { ...baseConf(), settings: { ...baseConf().settings, webdav: { enabled: false, url: "", username: "", password: "", path: "" } } };
-  const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: false, onReplace: async () => {}, notify: () => {} });
+  const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: false, revision: 0, onReplace: async () => {}, onReplaceDownloaded: async () => false, notify: () => {} });
   const view = await mount(createElement(DataPage, props()));
   try {
     for (const label of [t("ui.sync.upload"), t("ui.sync.download")]) {
@@ -146,12 +156,49 @@ test("DataPage blocks downloading while a gesture is incomplete", async () => {
   let downloadCalls = 0;
   api.webdavDownload = async () => { downloadCalls++; return baseConf(); };
   const config = baseConf();
-  const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: true, onReplace: async () => {}, notify: () => {} });
+  const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: true, revision: 0, onReplace: async () => {}, onReplaceDownloaded: async () => false, notify: () => {} });
   const view = await mount(createElement(DataPage, props()));
   try {
     const download = [...view.el.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.download"));
     assert.equal(download.disabled, true);
     assert.match(view.el.textContent, new RegExp(t("ui.sync.need_finish")));
     assert.equal(downloadCalls, 0);
+  } finally { await view.close(); }
+});
+
+test("downloadIsFresh rejects results stale from edits or account changes", () => {
+  const webdav = { enabled: true, url: "https://dav.example.com/dav/", username: "u", password: "p", path: "a/b.json" };
+  const sent = { revision: 3, webdav };
+  // 同一状态：接受。
+  assert.equal(downloadIsFresh({ revision: 3, webdav }, sent), true);
+  // 等待期间编辑了配置（修订号变化）：丢弃。
+  assert.equal(downloadIsFresh({ revision: 4, webdav }, sent), false);
+  // 等待期间换了同步账号：丢弃，避免把界面里的新账号覆盖回旧值。
+  assert.equal(downloadIsFresh({ revision: 3, webdav: { ...webdav, password: "p2" } }, sent), false);
+  // 没有同步配置：丢弃。
+  assert.equal(downloadIsFresh({ revision: 3, webdav: undefined }, sent), false);
+});
+
+test("DataPage captures revision and account when the download starts", async () => {
+  const config = baseConf();
+  let release;
+  api.webdavDownload = () => new Promise((resolve) => { release = resolve; });
+  let sent = null;
+  const props = () => ({
+    config, configPath: "/tmp/config.json", hasIncomplete: false, revision: 11,
+    onReplace: async () => { throw new Error("downloads must not take the plain replace path"); },
+    onReplaceDownloaded: async (_c, s) => { sent = s; return false; },
+    notify: () => {},
+  });
+  const view = await mount(createElement(DataPage, props()));
+  try {
+    const download = [...view.el.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.download"));
+    await act(async () => download.click());
+    const dialog = document.querySelector('[role="dialog"]');
+    await act(async () => [...dialog.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.download")).click());
+    // 等待期间父组件带着新的修订号与账号重渲染：请求仍按发起时的状态核对。
+    await view.render(createElement(DataPage, props()));
+    await act(async () => release(config));
+    assert.deepEqual(sent, { revision: 11, webdav: config.settings.webdav });
   } finally { await view.close(); }
 });

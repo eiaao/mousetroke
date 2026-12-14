@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
 import type { Config, PresetApp, RunningApp, Scope, SpPlan } from "../types";
+import type { DownloadSent } from "../sync";
 import { SpImportPage } from "./SpImportPage";
 import { api, errText } from "../api";
 import { fileName, quoteJoin } from "../gesture";
@@ -319,14 +320,20 @@ export function DataPage({
   config,
   configPath,
   hasIncomplete,
+  revision,
   onReplace,
+  onReplaceDownloaded,
   notify,
 }: {
   config: Config;
   configPath: string;
   /** 有未完成的手势时自动保存被挂起，下载替换无法可靠写盘，需要先完成。 */
   hasIncomplete: boolean;
+  /** 配置修订号：随每次编辑/替换变化，用来识别下载等待期间是否被改过。 */
+  revision: number;
   onReplace: (c: Config, message: string) => Promise<void>;
+  /** 下载结果可能已过期（等待期间改了手势、换了同步账号或配置损坏）：由上层核对现状后决定替换或丢弃。 */
+  onReplaceDownloaded: (c: Config, sent: DownloadSent) => Promise<boolean>;
   notify: (msg: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -489,9 +496,11 @@ export function DataPage({
                   notify(t("ui.sync.need_finish"));
                   return;
                 }
+                // 记下发起下载那一刻的修订号与账号；结果回来时由上层核对是否仍是最新状态。
+                const sent: DownloadSent = { revision, webdav: sync };
                 void run(async () => {
-                  const c = await api.webdavDownload(sync);
-                  await onReplace(c, t("ui.sync.downloaded"));
+                  const c = await api.webdavDownload(sent.webdav);
+                  await onReplaceDownloaded(c, sent);
                 });
               }}
             >
