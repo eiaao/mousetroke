@@ -18,9 +18,9 @@ Die Mac-Beta ist selbstsigniert und nicht notarisiert. Wird sie blockiert, verwe
 
 ## Einstellungen öffnen und die Anleitung abschließen
 
-Unter Windows klicken Sie mit der linken Maustaste auf das Symbol im Infobereich, um die Einstellungen zu öffnen. Ein Rechtsklick bietet **Einstellungen…**, **Gesten pausieren** / **Gesten fortsetzen**, **Automatisch starten**, **Konfigurationsordner öffnen** und **Beenden**. Ein Eintrag für eine neue Version erscheint zusätzlich, wenn ein Update verfügbar ist.
+Unter Windows klicken Sie mit der linken Maustaste auf das Symbol im Infobereich, um die Einstellungen zu öffnen. Ein Rechtsklick bietet **Einstellungen…**, **Gesten pausieren** / **Gesten fortsetzen**, **Automatisch starten**, **Konfigurationsordner öffnen**, **Neu starten** und **Beenden**. Ein Eintrag für eine neue Version erscheint zusätzlich, wenn ein Update verfügbar ist.
 
-Auf dem Mac öffnen Sie über das Symbol in der Menüleiste **Einstellungen…**, pausieren oder setzen fort oder wählen **Beenden**. Berechtigungs- und Update-Einträge erscheinen bei Bedarf. **Über Mousetroke** öffnet das Über-Fenster.
+Auf dem Mac öffnen Sie über das Symbol in der Menüleiste **Einstellungen…**, pausieren oder setzen fort oder wählen **Neu starten** bzw. **Beenden**. Berechtigungs- und Update-Einträge erscheinen bei Bedarf. **Über Mousetroke** öffnet das Über-Fenster.
 
 Die Anleitung des ersten Starts erklärt das Zeichnen, Bildschirmränder, App-Ausnahmen und das Pausieren. Prüfen Sie die markierten Apps, bevor Sie sie abschließen: In diesen Apps werden Gesten ausgeschaltet. Sie können sie über **Über → Anleitung der ersten Schritte ansehen** erneut öffnen. Änderungen in den Einstellungen werden automatisch gespeichert; eine unvollständige Zeichnung muss erst aufgenommen werden, bevor gespeichert werden kann.
 

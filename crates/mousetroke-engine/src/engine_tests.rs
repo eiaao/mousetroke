@@ -14,7 +14,7 @@ struct Log {
     executed: Vec<String>,
     /// 每次执行时目标的 keep_focus。
     keep_focus: Vec<bool>,
-    /// execute_then_release 补发的抬起（在动作之后）。
+    /// release_then_execute 补发的抬起。
     releases: Vec<B>,
     lines: usize,
     finishes: usize,
@@ -112,11 +112,11 @@ impl Host for FakeHost {
             self.log.borrow_mut().keep_focus.push(target.is_some_and(|t| t.keep_focus));
         }
     }
-    fn execute_then_release(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: B) {
+    fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: B) {
+        self.log.borrow_mut().releases.push(btn);
         if let Some(action) = action {
             self.execute(action, target, vars, pos);
         }
-        self.log.borrow_mut().releases.push(btn);
     }
     fn label_anchor(&self, _: i32, _: i32) -> (i32, i32) {
         (960, 864)
@@ -1778,7 +1778,7 @@ fn left_plus_key_runs_on_release_then_releases() {
     t.drag(1100, 600); // 按住拖动后再按键也行
     assert_eq!(t.tap(VK_B), (Verdict::Swallow, Verdict::Swallow));
     assert!(t.executed().is_empty(), "松开左键才执行");
-    assert_eq!(t.up(B::Left), Verdict::Swallow, "抬起先拦下，执行后补发");
+    assert_eq!(t.up(B::Left), Verdict::Swallow, "抬起先拦下，交给平台补发");
     assert_eq!(t.executed(), ["bing"]);
     assert_eq!(t.releases(), [B::Left]);
     // 普通点击不受影响
@@ -2051,4 +2051,33 @@ fn modifier_gesture_waits_for_the_wheel_past_the_drag_timeout() {
     t.e.capture.as_mut().unwrap().started = Instant::now() - Duration::from_secs(2);
     t.to(962, 540);
     assert_eq!(t.replays(), [(B::Right, false)]);
+}
+
+// ---------------------------------------------------------------- 按住触发键时按的键
+
+#[test]
+fn keys_that_continue_a_gesture_are_kept_from_the_app_while_the_trigger_is_held() {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.extend([bind("r11", vec![RIGHT, kb(VK_1), kb(VK_1)]), bind("rb_down", vec![RIGHT, kb(VK_B), trace(&DOWN)])]);
+    let mut t = T::with_config(cfg);
+    t.down(B::Right);
+    assert_eq!(t.tap(VK_1), (Verdict::Swallow, Verdict::Swallow), "接得上手势的键不能输入到程序里（会替换选中的文字）");
+    assert_eq!(t.tap(VK_1), (Verdict::Swallow, Verdict::Swallow));
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["r11"]);
+
+    // 接不上任何手势的键照常输入；修饰键从不拦截
+    t.down(B::Right);
+    assert_eq!(t.tap(VK_W), (Verdict::Pass, Verdict::Pass));
+    assert_eq!(t.tap(0x11), (Verdict::Pass, Verdict::Pass));
+    t.up(B::Right);
+
+    // 按着不放的自动重复与抬起也拦下
+    t.down(B::Right);
+    assert_eq!(t.key(VK_B), Verdict::Swallow);
+    assert_eq!(t.key(VK_B), Verdict::Swallow, "自动重复");
+    t.drag(960, 700);
+    assert_eq!(t.key_up(VK_B), Verdict::Swallow);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["r11", "rb_down"]);
 }

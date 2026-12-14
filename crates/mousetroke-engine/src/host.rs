@@ -69,9 +69,10 @@ pub trait Host {
     fn replay(&self, btn: MouseButton, click: bool);
     /// 异步执行动作；输入回调只投递，实际注入、脚本、菜单等在平台工作线程执行。
     fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32));
-    /// “按住左键 + 键”（#163）：先执行动作（可无），完成后补发 `btn` 抬起；
-    /// 动作超过约 500 ms 仍未完成（菜单、脚本等）就先补发抬起。须异步，输入回调不得等待。
-    fn execute_then_release(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: MouseButton);
+    /// “按住左键 + 键”（#163）：补发 `btn` 抬起，再执行动作（可无）。抬起会被目标程序当成单击，
+    /// 动作在单击之后执行才不会被它冲掉（#181）；要读选中文字的动作（`vars::reads_selection`）
+    /// 先读好再补发抬起，读取最多约 500 ms。须异步，输入回调不得等待。
+    fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: MouseButton);
     /// 返回所在显示器工作区内的标签中心点；输入回调或提示定时器调用，须快速返回。
     fn label_anchor(&self, x: i32, y: i32) -> (i32, i32);
     /// 创建绘制面；仅启动与显示器布局变化时调用，不在输入回调内重建。

@@ -18,9 +18,9 @@ La version bêta Mac est auto-signée et non notarisée. Si elle est bloquée, u
 
 ## Ouvrir les paramètres et terminer le guide
 
-Sous Windows, cliquez avec le bouton gauche sur l’icône de la zone de notification pour ouvrir les paramètres. Cliquez avec le bouton droit pour **Paramètres…**, **Mettre les gestes en pause** / **Reprendre les gestes**, **Lancer automatiquement**, **Ouvrir le dossier de configuration** et **Quitter**. Un élément de nouvelle version peut aussi apparaître lorsqu’une mise à jour est disponible.
+Sous Windows, cliquez avec le bouton gauche sur l’icône de la zone de notification pour ouvrir les paramètres. Cliquez avec le bouton droit pour **Paramètres…**, **Mettre les gestes en pause** / **Reprendre les gestes**, **Lancer automatiquement**, **Ouvrir le dossier de configuration**, **Redémarrer** et **Quitter**. Un élément de nouvelle version peut aussi apparaître lorsqu’une mise à jour est disponible.
 
-Sur Mac, utilisez l’icône de la barre des menus pour ouvrir **Paramètres…**, mettre en pause / reprendre ou **Quitter**. Les éléments d’autorisation et de mise à jour apparaissent le cas échéant. **À propos de Mousetroke** ouvre la page À propos.
+Sur Mac, utilisez l’icône de la barre des menus pour ouvrir **Paramètres…**, mettre en pause / reprendre, **Redémarrer** ou **Quitter**. Les éléments d’autorisation et de mise à jour apparaissent le cas échéant. **À propos de Mousetroke** ouvre la page À propos.
 
 Le guide de premier lancement explique le tracé, les bords de l’écran, les exclusions d’applications et la pause. Vérifiez les applications cochées avant de terminer : les gestes y seront désactivés. Vous pouvez le rouvrir avec **À propos → Revoir le guide de démarrage**. Les modifications dans les paramètres s’enregistrent automatiquement ; un tracé incomplet doit être terminé avant de pouvoir enregistrer.
 

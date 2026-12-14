@@ -18,9 +18,9 @@ The Mac beta is self-signed and not notarized. If blocked, use **System Settings
 
 ## Open settings and finish the guide
 
-On Windows, left-click the notification-area icon to open settings. Right-click it for **Settings…**, **Pause gestures** / **Resume gestures**, **Start automatically**, **Open config folder** and **Quit**. A new-version item can also appear when an update is available.
+On Windows, left-click the notification-area icon to open settings. Right-click it for **Settings…**, **Pause gestures** / **Resume gestures**, **Start automatically**, **Open config folder**, **Restart** and **Quit**. A new-version item can also appear when an update is available.
 
-On Mac, use the menu-bar icon to open **Settings…**, pause/resume or **Quit**. Permission and update items appear when relevant. **About Mousetroke** opens About.
+On Mac, use the menu-bar icon to open **Settings…**, pause/resume, **Restart** or **Quit**. Permission and update items appear when relevant. **About Mousetroke** opens About.
 
 The first-run guide explains drawing, screen edges, app exclusions and pause. Review the checked apps before finishing: those apps will have gestures turned off. You can reopen it with **About → View the getting-started guide**. Changes in settings save automatically; an incomplete stroke must be recorded before it can save.
 

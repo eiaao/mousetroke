@@ -18,9 +18,9 @@ La beta per Mac è autofirmata e non notarizzata. Se viene bloccata, usa **Impos
 
 ## Aprire le impostazioni e concludere la guida
 
-Su Windows, clicca con il pulsante sinistro sull'icona nell'area di notifica per aprire le impostazioni. Clicca con il destro per **Impostazioni…**, **Metti in pausa i gesti** / **Riprendi i gesti**, **Avvio automatico**, **Apri cartella di configurazione** ed **Esci**. Quando è disponibile un aggiornamento può comparire anche una voce sulla nuova versione.
+Su Windows, clicca con il pulsante sinistro sull'icona nell'area di notifica per aprire le impostazioni. Clicca con il destro per **Impostazioni…**, **Metti in pausa i gesti** / **Riprendi i gesti**, **Avvio automatico**, **Apri cartella di configurazione**, **Riavvia** ed **Esci**. Quando è disponibile un aggiornamento può comparire anche una voce sulla nuova versione.
 
-Su Mac, usa l'icona nella barra dei menu per aprire **Impostazioni…**, mettere in pausa/riprendere o uscire con **Esci**. Le voci su autorizzazioni e aggiornamenti compaiono quando servono. **Informazioni su Mousetroke** apre la pagina Informazioni.
+Su Mac, usa l'icona nella barra dei menu per aprire **Impostazioni…**, mettere in pausa/riprendere, **Riavvia** o uscire con **Esci**. Le voci su autorizzazioni e aggiornamenti compaiono quando servono. **Informazioni su Mousetroke** apre la pagina Informazioni.
 
 La guida iniziale spiega come disegnare, usare i bordi dello schermo, escludere app e mettere in pausa. Controlla le app spuntate prima di concludere: in quelle app i gesti resteranno disattivati. Puoi riaprirla con **Informazioni → Rivedi la guida iniziale**. Le modifiche nelle impostazioni vengono salvate automaticamente; un tratto incompleto deve essere registrato prima di poter salvare.
 
