@@ -93,6 +93,25 @@ pub fn expand_url(template: &str, vars: &Vars) -> String {
     expand(template, vars)
 }
 
+/// “按住左键 + 键”松开时，补发左键抬起之前要先读选中文字（#181）：抬起会被目标程序当成单击，
+/// 可能清掉选区。只认模板里直接写了 `%MS_SELECTED_TEXT%` 的动作——读选中文字是 Mousetroke 自己做的，
+/// 这个判断是确定的。预置动作先展开再看。菜单不往里查：菜单项要等用户选了才执行，那时左键早已松开。
+pub fn reads_selection(action: &crate::schema::Action, platform: crate::caps::Platform, lang: crate::i18n::Lang) -> bool {
+    use crate::presets::native::PreparedAction;
+    use crate::schema::Action;
+    let uses = |template: &str| template.contains("%MS_SELECTED_TEXT%");
+    match action {
+        Action::Preset { id, params } => matches!(
+            crate::presets::actions::resolve(id, platform, params, lang),
+            Ok(PreparedAction::Advanced(expanded)) if reads_selection(&expanded, platform, lang)
+        ),
+        Action::OpenUrl { url_template, .. } => uses(url_template),
+        Action::Shell { script } => uses(script),
+        Action::LaunchApp { exe, args, .. } => uses(exe) || args.as_deref().is_some_and(uses),
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,5 +178,37 @@ mod tests {
         assert!(looks_like_url("https://example.com"));
         assert!(looks_like_url("www.example.com"));
         assert!(!looks_like_url("搜索词"));
+    }
+    #[test]
+    fn only_actions_whose_templates_use_the_selection_read_it_first() {
+        use crate::{caps::Platform, i18n::Lang, schema::Action};
+        let action = |json: serde_json::Value| serde_json::from_value::<Action>(json).unwrap();
+        let preset = |id: &str, params: serde_json::Value| action(serde_json::json!({"type": "preset", "id": id, "params": params}));
+        let reads = [
+            preset("text.search", serde_json::json!({})),
+            preset("text.search", serde_json::json!({"engine": "custom", "url": "https://example.org/?q=%MS_SELECTED_TEXT%"})),
+            preset("text.translate", serde_json::json!({})),
+            preset("text.open_selected_url", serde_json::json!({})),
+            action(serde_json::json!({"type": "open_url", "url_template": "https://example.org/?q=%MS_SELECTED_TEXT%"})),
+            action(serde_json::json!({"type": "shell", "script": "echo %MS_SELECTED_TEXT%"})),
+            action(serde_json::json!({"type": "launch_app", "exe": "notepad.exe", "args": "%MS_SELECTED_TEXT%"})),
+        ];
+        let others = [
+            action(serde_json::json!({"type": "key_sequence", "keys": "^a{SLEEP 100}{F2}"})),
+            preset("edit.copy", serde_json::json!({})),
+            preset("window.minimize", serde_json::json!({})),
+            action(serde_json::json!({"type": "open_url", "url_template": "https://example.org/"})),
+            action(serde_json::json!({"type": "lua", "code": "-- %MS_SELECTED_TEXT%"})),
+            // 菜单项要等用户选了才执行，那时左键早已松开
+            action(serde_json::json!({"type": "menu", "columns": 1, "items": [{"label": "search", "action": {"type": "preset", "id": "text.search", "params": {}}}]})),
+        ];
+        for platform in [Platform::Windows, Platform::Macos] {
+            for a in &reads {
+                assert!(reads_selection(a, platform, Lang::ZhCn), "{platform:?} {a:?}");
+            }
+            for a in &others {
+                assert!(!reads_selection(a, platform, Lang::ZhCn), "{platform:?} {a:?}");
+            }
+        }
     }
 }

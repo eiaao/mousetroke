@@ -14,7 +14,7 @@ struct Log {
     executed: Vec<String>,
     /// 每次执行时目标的 keep_focus。
     keep_focus: Vec<bool>,
-    /// execute_then_release 补发的抬起（在动作之后）。
+    /// release_then_execute 补发的抬起。
     releases: Vec<B>,
     lines: usize,
     finishes: usize,
@@ -112,11 +112,11 @@ impl Host for FakeHost {
             self.log.borrow_mut().keep_focus.push(target.is_some_and(|t| t.keep_focus));
         }
     }
-    fn execute_then_release(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: B) {
+    fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: B) {
+        self.log.borrow_mut().releases.push(btn);
         if let Some(action) = action {
             self.execute(action, target, vars, pos);
         }
-        self.log.borrow_mut().releases.push(btn);
     }
     fn label_anchor(&self, _: i32, _: i32) -> (i32, i32) {
         (960, 864)
@@ -1778,7 +1778,7 @@ fn left_plus_key_runs_on_release_then_releases() {
     t.drag(1100, 600); // 按住拖动后再按键也行
     assert_eq!(t.tap(VK_B), (Verdict::Swallow, Verdict::Swallow));
     assert!(t.executed().is_empty(), "松开左键才执行");
-    assert_eq!(t.up(B::Left), Verdict::Swallow, "抬起先拦下，执行后补发");
+    assert_eq!(t.up(B::Left), Verdict::Swallow, "抬起先拦下，交给平台补发");
     assert_eq!(t.executed(), ["bing"]);
     assert_eq!(t.releases(), [B::Left]);
     // 普通点击不受影响

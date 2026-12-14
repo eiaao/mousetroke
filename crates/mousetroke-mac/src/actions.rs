@@ -6,7 +6,7 @@ use crate::{
 use block2::RcBlock;
 use mousetroke_core::{
     i18n::{keys, t},
-    schema::{Action, IfRunning, WindowOpKind},
+    schema::{Action, IfRunning, MouseButton, WindowOpKind},
     vars::{self, Vars},
 };
 use mousetroke_engine::Target;
@@ -37,6 +37,8 @@ struct Request {
     vars: Vars,
     pos: (i32, i32),
     window: Option<Window>,
+    /// “按住左键 + 键”：执行前要先补发 `State::held` 里的抬起（#181）。
+    release: bool,
 }
 struct AxResult {
     request: Request,
@@ -82,6 +84,8 @@ struct State {
     queue: VecDeque<Request>,
     pending: Option<Pending>,
     dry_run: bool,
+    /// 还没补发的左键抬起和最晚补发时刻：读选中文字超时也不能让目标程序一直以为左键按着。
+    held: Option<(MouseButton, Instant)>,
 }
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
@@ -103,7 +107,25 @@ pub fn enqueue(action: Action, target: Option<Target>, vars: Vars, pos: (i32, i3
         vars,
         pos,
         window,
+        release: false,
     });
+}
+
+/// “按住左键 + 键”（#181）：目标程序会把补发的抬起当成单击，动作在单击之后执行才不会被冲掉；
+/// 要读选中文字的动作先读（单击可能清掉选区），读完再补发。在 tap 回调里调用，只记录不发事件。
+pub fn enqueue_after_release(action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32), button: MouseButton) {
+    let held = Some((button, Instant::now() + Duration::from_millis(500)));
+    if let Some((earlier, _)) = STATE.with(|s| std::mem::replace(&mut s.borrow_mut().held, held)) {
+        crate::host::queue_release(earlier);
+    }
+    let window = target.as_ref().and_then(crate::targeting::window);
+    enqueue_request(Request { action, target, vars, pos, window, release: true });
+}
+
+fn release_held() {
+    if let Some((button, _)) = STATE.with(|s| s.borrow_mut().held.take()) {
+        crate::host::post_release(button);
+    }
 }
 fn enqueue_request(request: Request) {
     STATE.with(|s| {
@@ -134,6 +156,10 @@ pub fn tick() {
         return;
     }
     let _guard = BusyGuard;
+    if STATE.with(|s| s.borrow().held.is_some_and(|(_, by)| Instant::now() >= by)) {
+        crate::log!("读取选中文字超过 500 ms，先补发抬起");
+        release_held();
+    }
     let pending = STATE.with(|s| s.borrow_mut().pending.take());
     if let Some(pending) = pending {
         poll(pending);
@@ -149,6 +175,9 @@ pub fn tick() {
     let Some(request) = request else {
         return;
     };
+    if request.release && !vars::reads_selection(&request.action, mousetroke_core::caps::Platform::Macos, mousetroke_core::i18n::lang()) {
+        release_held();
+    }
     let Some(action) = mousetroke_engine::prepare_action(request.action, mousetroke_core::caps::Platform::Macos, mousetroke_core::i18n::lang()) else { return };
     let action = match action {
         PreparedAction::Advanced(action) => action,
@@ -419,12 +448,16 @@ fn restore(pasteboard: &NSPasteboard, saved: &[Retained<NSPasteboardItem>]) {
     }
 }
 fn dispatch(request: Request) {
+    if request.release {
+        release_held();
+    }
     let Request {
         action,
         target,
         vars,
         pos,
         window,
+        ..
     } = &request;
     match action {
         Action::KeySequence { .. } => {
@@ -495,7 +528,7 @@ fn dispatch(request: Request) {
         Action::Menu { items, .. } => {
             if let Some(mtm) = MainThreadMarker::new() {
                 if let Some(action) = crate::menu::popup(items, *pos, mtm) {
-                    enqueue_request(Request { action, ..request });
+                    enqueue_request(Request { action, release: false, ..request });
                 }
             }
         }

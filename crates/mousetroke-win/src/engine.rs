@@ -101,18 +101,17 @@ impl Host for SystemHost {
     fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
         std::thread::spawn(move || execute(action, target.map(Into::into), vars, pos));
     }
-    fn execute_then_release(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: MouseButton) {
+    fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, mut vars: Vars, pos: (i32, i32), btn: MouseButton) {
         std::thread::spawn(move || {
-            if let Some(action) = action {
-                let (done, wait) = std::sync::mpsc::channel();
-                std::thread::spawn(move || {
-                    execute(action, target.map(Into::into), vars, pos);
-                    let _ = done.send(());
-                });
-                // 菜单、脚本等会阻塞的动作不等完，免得目标程序一直以为左键按着
-                let _ = wait.recv_timeout(std::time::Duration::from_millis(500));
+            let reads = action.as_ref().is_some_and(|a| vars::reads_selection(a, mousetroke_core::caps::Platform::Windows, mousetroke_core::i18n::lang()));
+            if reads {
+                // 补发的抬起会被当成单击、可能清掉选区：先读（最多约 500 ms）。没读到记为空，执行时按“没读到”处理
+                vars.insert("MS_SELECTED_TEXT".into(), input::capture_selected_text().unwrap_or_default());
             }
             input::send_mouse(btn, false);
+            if let Some(action) = action {
+                execute(action, target.map(Into::into), vars, pos);
+            }
         });
     }
     fn label_anchor(&self, x: i32, y: i32) -> (i32, i32) {
@@ -319,10 +318,12 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
 /// 返回 false 表示模板需要选中文字但没有读到（此时填入空串）。
 fn fill_lazy_vars(template: &str, vars: &mut Vars) -> bool {
     let mut selected = true;
-    if template.contains("%MS_SELECTED_TEXT%") && !vars.contains_key("MS_SELECTED_TEXT") {
-        let text = input::capture_selected_text();
-        selected = text.is_some();
-        vars.insert("MS_SELECTED_TEXT".into(), text.unwrap_or_default());
+    if template.contains("%MS_SELECTED_TEXT%") {
+        if !vars.contains_key("MS_SELECTED_TEXT") {
+            vars.insert("MS_SELECTED_TEXT".into(), input::capture_selected_text().unwrap_or_default());
+        }
+        // 空 = 没读到：采集只返回非空文字，“按住左键”提前读的结果也一样记
+        selected = vars.get("MS_SELECTED_TEXT").is_some_and(|text| !text.is_empty());
     }
     if template.contains("%MS_CLIPBOARD_TEXT%") && !vars.contains_key("MS_CLIPBOARD_TEXT") {
         let text = input::get_clipboard_text().unwrap_or_default();
@@ -361,6 +362,17 @@ mod tests {
         target.exe = Some(r"C:\app\chrome.exe".into());
         assert!(!SystemHost.ignore_target(&target));
         assert!(!SystemHost.is_settings_target(&target));
+    }
+
+    #[test]
+    fn selection_read_before_release_keeps_the_not_found_outcome() {
+        // “按住左键”在补发抬起前读好选中文字（#181）；没读到记为空，打开网址仍要提示并停止
+        let template = "https://example.org/?q=%MS_SELECTED_TEXT%";
+        let mut vars = Vars::from([("MS_SELECTED_TEXT".to_string(), String::new())]);
+        assert!(!fill_lazy_vars(template, &mut vars));
+        vars.insert("MS_SELECTED_TEXT".into(), "mousetroke".into());
+        assert!(fill_lazy_vars(template, &mut vars));
+        assert!(fill_lazy_vars("https://example.org/", &mut Vars::new()), "不用选中文字的模板不读");
     }
 
     #[test]
