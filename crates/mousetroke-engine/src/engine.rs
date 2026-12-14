@@ -879,7 +879,7 @@ impl Engine {
         Verdict::Swallow
     }
 
-    /// 松开左键：整串命中则吞下抬起、执行，完成后补发抬起；否则放行。
+    /// 松开左键：整串命中则吞下抬起，交给平台补发抬起并执行动作；否则放行。
     fn finish_left_hold(&mut self, hold: LeftHold) -> Verdict {
         if hold.presses.is_empty() {
             return Verdict::Pass;
@@ -902,7 +902,7 @@ impl Engine {
         self.record_trigger(&b);
         let action = self.prepare_action(b.action.clone());
         self.echoes.push((MouseButton::Left, false, Instant::now() + ECHO_WINDOW));
-        self.host.execute_then_release(action, self.target.clone(), self.vars.clone(), self.last_pos, MouseButton::Left);
+        self.host.release_then_execute(action, self.target.clone(), self.vars.clone(), self.last_pos, MouseButton::Left);
         self.end_visuals(true);
         Verdict::Swallow
     }
