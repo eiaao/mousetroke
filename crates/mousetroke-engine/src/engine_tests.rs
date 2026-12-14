@@ -2052,3 +2052,32 @@ fn modifier_gesture_waits_for_the_wheel_past_the_drag_timeout() {
     t.to(962, 540);
     assert_eq!(t.replays(), [(B::Right, false)]);
 }
+
+// ---------------------------------------------------------------- 按住触发键时按的键
+
+#[test]
+fn keys_that_continue_a_gesture_are_kept_from_the_app_while_the_trigger_is_held() {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.extend([bind("r11", vec![RIGHT, kb(VK_1), kb(VK_1)]), bind("rb_down", vec![RIGHT, kb(VK_B), trace(&DOWN)])]);
+    let mut t = T::with_config(cfg);
+    t.down(B::Right);
+    assert_eq!(t.tap(VK_1), (Verdict::Swallow, Verdict::Swallow), "接得上手势的键不能输入到程序里（会替换选中的文字）");
+    assert_eq!(t.tap(VK_1), (Verdict::Swallow, Verdict::Swallow));
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["r11"]);
+
+    // 接不上任何手势的键照常输入；修饰键从不拦截
+    t.down(B::Right);
+    assert_eq!(t.tap(VK_W), (Verdict::Pass, Verdict::Pass));
+    assert_eq!(t.tap(0x11), (Verdict::Pass, Verdict::Pass));
+    t.up(B::Right);
+
+    // 按着不放的自动重复与抬起也拦下
+    t.down(B::Right);
+    assert_eq!(t.key(VK_B), Verdict::Swallow);
+    assert_eq!(t.key(VK_B), Verdict::Swallow, "自动重复");
+    t.drag(960, 700);
+    assert_eq!(t.key_up(VK_B), Verdict::Swallow);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["r11", "rb_down"]);
+}
