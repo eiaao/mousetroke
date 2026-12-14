@@ -875,17 +875,21 @@ fn sync_request(method: mousetroke_core::webdav::Method, url: &str, authorizatio
 #[tauri::command]
 async fn webdav_test(webdav: WebDav) -> MsgResult<()> {
     use mousetroke_core::webdav;
-    tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || -> MsgResult<()> {
         if webdav.username.trim().is_empty() || webdav.password.is_empty() {
-            return Err(webdav::Error::Auth);
+            return Err(sync_msg(webdav::Error::Auth));
         }
-        let target = webdav::root(&webdav.url)?;
+        let target = webdav::root(&webdav.url).map_err(sync_msg)?;
         // OPTIONS 并非所有 WebDAV 实现都支持；读根目录能同时验证认证与访问权限。
-        sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[])?.take().map(|_| ())
+        match sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[]).map_err(sync_msg)?.take() {
+            Ok(_) => Ok(()),
+            // 测试读的是服务器根目录而非配置路径：404 说明地址或根目录不对，不能说“文件不存在”。
+            Err(webdav::Error::NotFound) => Err(Msg::new(keys::UI_SYNC_TEST_NOT_FOUND, &[])),
+            Err(e) => Err(sync_msg(e)),
+        }
     })
     .await
     .map_err(|_| Msg::new(keys::UI_SYNC_ERROR_NETWORK, &[]))?
-    .map_err(sync_msg)
 }
 
 /// 上传当前配置。目标文件不存在时由服务器创建（PUT 语义）。
@@ -908,27 +912,30 @@ async fn webdav_upload(mut config: Config, webdav: WebDav) -> MsgResult<()> {
     .map_err(sync_msg)
 }
 
-/// 下载并替换本机配置：远端内容必须是能通过保存校验的 Mousetroke 配置。
-/// 先校验再落盘，坏文件不会覆盖本机配置。
+/// 下载远端配置并返回给界面，由界面走与「导入配置文件」相同的替换流程（含损坏恢复、
+/// 撤销、自动保存），不再在后端直接落盘。远端内容必须是可解析、能通过保存校验的
+/// Mousetroke 配置：坏内容或无关 JSON 不会进入替换流程。
 #[tauri::command]
-async fn webdav_download(webdav: WebDav, paths: State<'_, AppPaths>) -> MsgResult<Config> {
+async fn webdav_download(webdav: WebDav) -> MsgResult<Config> {
     use mousetroke_core::webdav;
-    let config_path = paths.config.clone();
     tauri::async_runtime::spawn_blocking(move || {
         if !webdav.enabled {
             return Err(sync_msg(webdav::Error::Disabled));
         }
         let target = webdav::target(&webdav.url, &webdav.path).map_err(sync_msg)?;
         let body = sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[]).map_err(sync_msg)?.take().map_err(sync_msg)?;
-        let text = String::from_utf8(body).map_err(|_| sync_msg(webdav::Error::TooLarge))?;
-        let mut config = Config::from_json(&text).map_err(|_| sync_msg(webdav::Error::TooLarge))?;
-        validate_config(&config)?;
-        // 同步账号是本机的：远端文件里没有，下载后沿用当前这份，免得每换一台就重填。
-        if let Ok(local) = Config::load(&config_path) {
-            config.settings.webdav = local.settings.webdav;
+        let text = String::from_utf8(body).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
+        // 服务端可能回 200 但内容不是配置（如 {"error":"maintenance"}）：Config 会给缺失字段补默认值，
+        // 直接解析得到空配置会清空本机设置。先确认顶层至少有一个可识别的配置字段再解析。
+        let raw: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
+        let recognized = raw.as_object().is_some_and(|m| ["version", "scopes", "settings", "gestures"].iter().any(|k| m.contains_key(*k)));
+        if !recognized {
+            return Err(sync_msg(webdav::Error::InvalidContent));
         }
-        let path_text = config_path.display().to_string();
-        config.save_live(&config_path).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path_text), ("err", e)]))?;
+        let mut config = Config::from_json(&text).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
+        validate_config(&config)?;
+        // 用界面里正在编辑的同步账号：远端文件不带账号（上传时已剥掉），且磁盘副本可能是旧的。
+        config.settings.webdav = webdav;
         Ok(config)
     })
     .await

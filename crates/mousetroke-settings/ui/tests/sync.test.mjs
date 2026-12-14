@@ -10,7 +10,7 @@ after(() => server.close());
 const { DataPage, mergeConfigs } = await server.ssrLoadModule("/src/components/Dialogs.tsx");
 const { Prefs } = await server.ssrLoadModule("/src/components/Prefs.tsx");
 const { initLang, t } = await server.ssrLoadModule("/src/i18n/index.ts");
-const { api, errText } = await server.ssrLoadModule("/src/api.ts");
+const { api } = await server.ssrLoadModule("/src/api.ts");
 const { initPlatform } = await server.ssrLoadModule("/src/platform.ts");
 initPlatform("windows");
 
@@ -72,7 +72,7 @@ test("sync test reports the backend message and skips incomplete fields", async 
     await act(async () => test.click());
     assert.equal(calls, 0);
     assert.match(group.textContent, new RegExp(t("ui.sync.incomplete")));
-    api.webdavTest = async () => { calls++; throw JSON.stringify({ key: "ui.sync.error.auth", params: {}, text: "nope" }); };
+    api.webdavTest = async () => { calls++; throw { key: "ui.sync.error.auth", params: {} }; };
     await act(async () => {
       const user = [...group.querySelectorAll('input[type="text"]')].find((el) => el.value === "");
       Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(user, "u");
@@ -89,7 +89,8 @@ test("sync test reports the backend message and skips incomplete fields", async 
     assert.equal(settings.webdav.password, "x");
     await act(async () => [...group2.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.test")).click());
     assert.equal(calls, 1);
-    assert.match(JSON.stringify(errText(JSON.stringify({ key: "ui.sync.error.auth", params: {}, text: "nope" }))), /nope/);
+    // 后端返回的错误对象应被翻译成提示文案显示出来（而不是原样抛字符串）。
+    assert.match(group2.textContent, new RegExp(t("ui.sync.error.auth")));
   } finally { await view.close(); }
 });
 
@@ -101,7 +102,7 @@ test("DataPage uploads the current config and downloads only after confirming", 
   api.webdavDownload = async (w) => { resolved = w; return { ...config, settings: { ...config.settings, language: "en-US" } }; };
   const replaced = [];
   const notes = [];
-  const props = () => ({ config, configPath: "/tmp/config.json", onReplace: async (c, msg) => { replaced.push({ c, msg }); }, notify: (m) => notes.push(m) });
+  const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: false, onReplace: async (c, msg) => { replaced.push({ c, msg }); }, notify: (m) => notes.push(m) });
   const view = await mount(createElement(DataPage, props()));
   try {
     const buttons = [...view.el.querySelectorAll("button")];
@@ -129,7 +130,7 @@ test("DataPage uploads the current config and downloads only after confirming", 
 
 test("DataPage keeps sync actions disabled until configured", async () => {
   const config = { ...baseConf(), settings: { ...baseConf().settings, webdav: { enabled: false, url: "", username: "", password: "", path: "" } } };
-  const props = () => ({ config, configPath: "/tmp/config.json", onReplace: async () => {}, notify: () => {} });
+  const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: false, onReplace: async () => {}, notify: () => {} });
   const view = await mount(createElement(DataPage, props()));
   try {
     for (const label of [t("ui.sync.upload"), t("ui.sync.download")]) {
@@ -137,5 +138,20 @@ test("DataPage keeps sync actions disabled until configured", async () => {
       assert.equal(button.disabled, true);
     }
     assert.match(view.el.textContent, new RegExp(t("ui.sync.not_configured")));
+  } finally { await view.close(); }
+});
+
+
+test("DataPage blocks downloading while a gesture is incomplete", async () => {
+  let downloadCalls = 0;
+  api.webdavDownload = async () => { downloadCalls++; return baseConf(); };
+  const config = baseConf();
+  const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: true, onReplace: async () => {}, notify: () => {} });
+  const view = await mount(createElement(DataPage, props()));
+  try {
+    const download = [...view.el.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.download"));
+    assert.equal(download.disabled, true);
+    assert.match(view.el.textContent, new RegExp(t("ui.sync.need_finish")));
+    assert.equal(downloadCalls, 0);
   } finally { await view.close(); }
 });

@@ -30,6 +30,11 @@ fn wide(s: &str) -> Vec<u16> {
 /// `body` 只在上传时使用；读取上限为 `cap` 字节。
 pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap: usize) -> Result<Response, Error> {
     let parsed = parse_url(url).ok_or(Error::Invalid)?;
+    // 明文只用于本机测试；正式同步必须 https，否则凭据与配置会明文上链。
+    let plain_local = !parsed.secure && (parsed.host == "127.0.0.1" || parsed.host == "localhost");
+    if !parsed.secure && !plain_local {
+        return Err(Error::Invalid);
+    }
     let agent = wide(concat!("Mousetroke/", env!("CARGO_PKG_VERSION")));
     let host = wide(parsed.host);
     let path = wide(parsed.path);

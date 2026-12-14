@@ -27,6 +27,8 @@ pub enum Error {
     Conflict,
     Quota,
     TooLarge,
+    /// 远端返回的不是可解析的 Mousetroke 配置（格式错、编码错或无关 JSON）。
+    InvalidContent,
     Disabled,
 }
 
@@ -40,6 +42,7 @@ impl Error {
             Self::Conflict => keys::UI_SYNC_ERROR_CONFLICT,
             Self::Quota => keys::UI_SYNC_ERROR_QUOTA,
             Self::TooLarge => keys::UI_SYNC_ERROR_TOO_LARGE,
+            Self::InvalidContent => keys::UI_SYNC_ERROR_INVALID_CONTENT,
             Self::Disabled => keys::UI_SYNC_ERROR_DISABLED,
         }
     }
@@ -49,7 +52,8 @@ impl Error {
 pub fn root(url: &str) -> Result<String, Error> {
     let base = url.trim().trim_end_matches('/');
     parse_url(base).ok_or(Error::Invalid)?;
-    if base.contains('?') {
+    // curl 配置里 url = "…" 用双引号包裹：地址里出现引号会提前结束取值，把请求发到别的路径。
+    if base.contains('?') || base.contains('"') {
         return Err(Error::Invalid);
     }
     Ok(format!("{base}/"))
@@ -157,6 +161,9 @@ mod tests {
         assert_eq!(root(" https://dav.jianguoyun.com/dav/ "), Ok("https://dav.jianguoyun.com/dav/".into()));
         assert_eq!(root("https://example.com/?a=1"), Err(Error::Invalid));
         assert_eq!(root("dav.jianguoyun.com"), Err(Error::Invalid));
+        // 引号会破坏 curl 配置里的 url = "…"，必须拒绝，否则 PUT 可能发到别的路径。
+        assert_eq!(root(r#"https://example.com/dav/a"b/"#), Err(Error::Invalid));
+        assert_eq!(target(r#"https://example.com/dav/a"b/"#, "x.json"), Err(Error::Invalid));
     }
 
     #[test]
@@ -183,6 +190,7 @@ mod tests {
         assert_eq!(check(423), Err(Error::Conflict));
         assert_eq!(check(507), Err(Error::Quota));
         assert_eq!(check(500), Err(Error::Network));
+        assert_eq!(Error::InvalidContent.key(), "ui.sync.error.invalid_content");
         assert_eq!(Response { status: 404, body: b"nope".to_vec() }.take(), Err(Error::NotFound));
         assert_eq!(Response { status: 201, body: b"ok".to_vec() }.take(), Ok(b"ok".to_vec()));
     }

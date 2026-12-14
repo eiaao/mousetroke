@@ -617,13 +617,25 @@ function Main({ init }: { init: InitState }) {
 
   const replaceConfig = async (c: Config, message: string) => {
     const recovering = !!loadError;
-    if (recovering) await api.recoverConfig(c);
-    store.load(c, true);
+    // 本机配置损坏时 recoverConfig 会把它备份成 config.broken-<ts>.json 再写新配置；若写盘中途失败
+    // 会返回「部分写入」的错误，但仍已生效一部分。无论成败都要把返回的配置（全量或部分应用）载入界面，
+    // 否则界面仍停留在损坏状态。其余错误照常上抛给调用方的 notify。
+    let applied = c;
+    let partialError: unknown = null;
+    if (recovering) {
+      try {
+        applied = await api.recoverConfig(c);
+      } catch (e) {
+        partialError = e;
+      }
+    }
+    store.load(applied, true);
     if (recovering) setLoadError(null);
-    setView({ kind: "scope", index: Math.max(0, c.scopes.findIndex((s) => s.kind === "global")) });
+    setView({ kind: "scope", index: Math.max(0, applied.scopes.findIndex((s) => s.kind === "global")) });
     setSelected(null);
     if (recovering) notify(message);
     else notify(message, t("common.undo"), undo);
+    if (partialError) throw partialError;
   };
 
   const binding = scope && sel != null ? scope.bindings[sel] : null;
@@ -906,7 +918,7 @@ function Main({ init }: { init: InitState }) {
         )}
         {view.kind === "about" && <About engine={engine} onShowGuide={() => setGuide(true)} notify={(tt) => notify(tt)} />}
         {view.kind === "data" && (
-          <DataPage config={config} configPath={init.configPath} onReplace={replaceConfig} notify={(tt) => notify(tt)} />
+          <DataPage config={config} configPath={init.configPath} hasIncomplete={hasIncompleteStroke(config)} onReplace={replaceConfig} notify={(tt) => notify(tt)} />
         )}
       </main>
 

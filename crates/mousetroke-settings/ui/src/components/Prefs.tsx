@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, errText } from "../api";
 import type { EngineStatus, Settings, WebDav } from "../types";
 import { KeysInput } from "./KeysInput";
@@ -182,7 +182,7 @@ const DEFAULT_WEBDAV: WebDav = {
   url: "https://dav.jianguoyun.com/dav/",
   username: "",
   password: "",
-  path: "mousetroke/config.json",
+  path: "mousetroke-config.json",
 };
 
 /** 同步设置。测试连接总是用输入框里的值，不要求先保存。 */
@@ -190,9 +190,13 @@ function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s
   const [testing, setTesting] = useState(false);
   const [ok, setOk] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 每次改字段都作废进行中的测试结果：换了密码后，旧请求的成功/失败都不能再显示。
+  const gen = useRef(0);
   const patch = (p: Partial<WebDav>, coalesce?: string) => {
+    gen.current += 1;
     setOk(null);
     setError(null);
+    setTesting(false); // 旧请求作废，按钮恢复可用
     onChange((x) => ({ ...x, webdav: { ...DEFAULT_WEBDAV, ...x.webdav, ...p } }), coalesce);
   };
   const complete = webdav.url.trim() !== "" && webdav.username.trim() !== "" && webdav.password !== "";
@@ -202,16 +206,18 @@ function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s
       setError(t("ui.sync.incomplete"));
       return;
     }
+    const myGen = gen.current;
     setTesting(true);
     setOk(null);
     setError(null);
     try {
       await api.webdavTest(webdav);
-      setOk(t("ui.sync.test_ok"));
+      // 期间字段被改过就丢弃这次结果（结果已过期）。
+      if (myGen === gen.current) setOk(t("ui.sync.test_ok"));
     } catch (e) {
-      setError(errText(e));
+      if (myGen === gen.current) setError(errText(e));
     } finally {
-      setTesting(false);
+      if (myGen === gen.current) setTesting(false);
     }
   };
   return (
@@ -220,13 +226,13 @@ function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s
       <div className="pref-row">
         <span className="pref-label">{t("ui.sync.url")}</span>
         <span className="pref-control">
-          <input type="text" className="mono-input" value={webdav.url} spellCheck={false} onChange={(e) => patch({ url: e.target.value }, "sync-url")} />
+          <input type="text" aria-label={t("ui.sync.url")} className="mono-input" value={webdav.url} spellCheck={false} onChange={(e) => patch({ url: e.target.value }, "sync-url")} />
         </span>
       </div>
       <div className="pref-row">
         <span className="pref-label">{t("ui.sync.username")}</span>
         <span className="pref-control">
-          <input type="text" value={webdav.username} spellCheck={false} autoComplete="off" onChange={(e) => patch({ username: e.target.value }, "sync-username")} />
+          <input type="text" aria-label={t("ui.sync.username")} value={webdav.username} spellCheck={false} autoComplete="off" onChange={(e) => patch({ username: e.target.value }, "sync-username")} />
         </span>
       </div>
       <div className="pref-row">
@@ -235,13 +241,13 @@ function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s
           <small>{t("ui.sync.password_help")}</small>
         </span>
         <span className="pref-control">
-          <input type="password" value={webdav.password} autoComplete="off" onChange={(e) => patch({ password: e.target.value }, "sync-password")} />
+          <input type="password" aria-label={t("ui.sync.password")} value={webdav.password} autoComplete="off" onChange={(e) => patch({ password: e.target.value }, "sync-password")} />
         </span>
       </div>
       <div className="pref-row">
         <span className="pref-label">{t("ui.sync.path")}</span>
         <span className="pref-control">
-          <input type="text" className="mono-input" value={webdav.path} spellCheck={false} onChange={(e) => patch({ path: e.target.value }, "sync-path")} />
+          <input type="text" aria-label={t("ui.sync.path")} className="mono-input" value={webdav.path} spellCheck={false} onChange={(e) => patch({ path: e.target.value }, "sync-path")} />
         </span>
       </div>
       <div className="btn-row">

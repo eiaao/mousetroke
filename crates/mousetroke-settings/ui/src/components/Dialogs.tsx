@@ -318,11 +318,14 @@ export function LaunchAppPicker({ onPick, onClose }: { onPick: (exe: string) => 
 export function DataPage({
   config,
   configPath,
+  hasIncomplete,
   onReplace,
   notify,
 }: {
   config: Config;
   configPath: string;
+  /** 有未完成的手势时自动保存被挂起，下载替换无法可靠写盘，需要先完成。 */
+  hasIncomplete: boolean;
   onReplace: (c: Config, message: string) => Promise<void>;
   notify: (msg: string) => void;
 }) {
@@ -461,11 +464,12 @@ export function DataPage({
           >
             {t("ui.sync.upload")}
           </button>
-          <button type="button" className="btn" disabled={busy || !syncReady} onClick={() => setConfirmSync(true)}>
+          <button type="button" className="btn" disabled={busy || !syncReady || hasIncomplete} onClick={() => setConfirmSync(true)}>
             {t("ui.sync.download")}
           </button>
         </div>
         <p className="field-help">{t("ui.sync.download_warn")}</p>
+        {hasIncomplete && <p className="field-help">{t("ui.sync.need_finish")}</p>}
         {!syncReady && <p className="field-help">{t("ui.sync.not_configured")}</p>}
       </div>
 
@@ -481,6 +485,10 @@ export function DataPage({
               className="btn primary"
               onClick={() => {
                 setConfirmSync(false);
+                if (hasIncomplete) {
+                  notify(t("ui.sync.need_finish"));
+                  return;
+                }
                 void run(async () => {
                   const c = await api.webdavDownload(sync);
                   await onReplace(c, t("ui.sync.downloaded"));

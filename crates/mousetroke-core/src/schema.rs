@@ -648,7 +648,7 @@ impl Default for WebDav {
             url: "https://dav.jianguoyun.com/dav/".into(),
             username: String::new(),
             password: String::new(),
-            path: "mousetroke/config.json".into(),
+            path: "mousetroke-config.json".into(),
         }
     }
 }

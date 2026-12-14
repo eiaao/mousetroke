@@ -63,6 +63,11 @@ fn config_summary(c: &Config) -> String {
                 webdav.insert(field.into(), serde_json::Value::String("<redacted>".into()));
             }
         }
+        // 地址里也可能带 userinfo（https://user:pw@host/…）：连接测试会拒绝它，但自动保存可能已落盘，
+        // 摘要里一并抹掉，免得把账号密码随报告发出去。
+        if let Some(url) = webdav.get("url").and_then(|v| v.as_str()).map(redact_url_userinfo) {
+            webdav.insert("url".into(), serde_json::Value::String(url));
+        }
     }
     out.push_str(&format!("settings: {}\n", serde_json::to_string(&settings).unwrap_or_default()));
     out.push_str(&format!("gestures: {}, scopes: {}\n", c.gestures.len(), c.scopes.len()));
@@ -86,6 +91,18 @@ fn config_summary(c: &Config) -> String {
         ));
     }
     out
+}
+
+/// 抹掉 URL 里的 userinfo（`scheme://user:pw@host/…` → `scheme://<redacted>@host/…`）。
+/// 只有在 `://` 之后的 authority 里出现 `@` 时才算 userinfo；没有 `@` 原样返回。
+fn redact_url_userinfo(url: &str) -> String {
+    let Some((scheme, rest)) = url.split_once("://") else { return url.to_string() };
+    let authority_end = rest.find('/').unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+    match authority.rfind('@') {
+        Some(at) => format!("{scheme}://<redacted>{}", &rest[at..]),
+        None => url.to_string(),
+    }
 }
 
 /// 当前日志与轮转出的旧日志合起来，取末尾若干行。
@@ -217,12 +234,17 @@ mod tests {
         let mut config = Config::default();
         config.settings.webdav.username = "alice@example.com".into();
         config.settings.webdav.password = "app-pass-1234".into();
+        // 地址里带 userinfo 时也要抹掉账号密码，否则诊断报告会泄露。
+        config.settings.webdav.url = "https://bob:s3cret@dav.example.com/dav/".into();
         config.settings.webdav.enabled = true;
         let env = Env { version: "1.2.3".into(), os: "TestOS".into(), arch: "x86_64".into(), engine_running: true, autostart: false, monitors: vec![] };
         let report = render(&env, Ok(&config), "", "2026-01-01 00:00:00");
         assert!(!report.contains("alice@example.com"));
         assert!(!report.contains("app-pass-1234"));
+        assert!(!report.contains("bob:s3cret"));
         assert!(report.contains("\"webdav\":{\"enabled\":true"));
+        assert!(report.contains("https://<redacted>@dav.example.com/dav/"));
+        assert_eq!(redact_url_userinfo("https://dav.example.com/dav/"), "https://dav.example.com/dav/");
     }
 
     #[test]

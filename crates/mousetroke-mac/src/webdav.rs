@@ -23,8 +23,10 @@ impl BodyFile {
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
         let path = std::env::temp_dir().join(format!("mousetroke-sync-{}-{stamp}.json", std::process::id()));
         let mut file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path).map_err(|_| Error::Network)?;
+        // 先登记守卫再写：写到一半失败时 Drop 才能删掉这个半截临时文件。
+        let guard = Self(path);
         file.write_all(data).map_err(|_| Error::Network)?;
-        Ok(Self(path))
+        Ok(guard)
     }
 }
 
