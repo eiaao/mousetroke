@@ -443,7 +443,17 @@ pub fn capture_selected_text_held() -> Option<String> {
     // 同 capture_selected_text：先让“延迟提供”的旧内容补写完，免得被当成这次复制的结果
     let _ = get_clipboard_text();
     if clipboard_message(false) {
-        return get_clipboard_text().filter(|s| !s.trim().is_empty());
+        // 剪贴板刚变化时，剪贴板历史工具（uTools、Win+V 等）常会立刻打开它读取，一次打不开就重试
+        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(500);
+        loop {
+            if let Some(text) = get_clipboard_text().filter(|s| !s.trim().is_empty()) {
+                return Some(text);
+            }
+            if std::time::Instant::now() >= deadline {
+                return None;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
     }
     capture_selected_text()
 }
