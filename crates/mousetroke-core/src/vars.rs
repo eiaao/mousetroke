@@ -112,6 +112,25 @@ pub fn reads_selection(action: &crate::schema::Action, platform: crate::caps::Pl
     }
 }
 
+/// “按住左键 + 键”的动作整串就是复制或剪切（预置动作展开后判断）：保持先执行、再补发左键抬起。
+/// 先补发抬起会被当成在选区里单击，选区没了，编辑器还会改成复制整行（#181）。
+pub fn copies_selection(action: &crate::schema::Action, platform: crate::caps::Platform, lang: crate::i18n::Lang) -> bool {
+    use crate::presets::native::PreparedAction;
+    use crate::schema::Action;
+    match action {
+        Action::Preset { id, params } => matches!(
+            crate::presets::actions::resolve(id, platform, params, lang),
+            Ok(PreparedAction::Advanced(expanded)) if copies_selection(&expanded, platform, lang)
+        ),
+        Action::KeySequence { keys, .. } => {
+            let command = if platform == crate::caps::Platform::Macos { '#' } else { '^' };
+            let keys = keys.trim().to_ascii_lowercase();
+            [format!("{command}c"), format!("{command}x")].contains(&keys)
+        }
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -209,6 +228,29 @@ mod tests {
             for a in &others {
                 assert!(!reads_selection(a, platform, Lang::ZhCn), "{platform:?} {a:?}");
             }
+        }
+    }
+    #[test]
+    fn whole_copy_or_cut_shortcuts_run_before_the_release() {
+        use crate::{caps::Platform, i18n::Lang, schema::Action};
+        let action = |json: serde_json::Value| serde_json::from_value::<Action>(json).unwrap();
+        let keys = |k: &str| action(serde_json::json!({"type": "key_sequence", "keys": k}));
+        let preset = |id: &str| action(serde_json::json!({"type": "preset", "id": id, "params": {}}));
+        for platform in [Platform::Windows, Platform::Macos] {
+            assert!(copies_selection(&preset("edit.copy"), platform, Lang::ZhCn), "{platform:?}");
+            assert!(copies_selection(&preset("edit.cut"), platform, Lang::ZhCn), "{platform:?}");
+            assert!(!copies_selection(&preset("edit.paste"), platform, Lang::ZhCn), "{platform:?}");
+            assert!(!copies_selection(&preset("text.search"), platform, Lang::ZhCn), "{platform:?}");
+        }
+        for k in ["^c", "^C", "^x", " ^X "] {
+            assert!(copies_selection(&keys(k), Platform::Windows, Lang::ZhCn), "{k}");
+        }
+        for k in ["#c", "#x"] {
+            assert!(copies_selection(&keys(k), Platform::Macos, Lang::ZhCn), "{k}");
+        }
+        // 只认整串就是复制或剪切；Mac 上 Ctrl+C 不是复制
+        for (k, platform) in [("^c{ENTER}", Platform::Windows), ("^a^c", Platform::Windows), ("^c", Platform::Macos), ("#c", Platform::Windows)] {
+            assert!(!copies_selection(&keys(k), platform, Lang::ZhCn), "{k} {platform:?}");
         }
     }
 }

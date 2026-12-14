@@ -103,7 +103,19 @@ impl Host for SystemHost {
     }
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, mut vars: Vars, pos: (i32, i32), btn: MouseButton) {
         std::thread::spawn(move || {
-            let reads = action.as_ref().is_some_and(|a| vars::reads_selection(a, mousetroke_core::caps::Platform::Windows, mousetroke_core::i18n::lang()));
+            let (platform, lang) = (mousetroke_core::caps::Platform::Windows, mousetroke_core::i18n::lang());
+            if let Some(action) = action.clone().filter(|a| vars::copies_selection(a, platform, lang)) {
+                // 复制、剪切：抬起被当成单击会清掉选区，仍先执行，完成后（最多约 500 ms）再补发
+                let (done, wait) = std::sync::mpsc::channel();
+                std::thread::spawn(move || {
+                    execute(action, target.map(Into::into), vars, pos);
+                    let _ = done.send(());
+                });
+                let _ = wait.recv_timeout(std::time::Duration::from_millis(500));
+                input::send_mouse(btn, false);
+                return;
+            }
+            let reads = action.as_ref().is_some_and(|a| vars::reads_selection(a, platform, lang));
             if reads {
                 // 补发的抬起会被当成单击、可能清掉选区：先读（最多约 500 ms）。没读到记为空，执行时按“没读到”处理
                 vars.insert("MS_SELECTED_TEXT".into(), input::capture_selected_text().unwrap_or_default());
