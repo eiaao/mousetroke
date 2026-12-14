@@ -816,11 +816,17 @@ impl Engine {
         }
         let key = PatternKey::Keyboard(vk);
         let (is_edge, steps) = (matches!(cap.trigger, Trigger::Edge(_)), cap.candidates(Some(key), false));
-        if is_edge && !self.feasible(&steps) {
+        let feasible = self.feasible(&steps);
+        if is_edge && !feasible {
             return Verdict::Pass;
         }
         self.capture.as_mut().unwrap().presses.push(key);
         self.after_input();
+        // 接得上某个手势的键不交给程序：否则在编辑器里会输入进去、替换选中的文字。修饰键照常放行
+        if feasible && !matcher::is_modifier_vk(vk) {
+            self.swallowed_keys.push(vk);
+            return Verdict::Swallow;
+        }
         Verdict::Pass
     }
 
