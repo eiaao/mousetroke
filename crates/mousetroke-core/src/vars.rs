@@ -136,7 +136,8 @@ pub fn clipboard_command(action: &crate::schema::Action, platform: crate::caps::
         },
         Action::KeySequence { keys, .. } => {
             let command = if platform == crate::caps::Platform::Macos { '#' } else { '^' };
-            let keys = keys.trim().to_ascii_lowercase();
+            // 不去空格：解析时空格就是一次空格键，`^c ` 不是纯复制
+            let keys = keys.to_ascii_lowercase();
             if keys == format!("{command}c") {
                 Some(ClipboardCommand::Copy)
             } else if keys == format!("{command}x") {
@@ -262,14 +263,14 @@ mod tests {
             assert!(!copies_selection(&preset("edit.paste"), platform, Lang::ZhCn), "{platform:?}");
             assert!(!copies_selection(&preset("text.search"), platform, Lang::ZhCn), "{platform:?}");
         }
-        for k in ["^c", "^C", "^x", " ^X "] {
+        for k in ["^c", "^C", "^x", "^X"] {
             assert!(copies_selection(&keys(k), Platform::Windows, Lang::ZhCn), "{k}");
         }
         for k in ["#c", "#x"] {
             assert!(copies_selection(&keys(k), Platform::Macos, Lang::ZhCn), "{k}");
         }
         // 只认整串就是复制或剪切；Mac 上 Ctrl+C 不是复制
-        for (k, platform) in [("^c{ENTER}", Platform::Windows), ("^a^c", Platform::Windows), ("^c", Platform::Macos), ("#c", Platform::Windows)] {
+        for (k, platform) in [("^c{ENTER}", Platform::Windows), ("^c ", Platform::Windows), (" ^x", Platform::Windows), ("^a^c", Platform::Windows), ("^c", Platform::Macos), ("#c", Platform::Windows)] {
             assert!(!copies_selection(&keys(k), platform, Lang::ZhCn), "{k} {platform:?}");
         }
     }
