@@ -250,7 +250,7 @@ export function describePattern(pattern: Step[]): string {
     m.trigger.kind === "edge"
       ? t(`ui.pattern.move_to_edge.${m.trigger.edge}` as MsgKey)
       : buttonPhrase(m.trigger.button, mods.length > 0 && items.length === 0 ? "click" : "hold");
-  const parts = items.map((it) => (it.kind === "trace" ? t("ui.pattern.draw", { arrows: arrows(it.points) || t("ui.pattern.stroke") }) : it.kind === "shape" ? t("ui.pattern.draw_shape") : keyTagName(it.key)));
+  const parts = items.map((it) => (it.kind === "trace" ? t("ui.pattern.draw", { arrows: arrows(it.points) || t("ui.pattern.stroke") }) : it.kind === "shape" ? t("ui.pattern.draw_shape") : it.key.startsWith("mouse:") ? buttonPhrase(it.key.slice(6) as MouseButton, "click") : keyTagName(it.key)));
   return [...mods.map(modName), head, ...parts].join(t("ui.pattern.join"));
 }
 

@@ -382,6 +382,8 @@ test("leading modifiers are described first, generic and in engine order", async
   const kb = (vk) => ({ type: "press", key: `kb:${vk}` });
   assert.equal(keys.describePattern([R, kb(0xa2), ...DOWN.slice(1)]), ["Ctrl", t("ui.pattern.hold_btn.right"), t("ui.pattern.draw", { arrows: "↓" })].join(j));
   assert.equal(keys.describePattern([R, kb(0x10)]), ["Shift", t("ui.pattern.click_btn.right")].join(j));
+  // 鼠标键步骤与编辑器一致写成“点右键”（#190）
+  assert.equal(keys.describePattern([{ type: "press", key: "mouse:left" }, R]), [t("ui.pattern.hold_btn.left"), t("ui.pattern.click_btn.right")].join(j));
   // 轨迹之后的修饰键是普通步骤
   assert.equal(keys.describePattern([...DOWN, kb(0x11)]), [t("ui.pattern.hold_btn.right"), t("ui.pattern.draw", { arrows: "↓" }), "Ctrl"].join(j));
   const m = keys.withMods(keys.decompose([R, kb(0x10), ...DOWN.slice(1)]), [0x10, 0x11]);
