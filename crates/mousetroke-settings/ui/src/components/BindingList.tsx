@@ -11,6 +11,7 @@ import { Caps } from "./KeysInput";
 import { scopeTitle } from "./Sidebar";
 import { useShownMembers } from "./Groups";
 import { InfoTip } from "./Tip";
+import { RenameInput } from "./RenameInput";
 import { api } from "../api";
 import { LIST_SORTS, sortRows, usageTotals, type ListSort } from "../listOrder";
 
@@ -65,6 +66,7 @@ export function BindingList({
   onDelete,
   onDuplicate,
   onTransfer,
+  onRename,
   onToggle,
   onMove,
   onScopeChange,
@@ -92,6 +94,8 @@ export function BindingList({
   onDelete: (i: number) => void;
   onDuplicate: (i: number) => void;
   onTransfer: (i: number) => void;
+  /** 在列表里改了手势的名字（#193）。 */
+  onRename: (i: number, name: string) => void;
   onToggle: (i: number) => void;
   /** 手动排序：把 from 处的绑定移到 to 处的前面（to = 数量时放到最后）。 */
   onMove: (from: number, to: number) => void;
@@ -111,6 +115,22 @@ export function BindingList({
   const [query, setQuery] = useState("");
   // 按 uiId 记住目标：菜单打开期间撤销会改变下标
   const [context, setContext] = useState<{ uiId: string; x: number; y: number } | null>(null);
+  // 在行里改名的手势（按 uiId 记，撤销会改变下标）
+  const [renaming, setRenaming] = useState<string | null>(null);
+  // 选中手势时按 F2 改名；在输入框里、有对话框时不接
+  useEffect(() => {
+    const uiId = selected != null ? scope.bindings[selected]?.uiId : undefined;
+    if (!uiId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "F2" || e.defaultPrevented) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.("input, textarea, select, [contenteditable=true]") || document.querySelector("[role=dialog]")) return;
+      e.preventDefault();
+      setRenaming(uiId);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected, scope.bindings]);
   const contextIndex = context ? scope.bindings.findIndex((b) => b.uiId === context.uiId) : -1;
   useEffect(() => {
     if (context && contextIndex < 0) setContext(null);
@@ -497,6 +517,11 @@ export function BindingList({
         <ul key={`${tab}-${activeFilter}`} ref={listRef} className={`rows ${off ? "dimmed" : ""} ${canDrag ? "can-drag" : ""} ${dragging ? "dragging" : ""}`} role="listbox" aria-label={t("ui.list.rows_aria")} tabIndex={0} onKeyDown={onListKey}>
           {visible.map(({ b, i }, n) => (
             <Row key={b.uiId ?? i} n={n} i={i} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)}
+              renaming={!!b.uiId && renaming === b.uiId}
+              onRenamed={(name) => {
+                setRenaming(null);
+                if (name) onRename(i, name);
+              }}
               drop={dragging && dragging.to !== dragging.from && dragging.to !== dragging.from + 1 ? (dragging.to === i ? "before" : n === visible.length - 1 && dragging.to === i + 1 ? "after" : undefined) : undefined}
               lifted={dragging?.from === i}
               drag={dragHandlers(i)}
@@ -517,6 +542,7 @@ export function BindingList({
       {context && contextIndex >= 0 && createPortal(
         <div ref={contextRef} className="gesture-context-menu popover" role="menu" style={{ position: "fixed", left: context.x, top: context.y, zIndex: 1000 }}>
           <button type="button" role="menuitem" onClick={() => { onOpen(contextIndex); setContext(null); }}>{t("ui.list.edit")}</button>
+          <button type="button" role="menuitem" onClick={() => { setRenaming(context.uiId); setContext(null); }}>{t("ui.list.rename")}</button>
           <button type="button" role="menuitem" onClick={() => { onDuplicate(contextIndex); setContext(null); }}>{t("ui.editor.duplicate")}</button>
           {!scope.bindings[contextIndex]?.draft && (
             <button type="button" role="menuitem" onClick={() => { onTransfer(contextIndex); setContext(null); }}>{t("ui.transfer.open")}</button>
@@ -535,7 +561,7 @@ function searchDetail(b: Binding): string {
   return d ? `${d.text}\n${d.tip ?? ""}`.toLowerCase() : "";
 }
 
-function Row({ n, i, b, on, menu, clash, drop, lifted, drag, onClick, onOpen, onToggle, onContextMenu }: { n: number; i: number; b: Binding; on: boolean; menu: boolean; clash: boolean; drop?: "before" | "after"; lifted?: boolean; drag: React.HTMLAttributes<HTMLLIElement>; onClick: () => void; onOpen: () => void; onToggle: () => void; onContextMenu: (x: number, y: number) => void }) {
+function Row({ n, i, b, on, menu, clash, renaming, onRenamed, drop, lifted, drag, onClick, onOpen, onToggle, onContextMenu }: { n: number; i: number; b: Binding; on: boolean; menu: boolean; clash: boolean; renaming: boolean; onRenamed: (name: string | null) => void; drop?: "before" | "after"; lifted?: boolean; drag: React.HTMLAttributes<HTMLLIElement>; onClick: () => void; onOpen: () => void; onToggle: () => void; onContextMenu: (x: number, y: number) => void }) {
   const name = displayName(b.name, b.name_key);
   const enabled = !b.disabled || !!b.draft;
   const incomplete = !!b.draft && !hasConflictPattern(b.pattern);
@@ -557,7 +583,7 @@ function Row({ n, i, b, on, menu, clash, drop, lifted, drag, onClick, onOpen, on
       </span>
       <span className="row-main">
         <span className="row-name">
-          {name || <em className="muted">{t("ui.list.unnamed")}</em>}
+          {renaming ? <RenameInput initial={name} onDone={onRenamed} /> : name || <em className="muted">{t("ui.list.unnamed")}</em>}
           {!enabled && <span className="badge">{t("ui.list.off_badge")}</span>}
           {b.draft && (
             <span className="badge" data-tip={t("ui.list.inactive_tip")}>

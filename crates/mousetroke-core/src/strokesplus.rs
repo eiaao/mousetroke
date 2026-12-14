@@ -1190,6 +1190,7 @@ fn app_scope(id: String, exe: &str, disabled: bool) -> Scope {
         inherit_global: true,
         fullscreen_policy: FullscreenPolicy::Inherit,
         disabled,
+        order: None,
         bindings: Vec::new(),
     }
 }

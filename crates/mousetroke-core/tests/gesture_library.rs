@@ -55,6 +55,7 @@ fn scope(id: &str, kind: ScopeKind, bindings: Vec<Binding>) -> Scope {
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: false,
+        order: None,
         bindings,
     }
 }

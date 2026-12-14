@@ -90,6 +90,9 @@ pub struct Scope {
     /// 在这个程序里禁用所有手势（含通用手势与屏幕边角）：鼠标键原样交给程序。
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub disabled: bool,
+    /// 侧栏手动排序的序号（分组之间、不在分组里的程序之间）；没排过时按名称排。只影响界面显示。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<u32>,
     pub bindings: Vec<Binding>,
 }
 
@@ -108,6 +111,7 @@ impl Scope {
             inherit_global: true,
             fullscreen_policy: FullscreenPolicy::Inherit,
             disabled: false,
+            order: None,
             bindings: Vec::new(),
         }
     }
@@ -166,6 +170,9 @@ pub struct AppMatch {
     pub win_title: Option<String>,
     #[serde(default)]
     pub regex: bool,
+    /// 分组成员在侧栏组内的手动排序序号；没排过时按名称排。只影响界面显示。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<u32>,
 }
 
 impl AppMatch {
@@ -175,6 +182,7 @@ impl AppMatch {
             win_class: None,
             win_title: None,
             regex: false,
+            order: None,
         }
     }
 }
@@ -1285,6 +1293,19 @@ mod builtin_tests {
         cfg.scopes[0].bindings[0].added_at = Some(1_765_500_000);
         let back = Config::from_json(&cfg.to_json()).unwrap();
         assert_eq!(back.scopes[0].bindings[0].added_at, Some(1_765_500_000));
+    }
+
+    #[test]
+    fn sidebar_order_round_trips_and_stays_optional() {
+        // 侧栏手动排序的序号（#193）：只给界面用，没排过时不写
+        let mut cfg = Config::builtin();
+        assert!(!cfg.to_json().contains("\"order\""), "没排过时不写这个字段");
+        let g = cfg.scopes.iter().position(|s| s.kind == ScopeKind::Group && !s.members.is_empty()).unwrap();
+        cfg.scopes[g].order = Some(2);
+        cfg.scopes[g].members[0].order = Some(5);
+        let back = Config::from_json(&cfg.to_json()).unwrap();
+        assert_eq!(back.scopes[g].order, Some(2));
+        assert_eq!(back.scopes[g].members[0].order, Some(5));
     }
 
     #[test]
