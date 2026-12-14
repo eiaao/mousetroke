@@ -187,6 +187,7 @@ fn config(with_edge_combo: bool) -> Config {
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: false,
+        order: None,
         bindings,
     }];
     cfg
@@ -500,7 +501,7 @@ fn app_shape_wheel_precedes_global_straight_wheel() {
     cfg.scopes[0].bindings.push(bind("global-wheel", vec![RIGHT, trace(&DOWN_RIGHT), press(PatternKey::Wheel(1))]));
     let mut app = cfg.scopes[0].clone();
     app.kind = ScopeKind::App;
-    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false });
+    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false, order: None });
     app.bindings = vec![bind("app-wheel", vec![RIGHT, shape_step(&[(960, 540), (960, 740), (1160, 740)]), press(PatternKey::Wheel(1))])];
     cfg.scopes.push(app);
     let mut t = T::with_config(cfg);
@@ -535,7 +536,7 @@ fn app_shape_precedes_global_straight_and_allows_fallback() {
     let down_right = [(960, 540), (960, 740), (1160, 740)];
     let mut app = cfg.scopes[0].clone();
     app.kind = ScopeKind::App;
-    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false });
+    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false, order: None });
     app.bindings = vec![bind("app-shape", vec![RIGHT, shape_step(&down_right)])];
     cfg.scopes.push(app);
     let mut t = T::with_config(cfg);
@@ -564,7 +565,7 @@ fn disabled_shape_and_app_gestures_off_are_respected() {
     cfg.scopes[0].bindings.iter_mut().find(|b| b.name == "G").unwrap().disabled = true;
     let mut app = cfg.scopes[0].clone();
     app.kind = ScopeKind::App;
-    app.app = Some(mousetroke_core::schema::AppMatch { exe: "game.exe".into(), win_class: None, win_title: None, regex: false });
+    app.app = Some(mousetroke_core::schema::AppMatch { exe: "game.exe".into(), win_class: None, win_title: None, regex: false, order: None });
     app.disabled = true;
     cfg.scopes.push(app);
     let mut t = T::with_config(cfg);
@@ -1501,11 +1502,12 @@ fn app_with_gestures_disabled_is_left_alone() {
         name: "game".into(),
         name_key: None,
         kind: ScopeKind::App,
-        app: Some(mousetroke_core::schema::AppMatch { exe: "game.exe".into(), win_class: None, win_title: None, regex: false }),
+        app: Some(mousetroke_core::schema::AppMatch { exe: "game.exe".into(), win_class: None, win_title: None, regex: false, order: None }),
         special: None, members: Vec::new(), icon: None,
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: true,
+        order: None,
         bindings: vec![],
     });
     t.e.apply_config(cfg);

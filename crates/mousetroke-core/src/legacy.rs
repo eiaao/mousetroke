@@ -179,6 +179,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: false,
+        order: None,
         bindings: wg.general.intents.iter().map(convert_intent).collect(),
     });
     // 分组（旧格式 Groups）作为 app 作用域导入（分组语义 M2 细化）。
@@ -193,6 +194,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
             inherit_global: true,
             fullscreen_policy: Default::default(),
             disabled: false,
+            order: None,
             bindings: t.intents.iter().map(convert_intent).collect(),
         });
     }
@@ -215,6 +217,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
             inherit_global: true,
             fullscreen_policy: Default::default(),
             disabled: false,
+            order: None,
             bindings: intents.iter().map(convert_intent).collect(),
         });
     }

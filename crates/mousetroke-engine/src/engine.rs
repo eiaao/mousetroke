@@ -1403,6 +1403,7 @@ impl Engine {
                     inherit_global: true,
                     fullscreen_policy: Default::default(),
                     disabled: true,
+                    order: None,
                     bindings: Vec::new(),
                 });
             }

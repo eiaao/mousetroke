@@ -1,5 +1,5 @@
 // 程序分组（#148）的界面部件：新建分组弹窗、图标选择、成员列表、程序页的所属分组。
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Config, GroupTemplate, Scope } from "../types";
 import { api } from "../api";
 import { displayName, t } from "../i18n";
@@ -8,7 +8,9 @@ import { fileName } from "../gesture";
 import { groupIndexOf, identityKey, isGroup, otherGroupsOf, shownTemplates } from "../groups";
 import { appScopeIndex } from "../sidebarTree";
 import { Modal } from "./Dialogs";
-import { AppIcon, GROUP_ICON_CATEGORIES, GroupIcon, TrashIcon } from "./Icons";
+import { AppIcon, GROUP_ICON_CATEGORIES, GroupIcon, NavIcon, TrashIcon } from "./Icons";
+import { ICON_ACCEPT, IconCropper, loadImage } from "./IconCropper";
+import { ICON_DATA_PREFIX } from "../iconCrop";
 import { scopeTitle } from "./Sidebar";
 import { InfoTip } from "./Tip";
 
@@ -214,9 +216,47 @@ export function NewGroupDialog({
 
 export function IconPicker({ value, members: all, onPick, onClose }: { value?: string; members: string[]; onPick: (icon: string) => void; onClose: () => void }) {
   const { shown: members } = useShownMembers(all);
+  // 上传自己的图片（#193）：选文件 → 裁剪 → 存成 PNG 图片数据
+  const file = useRef<HTMLInputElement>(null);
+  const [image, setImage] = useState<{ img: HTMLImageElement; w: number; h: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const choose = () => file.current?.click();
+  const fileInput = (
+    <input ref={file} type="file" accept={ICON_ACCEPT} hidden onChange={(e) => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      if (!f) return;
+      setError(null);
+      loadImage(f).then(setImage, (err: Error) => setError(err.message));
+    }} />
+  );
+  if (image) {
+    return (
+      <Modal title={t("ui.groups.icon_crop_title")} onClose={onClose} onEscape={() => (setImage(null), true)}>
+        {fileInput}
+        <IconCropper {...image} onDone={onPick} onRechoose={choose} onCancel={() => setImage(null)} />
+      </Modal>
+    );
+  }
+  const custom = value?.startsWith(ICON_DATA_PREFIX) ? value : null;
   return (
     <Modal title={t("ui.groups.icon_title")} onClose={onClose}>
       <div className="modal-body icon-picker-body">
+        <div className="icon-cat">
+          <p className="muted icon-grid-sub">{t("ui.groups.icon_custom")}</p>
+          <div className="icon-grid">
+            {custom && (
+              <button type="button" role="option" aria-selected className="icon-cell on" onClick={() => onPick(custom)}>
+                <GroupIcon icon={custom} size={22} />
+              </button>
+            )}
+            <button type="button" className="icon-cell icon-upload" aria-label={t("ui.groups.icon_upload")} data-tip={t("ui.groups.icon_upload")} onClick={choose}>
+              <NavIcon kind="add" />
+            </button>
+          </div>
+          {error && <p className="field-warn" role="alert">{error}</p>}
+          {fileInput}
+        </div>
         {GROUP_ICON_CATEGORIES.map((c) => (
           <div key={c.id} className="icon-cat">
             <p className="muted icon-grid-sub">{t(`ui.groups.icon_cat.${c.id}`)}</p>

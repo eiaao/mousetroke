@@ -556,6 +556,11 @@ export function newBinding(): Binding {
   };
 }
 
+/** 新建后什么都没改过（没选动作、没加步骤、名字还是默认的）：离开或重新打开设置时丢掉（#193）。 */
+export function untouchedNew(b: Binding): boolean {
+  return !!b.draft && !!b.actionUnselected && b.pattern.length === 1 && !b.name_key && (b.name === t("ui.app.new_gesture") || b.name === t("ui.app.new_edge"));
+}
+
 export function uid(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }

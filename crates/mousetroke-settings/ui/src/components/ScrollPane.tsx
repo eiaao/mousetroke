@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 /** 保留原生滚动与键盘导航。渐隐只出现在还有内容的一端，浮动滑块不挤占列表宽度。 */
-export function ScrollPane({ className, children }: { className: string; children: ReactNode }) {
+export function ScrollPane({ className, children, onContextMenu }: { className: string; children: ReactNode; onContextMenu?: (e: React.MouseEvent<HTMLDivElement>) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const drag = useRef<{ start: number; top: number } | null>(null);
@@ -49,7 +49,7 @@ export function ScrollPane({ className, children }: { className: string; childre
   }, []);
 
   return (
-    <div className={`scroll-frame ${className}`}>
+    <div className={`scroll-frame ${className}`} onContextMenu={onContextMenu}>
       <div ref={box} className="scroll-view"><div className="scroll-content">{children}</div></div>
       <div ref={thumb} className="scroll-thumb" aria-hidden
         onPointerDown={(e) => {

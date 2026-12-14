@@ -143,6 +143,8 @@ export interface AppMatch {
   win_class?: string | null;
   win_title?: string | null;
   regex?: boolean;
+  /** 分组成员在侧栏组内的手动排序序号（#193）；没有时按名称排。 */
+  order?: number;
 }
 
 export type FullscreenPolicy = "inherit" | "allow" | "pause";
@@ -162,6 +164,8 @@ export interface Scope {
   /** 缺省 = true */
   inherit_global?: boolean;
   fullscreen_policy?: FullscreenPolicy;
+  /** 侧栏手动排序的序号（分组之间、不在分组里的程序之间，#193）；没有时按名称（分组按配置顺序）。 */
+  order?: number;
   /** 在这个程序里禁用所有手势（含通用手势与屏幕边角）。缺省 = false */
   disabled?: boolean;
   bindings: Binding[];

@@ -188,7 +188,7 @@ fn binding(name: &str, points: Vec<i32>) -> Binding {
 
 fn scope(bindings: Vec<Binding>) -> Scope {
     Scope { id: "test".into(), name: "test".into(), name_key: None, kind: ScopeKind::Global,
-        app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, bindings }
+        app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, order: None, bindings }
 }
 
 /// 与引擎相同：先按原分段匹配，失败再按拐点分段；返回命中的绑定名。
