@@ -30,6 +30,8 @@ export function RenameInput({ initial, onDone }: { initial: string; onDone: (nam
       }}
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
+      // 右键给系统的剪切、复制、粘贴菜单，不弹外层的分组或手势菜单
+      onContextMenu={(e) => e.stopPropagation()}
     />
   );
 }

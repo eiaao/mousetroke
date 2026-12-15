@@ -36,6 +36,9 @@ export function IconCropper({ img, w, h, onDone, onRechoose, onCancel }: { img: 
   const [crop, setCrop] = useState<Crop>(() => initialCrop(w, h));
   const drag = useRef<{ x: number; y: number } | null>(null);
   const view = useRef<HTMLDivElement>(null);
+  // 选图时原来的按钮被换掉，焦点会落到对话框外，Esc 就关不掉：每次换图把焦点放回来
+  const rechoose = useRef<HTMLButtonElement>(null);
+  useEffect(() => rechoose.current?.focus(), []);
   const { min, max } = cropLimits(w, h);
 
   // 滚轮缩放要阻止页面滚动，React 的 onWheel 是被动监听，只能手动挂
@@ -102,7 +105,7 @@ export function IconCropper({ img, w, h, onDone, onRechoose, onCancel }: { img: 
       </label>
     </div>
     <footer className="modal-foot btn-row">
-      <button type="button" className="btn" onClick={onRechoose}>{t("ui.groups.icon_rechoose")}</button>
+      <button ref={rechoose} type="button" className="btn" onClick={onRechoose}>{t("ui.groups.icon_rechoose")}</button>
       <span className="spacer" />
       <button type="button" className="btn" onClick={onCancel}>{t("common.cancel")}</button>
       <button type="button" className="btn primary" onClick={save}>{t("common.ok")}</button>

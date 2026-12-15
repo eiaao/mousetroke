@@ -95,6 +95,8 @@ test("F2 在列表里重命名选中的分组：回车保存、Esc 取消、清�
   assert.ok(input, "F2 后出现输入框");
   assert.equal(input.value, "Web");
   await type(input, "网站");
+  await context(input);
+  assert.deepEqual(menuItems(), [], "输入框里右键用系统菜单，不弹侧栏菜单");
   await key(input, "Enter", { isComposing: true });
   assert.ok(v.el.querySelector(".nav-tree input.nav-rename"), "输入法选字的回车不算确认");
   assert.deepEqual(v.calls, []);
