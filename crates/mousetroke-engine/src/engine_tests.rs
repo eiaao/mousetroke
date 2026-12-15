@@ -1085,6 +1085,26 @@ fn wheel_repeats_and_release_is_silent() {
 }
 
 #[test]
+fn wheel_keeps_working_past_the_drag_timeout_in_both_directions() {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("prev_tab", vec![RIGHT, press(PatternKey::Wheel(-1))]));
+    let mut t = T::with_config(cfg);
+    t.to(960, 540);
+    t.down(B::Right);
+    assert_eq!(t.wheel(1), Verdict::Swallow);
+    // 滚了一会儿超过“按住不动”超时，手抖了一下：已执行过滚轮手势，不交还原生拖拽（#199）
+    t.e.capture.as_mut().unwrap().started = Instant::now() - Duration::from_secs(2);
+    assert_eq!(t.to(961, 540), Verdict::Pass);
+    assert!(t.replays().is_empty());
+    // 缩过头往回滚也行，不用重新按右键
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    assert_eq!(t.wheel(1), Verdict::Swallow);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["next_tab", "prev_tab", "next_tab"]);
+    assert!(t.replays().is_empty(), "松开不弹右键菜单");
+}
+
+#[test]
 fn esc_cancels_capture() {
     let mut t = T::new(false);
     t.down(B::Right);
