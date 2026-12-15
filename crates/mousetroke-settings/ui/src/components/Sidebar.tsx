@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { EngineStatus, Scope } from "../types";
 import { fileName } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
 import { AppIcon, NavIcon, ScopeIcon } from "./Icons";
-import { identityKey } from "../groups";
-import { filterTree, groupOfSelection, sidebarTree, type NavChild } from "../sidebarTree";
+import { groupIndexOf, identityKey } from "../groups";
+import { filterTree, groupOfSelection, memberFallbackName, sidebarTree, type NavChild, type NavNode } from "../sidebarTree";
 import { useUpdateHint } from "../updateHint";
 import { ScrollPane } from "./ScrollPane";
 import { cachedAppName, useAppName, useAppNames, useShownMembers } from "./Groups";
+import { SidebarMenu, type NavCommand, type NavTarget } from "./SidebarMenu";
+import { RenameInput } from "./RenameInput";
+import { dropAt, memberKey, reordered, type DragSource, type Drop, type FolderBox, type RowBox } from "../sidebarDrag";
+
+export type { NavCommand } from "./SidebarMenu";
 
 /** `member`：分组里还没有单独设置的程序（没有独立手势），按程序标识打开。 */
 export type View = { kind: "scope"; index: number } | { kind: "member"; exe: string } | { kind: "gestures" } | { kind: "prefs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
@@ -40,11 +46,11 @@ function useExpanded(): [Set<string>, (id: string, open: boolean) => void] {
 }
 
 /** 分组成员（没有单独设置）的一行：显示名在 Mac 上要异步取。 */
-function MemberItem({ exe, regex, on, onClick }: { exe: string; regex: boolean; on: boolean; onClick: () => void }) {
+function MemberItem({ exe, regex, on, onClick, menu, extra = "" }: { exe: string; regex: boolean; on: boolean; onClick: () => void; menu?: React.HTMLAttributes<HTMLButtonElement>; extra?: string }) {
   const name = useAppName(exe);
   const label = regex ? exe : name;
   return (
-    <button type="button" className={`nav-item nav-child ${on ? "on" : ""}`} onClick={onClick} data-tip={regex ? exe : [name, exe].join("\n")}>
+    <button type="button" className={`nav-item nav-child ${on ? "on" : ""} ${extra}`} onClick={onClick} data-tip={regex ? exe : [name, exe].join("\n")} {...menu}>
       <AppIcon exe={regex ? undefined : exe} size={16} />
       <span className="nav-label">{label}</span>
     </button>
@@ -78,7 +84,16 @@ export function Sidebar({
   saveState,
   gestureCount,
   gesturesNew,
+  onRename,
+  onMenu,
+  gestureSelected = false,
 }: {
+  /** 手势列表里选中了手势：F2 归手势列表（改手势名）。 */
+  gestureSelected?: boolean;
+  /** 在列表里改了分组或程序的名字。 */
+  onRename: (index: number, name: string) => void;
+  /** 右键菜单里的操作。 */
+  onMenu: (cmd: NavCommand) => void;
   /** 手势库中的手势数。 */
   gestureCount: number;
   /** 老用户还没建库、也没看过手势库页时显示"新"标记。 */
@@ -117,6 +132,154 @@ export function Sidebar({
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [adding]);
 
+  const [renaming, setRenaming] = useState<number | null>(null);
+  const [menu, setMenu] = useState<{ target: NavTarget; x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  /** 右键或键盘（Shift+F10、菜单键）打开菜单。 */
+  const menuProps = (target: NavTarget): React.HTMLAttributes<HTMLElement> => ({
+    onContextMenu: (e) => {
+      e.preventDefault();
+      setMenu({ target, x: e.clientX, y: e.clientY });
+    },
+    onKeyDown: (e) => {
+      if (e.key !== "ContextMenu" && !(e.key === "F10" && e.shiftKey)) return;
+      e.preventDefault();
+      const r = e.currentTarget.getBoundingClientRect();
+      setMenu({ target, x: r.left + 12, y: r.bottom });
+    },
+  });
+  // 拖动（#193）：程序拖进、拖出分组，分组之间调整顺序。用指针事件做：窗口开着文件拖入，
+  // 原生 HTML 拖放在 WebView2 里会被拦下（与手势列表的拖动排序同样原因）
+  type Dragging = { source: DragSource; scope?: Scope; exe?: string; label: string; x: number; y: number; drop: Drop | null };
+  const pending = useRef<{ source: DragSource; scope?: Scope; exe?: string; label: string; x0: number; y0: number; active: boolean; drop: Drop | null } | null>(null);
+  const [dragging, setDragging] = useState<Dragging | null>(null);
+  const suppressClick = useRef(false);
+  const onMenuRef = useRef(onMenu);
+  onMenuRef.current = onMenu;
+  // 拖动监听只挂一次，算顺序时要读最新的作用域列表
+  const scopesRef = useRef(scopes);
+  scopesRef.current = scopes;
+  // 松手时按侧栏当前显示的顺序算新顺序（拖动只在没有搜索时可用，这里就是完整的列表）
+  const nodesRef = useRef<NavNode[]>([]);
+  useEffect(() => {
+    let scroller = 0;
+    const stopScroll = () => { window.clearInterval(scroller); scroller = 0; };
+    const cancel = () => { pending.current = null; stopScroll(); setDragging(null); };
+    const move = (e: PointerEvent) => {
+      const p = pending.current;
+      if (!p) return;
+      if (!(e.buttons & 1)) return cancel();
+      if (!p.active) {
+        if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 5) return;
+        p.active = true;
+      }
+      const treeEl = sidebar.current?.querySelector<HTMLElement>(".nav-tree");
+      if (!treeEl) return;
+      const tree = treeEl.getBoundingClientRect();
+      const rows = (els: Iterable<HTMLElement>): RowBox[] => [...els].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { key: el.dataset.app!, top: r.top, bottom: r.bottom };
+      });
+      const folders: FolderBox[] = [...treeEl.querySelectorAll<HTMLElement>(".nav-folder[data-group]")].map((f) => {
+        const r = f.getBoundingClientRect();
+        return { index: Number(f.dataset.group), top: r.top, head: f.querySelector(".nav-folder-row")!.getBoundingClientRect().bottom, bottom: r.bottom, rows: rows(f.querySelectorAll<HTMLElement>("[data-app]")) };
+      });
+      const tops = rows([...treeEl.querySelectorAll<HTMLElement>("[data-app]")].filter((el) => !el.closest(".nav-folder")));
+      p.drop = dropAt(p.source, e.clientX, e.clientY, folders, tops, tree);
+      setDragging({ source: p.source, scope: p.scope, exe: p.exe, label: p.label, x: e.clientX, y: e.clientY, drop: p.drop });
+      // 贴着列表上下边时自动滚动
+      const dir = e.clientY < tree.top + 24 ? -1 : e.clientY > tree.bottom - 24 ? 1 : 0;
+      stopScroll();
+      const view = treeEl.querySelector<HTMLElement>(".scroll-view");
+      if (dir && view) scroller = window.setInterval(() => (view.scrollTop += dir * 8), 16);
+    };
+    const up = () => {
+      const p = pending.current;
+      cancel();
+      if (!p?.active) return;
+      suppressClick.current = true; // 松手后紧跟的点击不算选中
+      const d = p.drop;
+      if (!d) return;
+      if (d.kind === "place" && p.source.kind === "app") {
+        onMenuRef.current({ type: "place", exe: p.source.exe, group: d.group, keys: reordered(containerKeys(nodesRef.current, d.group), p.source.key, d.before) });
+      } else if (d.kind === "order" && p.source.kind === "group") {
+        const groups = nodesRef.current.flatMap((n) => (n.type === "group" ? [n.index] : []));
+        onMenuRef.current({ type: "order", groups: reordered(groups, p.source.index, d.before) });
+      }
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !pending.current?.active) return;
+      e.stopPropagation();
+      cancel();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      cancel();
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("keydown", key, true);
+    };
+  }, []);
+  /** 可拖动的条目：按下记下起点，移动超过 5 像素才算拖动。 */
+  /** 一个列表（分组 `group` 的组内程序，-1 = 不在分组里的程序）在侧栏里的先后。 */
+  const containerKeys = (all: NavNode[], group: number): string[] => {
+    if (group >= 0) return (all.find((n) => n.type === "group" && n.index === group) as Extract<NavNode, { type: "group" }> | undefined)?.children.map(childKey) ?? [];
+    return all.flatMap((n) => (n.type === "scope" && scopesRef.current[n.index]?.kind === "app" ? [memberKey(scopesRef.current[n.index].app!)] : []));
+  };
+  const dragProps = (source: DragSource, label: string, icon: { scope?: Scope; exe?: string }): React.HTMLAttributes<HTMLButtonElement> => ({
+    onPointerDown: (e) => {
+      suppressClick.current = false;
+      // 搜索时列表只显示一部分，排出的序号会不完整
+      if (e.button !== 0 || filtering) return;
+      pending.current = { source, ...icon, label, x0: e.clientX, y0: e.clientY, active: false, drop: null };
+    },
+  });
+  /** 拖完松手时浏览器紧接着派发的点击不当作选中。 */
+  const clicked = (f: () => void) => () => {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    f();
+  };
+  const place = dragging?.drop?.kind === "place" && dragging.source.kind === "app" ? { ...dragging.drop, from: dragging.source.group, key: dragging.source.key } : null;
+  // 换了列表才高亮：移进别的分组时高亮那个分组，移出分组时给列表加框
+  const dropInto = place && place.group !== place.from ? place.group : null;
+  const dropBefore = dragging?.drop?.kind === "order" ? dragging.drop.before : undefined;
+  /** 插入线画在哪一行：`before` 那一行的上边，放到末尾时画在最后一行的下边。 */
+  const lineAt = (key: string, container: number): "drop-before" | "drop-after" | "" => {
+    if (!place || place.group !== container) return "";
+    if (place.before === key) return "drop-before";
+    if (place.before == null && containerKeys(nodesRef.current, container).filter((k) => k !== place.key).at(-1) === key) return "drop-after";
+    return "";
+  };
+
+  const renamable = (i: number) => scopes[i]?.kind === "group" || scopes[i]?.kind === "app";
+  // 选中分组或程序时按 F2 在列表里改名；在输入框里、有对话框时不接
+  const viewIndex = view.kind === "scope" ? view.index : -1;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "F2" || e.defaultPrevented || gestureSelected || viewIndex < 0 || !renamable(viewIndex)) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.("input, textarea, select, [contenteditable=true]") || document.querySelector("[role=dialog]")) return;
+      e.preventDefault();
+      setRenaming(viewIndex);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const renameInput = (i: number) => (
+    <div className={`nav-item nav-renaming ${scopes[i].kind === "app" && groupOfSelection({ scopes }, { index: i }) >= 0 ? "nav-child" : ""}`}>
+      <ScopeIcon scope={scopes[i]} />
+      <RenameInput initial={scopeTitle(scopes[i])} onDone={(name) => {
+        setRenaming(null);
+        if (name) onRename(i, name);
+      }} />
+    </div>
+  );
+
   const closeSearch = () => { setQuery(""); setSearching(false); };
   const choose = (v: View) => { closeSearch(); onView(v); };
   const [expanded, setExpanded] = useExpanded();
@@ -125,6 +288,7 @@ export function Sidebar({
   const { shown } = useShownMembers(memberExes, scopes);
   const shownSet = new Set(shown);
   const nodes = sidebarTree({ scopes }, scopeTitle, currentLang(), (exe) => !shownSet.has(exe));
+  nodesRef.current = nodes;
   useAppNames(memberExes, searching);
   const tree = filterTree(nodes, scopes, scopeTitle, query, cachedAppName);
   const [folded, setFolded] = useState<Set<string>>(new Set());
@@ -145,15 +309,19 @@ export function Sidebar({
     if (!filtering) sidebar.current?.querySelector(".nav-tree .nav-item.on")?.scrollIntoView?.({ block: "nearest" });
   }, [view, filtering, selGroupId && expanded.has(selGroupId)]);
 
-  const scopeItem = (i: number, child = false) => {
+  const scopeItem = (i: number, child = false, container = -1) => {
     const s = scopes[i];
+    if (renaming === i) return <div key={s.id}>{renameInput(i)}</div>;
     return (
       <button
         key={s.id}
         type="button"
-        className={`nav-item ${child ? "nav-child" : ""} ${view.kind === "scope" && view.index === i ? "on" : ""} ${s.disabled ? "off" : ""}`}
-        onClick={() => choose({ kind: "scope", index: i })}
+        className={`nav-item ${child ? "nav-child" : ""} ${view.kind === "scope" && view.index === i ? "on" : ""} ${s.disabled ? "off" : ""} ${s.kind === "app" && s.app ? lineAt(memberKey(s.app), container) : ""}`}
+        onClick={clicked(() => choose({ kind: "scope", index: i }))}
         data-tip={[scopeTitle(s), s.app?.exe].filter(Boolean).join("\n")}
+        {...menuProps({ kind: "scope", index: i })}
+        {...(s.kind === "app" && s.app ? { "data-app": memberKey(s.app) } : {})}
+        {...(s.kind === "app" && s.app && !s.app.regex ? dragProps({ kind: "app", key: memberKey(s.app), exe: s.app.exe, group: groupIndexOf({ scopes }, s.app.exe) }, scopeTitle(s), { scope: s }) : {})}
       >
         <ScopeIcon scope={s} />
         <span className="nav-label">{scopeTitle(s)}</span>
@@ -165,21 +333,24 @@ export function Sidebar({
       </button>
     );
   };
-  const childItem = (c: NavChild) =>
+  const childKey = (c: NavChild) => (c.type === "scope" ? memberKey(scopesRef.current[c.index].app!) : c.regex ? `re:${c.exe}` : memberKey({ exe: c.exe }));
+  const childItem = (c: NavChild, group: number) =>
     c.type === "scope" ? (
-      scopeItem(c.index, true)
+      scopeItem(c.index, true, group)
     ) : (
       <MemberItem
         key={`m:${c.exe}`}
         exe={c.exe}
         regex={c.regex}
         on={!c.regex && view.kind === "member" && identityKey(view.exe) === identityKey(c.exe)}
-        onClick={() => {
+        extra={lineAt(childKey(c), group)}
+        menu={{ "data-app": childKey(c), ...(c.regex ? {} : { ...menuProps({ kind: "member", exe: c.exe }), ...dragProps({ kind: "app", key: childKey(c), exe: c.exe, group }, cachedAppName(c.exe) || memberFallbackName(c.exe), { exe: c.exe }) }) } as React.HTMLAttributes<HTMLButtonElement>}
+        onClick={clicked(() => {
           if (c.regex) {
             const g = scopes.findIndex((s) => s.kind === "group" && (s.members ?? []).some((m) => m.regex && m.exe === c.exe));
             if (g >= 0) choose({ kind: "scope", index: g });
           } else choose({ kind: "member", exe: c.exe });
-        }}
+        })}
       />
     );
 
@@ -227,7 +398,12 @@ export function Sidebar({
         )}
       </div>
 
-      <ScrollPane className="nav-tree">
+      <ScrollPane className={`nav-tree ${dropInto === -1 ? "drop-out" : ""}`} onContextMenu={(e) => {
+        // 条目自己的右键菜单已处理（preventDefault）；这里只接空白处
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        setMenu({ target: { kind: "blank" }, x: e.clientX, y: e.clientY });
+      }}>
         {filtering && !tree.length && <p className="field-help">{t("ui.list.no_match", { query })}</p>}
         {tree.map((node) => {
           if (node.type === "scope") return scopeItem(node.index);
@@ -235,16 +411,22 @@ export function Sidebar({
           const open = filtering ? !folded.has(g.id) : expanded.has(g.id);
           const title = scopeTitle(g);
           return (
-            <div key={g.id} className={`nav-folder ${open ? "open" : ""}`}>
+            <Fragment key={g.id}>
+            {dropBefore === node.index && <div className="nav-drop-line" aria-hidden />}
+            <div className={`nav-folder ${open ? "open" : ""} ${dropInto === node.index ? "drop-into" : ""}`} data-group={node.index}>
               <div className="nav-folder-row">
-                <button
+                {renaming === node.index ? renameInput(node.index) : <button
                   type="button"
                   className={`nav-item nav-folder-item ${view.kind === "scope" && view.index === node.index ? "on" : ""} ${g.disabled ? "off" : ""}`}
-                  onClick={() => {
+                  onClick={clicked(() => {
+                    // 点已选中的分组：展开、收起来回切换；点别的分组：选中并展开（#193）
+                    if (view.kind === "scope" && view.index === node.index) return toggleGroup(g.id, !open);
                     choose({ kind: "scope", index: node.index });
                     if (filtering || !open) setExpanded(g.id, true);
-                  }}
+                  })}
                   data-tip={title}
+                  {...menuProps({ kind: "scope", index: node.index })}
+                  {...dragProps({ kind: "group", index: node.index }, title, { scope: g })}
                 >
                   <ScopeIcon scope={g} />
                   <span className="nav-label">{title}</span>
@@ -253,7 +435,7 @@ export function Sidebar({
                   ) : (
                     g.bindings.length > 0 && <span className="nav-count" data-tip={t("ui.sidebar.gesture_count", { count: g.bindings.length })}>{g.bindings.length}</span>
                   )}
-                </button>
+                </button>}
                 <button
                   type="button"
                   className="nav-twisty"
@@ -267,11 +449,35 @@ export function Sidebar({
                   </svg>
                 </button>
               </div>
-              {open && node.children.length > 0 && <div className="nav-children" role="group" aria-label={title}>{node.children.map(childItem)}</div>}
+              {open && node.children.length > 0 && <div className="nav-children" role="group" aria-label={title}>{node.children.map((c) => childItem(c, node.index))}</div>}
             </div>
+            </Fragment>
           );
         })}
+        {dropBefore === null && <div className="nav-drop-line" aria-hidden />}
       </ScrollPane>
+      {dragging && createPortal(
+        <div className="nav-drag-ghost" style={{ left: dragging.x + 14, top: dragging.y + 10 }} aria-hidden>
+          {dragging.scope ? <ScopeIcon scope={dragging.scope} /> : <AppIcon exe={dragging.exe} size={16} />}
+          <span>{dragging.label}</span>
+          {dropInto != null && (
+            <span className="nav-drag-hint">{dropInto < 0 ? t("ui.sidebar.drop_out") : t("ui.sidebar.drop_into", { group: scopeTitle(scopes[dropInto]) })}</span>
+          )}
+        </div>,
+        document.body,
+      )}
+      {menu && (
+        <SidebarMenu scopes={scopes} target={menu.target} x={menu.x} y={menu.y} title={scopeTitle} onClose={closeMenu} onCommand={onMenu}
+          onRename={(i) => {
+            if (filtering) closeSearch();
+            const g = groupOfSelection({ scopes }, { index: i });
+            if (g >= 0) setExpanded(scopes[g].id, true);
+            setRenaming(i);
+          }}
+          onOpenMember={(exe) => choose({ kind: "member", exe })}
+          onAddApp={onAddApp}
+          onAddGroup={onAddGroup} />
+      )}
 
       <div className="nav-group nav-bottom">
         <button type="button" className={`nav-item ${view.kind === "gestures" ? "on" : ""}`} onClick={() => choose({ kind: "gestures" })}>

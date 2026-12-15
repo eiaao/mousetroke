@@ -187,6 +187,7 @@ fn config(with_edge_combo: bool) -> Config {
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: false,
+        order: None,
         bindings,
     }];
     cfg
@@ -500,7 +501,7 @@ fn app_shape_wheel_precedes_global_straight_wheel() {
     cfg.scopes[0].bindings.push(bind("global-wheel", vec![RIGHT, trace(&DOWN_RIGHT), press(PatternKey::Wheel(1))]));
     let mut app = cfg.scopes[0].clone();
     app.kind = ScopeKind::App;
-    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false });
+    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false, order: None });
     app.bindings = vec![bind("app-wheel", vec![RIGHT, shape_step(&[(960, 540), (960, 740), (1160, 740)]), press(PatternKey::Wheel(1))])];
     cfg.scopes.push(app);
     let mut t = T::with_config(cfg);
@@ -535,7 +536,7 @@ fn app_shape_precedes_global_straight_and_allows_fallback() {
     let down_right = [(960, 540), (960, 740), (1160, 740)];
     let mut app = cfg.scopes[0].clone();
     app.kind = ScopeKind::App;
-    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false });
+    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false, order: None });
     app.bindings = vec![bind("app-shape", vec![RIGHT, shape_step(&down_right)])];
     cfg.scopes.push(app);
     let mut t = T::with_config(cfg);
@@ -564,7 +565,7 @@ fn disabled_shape_and_app_gestures_off_are_respected() {
     cfg.scopes[0].bindings.iter_mut().find(|b| b.name == "G").unwrap().disabled = true;
     let mut app = cfg.scopes[0].clone();
     app.kind = ScopeKind::App;
-    app.app = Some(mousetroke_core::schema::AppMatch { exe: "game.exe".into(), win_class: None, win_title: None, regex: false });
+    app.app = Some(mousetroke_core::schema::AppMatch { exe: "game.exe".into(), win_class: None, win_title: None, regex: false, order: None });
     app.disabled = true;
     cfg.scopes.push(app);
     let mut t = T::with_config(cfg);
@@ -1501,11 +1502,12 @@ fn app_with_gestures_disabled_is_left_alone() {
         name: "game".into(),
         name_key: None,
         kind: ScopeKind::App,
-        app: Some(mousetroke_core::schema::AppMatch { exe: "game.exe".into(), win_class: None, win_title: None, regex: false }),
+        app: Some(mousetroke_core::schema::AppMatch { exe: "game.exe".into(), win_class: None, win_title: None, regex: false, order: None }),
         special: None, members: Vec::new(), icon: None,
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: true,
+        order: None,
         bindings: vec![],
     });
     t.e.apply_config(cfg);
@@ -1886,6 +1888,49 @@ fn left_keys_respect_disabled_apps_and_fullscreen() {
     t.down(B::Left);
     assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass), "全屏暂停时不拦");
     t.up(B::Left);
+    assert!(t.executed().is_empty());
+}
+
+#[test]
+fn left_hold_then_right_click_runs_without_context_menu() {
+    let mut cfg = left_config();
+    cfg.scopes[0].bindings.push(bind("copy", vec![LEFT, RIGHT]));
+    let mut t = T::with_config(cfg);
+    // 拖选文字时点一下右键（#190）
+    assert_eq!(t.down(B::Left), Verdict::Pass);
+    t.drag(1100, 600);
+    assert_eq!(t.down(B::Right), Verdict::Swallow, "右键按下不开始右键手势");
+    assert_eq!(t.up(B::Right), Verdict::Swallow, "抬起也吞，不弹右键菜单");
+    assert!(t.executed().is_empty(), "松开左键才执行");
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert_eq!(t.executed(), ["copy"]);
+    assert_eq!(t.releases(), [B::Left]);
+    assert!(t.replays().is_empty(), "不补发右键单击");
+
+    // 先松开左键、再松开右键：右键抬起照样吞
+    t.down(B::Left);
+    t.down(B::Right);
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.executed(), ["copy", "copy"]);
+
+    // 拖选超过 3 秒才点右键也认：超时只针对键盘键
+    t.down(B::Left);
+    t.e.left_hold.as_mut().unwrap().started -= LEFT_KEYS_TIMEOUT + Duration::from_millis(10);
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    t.up(B::Right);
+    t.up(B::Left);
+    assert_eq!(t.executed(), ["copy", "copy", "copy"]);
+}
+
+#[test]
+fn right_click_during_left_hold_passes_without_binding() {
+    let mut t = T::with_config(left_config());
+    t.down(B::Left);
+    assert_eq!(t.down(B::Right), Verdict::Swallow, "没有左键 + 右键手势：照旧开始右键捕获");
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.replays().last(), Some(&(B::Right, true)), "补发右键单击");
+    assert_eq!(t.up(B::Left), Verdict::Pass);
     assert!(t.executed().is_empty());
 }
 

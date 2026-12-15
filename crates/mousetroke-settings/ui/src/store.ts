@@ -1,7 +1,7 @@
 import { useCallback, useReducer } from "react";
 import type { Config } from "./types";
 import { persistedAction } from "./actions";
-import { hasConflictPattern, uid } from "./gesture";
+import { hasConflictPattern, uid, untouchedNew } from "./gesture";
 import { checkRefs, repairRefs } from "./library";
 
 // 配置编辑状态：不可变更新 + 撤销/重做。
@@ -110,9 +110,11 @@ export function updateScope(c: Config, scopeIdx: number, f: (s: Config["scopes"]
 
 /** 加载和导入的绑定保留单击手势能力；先标记来源再归一化草稿。 */
 /** 导入的配置也先维护手势库不变式（后端加载已检查，这里兜底）。 */
-function loadedConfig(config: Config): Config {
+/** 上次新建后没改过就关掉窗口的手势在这里清掉（#193）。 */
+export function loadedConfig(config: Config): Config {
   const c = repairRefs({ ...config, gestures: config.gestures ?? [] });
-  return withBindingIds({ ...c, scopes: c.scopes.map((scope) => ({ ...scope, bindings: scope.bindings.map((binding) => ({ ...binding, loaded: true })) })) });
+  const loaded = withBindingIds({ ...c, scopes: c.scopes.map((scope) => ({ ...scope, bindings: scope.bindings.map((binding) => ({ ...binding, loaded: true })) })) });
+  return { ...loaded, scopes: loaded.scopes.map((scope) => ({ ...scope, bindings: scope.bindings.filter((b) => !untouchedNew(b)) })) };
 }
 
 /** 稳定标识跨编辑与排序保留；界面新建的未完成手势始终以草稿停用。 */

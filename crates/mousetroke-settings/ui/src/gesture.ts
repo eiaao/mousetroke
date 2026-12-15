@@ -250,7 +250,7 @@ export function describePattern(pattern: Step[]): string {
     m.trigger.kind === "edge"
       ? t(`ui.pattern.move_to_edge.${m.trigger.edge}` as MsgKey)
       : buttonPhrase(m.trigger.button, mods.length > 0 && items.length === 0 ? "click" : "hold");
-  const parts = items.map((it) => (it.kind === "trace" ? t("ui.pattern.draw", { arrows: arrows(it.points) || t("ui.pattern.stroke") }) : it.kind === "shape" ? t("ui.pattern.draw_shape") : keyTagName(it.key)));
+  const parts = items.map((it) => (it.kind === "trace" ? t("ui.pattern.draw", { arrows: arrows(it.points) || t("ui.pattern.stroke") }) : it.kind === "shape" ? t("ui.pattern.draw_shape") : it.key.startsWith("mouse:") ? buttonPhrase(it.key.slice(6) as MouseButton, "click") : keyTagName(it.key)));
   return [...mods.map(modName), head, ...parts].join(t("ui.pattern.join"));
 }
 
@@ -323,12 +323,13 @@ export function withMods(m: PatternModel, mods: number[]): PatternModel {
   return { ...m, items: [...sorted.map((c): PatternItem => ({ kind: "key", key: `kb:${c}` })), ...rest] };
 }
 
-/** 可用作“按住左键”后续步骤的键标签：非修饰键的键盘键。 */
+/** 可用作“按住左键”后续步骤的键标签：非修饰键的键盘键，或左键以外的鼠标键（#190）。 */
 export function isLeftKeyTag(key: string): boolean {
+  if (key.startsWith("mouse:")) return key !== "mouse:left";
   return key.startsWith("kb:") && !isModifierVk(Number(key.slice(3)));
 }
 
-/** “按住左键 + 键盘键”手势（#163），与引擎 `is_left_keys_pattern` 一致。 */
+/** “按住左键 + 键”手势（#163、#190），与引擎 `is_left_keys_pattern` 一致。 */
 export function isLeftKeysPattern(pattern: Step[]): boolean {
   const [first, ...rest] = pattern;
   return first?.type === "press" && first.key === "mouse:left" && rest.length > 0 && rest.every((s) => s.type === "press" && isLeftKeyTag(s.key));
@@ -554,6 +555,11 @@ export function newBinding(): Binding {
     hide_label: false,
     secured: false,
   };
+}
+
+/** 新建后什么都没改过（没选动作、没加步骤、名字还是默认的）：离开或重新打开设置时丢掉（#193）。 */
+export function untouchedNew(b: Binding): boolean {
+  return !!b.draft && !!b.actionUnselected && b.pattern.length === 1 && !b.name_key && (b.name === t("ui.app.new_gesture") || b.name === t("ui.app.new_edge"));
 }
 
 export function uid(): string {

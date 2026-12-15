@@ -334,12 +334,17 @@ pub fn is_modifier_vk(vk: u16) -> bool {
     matches!(vk, 0x10..=0x12 | 0x5B | 0x5C | 0xA0..=0xA5)
 }
 
-/// “按住左键 + 键盘键”手势：左键开头，后面至少一个非修饰键的键盘键，且只有键盘键（#163）。
+/// “按住左键 + 键”手势：左键开头，后面至少一步，每步是非修饰键的键盘键（#163）或左键以外的鼠标键（#190）。
 /// 左键不拦截，所以只有这种形状能触发；其他以左键开头的模式不生效。
 pub fn is_left_keys_pattern(pattern: &[Step]) -> bool {
     matches!(pattern.first(), Some(Step::Press { key: PatternKey::Mouse(MouseButton::Left) }))
         && pattern.len() >= 2
-        && pattern[1..].iter().all(|s| matches!(s, Step::Press { key: PatternKey::Keyboard(vk) } if !is_modifier_vk(*vk)))
+        && pattern[1..].iter().all(|s| match s {
+            Step::Press { key: PatternKey::Keyboard(vk) } => !is_modifier_vk(*vk),
+            // 按住左键时点别的鼠标键（#190）
+            Step::Press { key: PatternKey::Mouse(b) } => *b != MouseButton::Left,
+            _ => false,
+        })
 }
 
 /// 配置中是否有启用的“按住左键 + 键盘键”手势；没有时引擎完全不跟踪左键。
@@ -401,7 +406,7 @@ mod tests {
     }
 
     fn scope(kind: ScopeKind, bindings: Vec<Binding>) -> Scope {
-        Scope { id: "s".into(), name: "s".into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, bindings }
+        Scope { id: "s".into(), name: "s".into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, order: None, bindings }
     }
 
     const RIGHT: Step = Step::Press { key: PatternKey::Mouse(MouseButton::Right) };
@@ -678,6 +683,9 @@ mod tests {
         assert!(!is_left_keys_pattern(&[left.clone(), Step::Trace { points: vec![0, 0, 0, 50] }]), "左键画轨迹不生效");
         assert!(!is_left_keys_pattern(&[left.clone(), kb(0x42), Step::Press { key: PatternKey::Wheel(1) }]));
         assert!(!is_left_keys_pattern(&[RIGHT, kb(0x42)]));
+        assert!(is_left_keys_pattern(&[left.clone(), RIGHT]), "按住左键点右键");
+        assert!(is_left_keys_pattern(&[left.clone(), RIGHT, kb(0x42)]));
+        assert!(!is_left_keys_pattern(&[left.clone(), left.clone()]), "左键不能接左键");
 
         let mut off = binding("off", vec![left.clone(), kb(0x42)]);
         off.disabled = true;

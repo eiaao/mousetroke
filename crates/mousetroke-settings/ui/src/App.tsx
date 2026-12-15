@@ -6,7 +6,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Action, Binding, Config, EngineStatus, ImportPlan, InitState, Scope, Step } from "./types";
 import { api, errText } from "./api";
 import { initActionCatalog } from "./actions";
-import { actionSummary, conflicts, decompose, fileName, gestureName, keyseqToCaps, newBinding, nowSeconds, uid } from "./gesture";
+import { actionSummary, conflicts, decompose, fileName, gestureName, keyseqToCaps, newBinding, nowSeconds, uid, untouchedNew } from "./gesture";
 import { displayName, initLang, t, useLang } from "./i18n";
 import { updateBinding, updateScope, useConfigStore } from "./store";
 import { presetDefinition, presetName } from "./actions";
@@ -17,7 +17,7 @@ import {
 import { GestureDetail, GestureLibrary, conflictLines, placeText, type LibraryFilter, type LibraryTab } from "./components/GestureLibrary";
 import { GesturePicker } from "./components/GesturePicker";
 import { ImportWizard } from "./components/ImportWizard";
-import { Sidebar, scopeTitle, type View } from "./components/Sidebar";
+import { Sidebar, scopeTitle, type NavCommand, type View } from "./components/Sidebar";
 import { StatsPage } from "./components/StatsPage";
 import { BindingList, type ListFilter, type ListTab } from "./components/BindingList";
 import { Editor } from "./components/Editor";
@@ -30,6 +30,7 @@ import { NavIcon } from "./components/Icons";
 import { AppGroupSelect, DeleteGroupDialog, GroupMembers, IconPicker, NewGroupDialog, cachedAppName } from "./components/Groups";
 import { addMembers, groupIndexOf, newGroupScope, removeMembers, setAppGroup } from "./groups";
 import { appScopeIndex, memberFallbackName } from "./sidebarTree";
+import { setGroupOrder, setOrder } from "./sidebarDrag";
 import { TipLayer } from "./components/Tip";
 import { Guide, guideUnseen, permissionsReady } from "./components/Guide";
 import { About } from "./components/About";
@@ -102,6 +103,11 @@ interface ToastMsg {
   extra?: ToastExtra;
   /** 带撤销的提示出现时的配置版本；之后再有修改，撤销就不再对应这次操作。 */
   rev?: number;
+}
+
+/** 分组里还没单独设置的程序第一次写进配置时用的程序项。 */
+function memberScopeOf(exe: string, id: string): Scope {
+  return { id, name: cachedAppName(exe) || memberFallbackName(exe), kind: "app", app: { exe: appIdentity(exe), regex: false }, bindings: [] };
 }
 
 function Main({ init }: { init: InitState }) {
@@ -349,6 +355,9 @@ function Main({ init }: { init: InitState }) {
     if (selected == null && libSelected == null) return;
     const onMouseDown = (e: MouseEvent) => {
       if (!(e.target instanceof Element) || e.target.closest(".editor, .modal-backdrop, .popover, .toast, [role='option']")) return;
+      // 正在列表里改名：先提交名字，免得刚新建的手势被当成没改过的丢掉
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active.classList.contains("nav-rename")) active.blur();
       if (selected != null) setSelected(null);
       if (libSelected != null) setLibSelected(null);
     };
@@ -359,11 +368,7 @@ function Main({ init }: { init: InitState }) {
   // 分组里还没有单独设置的程序（#170）：先用临时的程序作用域显示，第一次修改时才写进配置
   const memberExe = view.kind === "member" ? view.exe : null;
   const memberId = useMemo(() => uid(), [memberExe]); // eslint-disable-line react-hooks/exhaustive-deps
-  const memberScope = useMemo<Scope | undefined>(() => {
-    if (!memberExe) return undefined;
-    const fallback = memberFallbackName(memberExe);
-    return { id: memberId, name: cachedAppName(memberExe) || fallback, kind: "app", app: { exe: appIdentity(memberExe), regex: false }, bindings: [] };
-  }, [memberExe, memberId]);
+  const memberScope = useMemo<Scope | undefined>(() => (memberExe ? memberScopeOf(memberExe, memberId) : undefined), [memberExe, memberId]);
   /** 成员视图下先补上程序作用域（放在最后），其余视图原样返回。 */
   const withMemberScope = (c: Config): Config => (memberScope && appScopeIndex(c, memberScope.app!.exe) < 0 ? { ...c, scopes: [...c.scopes, memberScope] } : c);
   // 写进配置后切到真正的程序页；不再是任何分组的成员时（移出、撤销）回到所有程序
@@ -421,6 +426,19 @@ function Main({ init }: { init: InitState }) {
     openBinding(scope.bindings.length);
     setAutoPickKey(b.uiId!);
   };
+  // 离开新建后什么都没改过的手势（选别的、切换页面、点空白收起）时直接丢掉（#193）
+  const curBinding = scope && sel != null ? scope.bindings[sel]?.uiId : undefined;
+  const leaving = useRef<{ scope: string; uiId: string } | null>(null);
+  useEffect(() => {
+    const prev = leaving.current;
+    leaving.current = scope && curBinding ? { scope: scope.id, uiId: curBinding } : null;
+    if (!prev || (prev.scope === scope?.id && prev.uiId === curBinding)) return;
+    const si = config.scopes.findIndex((x) => x.id === prev.scope);
+    const bi = si >= 0 ? config.scopes[si].bindings.findIndex((b) => b.uiId === prev.uiId) : -1;
+    if (bi < 0 || !untouchedNew(config.scopes[si].bindings[bi])) return;
+    edit((c) => updateScope(c, si, (x) => ({ ...x, bindings: x.bindings.filter((b) => b.uiId !== prev.uiId) })));
+    if (si === scopeIdx && sel != null && bi < sel) setSelectedRaw(sel - 1);
+  }, [scope?.id, curBinding]); // eslint-disable-line react-hooks/exhaustive-deps
   const deleteBinding = (i: number) => {
     if (!scope) return;
     const name = displayName(scope.bindings[i]?.name, scope.bindings[i]?.name_key);
@@ -596,23 +614,85 @@ function Main({ init }: { init: InitState }) {
   const removeMember = (exe: string) => {
     const g = groupIndexOf(config, exe);
     if (g < 0) return;
-    const name = scope ? scopeTitle(scope) : exe;
+    const name = cachedAppName(exe) || memberFallbackName(exe);
     edit((c) => removeMembers(c, g, [exe]));
     notify(t("ui.groups.member_removed", { name, group: scopeTitle(config.scopes[g]) }), t("common.undo"), () => {
       store.undo();
       setView({ kind: "member", exe });
     });
   };
-  const deleteScope = () => {
-    if (!scope) return;
-    const title = scopeTitle(scope);
-    edit((c) => ({ ...c, scopes: c.scopes.filter((_, i) => i !== scopeIdx) }));
-    setView({ kind: "scope", index: globalIdx > scopeIdx ? globalIdx - 1 : globalIdx });
-    setSelected(null);
+  const deleteScope = (at = scopeIdx) => {
+    const target = config.scopes[at];
+    if (!target) return;
+    const title = scopeTitle(target);
+    edit((c) => ({ ...c, scopes: c.scopes.filter((_, i) => i !== at) }));
+    // 从侧栏右键删的不是当前页时留在原处（后面的位置前移一格）
+    if (scopeIdx !== at) {
+      if (view.kind === "scope" && view.index > at) setView({ kind: "scope", index: view.index - 1 });
+    } else {
+      setView({ kind: "scope", index: globalIdx > at ? globalIdx - 1 : globalIdx });
+      setSelected(null);
+    }
     notify(t("ui.app.deleted", { name: title }), t("common.undo"), () => {
       store.undo();
-      setView({ kind: "scope", index: scopeIdx });
+      setView({ kind: "scope", index: at });
+      setSelected(null);
     });
+  };
+  /** 侧栏右键菜单（#193）：要打开对话框的先切到那一页，对话框按当前页工作。 */
+  const navCommand = (cmd: NavCommand) => {
+    const go = (index: number) => {
+      if (view.kind !== "scope" || view.index !== index) openView({ kind: "scope", index });
+    };
+    switch (cmd.type) {
+      case "new_gesture": {
+        const b = { ...newBinding(), name: t("ui.app.new_gesture") };
+        const at = config.scopes[cmd.index].bindings.length;
+        edit((c) => updateScope(c, cmd.index, (s) => ({ ...s, bindings: [...s.bindings, b] })));
+        go(cmd.index);
+        setListTab("gesture");
+        setListFilter("all");
+        openBinding(at);
+        setAutoPickKey(b.uiId!);
+        return;
+      }
+      case "icon":
+        go(cmd.index);
+        setIconPicking(true);
+        return;
+      case "add_members":
+        setMemberPicking(cmd.index);
+        return;
+      case "off":
+        edit((c) => updateScope(c, cmd.index, (s) => ({ ...s, disabled: s.disabled ? undefined : true })));
+        return;
+      case "inherit":
+        edit((c) => updateScope(c, cmd.index, (s) => ({ ...s, inherit_global: s.inherit_global === false })));
+        return;
+      case "delete":
+        if (config.scopes[cmd.index].kind === "group" && config.scopes[cmd.index].bindings.length > 0) {
+          go(cmd.index);
+          setConfirmDeleteGroup(true);
+        } else deleteScope(cmd.index);
+        return;
+      case "move":
+      case "place": {
+        const own = appScopeIndex(config, cmd.exe);
+        const name = own >= 0 ? scopeTitle(config.scopes[own]) : cachedAppName(cmd.exe) || memberFallbackName(cmd.exe);
+        const changed = groupIndexOf(config, cmd.exe) !== cmd.group;
+        // 移出分组的成员没有单独设置时补上程序项，免得从侧栏消失（与程序页的“所属分组”一致）
+        const moved = (c: Config) => (!changed ? c : setAppGroup(cmd.group < 0 && appScopeIndex(c, cmd.exe) < 0 ? { ...c, scopes: [...c.scopes, memberScopeOf(cmd.exe, uid())] } : c, cmd.exe, cmd.group));
+        edit((c) => (cmd.type === "place" ? setOrder(moved(c), cmd.group, cmd.keys) : moved(c)));
+        if (changed) notify(cmd.group < 0 ? t("ui.sidebar.moved_out", { name }) : t("ui.sidebar.moved_to", { name, group: scopeTitle(config.scopes[cmd.group]) }), t("common.undo"), undo);
+        return;
+      }
+      case "order":
+        edit((c) => setGroupOrder(c, cmd.groups));
+        return;
+      case "remove_member":
+        removeMember(cmd.exe);
+        return;
+    }
   };
 
   const replaceConfig = async (c: Config, message: string) => {
@@ -798,6 +878,9 @@ function Main({ init }: { init: InitState }) {
         gesturesNew={!seen && gesturesOf(config).length === 0}
         onAddApp={() => setPicking(true)}
         onAddGroup={() => setNewGroup(true)}
+        onRename={(i, name) => edit((c) => updateScope(c, i, (s) => ({ ...s, name, name_key: undefined })))}
+        onMenu={navCommand}
+        gestureSelected={sel != null && (view.kind === "scope" || view.kind === "member")}
         engine={engine}
         onStartEngine={() => api.startEngine().then(setEngine, (e) => notify(errText(e)))}
         saveState={saveState}
@@ -856,6 +939,7 @@ function Main({ init }: { init: InitState }) {
               if (scope && b?.uiId) setTransferRef({ scopeId: scope.id, uiId: b.uiId });
             }}
             onToggle={toggleBinding}
+            onRename={(i, name) => edit((c) => updateBinding(c, scopeIdx, i, (b) => ({ ...b, name, name_key: undefined })))}
             onScopeChange={(f, k) => edit((c) => updateScope(withMemberScope(c), scopeIdx, f), k)}
             onDeleteScope={() => (memberExe ? removeMember(memberExe) : scope.kind === "group" && scope.bindings.length > 0 ? setConfirmDeleteGroup(true) : deleteScope())}
             clash={clash}

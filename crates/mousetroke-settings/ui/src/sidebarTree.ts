@@ -31,6 +31,8 @@ export function appScopeIndex(c: Pick<Config, "scopes">, exe: string): number {
  */
 export function sidebarTree(c: Pick<Config, "scopes">, title: (s: Scope) => string, lang: string, hidden: (exe: string) => boolean = () => false): NavNode[] {
   const cmp = (a: string, b: string) => a.localeCompare(b, lang);
+  // 手动排过的（有序号）在前按序号，没排过的在后按名称（#193）
+  const byOrder = (a?: number, b?: number) => (a ?? Infinity) - (b ?? Infinity) || 0;
   const rank = (s: Scope) => (s.kind === "global" ? 0 : s.kind === "special" ? 1 : 2);
   const top: NavNode[] = c.scopes
     .map((s, index) => ({ s, index }))
@@ -39,13 +41,14 @@ export function sidebarTree(c: Pick<Config, "scopes">, title: (s: Scope) => stri
     .map(({ index }) => ({ type: "scope", index }));
 
   const placed = new Set<number>();
-  c.scopes.forEach((g, gi) => {
-    if (!isGroup(g)) return;
+  const groups = c.scopes.map((g, gi) => ({ g, gi })).filter(({ g }) => isGroup(g));
+  groups.sort((a, b) => byOrder(a.g.order, b.g.order) || a.gi - b.gi);
+  groups.forEach(({ g, gi }) => {
     const seen = new Set<string>();
-    const children: { child: NavChild; name: string }[] = [];
+    const children: { child: NavChild; name: string; order?: number }[] = [];
     for (const m of g.members ?? []) {
       if (m.regex) {
-        children.push({ child: { type: "member", exe: m.exe, regex: true }, name: m.exe });
+        children.push({ child: { type: "member", exe: m.exe, regex: true }, name: m.exe, order: m.order });
         continue;
       }
       const key = identityKey(m.exe);
@@ -54,17 +57,17 @@ export function sidebarTree(c: Pick<Config, "scopes">, title: (s: Scope) => stri
       const ai = appScopeIndex(c, m.exe);
       if (ai >= 0) {
         placed.add(ai);
-        children.push({ child: { type: "scope", index: ai }, name: title(c.scopes[ai]) });
-      } else if (!hidden(m.exe)) children.push({ child: { type: "member", exe: appIdentity(m.exe), regex: false }, name: memberFallbackName(m.exe) });
+        children.push({ child: { type: "scope", index: ai }, name: title(c.scopes[ai]), order: m.order });
+      } else if (!hidden(m.exe)) children.push({ child: { type: "member", exe: appIdentity(m.exe), regex: false }, name: memberFallbackName(m.exe), order: m.order });
     }
-    children.sort((a, b) => cmp(a.name, b.name));
+    children.sort((a, b) => byOrder(a.order, b.order) || cmp(a.name, b.name));
     top.push({ type: "group", index: gi, children: children.map((x) => x.child) });
   });
 
   c.scopes
     .map((s, index) => ({ s, index }))
     .filter(({ s, index }) => s.kind === "app" && !placed.has(index))
-    .sort((a, b) => cmp(title(a.s), title(b.s)))
+    .sort((a, b) => byOrder(a.s.order, b.s.order) || cmp(title(a.s), title(b.s)))
     .forEach(({ index }) => top.push({ type: "scope", index }));
   return top;
 }

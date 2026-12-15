@@ -872,6 +872,58 @@ for (const recovery of ["defaults", "import"]) test(`unreadable config blocks al
   }
 });
 
+test("离开新建后没改过的手势就丢掉，改过名字的留下（#193）", async () => {
+  setup();
+  const { App } = await server.ssrLoadModule("/src/App.tsx");
+  const config = JSON.parse(readFileSync(new URL("../../../mousetroke-core/assets/default-config.json", import.meta.url), "utf8"));
+  config.settings = JSON.parse(readFileSync(new URL("../../../../tools/uitest/config.json", import.meta.url), "utf8")).settings;
+  config.scopes = [{ ...config.scopes[0], bindings: [] }];
+  const originalApi = { ...api };
+  const originalInternals = window.__TAURI_INTERNALS__;
+  const originalEvents = window.__TAURI_EVENT_PLUGIN_INTERNALS__;
+  const saved = [];
+  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+  window.__TAURI_INTERNALS__ = {
+    metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } },
+    transformCallback: (fn) => fn,
+    invoke: async (cmd, args) => {
+      if (cmd === "save_config") saved.push(args.config);
+      return cmd === "plugin:event|listen" ? 1 : null;
+    },
+  };
+  Object.assign(api, {
+    initState: async () => ({ platform: "windows", config, loadError: null, configPath: "config.json", engine: { running: true, autostart: false, exeFound: true }, systemLangs: ["zh-CN"], actionCatalog: fixture }),
+    actionCatalog: async () => fixture,
+    setUiLang: async () => {},
+    appIcons: async () => ({}),
+  });
+  globalThis.Element = dom.window.Element;
+  const view = await mount(createElement(App));
+  const rows = () => view.el.querySelectorAll(".rows .row").length;
+  const leave = () => act(async () => document.body.dispatchEvent(new dom.window.MouseEvent("mousedown", { bubbles: true })));
+  try {
+    await click(button(view.el, t("ui.list.add_gesture")));
+    await key(document.activeElement, "Escape");
+    assert.equal(rows(), 1);
+    await leave();
+    assert.equal(rows(), 0, "没改过的离开就删");
+
+    await click(button(view.el, t("ui.list.add_gesture")));
+    await key(document.activeElement, "Escape");
+    await input(view.el.querySelector(".editor-name"), "留着");
+    await leave();
+    assert.equal(rows(), 1, "改了名字的留下");
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 420)));
+    assert.deepEqual(saved.at(-1).scopes[0].bindings.map((b) => b.name), ["留着"]);
+  } finally {
+    await view.close();
+    window.__TAURI_INTERNALS__ = originalInternals;
+    window.__TAURI_EVENT_PLUGIN_INTERNALS__ = originalEvents;
+    Object.assign(api, originalApi);
+    delete globalThis.Element;
+  }
+});
+
 for (const togglePath of ["row", "editor"]) for (const selectAction of [false, true]) test(`${togglePath} toggles preserve draft state and persistence safety with action selected: ${selectAction}`, async () => {
   setup();
   const { App } = await server.ssrLoadModule("/src/App.tsx");
@@ -1373,23 +1425,25 @@ test("single click selects, double click / Enter / edit button / context menu op
   await view.close();
 });
 
-test("hold-left trigger keeps only keyboard keys and offers only keys (#163)", async () => {
+test("hold-left trigger keeps keys and mouse clicks, offers no trace or wheel (#163, #190)", async () => {
   setup();
   const binding = { ...keys.newBinding(), disabled: false, draft: undefined, actionUnselected: undefined, action: { type: "key_sequence", keys: "^c" },
     pattern: [{ type: "press", key: "mouse:right" }, { type: "trace", points: [0, 0, 0, 50] }, { type: "press", key: "kb:66" }, { type: "press", key: "wheel:1" }] };
   const view = await mountGestureEditor(binding, true);
   const left = [...view.el.querySelectorAll(".pattern-editor .segmented button")].find((b) => b.textContent === keys.buttonPhrase("left", "hold"));
   await click(left);
-  assert.deepEqual(view.binding.pattern, [{ type: "press", key: "mouse:left" }, { type: "press", key: "kb:66" }], "切到左键只保留键盘键");
+  assert.deepEqual(view.binding.pattern, [{ type: "press", key: "mouse:left" }, { type: "press", key: "kb:66" }], "切到左键只保留键盘键和鼠标键");
   assert.ok(view.el.textContent.includes(t("ui.pattern.left_keys_help")));
   assert.equal(view.el.querySelector(".recorder, .shape-recorder"), null, "左键不显示录制画布");
   await click(view.el.querySelector(".chip-add"));
   const items = [...view.el.querySelectorAll(".add-step [role=menuitem]")];
-  assert.deepEqual(items.map((b) => b.textContent), [t("ui.pattern.hold_key")], "只能添加键盘键");
+  assert.deepEqual(items.map((b) => b.textContent), [...["right", "middle", "x1", "x2"].map((b) => keys.buttonName(b)), t("ui.pattern.hold_key")], "只能添加鼠标键和键盘键");
   await view.close();
 
   assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }]), false, "只有左键不算完成");
   assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "kb:17" }]), false, "修饰键不算");
   assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "trace", points: [0, 0, 0, 50] }]), false);
   assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "kb:69" }, { type: "press", key: "kb:87" }]), true);
+  assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "mouse:right" }]), true, "按住左键点右键");
+  assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "mouse:left" }]), false, "左键不能接左键");
 });

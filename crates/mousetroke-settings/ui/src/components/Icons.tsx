@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { MouseButton } from "../types";
 import { api } from "../api";
+import { ICON_DATA_PREFIX } from "../iconCrop";
 
 /** 关于页的 GitHub Star 图标。 */
 export function StarIcon() {
@@ -278,6 +279,7 @@ const GROUP_ICON_PATHS: Record<string, React.ReactNode> = {
 /** 分组图标：内置图标键，或 "app:<程序身份>" 用成员程序的图标；未知键回落为文件夹。 */
 export function GroupIcon({ icon, size = 16 }: { icon?: string | null; size?: number }) {
   if (icon?.startsWith("app:")) return <AppIcon exe={icon.slice(4)} size={size} />;
+  if (icon?.startsWith(ICON_DATA_PREFIX)) return <img className="ico ico-img" src={icon} width={size} height={size} alt="" aria-hidden />;
   return (
     <svg className="ico" width={size} height={size} viewBox="0 0 16 16" aria-hidden>
       {/* 只认自己定义的图标名：手改配置里的 "__proto__" 等不会取到原型对象 */}

@@ -5160,3 +5160,214 @@ button.stats-bar:hover {
   color: inherit;
   font-weight: 600;
 }
+
+/* 侧栏里改名（#193） */
+.nav-item.nav-renaming {
+  gap: 8px;
+  padding-right: 34px;
+  background: var(--panel);
+}
+
+.nav-rename {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--trail);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+
+/* 自带一圈主题色边框，不再叠全局的聚焦外框 */
+.nav-rename:focus-visible {
+  box-shadow: none;
+}
+
+/* 手势列表的行里改名：和名字同宽 */
+.row-name .nav-rename {
+  max-width: 260px;
+  font-weight: inherit;
+}
+
+/* 侧栏右键菜单：勾选项和“移到分组”的下一级 */
+.popover button.context-check {
+  position: relative;
+  padding-left: 28px;
+}
+
+.popover button.context-check[aria-checked="true"]::before {
+  content: "✓";
+  position: absolute;
+  left: 10px;
+  color: var(--trail);
+}
+
+.popover button.context-check:disabled {
+  color: var(--faint);
+}
+
+.nav-context-move {
+  position: relative;
+}
+
+/* 主菜单和子菜单之间的空隙：鼠标移过去时不算离开 */
+.nav-context-move::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 12px;
+}
+
+.nav-context-move > button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  text-align: left;
+}
+
+.nav-context-move > button::after {
+  content: "›";
+  color: var(--faint);
+}
+
+.nav-context-move > button:hover,
+.nav-context-move > button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.nav-context-sub.popover {
+  top: -7px;
+  left: calc(100% + 4px);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* 自定义分组图标（#193） */
+.ico-img {
+  border-radius: 3px;
+  object-fit: contain;
+}
+
+.checker {
+  background: repeating-conic-gradient(color-mix(in srgb, var(--ink) 8%, transparent) 0% 25%, transparent 0% 50%) 50% / 12px 12px;
+}
+
+.icon-crop-main {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  margin: 10px 0 14px;
+}
+
+.icon-crop-view {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.icon-crop-view:active {
+  cursor: grabbing;
+}
+
+.icon-crop-previews {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.icon-crop-preview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  outline: 1px solid var(--line-soft);
+}
+
+.icon-crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-crop-zoom input {
+  flex: 1;
+}
+
+/* 侧栏拖动（#193） */
+.nav-drag-ghost {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.nav-drag-ghost > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nav-drag-hint {
+  color: var(--trail);
+  font-size: 12px;
+}
+
+.nav-folder.drop-into > .nav-folder-row .nav-item {
+  background: var(--trail-soft);
+  box-shadow: inset 0 0 0 1.5px var(--trail);
+}
+
+.nav-tree.drop-out .scroll-view {
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--trail) 50%, transparent);
+}
+
+.nav-drop-line {
+  height: 2px;
+  margin: -1px 6px;
+  border-radius: 1px;
+  background: var(--trail);
+}
+
+/* 程序拖到两行之间：插入线画在这一行的上边或下边 */
+.nav-item.drop-before::after,
+.nav-item.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--trail);
+  pointer-events: none;
+}
+
+.nav-item.drop-before::after {
+  top: -2px;
+}
+
+.nav-item.drop-after::after {
+  bottom: -2px;
+}

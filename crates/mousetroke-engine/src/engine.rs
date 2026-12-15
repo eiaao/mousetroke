@@ -235,6 +235,8 @@ pub struct Engine {
     left_hold: Option<LeftHold>,
     /// 被吞下按下、尚未抬起的键（抬起也要吞；按着不放的自动重复也吞）。
     swallowed_keys: Vec<u16>,
+    /// 按住左键时被吞下按下、尚未抬起的鼠标键（#190）：左键先松开，它的抬起也要吞，免得弹出右键菜单。
+    swallowed_buttons: Vec<MouseButton>,
     /// 配置中出现的边缘/角落值。
     edge_triggers: Vec<u8>,
     paused: bool,
@@ -304,6 +306,7 @@ impl Engine {
             left_keys: false,
             left_hold: None,
             swallowed_keys: Vec::new(),
+            swallowed_buttons: Vec::new(),
             edge_triggers: Vec::new(),
             paused: false,
             live_label: None,
@@ -552,6 +555,9 @@ impl Engine {
 
     fn on_mouse_down(&mut self, btn: MouseButton, x: i32, y: i32) -> Verdict {
         let Some(cap) = &mut self.capture else {
+            if btn != MouseButton::Left && self.left_hold_button(btn) {
+                return Verdict::Swallow;
+            }
             return self.try_start_button(btn, x, y);
         };
         if cap.trigger == Trigger::Button(btn) {
@@ -613,6 +619,10 @@ impl Engine {
     }
 
     fn on_mouse_up(&mut self, btn: MouseButton) -> Verdict {
+        if let Some(i) = self.swallowed_buttons.iter().position(|b| *b == btn) {
+            self.swallowed_buttons.remove(i);
+            return Verdict::Swallow;
+        }
         if btn == MouseButton::Left {
             if let Some(hold) = self.left_hold.take() {
                 return self.finish_left_hold(hold);
@@ -871,18 +881,47 @@ impl Engine {
         }
         let mut presses = hold.presses.clone();
         presses.push(PatternKey::Keyboard(vk));
-        let steps = matcher::build_steps(Trigger::Button(MouseButton::Left), &presses, None);
-        let scopes = matcher::resolve_scopes(&self.cfg, hold.target.is_desktop, hold.target.exe.as_deref());
-        // 只看有效的“左键 + 键”手势：混了轨迹等步骤的永远不会触发，不能为它吞键
-        let feasible = scopes.iter().flat_map(|s| &s.bindings).any(|b| {
-            !b.disabled && matcher::is_left_keys_pattern(&b.pattern) && b.pattern.len() >= steps.len() && b.pattern.iter().zip(&steps).all(|(p, q)| p == q)
-        });
-        if !feasible {
+        if !self.left_hold_feasible(&presses) {
             return Verdict::Pass;
         }
+        let Some(hold) = &mut self.left_hold else {
+            return Verdict::Pass;
+        };
         hold.presses = presses;
         self.swallowed_keys.push(vk);
         Verdict::Swallow
+    }
+
+    /// 按住左键时按下别的鼠标键（#190，如“选中文字时点右键复制”）：能接上某个左键手势才吞下按下和抬起。
+    /// 不受 [`LEFT_KEYS_TIMEOUT`] 限制：拖选长文字常超过 3 秒，而超时只为不误拦打字。
+    fn left_hold_button(&mut self, btn: MouseButton) -> bool {
+        let Some(hold) = &mut self.left_hold else {
+            return false;
+        };
+        let mut presses = hold.presses.clone();
+        presses.push(PatternKey::Mouse(btn));
+        if !self.left_hold_feasible(&presses) {
+            return false;
+        }
+        let Some(hold) = &mut self.left_hold else {
+            return false;
+        };
+        hold.presses = presses;
+        self.swallowed_buttons.push(btn);
+        true
+    }
+
+    /// 按住左键后依次按下 `presses`，能否接上某个有效的“左键 + 键”手势。
+    /// 混了轨迹等步骤的永远不会触发，不能为它吞键。
+    fn left_hold_feasible(&self, presses: &[PatternKey]) -> bool {
+        let Some(hold) = &self.left_hold else {
+            return false;
+        };
+        let steps = matcher::build_steps(Trigger::Button(MouseButton::Left), presses, None);
+        let scopes = matcher::resolve_scopes(&self.cfg, hold.target.is_desktop, hold.target.exe.as_deref());
+        scopes.iter().flat_map(|s| &s.bindings).any(|b| {
+            !b.disabled && matcher::is_left_keys_pattern(&b.pattern) && b.pattern.len() >= steps.len() && b.pattern.iter().zip(&steps).all(|(p, q)| p == q)
+        })
     }
 
     /// 松开左键：整串命中则吞下抬起，交给平台补发抬起并执行动作；否则放行。
@@ -1403,6 +1442,7 @@ impl Engine {
                     inherit_global: true,
                     fullscreen_policy: Default::default(),
                     disabled: true,
+                    order: None,
                     bindings: Vec::new(),
                 });
             }
