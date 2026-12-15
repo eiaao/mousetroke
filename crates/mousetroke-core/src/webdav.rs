@@ -15,6 +15,8 @@ pub const CONTENT_TYPE: &str = "application/json";
 pub enum Method {
     Get,
     Put,
+    /// 查看目录（`Depth: 0`）；坚果云等服务器拒绝 GET 目录（403），PROPFIND 返回 207。
+    Propfind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,7 +26,10 @@ pub enum Error {
     Network,
     Auth,
     NotFound,
+    /// 409：父文件夹不存在或路径冲突。
     Conflict,
+    /// 423：远端文件被锁定。
+    Locked,
     Quota,
     TooLarge,
     /// 远端返回的不是可解析的 Mousetroke 配置（格式错、编码错或无关 JSON）。
@@ -40,6 +45,7 @@ impl Error {
             Self::Auth => keys::UI_SYNC_ERROR_AUTH,
             Self::NotFound => keys::UI_SYNC_ERROR_NOT_FOUND,
             Self::Conflict => keys::UI_SYNC_ERROR_CONFLICT,
+            Self::Locked => keys::UI_SYNC_ERROR_CONFLICT,
             Self::Quota => keys::UI_SYNC_ERROR_QUOTA,
             Self::TooLarge => keys::UI_SYNC_ERROR_TOO_LARGE,
             Self::InvalidContent => keys::UI_SYNC_ERROR_INVALID_CONTENT,
@@ -48,7 +54,7 @@ impl Error {
     }
 }
 
-/// 服务器根目录（带结尾 `/`）：连接测试读它，比目标文件存在与否更能说明账号有效。
+/// 服务器根目录（带结尾 `/`）：连接测试对它发 PROPFIND，比目标文件存在与否更能说明账号有效。
 pub fn root(url: &str) -> Result<String, Error> {
     let base = url.trim().trim_end_matches('/');
     parse_url(base).ok_or(Error::Invalid)?;
@@ -65,7 +71,8 @@ pub fn check(status: u16) -> Result<(), Error> {
         200..=299 => Ok(()),
         401 | 403 => Err(Error::Auth),
         404 => Err(Error::NotFound),
-        409 | 423 => Err(Error::Conflict),
+        409 => Err(Error::Conflict),
+        423 => Err(Error::Locked),
         507 => Err(Error::Quota),
         _ => Err(Error::Network),
     }
@@ -91,6 +98,18 @@ pub fn target(url: &str, path: &str) -> Result<String, Error> {
         return Err(Error::Invalid);
     }
     Ok(format!("{base}/{encoded}"))
+}
+
+/// 目标文件所在的远端文件夹（路径最后一段之前的部分，保留原有段顺序）。
+/// 文件直接放在根目录时返回 `None`。
+pub fn parent(path: &str) -> Option<String> {
+    let mut segments: Vec<&str> = path.trim().split('/').filter(|s| !s.is_empty()).collect();
+    segments.pop()?;
+    if segments.is_empty() {
+        None
+    } else {
+        Some(segments.join("/"))
+    }
 }
 
 /// RFC 3986 非保留字符之外的字节一律编码（UTF-8 大写十六进制）。
@@ -184,13 +203,26 @@ mod tests {
     }
 
     #[test]
+    fn parent_returns_folder_part_of_path() {
+        assert_eq!(parent("我的坚果云/mousetroke-config.json").as_deref(), Some("我的坚果云"));
+        assert_eq!(parent("team/sub/config.json").as_deref(), Some("team/sub"));
+        assert_eq!(parent("/team/config.json").as_deref(), Some("team"));
+        assert_eq!(parent("config.json"), None);
+        assert_eq!(parent("/config.json"), None);
+        assert_eq!(parent("  "), None);
+    }
+
+    #[test]
     fn statuses_map_to_user_facing_errors() {
         assert_eq!(check(200), Ok(()));
         assert_eq!(check(204), Ok(()));
+        assert_eq!(check(207), Ok(()));
         assert_eq!(check(401), Err(Error::Auth));
         assert_eq!(check(403), Err(Error::Auth));
         assert_eq!(check(404), Err(Error::NotFound));
-        assert_eq!(check(423), Err(Error::Conflict));
+        assert_eq!(check(409), Err(Error::Conflict));
+        assert_eq!(check(423), Err(Error::Locked));
+        assert_eq!(Error::Locked.key(), "ui.sync.error.conflict");
         assert_eq!(check(507), Err(Error::Quota));
         assert_eq!(check(500), Err(Error::Network));
         assert_eq!(Error::InvalidContent.key(), "ui.sync.error.invalid_content");

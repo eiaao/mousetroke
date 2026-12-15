@@ -1916,6 +1916,11 @@ select.lang-select {
   width: 280px;
 }
 
+.sync-path-help {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+
 .slider,
 .color-field {
   display: flex;

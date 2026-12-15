@@ -41,10 +41,13 @@ pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap:
     let verb = match method {
         Method::Get => windows::core::w!("GET"),
         Method::Put => windows::core::w!("PUT"),
+        Method::Propfind => windows::core::w!("PROPFIND"),
     };
     let mut headers = format!("Authorization: {authorization}\r\n");
     if method == Method::Put {
         headers.push_str("Content-Type: application/json\r\n");
+    } else if method == Method::Propfind {
+        headers.push_str("Depth: 0\r\n");
     }
     // WinHttpSendRequest 的头部长度按 WCHAR 计，末尾的 NUL 不计入。
     let headers = wide(&headers);

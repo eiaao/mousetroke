@@ -182,7 +182,8 @@ const DEFAULT_WEBDAV: WebDav = {
   url: "https://dav.jianguoyun.com/dav/",
   username: "",
   password: "",
-  path: "mousetroke-config.json",
+  // 坚果云根目录不能直接放文件；与 schema.rs::WebDav::default() 保持一致。
+  path: "我的坚果云/mousetroke-config.json", // i18n:allow 坚果云同步文件夹名，不翻译
 };
 
 /** 同步设置。测试连接总是用输入框里的值，不要求先保存。 */
@@ -250,6 +251,7 @@ function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s
           <input type="text" aria-label={t("ui.sync.path")} className="mono-input" value={webdav.path} spellCheck={false} onChange={(e) => patch({ path: e.target.value }, "sync-path")} />
         </span>
       </div>
+      <p className="field-help sync-path-help">{t("ui.sync.path_help")}</p>
       <div className="btn-row">
         <button type="button" className="btn" disabled={testing} onClick={test}>
           {t("ui.sync.test")}

@@ -46,6 +46,26 @@ fn split_status(data: &[u8], cap: usize) -> Result<Response, Error> {
     Ok(Response { status: status.parse().map_err(|_| Error::Network)?, body: body.to_vec() })
 }
 
+/// curl 的 `-K -` 配置：URL、认证头，按方法附上 `request` 行与正文。纯字符串，便于单测。
+fn request_config(method: Method, url: &str, authorization: &str, body_file: Option<&std::path::Path>) -> String {
+    // 配置走 stdin（-K -）：认证头不进 argv，也不会留在磁盘上。
+    let mut config = format!("url = \"{url}\"\nheader = \"Authorization: {authorization}\"\n");
+    match method {
+        Method::Put => {
+            config.push_str("request = \"PUT\"\nheader = \"Content-Type: application/json\"\n");
+            if let Some(f) = body_file {
+                config.push_str(&format!("data-binary = \"@{}\"\n", f.display()));
+            }
+        }
+        Method::Propfind => {
+            // 自定义方法必须写 request 行；Depth: 0 只查目录本身，不列子项。
+            config.push_str("request = \"PROPFIND\"\nheader = \"Depth: 0\"\n");
+        }
+        Method::Get => {}
+    }
+    config
+}
+
 pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap: usize) -> Result<Response, Error> {
     let parsed = parse_url(url).ok_or(Error::Invalid)?;
     // 明文只用于本机测试；正式同步必须 https。
@@ -55,16 +75,9 @@ pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap:
     }
     let body_file = match method {
         Method::Put => Some(BodyFile::create(body)?),
-        Method::Get => None,
+        Method::Get | Method::Propfind => None,
     };
-    // 配置走 stdin（-K -）：认证头不进 argv，也不会留在磁盘上。
-    let mut config = format!("url = \"{url}\"\nheader = \"Authorization: {authorization}\"\n");
-    if method == Method::Put {
-        config.push_str("request = \"PUT\"\nheader = \"Content-Type: application/json\"\n");
-        if let Some(f) = &body_file {
-            config.push_str(&format!("data-binary = \"@{}\"\n", f.0.display()));
-        }
-    }
+    let config = request_config(method, url, authorization, body_file.as_ref().map(|f| f.0.as_path()));
     let proto = if plain_local { "=https,=http" } else { "=https" };
     // 超过上限时 curl 以 63 退出，状态码为空；这是文件太大，不是网络问题。
     let mut command = Command::new("/usr/bin/curl");
@@ -138,6 +151,20 @@ mod tests {
         let path = file.0.clone();
         drop(file);
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn propfind_uses_request_line_and_zero_depth() {
+        // 请求配置的构造是纯字符串逻辑：把构造抽出来单独校验，避免靠真实网络。
+        let cfg = request_config(Method::Propfind, "http://127.0.0.1:8787/dav/%E6%88%91", "Basic Og==", None);
+        assert!(cfg.contains("request = \"PROPFIND\"\n"));
+        assert!(cfg.contains("header = \"Depth: 0\"\n"));
+        assert!(!cfg.contains("data-binary"));
+        let put = request_config(Method::Put, "http://127.0.0.1:8787/dav/x.json", "Basic Og==", Some(std::path::Path::new("/tmp/body")));
+        assert!(put.contains("request = \"PUT\"\n"));
+        assert!(put.contains("data-binary = \"@/tmp/body\"\n"));
+        let get = request_config(Method::Get, "http://127.0.0.1:8787/dav/x.json", "Basic Og==", None);
+        assert!(!get.contains("request = "));
     }
 
     #[test]

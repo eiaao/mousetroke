@@ -648,7 +648,8 @@ impl Default for WebDav {
             url: "https://dav.jianguoyun.com/dav/".into(),
             username: String::new(),
             password: String::new(),
-            path: "mousetroke-config.json".into(),
+            // 坚果云根目录不能直接放文件，必须放在同步文件夹里；这是服务器上的实际目录名。
+            path: "我的坚果云/mousetroke-config.json".into(), // i18n:allow 坚果云同步文件夹名，不翻译
         }
     }
 }

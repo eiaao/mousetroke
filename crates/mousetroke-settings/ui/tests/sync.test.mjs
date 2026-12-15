@@ -202,3 +202,38 @@ test("DataPage captures revision and account when the download starts", async ()
     assert.deepEqual(sent, { revision: 11, webdav: config.settings.webdav });
   } finally { await view.close(); }
 });
+
+test("sync settings default to a Jianguoyun sync folder and explain the path field", async () => {
+  // webdav 缺失时回退到默认值：路径必须是同步文件夹里的文件，而不是根目录。
+  let settings = { ...baseConf().settings };
+  delete settings.webdav;
+  const props = () => ({ settings, onChange: (f) => { settings = f(settings); }, engine: { running: false, autostart: false, exeFound: true }, onAutostart() {} });
+  const view = await mount(createElement(Prefs, props()));
+  try {
+    const group = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
+    assert.ok(group);
+    const pathInput = [...group.querySelectorAll("input")].find((el) => el.getAttribute("aria-label") === t("ui.sync.path"));
+    assert.equal(pathInput.value, "我的坚果云/mousetroke-config.json");
+    const help = group.querySelector(".sync-path-help");
+    assert.ok(help);
+    assert.equal(help.textContent, t("ui.sync.path_help"));
+    assert.match(help.textContent, /我的坚果云\/mousetroke-config\.json/);
+  } finally { await view.close(); }
+});
+
+test("sync test shows the missing folder name in the error", async () => {
+  let settings = { ...baseConf().settings, webdav: { enabled: true, url: "https://dav.example.com/dav/", username: "u", password: "p", path: "我的坚果云/mousetroke-config.json" } };
+  api.webdavTest = async () => { throw { key: "ui.sync.error.missing_folder", params: { folder: "我的坚果云" } }; };
+  const props = () => ({ settings, onChange: (f) => { settings = f(settings); }, engine: { running: false, autostart: false, exeFound: true }, onAutostart() {} });
+  const view = await mount(createElement(Prefs, props()));
+  try {
+    const group = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
+    const test = [...group.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.test"));
+    await act(async () => test.click());
+    const err = group.querySelector(".field-error");
+    assert.ok(err);
+    assert.equal(err.textContent, t("ui.sync.error.missing_folder", { folder: "我的坚果云" }));
+    assert.match(err.textContent, /我的坚果云/);
+    assert.ok(!err.textContent.includes("{folder}"));
+  } finally { await view.close(); }
+});
