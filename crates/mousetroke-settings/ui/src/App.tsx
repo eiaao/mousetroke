@@ -1017,7 +1017,7 @@ function Main({ init }: { init: InitState }) {
         )}
         {view.kind === "about" && <About engine={engine} onShowGuide={() => setGuide(true)} notify={(tt) => notify(tt)} />}
         {view.kind === "data" && (
-          <DataPage config={config} configPath={init.configPath} hasIncomplete={hasIncompleteStroke(config)} revision={store.revision} onReplace={replaceConfig} onReplaceDownloaded={replaceDownloaded} notify={(tt) => notify(tt)} />
+          <DataPage config={config} configPath={init.configPath} hasIncomplete={hasIncompleteStroke(config)} revision={store.revision} onReplace={replaceConfig} onReplaceDownloaded={replaceDownloaded} onChangeSettings={(f, k) => edit((c) => ({ ...c, settings: f(c.settings) }), k && `settings-${k}`)} notify={(tt) => notify(tt)} />
         )}
       </main>
 

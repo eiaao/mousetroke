@@ -678,7 +678,7 @@
   "ui.sync.error.too_large": "The remote file is too large to be a configuration",
   "ui.sync.error.invalid_content": "The remote content is not a valid Mousetroke configuration",
   "ui.sync.error.disabled": "Config sync is off",
-  "ui.sync.not_configured": "Enable config sync in Preferences and fill in the URL, account and app password first",
+  "ui.sync.not_configured": "Enable config sync above and fill in the server URL, account and app password first",
   "ui.toast.close_aria": "Close (auto-closes in {seconds}s)",
   "ui.guide.aria": "Getting started",
   "ui.guide.step": "Step {step} of {total}",

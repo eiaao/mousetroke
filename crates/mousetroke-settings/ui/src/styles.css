@@ -1916,6 +1916,23 @@ select.lang-select {
   width: 280px;
 }
 
+/* 同步：测试连接在左，上传/下载靠右成组；窄窗口时整组换行。 */
+.sync-actions {
+  align-items: center;
+}
+
+.sync-actions-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.sync-ok::before {
+  content: "✓ ";
+  color: var(--ok, #2e9d5b);
+}
+
 .sync-path-help {
   margin: 0 0 10px;
   line-height: 1.5;

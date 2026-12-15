@@ -678,7 +678,7 @@
   "ui.sync.error.too_large": "远端文件过大，不是有效的配置",
   "ui.sync.error.invalid_content": "远端返回的内容不是有效的 Mousetroke 配置",
   "ui.sync.error.disabled": "配置同步未启用",
-  "ui.sync.not_configured": "请在偏好设置的「配置同步」里启用并填好地址、账号和应用密码",
+  "ui.sync.not_configured": "请先在上方启用配置同步，并填好服务器地址、账号和应用密码",
   "ui.toast.close_aria": "关闭（{seconds} 秒后自动关闭）",
   "ui.guide.aria": "使用引导",
   "ui.guide.step": "第 {step} 步，共 {total} 步",

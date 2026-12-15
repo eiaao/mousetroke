@@ -659,7 +659,7 @@
   "ui.sync.error.too_large": "リモートのファイルが大きすぎて設定として読めません",
   "ui.sync.error.invalid_content": "リモートの内容が有効な Mousetroke 設定ではありません",
   "ui.sync.error.disabled": "設定の同期は無効です",
-  "ui.sync.not_configured": "環境設定の「設定の同期」で有効にして、アドレス、アカウント、アプリパスワードを入力してください",
+  "ui.sync.not_configured": "先に上で設定の同期を有効にして、サーバーアドレス、アカウント、アプリパスワードを入力してください",
   "ui.toast.close_aria": "閉じる（{seconds} 秒後に自動で閉じます）",
   "ui.guide.aria": "はじめに",
   "ui.guide.step": "ステップ {step} / {total}",

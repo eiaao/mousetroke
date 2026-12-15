@@ -678,7 +678,7 @@
   "ui.sync.error.too_large": "Le fichier distant est trop volumineux pour être une configuration",
   "ui.sync.error.invalid_content": "Le contenu distant n'est pas une configuration Mousetroke valide",
   "ui.sync.error.disabled": "La synchronisation est désactivée",
-  "ui.sync.not_configured": "Activez la synchronisation dans les Préférences et renseignez d'abord l'adresse, le compte et le mot de passe d'application",
+  "ui.sync.not_configured": "Activez d'abord la synchronisation ci-dessus et renseignez l'adresse du serveur, le compte et le mot de passe d'application",
   "ui.toast.close_aria": "Fermer (se ferme seul dans {seconds} s)",
   "ui.guide.aria": "Premiers pas",
   "ui.guide.step": "Étape {step} sur {total}",

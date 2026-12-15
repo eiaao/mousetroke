@@ -33,12 +33,24 @@ async function mount(element) {
 
 const baseConf = () => ({ version: 3, settings: { ...JSON.parse(readFileSync(new URL("../../../../tools/uitest/config.json", import.meta.url), "utf8")).settings, webdav: { enabled: true, url: "https://dav.example.com/dav/", username: "u", password: "p", path: "a/b.json" } }, gestures: [], scopes: [], trusted: false });
 
-test("Prefs sync fields write through and test the typed-in values", async () => {
+// 同步设置与上传、下载放在“导入与导出”页；DataPage 测试共用的其余属性。
+const dataBase = () => ({ configPath: "/tmp/config.json", hasIncomplete: false, revision: 0, onReplace: async () => {}, onReplaceDownloaded: async () => false, notify: () => {} });
+
+test("Prefs no longer shows sync settings", async () => {
+  const settings = baseConf().settings;
+  const view = await mount(createElement(Prefs, { settings, onChange() {}, engine: { running: false, autostart: false, exeFound: true }, onAutostart() {} }));
+  try {
+    assert.ok(!view.el.textContent.includes(t("ui.sync.title")));
+    assert.equal([...view.el.querySelectorAll("button")].some((el) => el.textContent === t("ui.sync.test")), false);
+  } finally { await view.close(); }
+});
+
+test("DataPage sync fields write through and test the typed-in values", async () => {
   let settings = baseConf().settings;
   const calls = [];
   api.webdavTest = async (w) => { calls.push(w); };
-  const props = () => ({ settings, onChange: (f) => { settings = f(settings); }, engine: { running: false, autostart: false, exeFound: true }, onAutostart() {} });
-  const view = await mount(createElement(Prefs, props()));
+  const props = () => ({ ...dataBase(), config: { ...baseConf(), settings }, onChangeSettings: (f) => { settings = f(settings); } });
+  const view = await mount(createElement(DataPage, props()));
   try {
     const group = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
     assert.ok(group);
@@ -52,7 +64,7 @@ test("Prefs sync fields write through and test the typed-in values", async () =>
     });
     await set(pathInput, "team/config.json");
     assert.equal(settings.webdav.path, "team/config.json");
-    await view.render(createElement(Prefs, props()));
+    await view.render(createElement(DataPage, props()));
     const group2 = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
     const test = [...group2.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.test"));
     await act(async () => test.click());
@@ -65,8 +77,8 @@ test("sync test reports the backend message and skips incomplete fields", async 
   let settings = { ...baseConf().settings, webdav: { enabled: false, url: "https://dav.example.com/dav/", username: "", password: "", path: "a/b.json" } };
   let calls = 0;
   api.webdavTest = async () => { calls++; };
-  const props = () => ({ settings, onChange: (f) => { settings = f(settings); }, engine: { running: false, autostart: false, exeFound: true }, onAutostart() {} });
-  const view = await mount(createElement(Prefs, props()));
+  const props = () => ({ ...dataBase(), config: { ...baseConf(), settings }, onChangeSettings: (f) => { settings = f(settings); } });
+  const view = await mount(createElement(DataPage, props()));
   try {
     const group = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
     const test = [...group.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.test"));
@@ -84,7 +96,7 @@ test("sync test reports the backend message and skips incomplete fields", async 
       Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(pw, "x");
       pw.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
     });
-    await view.render(createElement(Prefs, props()));
+    await view.render(createElement(DataPage, props()));
     const group2 = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
     assert.equal(settings.webdav.username, "u");
     assert.equal(settings.webdav.password, "x");
@@ -207,8 +219,8 @@ test("sync settings default to a Jianguoyun sync folder and explain the path fie
   // webdav 缺失时回退到默认值：路径必须是同步文件夹里的文件，而不是根目录。
   let settings = { ...baseConf().settings };
   delete settings.webdav;
-  const props = () => ({ settings, onChange: (f) => { settings = f(settings); }, engine: { running: false, autostart: false, exeFound: true }, onAutostart() {} });
-  const view = await mount(createElement(Prefs, props()));
+  const props = () => ({ ...dataBase(), config: { ...baseConf(), settings }, onChangeSettings: (f) => { settings = f(settings); } });
+  const view = await mount(createElement(DataPage, props()));
   try {
     const group = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
     assert.ok(group);
@@ -224,8 +236,8 @@ test("sync settings default to a Jianguoyun sync folder and explain the path fie
 test("sync test shows the missing folder name in the error", async () => {
   let settings = { ...baseConf().settings, webdav: { enabled: true, url: "https://dav.example.com/dav/", username: "u", password: "p", path: "我的坚果云/mousetroke-config.json" } };
   api.webdavTest = async () => { throw { key: "ui.sync.error.missing_folder", params: { folder: "我的坚果云" } }; };
-  const props = () => ({ settings, onChange: (f) => { settings = f(settings); }, engine: { running: false, autostart: false, exeFound: true }, onAutostart() {} });
-  const view = await mount(createElement(Prefs, props()));
+  const props = () => ({ ...dataBase(), config: { ...baseConf(), settings }, onChangeSettings: (f) => { settings = f(settings); } });
+  const view = await mount(createElement(DataPage, props()));
   try {
     const group = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
     const test = [...group.querySelectorAll("button")].find((el) => el.textContent === t("ui.sync.test"));

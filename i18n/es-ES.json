@@ -678,7 +678,7 @@
   "ui.sync.error.too_large": "El archivo remoto es demasiado grande para ser una configuración",
   "ui.sync.error.invalid_content": "El contenido remoto no es una configuración de Mousetroke válida",
   "ui.sync.error.disabled": "La sincronización está desactivada",
-  "ui.sync.not_configured": "Activa la sincronización en Preferencias y completa antes la dirección, la cuenta y la contraseña de aplicación",
+  "ui.sync.not_configured": "Activa arriba la sincronización y completa antes la dirección del servidor, la cuenta y la contraseña de aplicación",
   "ui.toast.close_aria": "Cerrar (se cierra solo en {seconds} s)",
   "ui.guide.aria": "Primeros pasos",
   "ui.guide.step": "Paso {step} de {total}",
