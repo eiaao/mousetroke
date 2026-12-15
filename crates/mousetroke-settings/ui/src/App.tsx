@@ -355,6 +355,9 @@ function Main({ init }: { init: InitState }) {
     if (selected == null && libSelected == null) return;
     const onMouseDown = (e: MouseEvent) => {
       if (!(e.target instanceof Element) || e.target.closest(".editor, .modal-backdrop, .popover, .toast, [role='option']")) return;
+      // 正在列表里改名：先提交名字，免得刚新建的手势被当成没改过的丢掉
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active.classList.contains("nav-rename")) active.blur();
       if (selected != null) setSelected(null);
       if (libSelected != null) setLibSelected(null);
     };
@@ -633,6 +636,7 @@ function Main({ init }: { init: InitState }) {
     notify(t("ui.app.deleted", { name: title }), t("common.undo"), () => {
       store.undo();
       setView({ kind: "scope", index: at });
+      setSelected(null);
     });
   };
   /** 侧栏右键菜单（#193）：要打开对话框的先切到那一页，对话框按当前页工作。 */

@@ -234,7 +234,7 @@ export function IconPicker({ value, members: all, onPick, onClose }: { value?: s
     return (
       <Modal title={t("ui.groups.icon_crop_title")} onClose={onClose} onEscape={() => (setImage(null), true)}>
         {fileInput}
-        <IconCropper {...image} onDone={onPick} onRechoose={choose} onCancel={() => setImage(null)} />
+        <IconCropper key={image.img.src} {...image} onDone={onPick} onRechoose={choose} onCancel={() => setImage(null)} />
       </Modal>
     );
   }

@@ -65,7 +65,7 @@ export function SidebarMenu({ scopes, target, x, y, title, onCommand, onRename, 
     return (
       <div key="move" className="nav-context-move" onMouseEnter={() => setMoving(true)} onMouseLeave={() => setMoving(false)}>
         <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={moving} className="context-sub"
-          onClick={() => setMoving(!moving)} onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); setMoving(true); } }}>
+          onClick={() => setMoving(true)} onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); setMoving(true); } }}>
           {t("ui.sidebar.menu.move")}
         </button>
         {moving && (

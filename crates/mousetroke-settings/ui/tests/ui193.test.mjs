@@ -95,6 +95,9 @@ test("F2 在列表里重命名选中的分组：回车保存、Esc 取消、清�
   assert.ok(input, "F2 后出现输入框");
   assert.equal(input.value, "Web");
   await type(input, "网站");
+  await key(input, "Enter", { isComposing: true });
+  assert.ok(v.el.querySelector(".nav-tree input.nav-rename"), "输入法选字的回车不算确认");
+  assert.deepEqual(v.calls, []);
   await key(input, "Enter");
   assert.deepEqual(v.calls.splice(0), [["rename", 2, "网站"]]);
   assert.equal(v.el.querySelector(".nav-tree input.nav-rename"), null);
@@ -189,6 +192,13 @@ test("右键分组里没单独设置的程序：单独设置、移到分组、�
   assert.deepEqual(menuItems(), [t("ui.sidebar.menu.open_member"), t("ui.sidebar.menu.move"), t("ui.sidebar.menu.remove_member")]);
   await click(menuItem(t("ui.sidebar.menu.open_member")));
   assert.deepEqual(v.calls.splice(0), [["view", { kind: "member", exe: "firefox.exe" }]]);
+  // 鼠标先悬停展开子菜单再点“移到分组”：子菜单保持打开
+  await context(row(v.el, "firefox"));
+  const moveRow = document.querySelector(".nav-context-move");
+  await act(async () => moveRow.dispatchEvent(new dom.window.MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body })));
+  await click(menuItem(t("ui.sidebar.menu.move")));
+  assert.ok(document.querySelector(".nav-context-sub"), "点击不会把悬停打开的子菜单关掉");
+  await key(document.body, "Escape");
   await context(row(v.el, "firefox"));
   await click(menuItem(t("ui.sidebar.menu.remove_member")));
   assert.deepEqual(v.calls.splice(0), [["menu", { type: "remove_member", exe: "firefox.exe" }]]);

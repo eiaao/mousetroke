@@ -23,6 +23,8 @@ export function RenameInput({ initial, onDone }: { initial: string; onDone: (nam
       // 按键只给输入框：外层列表的 Delete、空格、方向键等快捷键不能跟着触发
       onKeyDown={(e) => {
         e.stopPropagation();
+        // 输入法选字时的回车只是上屏，不算确认
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
         if (e.key === "Enter") { e.preventDefault(); finish(value); }
         else if (e.key === "Escape") { e.preventDefault(); finish(null); }
       }}

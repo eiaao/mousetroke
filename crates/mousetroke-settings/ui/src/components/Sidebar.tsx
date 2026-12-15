@@ -156,6 +156,9 @@ export function Sidebar({
   const suppressClick = useRef(false);
   const onMenuRef = useRef(onMenu);
   onMenuRef.current = onMenu;
+  // 拖动监听只挂一次，算顺序时要读最新的作用域列表
+  const scopesRef = useRef(scopes);
+  scopesRef.current = scopes;
   // 松手时按侧栏当前显示的顺序算新顺序（拖动只在没有搜索时可用，这里就是完整的列表）
   const nodesRef = useRef<NavNode[]>([]);
   useEffect(() => {
@@ -223,7 +226,7 @@ export function Sidebar({
   /** 一个列表（分组 `group` 的组内程序，-1 = 不在分组里的程序）在侧栏里的先后。 */
   const containerKeys = (all: NavNode[], group: number): string[] => {
     if (group >= 0) return (all.find((n) => n.type === "group" && n.index === group) as Extract<NavNode, { type: "group" }> | undefined)?.children.map(childKey) ?? [];
-    return all.flatMap((n) => (n.type === "scope" && scopes[n.index]?.kind === "app" ? [memberKey(scopes[n.index].app!)] : []));
+    return all.flatMap((n) => (n.type === "scope" && scopesRef.current[n.index]?.kind === "app" ? [memberKey(scopesRef.current[n.index].app!)] : []));
   };
   const dragProps = (source: DragSource, label: string, icon: { scope?: Scope; exe?: string }): React.HTMLAttributes<HTMLButtonElement> => ({
     onPointerDown: (e) => {
@@ -330,7 +333,7 @@ export function Sidebar({
       </button>
     );
   };
-  const childKey = (c: NavChild) => (c.type === "scope" ? memberKey(scopes[c.index].app!) : c.regex ? `re:${c.exe}` : memberKey({ exe: c.exe }));
+  const childKey = (c: NavChild) => (c.type === "scope" ? memberKey(scopesRef.current[c.index].app!) : c.regex ? `re:${c.exe}` : memberKey({ exe: c.exe }));
   const childItem = (c: NavChild, group: number) =>
     c.type === "scope" ? (
       scopeItem(c.index, true, group)

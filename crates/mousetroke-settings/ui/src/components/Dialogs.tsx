@@ -16,7 +16,7 @@ export function Modal({ title, onClose, children, wide, onEscape }: { title: str
   closeRef.current = onClose;
   useEffect(() => {
     // 优先聚焦输入框（关闭按钮排在前面，但打开后多半是要输入）
-    ((box.current?.querySelector("input") ?? box.current?.querySelector("button")) as HTMLElement | null)?.focus();
+    ((box.current?.querySelector("input:not([hidden])") ?? box.current?.querySelector("button")) as HTMLElement | null)?.focus();
   }, []);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

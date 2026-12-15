@@ -5213,6 +5213,16 @@ button.stats-bar:hover {
   position: relative;
 }
 
+/* 主菜单和子菜单之间的空隙：鼠标移过去时不算离开 */
+.nav-context-move::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 12px;
+}
+
 .nav-context-move > button {
   display: flex;
   justify-content: space-between;
