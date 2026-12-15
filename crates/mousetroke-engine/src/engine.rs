@@ -709,8 +709,9 @@ impl Engine {
             CaptureState::Active => {}
         }
 
-        // 按住触发键不动超时 → 补发按下，此后放行（保留原生拖拽）。已开始移动则不再超时。
-        if !cap.moved && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods {
+        // 按住触发键不动超时 → 补发按下，此后放行（保留原生拖拽）。已开始移动则不再超时；
+        // 这次按住已执行过滚轮等手势也不再超时：按住右键来回滚动调缩放时手一抖就失效（#199）
+        if !cap.moved && !cap.consumed && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods {
             let b = cap.button().unwrap();
             crate::log!("{b:?} 按住不动超过 {}ms，交还原生拖拽", drag_timeout.as_millis());
             cap.state = CaptureState::Passthrough;
