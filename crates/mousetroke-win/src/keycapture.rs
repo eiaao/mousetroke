@@ -94,7 +94,7 @@ pub fn poll() -> isize {
 }
 
 /// 键盘钩子调用（Mousetroke 自己发出的按键已在此之前放行）。
-/// 不在录制返回 None；否则返回是否拦下，此时不再交给手势引擎。
+/// 不在录制、或是录制前就按着的键的抬起，返回 None（照常处理）；否则返回是否拦下，此时不交给手势引擎。
 pub fn on_key(vk: u32, down: bool, extended: bool) -> Option<bool> {
     if !ACTIVE.load(Ordering::Acquire) {
         return None;
@@ -114,8 +114,9 @@ pub fn on_key(vk: u32, down: bool, extended: bool) -> Option<bool> {
         c.mods[i] = down;
     }
     if !down {
-        // 只拦自己拦下过按下的键的抬起：录制前就按着的键抬起必须放行，否则系统一直当它按着。
-        let Some(i) = c.held.iter().position(|&h| h == vk) else { return Some(false) };
+        // 只拦自己拦下过按下的键的抬起。录制前就按着的键抬起照常交给引擎和系统：
+        // 系统见过它的按下，引擎也可能在等它抬起（手势拦下过它的按下）。
+        let i = c.held.iter().position(|&h| h == vk)?;
         c.held.remove(i);
         if c.stopping.is_some() && c.held.is_empty() {
             end(&mut slot, false);
@@ -123,7 +124,8 @@ pub fn on_key(vk: u32, down: bool, extended: bool) -> Option<bool> {
         return Some(true);
     }
     if c.stopping.is_some() {
-        return Some(false);
+        // 只等松开：拦下过的键按住不放的自动重复继续拦（抬起也会被拦），新按的键放行。
+        return Some(c.held.contains(&vk));
     }
     c.downs += 1;
     if !c.held.contains(&vk) {
@@ -155,11 +157,12 @@ mod tests {
         assert_eq!(v & 0xFF, 0x09);
         assert!(v & VALID != 0 && v & WIN != 0 && v & CTRL == 0);
         assert_eq!(poll(), 0);
-        // 录制前就按着的键（系统见过它的按下）：抬起放行
-        assert_eq!(on_key(0x41, false, false), Some(false));
+        // 录制前就按着的键（系统见过它的按下）：抬起照常交给引擎和系统
+        assert_eq!(on_key(0x41, false, false), None);
         // 要求结束时 Win、Tab 还按着：继续拦它们的抬起，新按的键放行，全部松开后退出
         set(false);
         assert_eq!(on_key(0x42, true, false), Some(false));
+        assert_eq!(on_key(0x09, true, false), Some(true), "拦下过的键自动重复继续拦");
         assert_eq!(on_key(0x09, false, false), Some(true));
         assert_eq!(on_key(0x5B, false, true), Some(true));
         assert_eq!(on_key(0x42, false, false), None, "已退出录制");
