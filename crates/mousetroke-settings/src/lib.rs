@@ -503,6 +503,9 @@ fn load_config_file(path: String) -> MsgResult<Config> {
 #[tauri::command]
 fn export_config(path: String, config: Config) -> MsgResult<()> {
     validate_config(&config)?;
+    // 导出文件常被发给别人或贴进 issue：与上传一样把 WebDAV 账号与应用密码清掉，凭据不离开这台电脑。
+    let mut config = config;
+    config.settings.webdav = WebDav::default();
     config.save(Path::new(&path)).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path), ("err", e)]))
 }
 
@@ -1342,6 +1345,23 @@ mod tests {
         std::fs::remove_file(path).unwrap();
         std::fs::remove_file(exported).unwrap();
         std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn exported_file_carries_no_webdav_credentials() {
+        let dir = std::env::temp_dir().join(format!("mousetroke-export-redact-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("export.json");
+        let mut config = Config::builtin();
+        config.settings.webdav = WebDav { enabled: true, url: "https://dav.example.com/dav/".into(), username: "alice@example.com".into(), password: "app-pass-1234".into(), path: "mousetroke-config.json".into() };
+        export_config(path.to_string_lossy().into(), config).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        // 导出文件常被转发或贴进 issue：账号与应用密码不能出现。
+        assert!(!text.contains("alice@example.com"), "{text}");
+        assert!(!text.contains("app-pass-1234"), "{text}");
+        // 重新导入得到的是默认（空）WebDAV 设置，而不是被抹成了别的值。
+        assert_eq!(load_config_file(path.to_string_lossy().into()).unwrap().settings.webdav, WebDav::default());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

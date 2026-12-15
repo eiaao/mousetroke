@@ -260,7 +260,6 @@ mod tests {
         assert!(!report.contains("bob:s3cret"));
         assert!(report.contains("\"webdav\":{\"enabled\":true"));
         // 带 userinfo 的地址只保留主机，账号与应用密码绝不进报告。
-        eprintln!("DEBUGURL {}", report.lines().find(|l| l.starts_with("settings:")).unwrap());
         assert!(report.contains("\"url\":\"https://<redacted>@dav.example.com/dav/mousetroke-config.json\""));
         // 没有 `@` 的地址不含凭据，主机保留便于排查。
         assert_eq!(redact_url_userinfo("https://dav.example.com/dav/"), "https://dav.example.com/dav/");
