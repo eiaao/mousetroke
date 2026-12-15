@@ -108,7 +108,8 @@ pub fn on_key(vk: u32, down: bool, extended: bool) -> Option<bool> {
     }
     if c.stopping.is_some_and(|since| t.wrapping_sub(since) > RELEASE_WAIT_MS) {
         end(&mut slot, true);
-        return Some(false);
+        // 录制已结束：这次按键照常交给引擎和系统（引擎可能在等它抬起）。
+        return None;
     }
     if let Some(i) = modifier_index(vk) {
         c.mods[i] = down;
@@ -167,5 +168,14 @@ mod tests {
         assert_eq!(on_key(0x5B, false, true), Some(true));
         assert_eq!(on_key(0x42, false, false), None, "已退出录制");
         assert_eq!(poll(), 0);
+        // 等松开超时：结束录制，触发超时的这次按键照常交给引擎
+        set(true);
+        assert_eq!(on_key(0x43, true, false), Some(true));
+        set(false);
+        if let Some(c) = CAPTURE.lock().unwrap().as_mut() {
+            c.stopping = Some(now().wrapping_sub(RELEASE_WAIT_MS + 1));
+        }
+        assert_eq!(on_key(0x11, false, false), None);
+        assert_eq!(on_key(0x43, false, false), None, "已退出录制");
     }
 }
