@@ -2,6 +2,28 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.4 — 2026-12-15
+
+### English
+
+- **Hold down the left button** gestures can also use the other mouse buttons: in **+ Add a step**, choose **Click a mouse button**. For example, bind **Hold down the left button + click the right button** to copy, then drag to select text, click the right button without letting go, and release: the selection is copied and no context menu appears. The 3-second limit applies only to keyboard keys. (#190)
+- **Hold down the left button** gestures release the button before running the action, so select all, rename and similar actions are no longer undone by that click. Actions that use the selected text read it first, and copy or cut still runs before the release. On Windows, copying while the left button is held works in Notepad++, Notepad3 and other editors that ignore Ctrl+C at that moment. (#181, #178)
+- While you hold a mouse button for a gesture, keys that continue the gesture no longer reach the app; for example, **Hold down the right button** + `1` no longer types `1` into the selection.
+- The tray (menu bar on Mac) has a **Restart** item. (#180)
+- Sidebar: click a selected group to expand or collapse it; right-click groups, apps, group members or empty space for a menu; press F2 or choose **Rename** to rename right in the list. Drag apps into or out of groups, reorder apps and groups; the order only affects the sidebar. (#193)
+- Groups can use your own image as the icon: click **Upload Image…** (PNG, JPG, WebP, SVG or ICO) and crop it. (#193)
+- Gesture list: right-click **Rename** or press F2 to rename a gesture in place. A new gesture you leave without choosing an action, adding steps or renaming it is removed automatically. (#193)
+
+### 中文
+
+- “按住左键”手势也能接别的鼠标键：在“+ 添加一步”里选“点击鼠标键”。例如把“按住左键 + 点右键”设成复制，拖选文字后不松开左键、点一下右键再松开，就复制了选中的文字，不会弹出右键菜单。3 秒的时限只针对键盘键。（#190）
+- “按住左键”手势先松开左键再执行动作，全选、重命名这类动作不会再被这次点击冲掉；要用选中文字的动作先读好文字，复制、剪切仍在松开前执行。Windows 上，Notepad++、Notepad3 等左键按着时不理会 Ctrl+C 的编辑器也能复制。（#181、#178）
+- 按住鼠标键画手势时，能接上手势的键不再输入到程序，比如“按住右键” + `1` 不会再把选中的文字替换成 `1`。
+- 托盘（Mac 上为菜单栏）菜单新增“重启”。（#180）
+- 侧栏：点已选中的分组可以展开或收起；分组、程序、组内程序和空白处都有右键菜单；按 F2 或选“重命名”直接在列表里改名。程序可以拖进、拖出分组，程序和分组都能拖动排序，这个顺序只影响侧栏显示。（#193）
+- 分组可以用自己的图片当图标：点“上传图片…”（PNG、JPG、WebP、SVG、ICO）并裁剪。（#193）
+- 手势列表：右键“重命名”或按 F2 在行里改名。新建后没选动作、没加步骤也没改名的手势，离开时自动删除。（#193）
+
 ## 0.4.3 — 2026-12-13
 
 ### English
