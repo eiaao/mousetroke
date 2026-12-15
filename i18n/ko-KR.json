@@ -659,7 +659,7 @@
   "ui.sync.error.too_large": "원격 파일이 너무 커서 설정이 아닙니다",
   "ui.sync.error.invalid_content": "원격 내용이 올바른 Mousetroke 설정이 아닙니다",
   "ui.sync.error.disabled": "설정 동기화가 꺼져 있습니다",
-  "ui.sync.not_configured": "환경 설정의 '설정 동기화'에서 사용을 켜고 주소, 계정, 앱 비밀번호를 입력하세요",
+  "ui.sync.not_configured": "먼저 위에서 설정 동기화를 사용으로 켜고 서버 주소, 계정, 앱 비밀번호를 입력하세요",
   "ui.toast.close_aria": "닫기({seconds}초 후 저절로 닫힘)",
   "ui.guide.aria": "시작하기",
   "ui.guide.step": "{total}단계 중 {step}",

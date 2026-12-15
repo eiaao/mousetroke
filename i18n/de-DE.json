@@ -678,7 +678,7 @@
   "ui.sync.error.too_large": "Die entfernte Datei ist zu groß für eine Konfiguration",
   "ui.sync.error.invalid_content": "Der entfernte Inhalt ist keine gültige Mousetroke-Konfiguration",
   "ui.sync.error.disabled": "Die Synchronisierung ist aus",
-  "ui.sync.not_configured": "Aktiviere die Synchronisierung in den Einstellungen und trage zuerst Adresse, Konto und App-Passwort ein",
+  "ui.sync.not_configured": "Aktiviere oben die Konfigurationssynchronisierung und trage zuerst Serveradresse, Konto und App-Passwort ein",
   "ui.toast.close_aria": "Schließen (schließt nach {seconds} s von selbst)",
   "ui.guide.aria": "Erste Schritte",
   "ui.guide.step": "Schritt {step} von {total}",

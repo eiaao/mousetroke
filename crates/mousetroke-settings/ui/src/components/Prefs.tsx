@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { api, errText } from "../api";
 import type { EngineStatus, Settings, WebDav } from "../types";
 import { KeysInput } from "./KeysInput";
@@ -120,11 +120,6 @@ export function Prefs({
       </div>
 
       <div className="pref-group">
-        <h2>{t("ui.sync.title")}</h2>
-        <WebDavSettings webdav={s.webdav ?? DEFAULT_WEBDAV} onChange={onChange} />
-      </div>
-
-      <div className="pref-group">
         <h2>{t("ui.prefs.group_recognition")}</h2>
         <Slider
           label={t("ui.prefs.drag_timeout")}
@@ -177,7 +172,7 @@ export function Prefs({
 }
 
 /** 后端的 WebDav 默认值与 schema.rs 保持一致（旧配置没有这一项时）。 */
-const DEFAULT_WEBDAV: WebDav = {
+export const DEFAULT_WEBDAV: WebDav = {
   enabled: false,
   url: "https://dav.jianguoyun.com/dav/",
   username: "",
@@ -187,7 +182,8 @@ const DEFAULT_WEBDAV: WebDav = {
 };
 
 /** 同步设置。测试连接总是用输入框里的值，不要求先保存。 */
-function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s: Settings) => Settings, coalesce?: string) => void }) {
+/** `actions`：上传、下载按钮，和测试连接排在同一行（测试在左，同步操作靠右）。 */
+export function WebDavSettings({ webdav, onChange, actions }: { webdav: WebDav; onChange: (f: (s: Settings) => Settings, coalesce?: string) => void; actions?: ReactNode }) {
   const [testing, setTesting] = useState(false);
   const [ok, setOk] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -252,12 +248,13 @@ function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s
         </span>
       </div>
       <p className="field-help sync-path-help">{t("ui.sync.path_help")}</p>
-      <div className="btn-row">
+      <div className="btn-row sync-actions">
         <button type="button" className="btn" disabled={testing} onClick={test}>
           {t("ui.sync.test")}
         </button>
-        {ok && <span className="field-help">{ok}</span>}
+        {actions && <span className="sync-actions-main">{actions}</span>}
       </div>
+      {ok && <p className="field-help sync-ok">{ok}</p>}
       {error && <p className="field-error">{error}</p>}
     </>
   );

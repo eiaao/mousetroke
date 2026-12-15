@@ -2,7 +2,8 @@ import { appIdentity, isMac } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
-import type { Config, PresetApp, RunningApp, Scope, SpPlan } from "../types";
+import type { Config, PresetApp, RunningApp, Scope, Settings, SpPlan } from "../types";
+import { DEFAULT_WEBDAV, WebDavSettings } from "./Prefs";
 import type { DownloadSent } from "../sync";
 import { SpImportPage } from "./SpImportPage";
 import { api, errText } from "../api";
@@ -323,6 +324,7 @@ export function DataPage({
   revision,
   onReplace,
   onReplaceDownloaded,
+  onChangeSettings,
   notify,
 }: {
   config: Config;
@@ -334,6 +336,8 @@ export function DataPage({
   onReplace: (c: Config, message: string) => Promise<void>;
   /** 下载结果可能已过期（等待期间改了手势、换了同步账号或配置损坏）：由上层核对现状后决定替换或丢弃。 */
   onReplaceDownloaded: (c: Config, sent: DownloadSent) => Promise<boolean>;
+  /** 同步账号设置与上传下载放在同一处，改动走与偏好设置相同的撤销合并。 */
+  onChangeSettings: (f: (s: Settings) => Settings, coalesce?: string) => void;
   notify: (msg: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -458,23 +462,29 @@ export function DataPage({
 
       <div className="pref-group">
         <h2>{t("ui.sync.title")}</h2>
-        <p>{t("ui.sync.upload_help")}</p>
-        <div className="btn-row">
-          <button
-            type="button"
-            className="btn primary"
-            disabled={busy || !syncReady}
-            onClick={() => run(async () => {
-              await api.webdavUpload(config, sync!);
-              notify(t("ui.sync.uploaded"));
-            })}
-          >
-            {t("ui.sync.upload")}
-          </button>
-          <button type="button" className="btn" disabled={busy || !syncReady || hasIncomplete} onClick={() => setConfirmSync(true)}>
-            {t("ui.sync.download")}
-          </button>
-        </div>
+        <WebDavSettings
+          webdav={sync ?? DEFAULT_WEBDAV}
+          onChange={onChangeSettings}
+          actions={
+            <>
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy || !syncReady}
+                onClick={() => run(async () => {
+                  await api.webdavUpload(config, sync!);
+                  notify(t("ui.sync.uploaded"));
+                })}
+              >
+                {t("ui.sync.upload")}
+              </button>
+              <button type="button" className="btn" disabled={busy || !syncReady || hasIncomplete} onClick={() => setConfirmSync(true)}>
+                {t("ui.sync.download")}
+              </button>
+            </>
+          }
+        />
+        <p className="field-help">{t("ui.sync.upload_help")}</p>
         <p className="field-help">{t("ui.sync.download_warn")}</p>
         {hasIncomplete && <p className="field-help">{t("ui.sync.need_finish")}</p>}
         {!syncReady && <p className="field-help">{t("ui.sync.not_configured")}</p>}
