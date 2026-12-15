@@ -52,6 +52,10 @@ pub const CMD_PAUSE_ON: usize = 2;
 pub const CMD_PAUSE_OFF: usize = 3;
 /// 设置进程上报录制画布的屏幕矩形，LPARAM 为 [`pack_rect`] 的结果；0 表示清除。
 pub const CMD_SETTINGS_CANVAS: usize = 4;
+/// 设置进程录制快捷键（#202）：LPARAM 非 0 开始、0 结束；开始时返回 1（旧版引擎不认识，返回 0）。
+pub const CMD_KEYS_CAPTURE: usize = 5;
+/// 取一个录到的按键，返回 [`crate::keycapture`] 打包的值，没有返回 0。
+pub const CMD_KEYS_POLL: usize = 6;
 
 /// 把屏幕矩形（左、上、右、下，物理像素）按 4 个 i16 打包进 LPARAM。
 pub fn pack_rect(rect: Option<(i32, i32, i32, i32)>) -> isize {
@@ -387,6 +391,11 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
             with_engine(|e| e.set_settings_canvas(unpack_rect(lparam.0)));
             LRESULT(0)
         }
+        WM_ENGINE_CMD if wparam.0 == CMD_KEYS_CAPTURE => {
+            crate::keycapture::set(lparam.0 != 0);
+            LRESULT(1)
+        }
+        WM_ENGINE_CMD if wparam.0 == CMD_KEYS_POLL => LRESULT(crate::keycapture::poll()),
         WM_ENGINE_CMD => {
             with_engine(|e| match wparam.0 {
                 CMD_TOGGLE_PAUSE => e.toggle_paused(),

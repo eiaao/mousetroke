@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::{keys, t, MsgResult, EngineStatus, RunningApp};
 
 pub mod icons;
+pub mod keycapture;
 pub mod picker;
 pub use mousetroke_win::{system_langs, update, webdav};
 pub use mousetroke_win::log::path as log_path;

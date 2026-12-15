@@ -6,7 +6,7 @@ import { currentLang, t } from "./i18n";
 import type { MsgKey } from "./i18n";
 
 /** 键盘事件中录制需要的字段（DOM 与 React 事件通用）。 */
-type KeyLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey">;
+export type KeyLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey">;
 
 // ---------------------------------------------------------------- 边角
 

@@ -15,7 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetMessageW, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, HHOOK,
     KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
-    WM_RBUTTONDOWN, WM_RBUTTONUP, LLMHF_INJECTED, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_KEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP, XBUTTON1,
+    WM_RBUTTONDOWN, WM_RBUTTONUP, LLMHF_INJECTED, LLKHF_EXTENDED, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_KEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP, XBUTTON1,
 };
 
 use mousetroke_engine::{InputEvent, Verdict};
@@ -300,6 +300,14 @@ unsafe extern "system" fn kbd_proc(code: i32, wparam: WPARAM, lparam: LPARAM) ->
     let info = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
     if info.dwExtraInfo == INJECT_TAG {
         return CallNextHookEx(None, code, wparam, lparam);
+    }
+    let msg = wparam.0 as u32;
+    let down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+    if down || msg == WM_KEYUP || msg == WM_SYSKEYUP {
+        // 设置窗口正在录制快捷键：按键交给录制，不给手势（#202）
+        if let Some(swallow) = crate::keycapture::on_key(info.vkCode, down, info.flags.0 & LLKHF_EXTENDED.0 != 0) {
+            return if swallow { LRESULT(1) } else { CallNextHookEx(None, code, wparam, lparam) };
+        }
     }
     let _stage = crate::watchdog::enter(crate::watchdog::Stage::KeyboardHook, wparam.0 as u32);
     if (wparam.0 as u32) == WM_KEYDOWN || (wparam.0 as u32) == WM_SYSKEYDOWN {

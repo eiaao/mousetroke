@@ -363,6 +363,24 @@ fn get_engine_status() -> EngineStatus {
     engine_status()
 }
 
+/// 开始/结束录制快捷键（#202）。Windows 上请引擎的键盘钩子代录，录得到系统和其他程序占用的组合键；
+/// 返回 false 表示引擎没运行、是旧版或平台不支持，前端沿用浏览器按键。
+#[tauri::command]
+fn keys_capture(on: bool) -> bool {
+    if on {
+        platform::keycapture::start()
+    } else {
+        platform::keycapture::stop();
+        false
+    }
+}
+
+/// 取录到的下一个按键，最多等 500ms；前端在录制期间循环调用。
+#[tauri::command]
+async fn keys_capture_next() -> Option<platform::keycapture::CapturedKey> {
+    tauri::async_runtime::spawn_blocking(|| platform::keycapture::next(std::time::Duration::from_millis(500))).await.ok().flatten()
+}
+
 /// 校验按键序列语法；返回错误词条（含位置），合法返回 None。
 /// `reason` 参数本身也是一个词条键，由前端翻译。
 #[tauri::command]
@@ -1111,6 +1129,8 @@ pub fn run(config: Option<PathBuf>) {
         get_engine_status,
         set_ui_lang,
         validate_keys,
+        keys_capture,
+        keys_capture_next,
         record_trace,
         classify_stroke,
         shape_sample,
