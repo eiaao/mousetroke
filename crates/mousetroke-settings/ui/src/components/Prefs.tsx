@@ -1,4 +1,6 @@
-import type { EngineStatus, Settings } from "../types";
+import { useRef, useState } from "react";
+import { api, errText } from "../api";
+import type { EngineStatus, Settings, WebDav } from "../types";
 import { KeysInput } from "./KeysInput";
 import { LANGS, t, useLang, type Lang, type LangSetting, type MsgKey } from "../i18n";
 import { isMac } from "../platform";
@@ -118,6 +120,11 @@ export function Prefs({
       </div>
 
       <div className="pref-group">
+        <h2>{t("ui.sync.title")}</h2>
+        <WebDavSettings webdav={s.webdav ?? DEFAULT_WEBDAV} onChange={onChange} />
+      </div>
+
+      <div className="pref-group">
         <h2>{t("ui.prefs.group_recognition")}</h2>
         <Slider
           label={t("ui.prefs.drag_timeout")}
@@ -166,5 +173,92 @@ export function Prefs({
         <Toggle label={t("ui.prefs.scribble_bomb")} help={t("ui.prefs.scribble_bomb_help")} checked={s.scribble_bomb ?? true} onChange={(v) => onChange((x) => ({ ...x, scribble_bomb: v }))} />
       </div>
     </section>
+  );
+}
+
+/** 后端的 WebDav 默认值与 schema.rs 保持一致（旧配置没有这一项时）。 */
+const DEFAULT_WEBDAV: WebDav = {
+  enabled: false,
+  url: "https://dav.jianguoyun.com/dav/",
+  username: "",
+  password: "",
+  // 坚果云根目录不能直接放文件；与 schema.rs::WebDav::default() 保持一致。
+  path: "我的坚果云/mousetroke-config.json", // i18n:allow 坚果云同步文件夹名，不翻译
+};
+
+/** 同步设置。测试连接总是用输入框里的值，不要求先保存。 */
+function WebDavSettings({ webdav, onChange }: { webdav: WebDav; onChange: (f: (s: Settings) => Settings, coalesce?: string) => void }) {
+  const [testing, setTesting] = useState(false);
+  const [ok, setOk] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // 每次改字段都作废进行中的测试结果：换了密码后，旧请求的成功/失败都不能再显示。
+  const gen = useRef(0);
+  const patch = (p: Partial<WebDav>, coalesce?: string) => {
+    gen.current += 1;
+    setOk(null);
+    setError(null);
+    setTesting(false); // 旧请求作废，按钮恢复可用
+    onChange((x) => ({ ...x, webdav: { ...DEFAULT_WEBDAV, ...x.webdav, ...p } }), coalesce);
+  };
+  const complete = webdav.url.trim() !== "" && webdav.username.trim() !== "" && webdav.password !== "";
+  const test = async () => {
+    if (!complete) {
+      setOk(null);
+      setError(t("ui.sync.incomplete"));
+      return;
+    }
+    const myGen = gen.current;
+    setTesting(true);
+    setOk(null);
+    setError(null);
+    try {
+      await api.webdavTest(webdav);
+      // 期间字段被改过就丢弃这次结果（结果已过期）。
+      if (myGen === gen.current) setOk(t("ui.sync.test_ok"));
+    } catch (e) {
+      if (myGen === gen.current) setError(errText(e));
+    } finally {
+      if (myGen === gen.current) setTesting(false);
+    }
+  };
+  return (
+    <>
+      <Toggle label={t("ui.sync.enabled")} help={t("ui.sync.enabled_help")} checked={webdav.enabled} onChange={(v) => patch({ enabled: v })} />
+      <div className="pref-row">
+        <span className="pref-label">{t("ui.sync.url")}</span>
+        <span className="pref-control">
+          <input type="text" aria-label={t("ui.sync.url")} className="mono-input" value={webdav.url} spellCheck={false} onChange={(e) => patch({ url: e.target.value }, "sync-url")} />
+        </span>
+      </div>
+      <div className="pref-row">
+        <span className="pref-label">{t("ui.sync.username")}</span>
+        <span className="pref-control">
+          <input type="text" aria-label={t("ui.sync.username")} value={webdav.username} spellCheck={false} autoComplete="off" onChange={(e) => patch({ username: e.target.value }, "sync-username")} />
+        </span>
+      </div>
+      <div className="pref-row">
+        <span className="pref-label">
+          {t("ui.sync.password")}
+          <small>{t("ui.sync.password_help")}</small>
+        </span>
+        <span className="pref-control">
+          <input type="password" aria-label={t("ui.sync.password")} value={webdav.password} autoComplete="off" onChange={(e) => patch({ password: e.target.value }, "sync-password")} />
+        </span>
+      </div>
+      <div className="pref-row">
+        <span className="pref-label">{t("ui.sync.path")}</span>
+        <span className="pref-control">
+          <input type="text" aria-label={t("ui.sync.path")} className="mono-input" value={webdav.path} spellCheck={false} onChange={(e) => patch({ path: e.target.value }, "sync-path")} />
+        </span>
+      </div>
+      <p className="field-help sync-path-help">{t("ui.sync.path_help")}</p>
+      <div className="btn-row">
+        <button type="button" className="btn" disabled={testing} onClick={test}>
+          {t("ui.sync.test")}
+        </button>
+        {ok && <span className="field-help">{ok}</span>}
+      </div>
+      {error && <p className="field-error">{error}</p>}
+    </>
   );
 }

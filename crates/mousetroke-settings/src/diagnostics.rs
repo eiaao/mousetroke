@@ -53,9 +53,23 @@ pub fn render(env: &Env, config: Result<&Config, &str>, log: &str, generated: &s
 }
 
 /// 设置原样列出；手势与规则只给数量和开关，不含用户写的名称与脚本。
+/// WebDAV 的账号与应用密码不出现：摘要会交给用户贴到 issue 里。
 fn config_summary(c: &Config) -> String {
     let mut out = String::new();
-    out.push_str(&format!("settings: {}\n", serde_json::to_string(&c.settings).unwrap_or_default()));
+    let mut settings = serde_json::to_value(&c.settings).unwrap_or_default();
+    if let Some(webdav) = settings.get_mut("webdav").and_then(serde_json::Value::as_object_mut) {
+        for field in ["username", "password"] {
+            if webdav.get(field).is_some_and(|v| v.as_str().is_some_and(|s| !s.is_empty())) {
+                webdav.insert(field.into(), serde_json::Value::String("<redacted>".into()));
+            }
+        }
+        // 地址里也可能带 userinfo（https://user:pw@host/…）：连接测试会拒绝它，但自动保存可能已落盘，
+        // 摘要里一并抹掉，免得把账号密码随报告发出去。
+        if let Some(url) = webdav.get("url").and_then(|v| v.as_str()).map(redact_url_userinfo) {
+            webdav.insert("url".into(), serde_json::Value::String(url));
+        }
+    }
+    out.push_str(&format!("settings: {}\n", serde_json::to_string(&settings).unwrap_or_default()));
     out.push_str(&format!("gestures: {}, scopes: {}\n", c.gestures.len(), c.scopes.len()));
     for s in &c.scopes {
         let what = match s.kind {
@@ -77,6 +91,34 @@ fn config_summary(c: &Config) -> String {
         ));
     }
     out
+}
+
+/// 抹掉 URL 里的 userinfo：`scheme://user:pw@host:port/…` → `scheme://<redacted>@host:port`。
+/// 判定只看 `://` 之后是否出现 `@`，最后一个 `@` 之前一律抹掉；userinfo 里出现 `/` 说明用户把本该是密码的
+/// 内容输成了路径（`https://bob:sec/ret@host/`），无法判断哪段是主机，整段替换。没有 `@` 的地址
+/// 不含凭据，原样保留以便排查。
+fn redact_url_userinfo(url: &str) -> String {
+    const REDACTED: &str = "<redacted>";
+    let trimmed = url.trim();
+    let Some((scheme, rest)) = trimmed.split_once("://") else { return REDACTED.into() };
+    let scheme_ok = scheme.len() >= 2 && scheme.len() <= 8 && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+    if !scheme_ok {
+        return REDACTED.into();
+    }
+    // 只看 `://` 之后有没有 `@`：有就说明带了 userinfo，从 `://` 抹到最后一个 `@`（userinfo 里
+    // 再多 `@`/`/` 也一起抹掉）；没有 `@` 的地址里不可能有账号密码，保留 `scheme://host[:port]`。
+    let Some(at) = rest.rfind('@') else { return format!("{scheme}://{rest}") };
+    // userinfo 里出现路径分隔符，说明 `/` 落在用户本想输的密码里，无从判断哪段是主机：整段替换。
+    if rest[..at].contains('/') {
+        return REDACTED.into();
+    }
+    let host = &rest[at + 1..];
+    let end = host.find(['?', '#']).unwrap_or(host.len());
+    let host = &host[..end];
+    if host.is_empty() {
+        return REDACTED.into();
+    }
+    format!("{scheme}://{REDACTED}@{host}")
 }
 
 /// 当前日志与轮转出的旧日志合起来，取末尾若干行。
@@ -201,6 +243,31 @@ mod tests {
         assert!(tail.len() <= LOG_BYTES);
         assert!(tail.lines().all(|l| l.len() == 1005));
         assert!(tail.ends_with(&format!("0299 {}", "x".repeat(1000))));
+    }
+
+    #[test]
+    fn report_hides_webdav_credentials() {
+        let mut config = Config::default();
+        config.settings.webdav.username = "alice@example.com".into();
+        config.settings.webdav.password = "app-pass-1234".into();
+        // 地址里带 userinfo 时也要抹掉账号密码，否则诊断报告会泄露。
+        config.settings.webdav.url = "https://bob:s3cret@dav.example.com/dav/mousetroke-config.json".into();
+        config.settings.webdav.enabled = true;
+        let env = Env { version: "1.2.3".into(), os: "TestOS".into(), arch: "x86_64".into(), engine_running: true, autostart: false, monitors: vec![] };
+        let report = render(&env, Ok(&config), "", "2026-01-01 00:00:00");
+        assert!(!report.contains("alice@example.com"));
+        assert!(!report.contains("app-pass-1234"));
+        assert!(!report.contains("bob:s3cret"));
+        assert!(report.contains("\"webdav\":{\"enabled\":true"));
+        // 带 userinfo 的地址只保留主机，账号与应用密码绝不进报告。
+        assert!(report.contains("\"url\":\"https://<redacted>@dav.example.com/dav/mousetroke-config.json\""));
+        // 没有 `@` 的地址不含凭据，主机保留便于排查。
+        assert_eq!(redact_url_userinfo("https://dav.example.com/dav/"), "https://dav.example.com/dav/");
+        assert_eq!(redact_url_userinfo("https://user:pw@host:8443/a/"), "https://<redacted>@host:8443/a/");
+        // 格式不规范的地址整段替换，不让密码里的 `/` 把它带出去。
+        assert_eq!(redact_url_userinfo("https://bob:sec/ret@dav.example.com/dav/"), "<redacted>");
+        assert_eq!(redact_url_userinfo("dav.example.com/dav/"), "<redacted>");
+        assert!(!redact_url_userinfo("https://bob:sec/ret@dav.example.com/").contains("sec"));
     }
 
     #[test]

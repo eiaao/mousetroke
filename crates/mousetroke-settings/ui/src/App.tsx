@@ -9,6 +9,7 @@ import { initActionCatalog } from "./actions";
 import { actionSummary, conflicts, decompose, fileName, gestureName, keyseqToCaps, newBinding, nowSeconds, uid, untouchedNew } from "./gesture";
 import { displayName, initLang, t, useLang } from "./i18n";
 import { updateBinding, updateScope, useConfigStore } from "./store";
+import { downloadIsFresh, type DownloadSent } from "./sync";
 import { presetDefinition, presetName } from "./actions";
 import {
   addGesture, applyImportPlan, assignGesture, canAdopt, categoryOf, deepEqual, deleteGesture, detach, gestureById, gestureUses, gesturesOf,
@@ -696,14 +697,40 @@ function Main({ init }: { init: InitState }) {
   };
 
   const replaceConfig = async (c: Config, message: string) => {
-    const recovering = !!loadError;
-    if (recovering) await api.recoverConfig(c);
-    store.load(c, true);
-    if (recovering) setLoadError(null);
-    setView({ kind: "scope", index: Math.max(0, c.scopes.findIndex((s) => s.kind === "global")) });
+    // recover_to 要么写成功要么回滚、不会部分生效；失败（如备份建不出来）时坏文件原样保留，
+    // 必须让它上抛并继续显示恢复横幅，否则之后的导入和下载都会误以为已经恢复好而跳过备份。
+    if (!loadError) {
+      store.load(c, true);
+      setView({ kind: "scope", index: Math.max(0, c.scopes.findIndex((s) => s.kind === "global")) });
+      setSelected(null);
+      notify(message, t("common.undo"), undo);
+      return;
+    }
+    const applied = await api.recoverConfig(c);
+    store.load(applied, true);
+    setLoadError(null);
+    setView({ kind: "scope", index: Math.max(0, applied.scopes.findIndex((s) => s.kind === "global")) });
     setSelected(null);
-    if (recovering) notify(message);
-    else notify(message, t("common.undo"), undo);
+    notify(message);
+  };
+
+  /** 下载确认后调用：请求期间若有编辑或恢复状态变化，结果就过期，不替换任何内容。 */
+  const replaceDownloaded = async (c: Config, sent: DownloadSent): Promise<boolean> => {
+    // pending 每次渲染刷新，读到的是现在界面里的状态，而不是请求发出时捕获的那份。
+    const now = pending.current;
+    if (now.loadError || !downloadIsFresh({ revision: now.revision, webdav: now.config.settings.webdav }, sent)) {
+      notify(t("ui.sync.need_discard"));
+      return false;
+    }
+    const sync = now.config.settings.webdav;
+    if (hasIncompleteStroke(c)) {
+      notify(t("ui.sync.need_finish"));
+      return false;
+    }
+    // 用的是现在界面里的同步账号（等待期间可能刚改过），不是请求发出时的那份。
+    const next: Config = { ...c, settings: { ...c.settings, webdav: sync } };
+    await replaceConfig(next, t("ui.sync.downloaded"));
+    return true;
   };
 
   const binding = scope && sel != null ? scope.bindings[sel] : null;
@@ -990,7 +1017,7 @@ function Main({ init }: { init: InitState }) {
         )}
         {view.kind === "about" && <About engine={engine} onShowGuide={() => setGuide(true)} notify={(tt) => notify(tt)} />}
         {view.kind === "data" && (
-          <DataPage config={config} configPath={init.configPath} onReplace={replaceConfig} notify={(tt) => notify(tt)} />
+          <DataPage config={config} configPath={init.configPath} hasIncomplete={hasIncompleteStroke(config)} revision={store.revision} onReplace={replaceConfig} onReplaceDownloaded={replaceDownloaded} notify={(tt) => notify(tt)} />
         )}
       </main>
 

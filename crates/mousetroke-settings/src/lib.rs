@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use mousetroke_core::i18n::{keys, t};
 use mousetroke_core::library::{self, AdoptSource, ImportPlan};
-use mousetroke_core::schema::{Action, Config, Step};
+use mousetroke_core::schema::{Action, Config, Step, WebDav};
 use mousetroke_core::presets::actions::{self as action_presets, Params};
 use mousetroke_core::shape;
 use mousetroke_core::caps;
@@ -427,6 +427,18 @@ fn validate_config(config: &Config) -> MsgResult<()> {
     library::validate(config).map_err(|_| Msg::new(keys::UI_GESTURES_SAVE_INVALID, &[]))
 }
 
+/// 远端内容是否像一份配置：`version`（正整数）与 `scopes`（数组）、`settings`（对象）必须有且类型正确，
+/// `gestures` 可以为空且空库不写出，故只要求存在时是数组。只看顶层，用于挡掉 `{"error":…}`、
+/// `{"version":3}` 这类会被补成空配置的无关 JSON。
+fn is_config_document(raw: &serde_json::Value) -> bool {
+    let Some(map) = raw.as_object() else { return false };
+    let version = map.get("version").and_then(serde_json::Value::as_u64).is_some_and(|v| (1..=1000).contains(&v));
+    let scopes = map.get("scopes").is_some_and(serde_json::Value::is_array);
+    let settings = map.get("settings").is_some_and(serde_json::Value::is_object);
+    let gestures = map.get("gestures").is_none_or(serde_json::Value::is_array);
+    version && scopes && settings && gestures
+}
+
 fn validate_strokes(config: &Config) -> MsgResult<()> {
     for binding in config.scopes.iter().flat_map(|s| &s.bindings) {
         for step in &binding.pattern {
@@ -491,6 +503,9 @@ fn load_config_file(path: String) -> MsgResult<Config> {
 #[tauri::command]
 fn export_config(path: String, config: Config) -> MsgResult<()> {
     validate_config(&config)?;
+    // 导出文件常被发给别人或贴进 issue：与上传一样把 WebDAV 账号与应用密码清掉，凭据不离开这台电脑。
+    let mut config = config;
+    config.settings.webdav = WebDav::default();
     config.save(Path::new(&path)).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path), ("err", e)]))
 }
 
@@ -857,6 +872,132 @@ fn reveal_config(paths: State<AppPaths>) {
     platform::reveal_config(&paths.config);
 }
 
+// ---------------------------------------------------------------- WebDAV 同步
+
+type SyncResult<T> = Result<T, mousetroke_core::webdav::Error>;
+
+fn sync_msg(error: mousetroke_core::webdav::Error) -> Msg {
+    Msg::new(error.key(), &[])
+}
+
+/// 上传失败：404/409 多半是目标文件所在的文件夹不存在（坚果云根目录不允许直接放文件）。
+/// 说明原因与做法，带上文件夹名；根目录路径则提示改成“文件夹名/文件名”。
+fn sync_upload_error(error: mousetroke_core::webdav::Error, path: &str) -> Msg {
+    use mousetroke_core::webdav;
+    match error {
+        webdav::Error::NotFound | webdav::Error::Conflict => match webdav::parent(path) {
+            Some(folder) => Msg::new(keys::UI_SYNC_ERROR_MISSING_FOLDER, &[("folder", folder)]),
+            None => Msg::new(keys::UI_SYNC_ERROR_FOLDER_REQUIRED, &[]),
+        },
+        e => sync_msg(e),
+    }
+}
+
+/// 路径里是否有 `.`/`..` 段（拼进完整地址会被规范化，指到别的资源）。
+fn path_has_dot_segment(path: &str) -> bool {
+    path.split('/').any(|s| s == "." || s == "..")
+}
+
+/// 显式操作都带上界面里正在编辑的值：测试连接不需要先保存账号或打开同步开关。
+/// 平台层只负责发一次请求，状态码到错误的映射在 core。
+fn sync_request(method: mousetroke_core::webdav::Method, url: &str, authorization: &str, body: &[u8]) -> SyncResult<mousetroke_core::webdav::Response> {
+    platform::webdav::request(method, url, authorization, body, mousetroke_core::webdav::CAP)
+}
+
+/// 测试连接：用 PROPFIND（`Depth: 0`）访问服务器根目录与目标文件夹。
+/// 传界面里正在编辑的地址与账号，不需要先保存或启用。
+#[tauri::command]
+async fn webdav_test(webdav: WebDav) -> MsgResult<()> {
+    use mousetroke_core::webdav;
+    tauri::async_runtime::spawn_blocking(move || -> MsgResult<()> {
+        if webdav.username.trim().is_empty() || webdav.password.is_empty() {
+            return Err(sync_msg(webdav::Error::Auth));
+        }
+        if path_has_dot_segment(&webdav.path) {
+            return Err(Msg::new(keys::UI_SYNC_ERROR_INVALID, &[]));
+        }
+        let auth = webdav::authorization(&webdav.username, &webdav.password);
+        let root = webdav::root(&webdav.url).map_err(sync_msg)?;
+        // 目录不能 GET：坚果云对 GET 目录返回 403，PROPFIND 返回 207；PROPFIND 是 WebDAV 查目录的标准方法。
+        match sync_request(webdav::Method::Propfind, &root, &auth, &[]).map_err(sync_msg)?.take() {
+            Ok(_) => {}
+            // 测试读的是服务器根目录而非配置路径：404 说明地址或根目录不对，不能说“文件不存在”。
+            Err(webdav::Error::NotFound) => return Err(Msg::new(keys::UI_SYNC_TEST_NOT_FOUND, &[])),
+            Err(e) => return Err(sync_msg(e)),
+        }
+        // 目标文件所在文件夹必须存在：提前发现，不等上传才失败（坚果云根目录不允许直接放文件）。
+        let Some(folder) = webdav::parent(&webdav.path) else { return Ok(()) };
+        // 目录地址带结尾 `/`，避免服务器对无斜杠目录回 301（curl 不跟随重定向）。
+        let folder_url = format!("{}/", webdav::target(&webdav.url, &folder).map_err(sync_msg)?);
+        match sync_request(webdav::Method::Propfind, &folder_url, &auth, &[]).map_err(sync_msg)?.take() {
+            Ok(_) => Ok(()),
+            Err(webdav::Error::NotFound | webdav::Error::Conflict) => Err(Msg::new(keys::UI_SYNC_ERROR_MISSING_FOLDER, &[("folder", folder)])),
+            Err(e) => Err(sync_msg(e)),
+        }
+    })
+    .await
+    .map_err(|_| Msg::new(keys::UI_SYNC_ERROR_NETWORK, &[]))?
+}
+
+/// 上传当前配置。目标文件不存在时由服务器创建（PUT 语义）。
+/// 远端文件里不带账号与应用密码：别的电脑下载后各自填写，密码不离开这台电脑。
+#[tauri::command]
+async fn webdav_upload(mut config: Config, webdav: WebDav) -> MsgResult<()> {
+    use mousetroke_core::webdav;
+    validate_config(&config)?;
+    config.settings.webdav = WebDav::default();
+    let body = config.to_json();
+    tauri::async_runtime::spawn_blocking(move || {
+        if !webdav.enabled {
+            return Err(sync_msg(webdav::Error::Disabled));
+        }
+        if path_has_dot_segment(&webdav.path) {
+            return Err(sync_msg(webdav::Error::Invalid));
+        }
+        let target = webdav::target(&webdav.url, &webdav.path).map_err(sync_msg)?;
+        sync_request(webdav::Method::Put, &target, &webdav::authorization(&webdav.username, &webdav.password), body.as_bytes())
+            .map_err(sync_msg)?
+            .take()
+            .map(|_| ())
+            .map_err(|e| sync_upload_error(e, &webdav.path))
+    })
+    .await
+    .map_err(|_| Msg::new(keys::UI_SYNC_ERROR_NETWORK, &[]))?
+}
+
+/// 下载远端配置并返回给界面，由界面走与「导入配置文件」相同的替换流程（含损坏恢复、
+/// 撤销、自动保存），不再在后端直接落盘。远端内容必须是可解析、能通过保存校验的
+/// Mousetroke 配置：坏内容或无关 JSON 不会进入替换流程。
+#[tauri::command]
+async fn webdav_download(webdav: WebDav) -> MsgResult<Config> {
+    use mousetroke_core::webdav;
+    tauri::async_runtime::spawn_blocking(move || {
+        if !webdav.enabled {
+            return Err(sync_msg(webdav::Error::Disabled));
+        }
+        // `.` / `..` 段拼进完整地址后会被规范化，指到别的资源（如 `./config.json`），用 invalid 提示拒绝。
+        if path_has_dot_segment(&webdav.path) {
+            return Err(Msg::new(keys::UI_SYNC_ERROR_INVALID, &[]));
+        }
+        let target = webdav::target(&webdav.url, &webdav.path).map_err(sync_msg)?;
+        let body = sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[]).map_err(sync_msg)?.take().map_err(sync_msg)?;
+        let text = String::from_utf8(body).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
+        // 服务端可能回 200 但内容不是配置：Config 会给缺失字段补默认值，只靠解析会得到一份空配置
+        // 并清空本机设置，所以先核对顶层结构。
+        let raw: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
+        if !is_config_document(&raw) {
+            return Err(sync_msg(webdav::Error::InvalidContent));
+        }
+        let mut config = Config::from_json(&text).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
+        validate_config(&config)?;
+        // 用界面里正在编辑的同步账号：远端文件不带账号（上传时已剥掉），且磁盘副本可能是旧的。
+        config.settings.webdav = webdav;
+        Ok(config)
+    })
+    .await
+    .map_err(|_| Msg::new(keys::UI_SYNC_ERROR_NETWORK, &[]))?
+}
+
 // ---------------------------------------------------------------- 单实例
 
 /// 消费平台传来的关于页请求。
@@ -1013,6 +1154,9 @@ pub fn run(config: Option<PathBuf>) {
         set_autostart,
         start_engine,
         reveal_config,
+        webdav_test,
+        webdav_upload,
+        webdav_download,
         update_hint,
         ignore_update,
     ];
@@ -1073,6 +1217,26 @@ mod tests {
         let mail = mail_url("0.3.7", "d.txt", "summary");
         assert!(mail.starts_with(&format!("mailto:{FEEDBACK_EMAIL}?subject=Mousetroke%200.3.7%20feedback&body=")));
         assert!(mail.contains("d.txt") && mail.contains("%0D%0A") && !mail.contains(' '));
+    }
+
+    #[test]
+    fn remote_document_must_carry_the_config_shape() {
+        let cfg = |json: &str| serde_json::from_str::<serde_json::Value>(json).unwrap();
+        // 只有 version：Config 会补出空 scopes/gestures 与默认 settings，会把本机配置清空。
+        assert!(!is_config_document(&cfg(r#"{"version":3}"#)));
+        assert!(!is_config_document(&cfg(r#"{"error":"maintenance"}"#)));
+        assert!(!is_config_document(&cfg("[]")));
+        // 类型不对、版本号不合理的同样拒绝。
+        assert!(!is_config_document(&cfg(r#"{"version":"3","scopes":[],"settings":{}}"#)));
+        assert!(!is_config_document(&cfg(r#"{"version":0,"scopes":[],"settings":{}}"#)));
+        assert!(!is_config_document(&cfg(r#"{"version":3,"scopes":{},"settings":{}}"#)));
+        assert!(!is_config_document(&cfg(r#"{"version":3,"scopes":[],"gestures":[]}"#)));
+        assert!(!is_config_document(&cfg(r#"{"version":3,"scopes":[],"settings":{},"gestures":{}}"#)));
+        // 空手势库在上传时会整体省略，因此 gestures 可缺省。
+        assert!(is_config_document(&cfg(r#"{"version":3,"scopes":[],"settings":{}}"#)));
+        assert!(is_config_document(&cfg(r#"{"version":3,"scopes":[],"settings":{},"gestures":[]}"#)));
+        // 真实配置一定通过。
+        assert!(is_config_document(&serde_json::from_str(&Config::builtin().to_json()).unwrap()));
     }
 
     #[test]
@@ -1216,6 +1380,42 @@ mod tests {
         std::fs::remove_file(path).unwrap();
         std::fs::remove_file(exported).unwrap();
         std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn exported_file_carries_no_webdav_credentials() {
+        let dir = std::env::temp_dir().join(format!("mousetroke-export-redact-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("export.json");
+        let mut config = Config::builtin();
+        config.settings.webdav = WebDav { enabled: true, url: "https://dav.example.com/dav/".into(), username: "alice@example.com".into(), password: "app-pass-1234".into(), path: "a/b.json".into() };
+        export_config(path.to_string_lossy().into(), config).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        // 导出文件常被转发或贴进 issue：账号与应用密码不能出现。
+        assert!(!text.contains("alice@example.com"), "{text}");
+        assert!(!text.contains("app-pass-1234"), "{text}");
+        // 重新导入得到的是默认（空）WebDAV 设置，而不是被抹成了别的值。
+        assert_eq!(load_config_file(path.to_string_lossy().into()).unwrap().settings.webdav, WebDav::default());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn upload_folder_errors_explain_the_folder_and_how_to_fix_it() {
+        use mousetroke_core::webdav::Error;
+        // 坚果云根目录不允许直接放文件，或目标文件夹不存在：404/409 都要说明原因与做法。
+        let missing = sync_upload_error(Error::NotFound, "我的坚果云/mousetroke-config.json");
+        assert_eq!(missing.key, keys::UI_SYNC_ERROR_MISSING_FOLDER);
+        assert_eq!(missing.params.get("folder").map(String::as_str), Some("我的坚果云"));
+        let conflict = sync_upload_error(Error::Conflict, "team/sub/config.json");
+        assert_eq!(conflict.key, keys::UI_SYNC_ERROR_MISSING_FOLDER);
+        assert_eq!(conflict.params.get("folder").map(String::as_str), Some("team/sub"));
+        let root = sync_upload_error(Error::NotFound, "mousetroke-config.json");
+        assert_eq!(root.key, keys::UI_SYNC_ERROR_FOLDER_REQUIRED);
+        assert!(root.params.is_empty());
+        // 其他错误保持原有提示；423 是文件被锁定而不是文件夹缺失。
+        assert_eq!(sync_upload_error(Error::Locked, "我的坚果云/mousetroke-config.json").key, keys::UI_SYNC_ERROR_CONFLICT);
+        assert_eq!(sync_upload_error(Error::Auth, "我的坚果云/mousetroke-config.json").key, keys::UI_SYNC_ERROR_AUTH);
+        assert_eq!(sync_upload_error(Error::Network, "我的坚果云/mousetroke-config.json").key, keys::UI_SYNC_ERROR_NETWORK);
     }
 
     #[test]
