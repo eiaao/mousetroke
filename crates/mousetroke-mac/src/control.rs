@@ -155,6 +155,8 @@ pub(crate) fn capture_start(pid: u32, wait: Duration) -> bool {
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
             l.active = false;
+            // 引擎可能已经开始录、只是确认晚到：通知它结束，免得白白拦键直到超时（#207 审查）
+            send_capture(pid, false);
             return false;
         }
         l = ARRIVED.wait_timeout(l, left).unwrap_or_else(|e| e.into_inner()).0;
