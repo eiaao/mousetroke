@@ -71,7 +71,7 @@ export function KeysInput({ value, onChange, single }: { value: string; onChange
           k = await api.keysCaptureNext();
         } catch {
           // 引擎退出或断开：不再向引擎要键，改用浏览器按键接着录
-          captured.current = false;
+          if (alive) captured.current = false;
           return;
         }
         if (k && alive) recordRef.current(k);
