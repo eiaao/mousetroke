@@ -32,7 +32,11 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 ## Install
 
 1. Download `mousetroke.exe` from the [latest release](https://github.com/eiaao/mousetroke/releases/latest) and check its
-   SHA-256 against `SHA256SUMS.txt` on the same page.
+   SHA-256 against `SHA256SUMS.txt` on the same page. If GitHub is slow or blocked where you are, use the
+   mirror: [mousetroke.exe](https://dl.mousetroke.com/latest/mousetroke.exe) ·
+   [portable zip](https://dl.mousetroke.com/latest/mousetroke-portable.zip) ·
+   [SHA256SUMS.txt](https://dl.mousetroke.com/latest/SHA256SUMS.txt). In-app updates switch to the mirror
+   automatically when GitHub can't be reached.
 2. Double-click it. An icon appears in the notification area: left-click for settings,
    right-click to pause or quit. A short guide runs the first time.
 
@@ -71,7 +75,8 @@ Its changelog reads `CHANGELOG.md` from this repository's `main` branch on raw.g
 
 [Download Mac beta](https://github.com/eiaao/mousetroke/releases/latest/download/Mousetroke.dmg):
 macOS 11+, Apple silicon and Intel in one universal app. Compare its SHA-256 with the
-same release's `SHA256SUMS.txt` (which also lists the Windows exe).
+same release's `SHA256SUMS.txt` (which also lists the Windows exe). Mirror:
+[Mousetroke.dmg](https://dl.mousetroke.com/latest/Mousetroke.dmg).
 
 1. Open the DMG, drag **Mousetroke** into **Applications**, then open it. If opened from the
    DMG, choose **Move to Applications** to install and reopen it there (or in `~/Applications`

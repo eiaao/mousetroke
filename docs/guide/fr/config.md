@@ -74,7 +74,7 @@ L’interface des paramètres actuelle n’a pas de bouton de réinitialisation 
 
 ## Mises à jour
 
-**Préférences → Rechercher les mises à jour automatiquement** est activé par défaut et interroge GitHub une fois par jour. Désactivez-le là pour arrêter les vérifications automatiques. Utilisez **À propos → Rechercher des mises à jour** pour une vérification manuelle et **Nouveautés** pour les notes de version. Un élément de menu de nouvelle version ouvre aussi À propos.
+**Préférences → Rechercher les mises à jour automatiquement** est activé par défaut et interroge GitHub une fois par jour. Désactivez-le là pour arrêter les vérifications automatiques. Utilisez **À propos → Rechercher des mises à jour** pour une vérification manuelle et **Nouveautés** pour les notes de version. Un élément de menu de nouvelle version ouvre aussi À propos. Si GitHub est inaccessible, la vérification et le téléchargement basculent automatiquement vers le miroir `dl.mousetroke.com`, avec la même vérification SHA-256.
 
 Sous Windows, **Mettre à jour** télécharge l’exécutable, vérifie son SHA-256, remplace la copie en cours d’exécution et redémarre. **Ouvrir la page de téléchargement** est disponible pour une installation manuelle.
 

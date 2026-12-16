@@ -7,7 +7,7 @@ use std::sync::{mpsc, Mutex};
 use std::time::Duration;
 
 pub use mousetroke_core::update::{Check, Error, RELEASES_URL};
-use mousetroke_core::update::{version, Automatic, Source, Release, MARKER_CAP};
+use mousetroke_core::update::{version, with_fallback, Automatic, Source, Release, MARKER_CAP};
 #[cfg(test)]
 use mousetroke_core::update::{now, release_notes, UpdateState, API};
 
@@ -20,16 +20,21 @@ fn fetch_release(source: &Source) -> Result<Release, Error> {
 }
 
 pub fn check() -> Result<Check, Error> {
-    check_source(&Source::configured(), false)
+    with_fallback(switching, |source| check_source(source, false))
+}
+
+/// GitHub 连不上、改用镜像前记一笔。
+pub(crate) fn switching() {
+    crate::log!("GitHub 连接失败，改用镜像 {}", mousetroke_core::update::MIRROR_HOST);
 }
 
 fn check_automatic() -> Result<Check, Error> {
-    check_source(&Source::configured(), true)
+    with_fallback(switching, |source| check_source(source, true))
 }
 
 fn check_source(source: &Source, automatic: bool) -> Result<Check, Error> {
     crate::log::init();
-    crate::log!("检查更新：当前 {}", env!("CARGO_PKG_VERSION"));
+    crate::log!("检查更新：当前 {}，来源 {}", env!("CARGO_PKG_VERSION"), if source.mirror { mousetroke_core::update::MIRROR_HOST } else { "GitHub" });
     let check = || fetch_release(source).map(|r| Check::from_release(r, None));
     let result = if automatic {
         mousetroke_core::update::automatic_check(
@@ -105,7 +110,7 @@ fn download_replace(source: &Source, release: &Release, exe: &Path) -> Result<Re
     let expected = checksum_line(std::str::from_utf8(&sums).map_err(|_| Error::Checksum)?)?;
     let data = http::get(source, &release.exe, false, 64 * 1024 * 1024)?;
     if sha256(&data)? != expected { return Err(Error::Checksum); }
-    crate::log!("更新下载及 SHA-256 校验成功：{}", release.latest);
+    crate::log!("更新下载及 SHA-256 校验成功：{}，来源 {}", release.latest, if source.mirror { mousetroke_core::update::MIRROR_HOST } else { "GitHub" });
     file.write_all(&data).and_then(|_| file.sync_all()).map_err(|_| Error::NotWritable)?;
     drop(file);
     let old = sidecar(exe, ".old");
@@ -127,12 +132,15 @@ pub fn install(exe: &Path, config: &Path) -> Result<(), Error> {
     crate::log::init();
     let _guard = INSTALL.try_lock().map_err(|_| Error::Busy)?;
     let result = (|| {
-        let source = Source::configured();
-        let release = fetch_release(&source)?;
-        if version(&release.latest) <= version(env!("CARGO_PKG_VERSION")) { return Err(Error::Current); }
         let engine = crate::tray::engine_window();
         if crate::engine_running() && engine.is_none() { return Err(Error::Restart); }
-        let replaced = download_replace(&source, &release, exe)?;
+        // 获取发布信息和下载作为一个整体：GitHub 任一步连不上，整个流程改走镜像
+        let (release, replaced) = with_fallback(switching, |source| {
+            let release = fetch_release(source)?;
+            if version(&release.latest) <= version(env!("CARGO_PKG_VERSION")) { return Err(Error::Current); }
+            let replaced = download_replace(source, &release, exe)?;
+            Ok((release, replaced))
+        })?;
         let pid = engine.map(|(_, pid)| pid).unwrap_or(0);
         let child = std::process::Command::new(exe).arg("--after-update").arg(pid.to_string())
             .arg(std::process::id().to_string()).arg("--config").arg(config).spawn();

@@ -76,7 +76,7 @@ Existing version-1 configurations remain readable and are not rewritten on start
 
 ## Updates
 
-**Preferences → Check for updates automatically** is enabled by default and checks GitHub once a day. Turn it off there to stop automatic checks. Use **About → Check for updates** for a manual check and **What’s new** for release notes. A new-version menu item also opens About.
+**Preferences → Check for updates automatically** is enabled by default and checks GitHub once a day. Turn it off there to stop automatic checks. Use **About → Check for updates** for a manual check and **What’s new** for release notes. A new-version menu item also opens About. If GitHub can't be reached, checking and downloading switch to the mirror `dl.mousetroke.com` automatically, with the same SHA-256 verification.
 
 On Windows, **Update now** downloads the executable, verifies its SHA-256, replaces the running copy and restarts. **Open download page** is available for manual installation.
 

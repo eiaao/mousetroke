@@ -393,3 +393,56 @@ fn mac_release_requires_exact_dmg_and_sums_and_rejects_untrusted_urls() {
     )
     .is_err());
 }
+
+#[test]
+fn mirror_source_reads_r2_and_only_allows_the_mirror_host() {
+    let mirror = Source::mirror();
+    assert_eq!(mirror.api, MIRROR_API);
+    assert_eq!(mirror.marker_url(), "https://dl.mousetroke.com/latest.txt");
+    assert!(mirror.allowed(&mirror.api, true));
+    assert!(mirror.allowed(&mirror.marker_url(), false));
+    assert!(mirror.allowed("https://dl.mousetroke.com/v1.2.3/mousetroke.exe", false));
+    // 更新说明链接仍指向 GitHub 发布页
+    assert!(mirror.allowed("https://github.com/eiaao/mousetroke/releases/tag/v1.2.3", false));
+    for url in [
+        "http://dl.mousetroke.com/latest.json",
+        "https://dl.mousetroke.com:444/latest.json",
+        "https://dl.mousetroke.com.evil.test/latest.json",
+        "https://evil.test/dl.mousetroke.com",
+        "https://api.github.com/repos/eiaao/mousetroke/releases/latest",
+    ] {
+        assert!(!mirror.allowed(url, true), "{url}");
+    }
+    // GitHub 来源不接受镜像域名
+    assert!(!Source::production().allowed("https://dl.mousetroke.com/latest.json", true));
+    assert!(!Source::production().allowed("https://dl.mousetroke.com/v1.2.3/mousetroke.exe", false));
+
+    let json = serde_json::json!({"tag_name":"v1.2.3", "draft":false, "prerelease":false,
+        "html_url":"https://github.com/eiaao/mousetroke/releases/tag/v1.2.3", "body":"", "assets":[
+        {"name":"mousetroke.exe", "browser_download_url":"https://dl.mousetroke.com/v1.2.3/mousetroke.exe"},
+        {"name":"SHA256SUMS.txt", "browser_download_url":"https://dl.mousetroke.com/v1.2.3/SHA256SUMS.txt"}]});
+    let release = select_release_for(&serde_json::to_vec(&json).unwrap(), &mirror, "mousetroke.exe").unwrap();
+    assert_eq!(release.exe, "https://dl.mousetroke.com/v1.2.3/mousetroke.exe");
+    assert!(select_release_for(&serde_json::to_vec(&json).unwrap(), &Source::production(), "mousetroke.exe").is_err());
+}
+
+#[test]
+fn fallback_uses_mirror_only_after_a_github_network_error() {
+    let run = |primary: Source, results: &[Result<u8, Error>]| {
+        let mut tried = Vec::new();
+        let mut it = results.iter().copied();
+        let r = fallback_from(primary, || {}, &mut |s: &Source| {
+            tried.push(s.mirror);
+            it.next().unwrap()
+        });
+        (r, tried)
+    };
+    assert_eq!(run(Source::production(), &[Ok(1)]), (Ok(1), vec![false]));
+    assert_eq!(run(Source::production(), &[Err(Error::Network), Ok(2)]), (Ok(2), vec![false, true]));
+    assert_eq!(run(Source::production(), &[Err(Error::Network), Err(Error::Network)]), (Err(Error::Network), vec![false, true]));
+    // 校验和不符等不是连不上：不回退
+    assert_eq!(run(Source::production(), &[Err(Error::Checksum)]), (Err(Error::Checksum), vec![false]));
+    // 本地调试来源不回退
+    let local = Source::local("http://127.0.0.1:8770").unwrap();
+    assert_eq!(run(local, &[Err(Error::Network)]), (Err(Error::Network), vec![false]));
+}

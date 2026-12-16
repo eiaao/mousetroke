@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 
 pub use install::install;
-use mousetroke_core::update::{select_release_for, Automatic, Release, Source, MARKER_CAP};
+use mousetroke_core::update::{select_release_for, with_fallback, Automatic, Release, Source, MARKER_CAP};
 pub use mousetroke_core::update::{Check, Error, RELEASES_URL};
 pub use relaunch::relaunch;
 
@@ -23,16 +23,21 @@ fn fetch_release(source: &Source) -> Result<Release, Error> {
 }
 
 pub fn check() -> Result<Check, Error> {
-    check_source(&Source::configured(), false)
+    with_fallback(switching, |source| check_source(source, false))
+}
+
+/// GitHub 连不上、改用镜像前记一笔。
+pub(crate) fn switching() {
+    crate::log!("GitHub 连接失败，改用镜像 {}", mousetroke_core::update::MIRROR_HOST);
 }
 
 fn check_automatic() -> Result<Check, Error> {
-    check_source(&Source::configured(), true)
+    with_fallback(switching, |source| check_source(source, true))
 }
 
 fn check_source(source: &Source, automatic: bool) -> Result<Check, Error> {
     let _ = crate::log::init();
-    crate::log!("检查更新：当前 {}", env!("CARGO_PKG_VERSION"));
+    crate::log!("检查更新：当前 {}，来源 {}", env!("CARGO_PKG_VERSION"), if source.mirror { mousetroke_core::update::MIRROR_HOST } else { "GitHub" });
     let check = || {
         fetch_release(source).map(|release| {
             let dmg = release.exe.clone();
