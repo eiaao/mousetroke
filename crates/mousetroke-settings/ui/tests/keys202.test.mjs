@@ -66,3 +66,39 @@ test("recording falls back to browser keys when the backend cannot capture", asy
     assert.equal(btn.textContent, t("ui.keys.done"));
   } finally { await view.close(); }
 });
+
+test("clicking Done stops recording in WebKit, where pressing a button moves focus away from it (#202)", async () => {
+  const calls = [];
+  api.keysCapture = async (on) => { calls.push(on); return true; };
+  api.keysCaptureNext = async () => { await tick(); return null; };
+  const view = await mountKeys({ value: "", onChange: () => {} });
+  try {
+    const btn = view.el.querySelector(".keys-input button");
+    await act(async () => btn.click());
+    await act(async () => { await tick(30); });
+    assert.equal(btn.textContent, t("ui.keys.done"));
+    // WebKit：按下鼠标时焦点从按钮上移走（按钮不接收点击焦点），松开后才是 click
+    await act(async () => {
+      const down = new dom.window.MouseEvent("mousedown", { bubbles: true, cancelable: true });
+      if (btn.dispatchEvent(down)) btn.blur();
+    });
+    await act(async () => btn.click());
+    await act(async () => { await tick(30); });
+    assert.equal(btn.textContent, t("ui.keys.record"));
+    assert.deepEqual(calls, [true, false]);
+  } finally { await view.close(); }
+});
+
+test("switching to another app stops recording, even when the button keeps focus (#202)", async () => {
+  api.keysCapture = async () => true;
+  api.keysCaptureNext = async () => { await tick(); return null; };
+  const view = await mountKeys({ value: "", onChange: () => {} });
+  try {
+    const btn = view.el.querySelector(".keys-input button");
+    await act(async () => btn.click());
+    await act(async () => { await tick(30); });
+    // Mac 的 WebView 切走时窗口失焦，但按钮不收到 blur
+    await act(async () => window.dispatchEvent(new dom.window.Event("blur")));
+    assert.equal(btn.textContent, t("ui.keys.record"));
+  } finally { await view.close(); }
+});
