@@ -1,0 +1,35 @@
+name: Sync release to R2
+
+# 手动把一个已发布的版本补传到 Cloudflare R2 镜像（dl.mousetroke.com），或在发布流程的镜像步骤失败后重跑。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "版本标签，如 v0.4.4"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "标签格式不对：$TAG"; exit 1; }
+          gh release download "$TAG" -D dist -p mousetroke.exe -p mousetroke-portable.zip -p Mousetroke.dmg -p SHA256SUMS.txt
+      - name: Upload to R2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: bash scripts/r2-upload.sh "$TAG" dist

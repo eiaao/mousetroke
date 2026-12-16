@@ -74,7 +74,7 @@ Die aktuelle Einstellungen-Oberfläche hat keine Schaltfläche zum Zurücksetzen
 
 ## Updates
 
-**Einstellungen → Automatisch nach Updates suchen** ist standardmäßig aktiviert und fragt GitHub einmal täglich ab. Schalten Sie es dort aus, um die automatische Prüfung zu stoppen. Verwenden Sie **Über → Nach Updates suchen** für eine manuelle Prüfung und **Was ist neu?** für Versionshinweise. Ein Menüeintrag für eine neue Version öffnet ebenfalls das Über-Fenster.
+**Einstellungen → Automatisch nach Updates suchen** ist standardmäßig aktiviert und fragt GitHub einmal täglich ab. Schalten Sie es dort aus, um die automatische Prüfung zu stoppen. Verwenden Sie **Über → Nach Updates suchen** für eine manuelle Prüfung und **Was ist neu?** für Versionshinweise. Ein Menüeintrag für eine neue Version öffnet ebenfalls das Über-Fenster. Wenn GitHub nicht erreichbar ist, wechseln Prüfung und Download automatisch zum Mirror `dl.mousetroke.com`, mit derselben SHA-256-Prüfung.
 
 Unter Windows lädt **Jetzt aktualisieren** die ausführbare Datei herunter, prüft ihren SHA-256, ersetzt die laufende Kopie und startet neu. **Downloadseite öffnen** steht für die manuelle Installation zur Verfügung.
 

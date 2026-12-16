@@ -167,6 +167,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: windows-release
@@ -188,3 +189,14 @@ jobs:
           sha256sum --check SHA256SUMS.txt
           gh release create "$RELEASE_TAG" mousetroke.exe mousetroke-portable.zip Mousetroke.dmg latest.txt SHA256SUMS.txt \
             --title "Mousetroke $RELEASE_TAG" --notes-file release-notes.md
+      # 同步到 Cloudflare R2 镜像（dl.mousetroke.com），GitHub 连不上时客户端改从镜像更新；失败可用 r2-sync 工作流重跑
+      - name: Mirror to Cloudflare R2
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: bash "$GITHUB_WORKSPACE/scripts/r2-upload.sh" "$RELEASE_TAG" .

@@ -51,6 +51,9 @@ pub fn parse_url(text: &str) -> Option<Url<'_>> {
 
 pub const RELEASES_URL: &str = "https://github.com/eiaao/mousetroke/releases/latest";
 pub const API: &str = "https://api.github.com/repos/eiaao/mousetroke/releases/latest";
+/// Cloudflare R2 镜像：GitHub 连不上时改用（发布流程同步上传，见 scripts/r2-upload.sh）。
+pub const MIRROR_HOST: &str = "dl.mousetroke.com";
+pub const MIRROR_API: &str = "https://dl.mousetroke.com/latest.json";
 pub const MARKER_CAP: usize = 64;
 pub const DAY: u64 = 24 * 60 * 60;
 
@@ -116,6 +119,8 @@ pub fn marker_version(data: &[u8]) -> Option<[u64; 3]> {
 pub struct Source {
     pub api: String,
     pub local: Option<String>,
+    /// R2 镜像：发布信息和文件都在 [`MIRROR_HOST`]。
+    pub mirror: bool,
 }
 
 impl Source {
@@ -123,6 +128,15 @@ impl Source {
         Self {
             api: API.into(),
             local: None,
+            mirror: false,
+        }
+    }
+
+    pub fn mirror() -> Self {
+        Self {
+            api: MIRROR_API.into(),
+            local: None,
+            mirror: true,
         }
     }
 
@@ -150,12 +164,14 @@ impl Source {
         Some(Self {
             api: format!("{base}/repos/eiaao/mousetroke/releases/latest"),
             local: Some(format!("http://{authority}")),
+            mirror: false,
         })
     }
 
     pub fn marker_url(&self) -> String {
         match &self.local {
             Some(origin) => format!("{origin}/latest.txt"),
+            None if self.mirror => format!("https://{MIRROR_HOST}/latest.txt"),
             None => format!("{RELEASES_URL}/download/latest.txt"),
         }
     }
@@ -171,10 +187,14 @@ impl Source {
                         .strip_prefix(origin)
                         .is_some_and(|s| s.starts_with('/')));
         }
+        // 镜像的发布信息和文件都在镜像域名；更新说明仍链接到 GitHub 发布页
+        if self.mirror && url.secure && url.port == 443 && url.host.eq_ignore_ascii_case(MIRROR_HOST) {
+            return true;
+        }
         url.secure
             && url.port == 443
             && if api {
-                url.host.eq_ignore_ascii_case("api.github.com")
+                !self.mirror && url.host.eq_ignore_ascii_case("api.github.com")
             } else {
                 [
                     "github.com",
@@ -184,6 +204,23 @@ impl Source {
                 .iter()
                 .any(|h| url.host.eq_ignore_ascii_case(h))
             }
+    }
+}
+
+/// 先走 GitHub，网络失败（含超时）再用同一流程走 R2 镜像。校验和不符等其他错误不回退。
+/// 调试用的本地来源不回退。
+/// `switching` 在改用镜像前调用（平台层写日志）。
+pub fn with_fallback<T>(switching: impl Fn(), mut run: impl FnMut(&Source) -> Result<T, Error>) -> Result<T, Error> {
+    fallback_from(Source::configured(), switching, &mut run)
+}
+
+fn fallback_from<T>(primary: Source, switching: impl Fn(), run: &mut impl FnMut(&Source) -> Result<T, Error>) -> Result<T, Error> {
+    match run(&primary) {
+        Err(Error::Network) if primary.local.is_none() && !primary.mirror => {
+            switching();
+            run(&Source::mirror())
+        }
+        result => result,
     }
 }
 

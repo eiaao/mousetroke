@@ -1,9 +1,9 @@
 //! 下载与验证先完成，最后才切换 bundle；失败清理仅针对本次创建的文件。
-use super::{fetch_release, http, sha256::sha256, Error, Source, CAP};
+use super::{fetch_release, http, sha256::sha256, switching, Error, Source, CAP};
 use crate::update_helpers::{
     absent, bundle_root, designated_requirement, UpdatePaths, BUNDLE_ID, PAYLOAD,
 };
-use mousetroke_core::update::{checksum_for, version};
+use mousetroke_core::update::{checksum_for, version, with_fallback};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
@@ -292,33 +292,36 @@ pub fn install(config: &Path) -> Result<(), Error> {
         // 实际创建目录探测写权限；失败时 UI 显示不可写并提供手动下载。
         std::fs::create_dir(&paths.staging).map_err(|_| Error::NotWritable)?;
         let _staging = Staging(paths.staging.clone());
-        let source = Source::configured();
-        crate::log!("重新获取最新发布信息");
-        let release = fetch_release(&source)?;
-        if version(&release.latest) <= version(env!("CARGO_PKG_VERSION")) {
-            return Err(Error::Current);
-        }
-        run(
-            Command::new("/usr/bin/codesign")
-                .args(["--verify", "--deep", "--strict", "--all-architectures"])
-                .arg(&paths.bundle),
-            Error::Signature,
-        )?;
-        crate::log!("读取当前应用的证书绑定签名要求");
-        let requirement = read_requirement(&paths.bundle)?;
-        let workspace = Workspace::new()?;
-        crate::log!("下载更新校验清单");
-        let sums = http::get(&source, &release.sums, false, CAP)?;
-        let expected = checksum_for(
-            std::str::from_utf8(&sums).map_err(|_| Error::Checksum)?,
-            PAYLOAD,
-        )?;
-        crate::log!("下载更新镜像，上限 64 MiB");
-        let data = http::get(&source, &release.exe, false, 64 * 1024 * 1024)?;
-        if sha256(&data)? != expected {
-            return Err(Error::Checksum);
-        }
-        crate::log!("更新 SHA-256 校验成功：{}", release.latest);
+        // 获取发布信息和下载作为一个整体：GitHub 任一步连不上，整个流程改走镜像
+        let (release, requirement, workspace, data) = with_fallback(switching, |source: &Source| {
+            crate::log!("重新获取最新发布信息");
+            let release = fetch_release(source)?;
+            if version(&release.latest) <= version(env!("CARGO_PKG_VERSION")) {
+                return Err(Error::Current);
+            }
+            run(
+                Command::new("/usr/bin/codesign")
+                    .args(["--verify", "--deep", "--strict", "--all-architectures"])
+                    .arg(&paths.bundle),
+                Error::Signature,
+            )?;
+            crate::log!("读取当前应用的证书绑定签名要求");
+            let requirement = read_requirement(&paths.bundle)?;
+            let workspace = Workspace::new()?;
+            crate::log!("下载更新校验清单");
+            let sums = http::get(source, &release.sums, false, CAP)?;
+            let expected = checksum_for(
+                std::str::from_utf8(&sums).map_err(|_| Error::Checksum)?,
+                PAYLOAD,
+            )?;
+            crate::log!("下载更新镜像，上限 64 MiB");
+            let data = http::get(source, &release.exe, false, 64 * 1024 * 1024)?;
+            if sha256(&data)? != expected {
+                return Err(Error::Checksum);
+            }
+            crate::log!("更新 SHA-256 校验成功：{}，来源 {}", release.latest, if source.mirror { mousetroke_core::update::MIRROR_HOST } else { "GitHub" });
+            Ok((release, requirement, workspace, data))
+        })?;
         let image = workspace.0.join(PAYLOAD);
         std::fs::write(&image, data).map_err(|_| Error::NotWritable)?;
         let mounted = workspace.mount(&image)?;
