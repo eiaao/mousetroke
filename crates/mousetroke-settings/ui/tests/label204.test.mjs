@@ -40,6 +40,10 @@ test("text style has a display-time slider for end hints (#204)", async () => {
       input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
     });
     assert.equal(settings.label.hold_ms, 2000);
+    // 手改配置的超范围值按引擎实际生效的 3 秒显示（#205 审查）
+    settings = { ...settings, label: { ...settings.label, hold_ms: 60000 } };
+    await render();
+    assert.match(row.textContent, /3\.0 s/);
   } finally {
     await act(async () => root.unmount());
     el.remove();

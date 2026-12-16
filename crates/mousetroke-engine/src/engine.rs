@@ -1238,9 +1238,8 @@ impl Engine {
         let (x, y) = self.label_at;
         self.overlay.draw_label(text, x, y, color);
         self.live_label = Some(text.to_string());
-        if let Some(d) = hold {
-            self.label_deadline = Some(Instant::now() + d);
-        }
+        // 截止时间只跟当前这段文字走：实时文字没有截止时间，不能沿用上一个手势命中名称的（#205 审查）
+        self.label_deadline = hold.map(|d| Instant::now() + d);
     }
 
     /// 结束提示（命中、未识别）停留多久：偏好设置里可调（#204）。
@@ -1300,9 +1299,7 @@ impl Engine {
         let (x, y) = self.label_at;
         self.overlay.draw_label(name, x, y, &color);
         self.live_label = Some(name.to_string());
-        if matched {
-            self.label_deadline = Some(Instant::now() + self.hit_label());
-        }
+        self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
     }
 
     /// 结束一次捕获的视觉：命中 → 命中色淡出；否则淡出/清除并清掉标签。

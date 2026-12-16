@@ -2237,3 +2237,23 @@ fn left_hold_live_label_repeats() {
     assert_eq!(t.executed(), ["bing", "bing"]);
 }
 
+
+/// 上一个手势的名称还在停留时画下一个不显示名称的手势：松开后不能把画的过程中的方向箭头当名称留着（#205 审查）。
+#[test]
+fn previous_hit_deadline_does_not_keep_arrows() {
+    let mut cfg = shape_config();
+    cfg.settings.label.arrows = true;
+    for b in &mut cfg.scopes[0].bindings {
+        b.hide_label = b.name == "close";
+    }
+    let mut t = T::with_config(cfg);
+    t.e.label_deadline = Some(Instant::now() + Duration::from_secs(3)); // 上一个手势的名称还在停留
+    t.to(960, 540);
+    t.down(B::Right);
+    t.drag(960, 740);
+    t.drag(1160, 740);
+    assert!(t.log.borrow().shown.is_some(), "画的过程中显示方向");
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["close"]);
+    assert!(t.log.borrow().shown.is_none(), "{:?}", t.log.borrow().shown);
+}
