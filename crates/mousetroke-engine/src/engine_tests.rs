@@ -2363,3 +2363,31 @@ fn modifiers_count_for_short_and_long_press_whether_held_before_or_after_the_sid
     }
     assert_eq!(t.executed(), ["ctrl_short", "ctrl_long", "ctrl_short", "ctrl_long"]);
 }
+
+#[test]
+fn only_a_long_press_reachable_here_keeps_the_hold_from_the_system() {
+    // 只在 Chrome 里绑了侧键长按，全局只绑 Ctrl + 侧键长按
+    let mut cfg = long_press_config(vec![bind("ctrl_long", vec![X1, kb(0x11), Step::LongPress])]);
+    let mut app = cfg.scopes[0].clone();
+    app.kind = ScopeKind::App;
+    app.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false, order: None });
+    app.bindings = vec![bind("chrome_long", vec![X1, Step::LongPress])];
+    cfg.scopes.push(app);
+    let mut t = T::with_config(cfg);
+    let jitter_hold = |t: &mut T| {
+        t.down(B::X1);
+        std::thread::sleep(Duration::from_millis(200));
+        t.to(961, 540);
+        t.up(B::X1);
+        t.to(960, 540);
+    };
+    // 别的程序里按住（如按住说话）：超时照旧交还系统
+    t.under("", Some("discord.exe"));
+    jitter_hold(&mut t);
+    assert_eq!(t.replays(), [(B::X1, false)]);
+    // Chrome 里在等长按：不交还
+    t.under("", Some("chrome.exe"));
+    jitter_hold(&mut t);
+    assert_eq!(t.executed(), ["chrome_long"]);
+    assert_eq!(t.replays().len(), 1);
+}

@@ -312,19 +312,6 @@ pub fn trigger_buttons(cfg: &Config) -> Vec<MouseButton> {
     buttons
 }
 
-/// 绑了长按的侧键：按住不动超时后不再交还原生（手一抖长按就没了），见 [`Step::LongPress`]。
-pub fn long_press_buttons(cfg: &Config) -> Vec<MouseButton> {
-    let mut buttons = Vec::new();
-    for b in cfg.all_bindings().filter(|b| !b.disabled && b.pattern.last() == Some(&Step::LongPress)) {
-        if let Some(Step::Press { key: PatternKey::Mouse(btn @ (MouseButton::X1 | MouseButton::X2)) }) = b.pattern.first() {
-            if !buttons.contains(btn) {
-                buttons.push(*btn);
-            }
-        }
-    }
-    buttons
-}
-
 /// 修饰键不分左右：Shift 0x10、Ctrl 0x11、Alt 0x12、Win 0x5B；其他键返回 None。
 pub fn modifier_class(vk: u16) -> Option<u16> {
     match vk {
