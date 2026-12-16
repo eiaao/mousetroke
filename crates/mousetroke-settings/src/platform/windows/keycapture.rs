@@ -41,15 +41,19 @@ pub fn stop() {
 }
 
 /// 等下一个按键（最多 `wait`）。引擎每 [`POLL`] 取一次；引擎超过 2 秒没被取会自己结束录制。
-pub fn next(wait: Duration) -> Option<CapturedKey> {
+/// 引擎没运行或没响应返回错误，前端改用浏览器按键（#208）。
+pub fn next(wait: Duration) -> Result<Option<CapturedKey>, String> {
     const POLL: Duration = Duration::from_millis(30);
     let deadline = Instant::now() + wait;
     loop {
-        if let Some(key) = send(CMD_KEYS_POLL, 0).and_then(unpack) {
-            return Some(key);
+        let Some(packed) = send(CMD_KEYS_POLL, 0) else {
+            return Err("engine not reachable".into()); // i18n:allow 不显示给用户，前端据此改用浏览器按键
+        };
+        if let Some(key) = unpack(packed) {
+            return Ok(Some(key));
         }
         if Instant::now() >= deadline {
-            return None;
+            return Ok(None);
         }
         std::thread::sleep(POLL);
     }

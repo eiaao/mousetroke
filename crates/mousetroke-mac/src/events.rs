@@ -264,8 +264,8 @@ unsafe extern "C-unwind" fn callback(
             // 设置窗口正在录制快捷键：按键交给录制，不给手势和暂停热键（#202）。大写锁定和 fn 照常放行
             let down = if kind == Kind::FlagsChanged { modifier_pressed(key, flags) } else { kind == Kind::KeyDown };
             if let Some((swallow, combo)) = crate::keycapture::on_key(key, down, flags, Instant::now()) {
-                if let Some((settings, combo)) = combo {
-                    crate::control::send_captured(settings, Some(&combo));
+                if let Some((owner, combo)) = combo {
+                    crate::keyipc::send_key(owner, &combo);
                 }
                 return if swallow { ptr::null_mut() } else { event.as_ptr() };
             }

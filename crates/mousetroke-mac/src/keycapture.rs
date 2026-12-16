@@ -1,11 +1,11 @@
 //! 设置窗口录制快捷键（#202）：由引擎的事件 tap 代录，与 Windows 版（mousetroke-win/src/keycapture.rs）同一套规则。
 //!
 //! 设置窗口自己收按键时，Cmd+Q 等菜单快捷键会先触发，其他程序的全局热键也录不到。
-//! 录制期间引擎 tap 把真实按键全部拦下，每录到一组就用分布式通知推给设置进程（见 [`crate::control`]）。
+//! 录制期间引擎 tap 把真实按键全部拦下，每录到一组就写回发起录制的那条连接（见 [`crate::keyipc`]）。
 //! 系统快捷键（Cmd+Tab、Ctrl+←、Cmd+空格）由设置窗口在录制期间暂停（`PushSymbolicHotKeyMode`），
 //! 它们才会作为普通按键进到 tap。
-//! 通知只能单向发，设置进程录制期间不断发“还在录”，超过 [`KEEPALIVE_TIMEOUT`] 没收到就结束，
-//! 不让设置窗口卡住、崩溃时键盘一直被拦。
+//! 设置进程录制期间不断发“还在录”，超过 [`KEEPALIVE_TIMEOUT`] 没收到就结束，不让设置窗口卡住时键盘一直被拦；
+//! 连接断开（设置窗口退出、崩溃）时立即结束。
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
@@ -32,7 +32,7 @@ pub struct Combo {
 }
 
 impl Combo {
-    /// 通知里的写法：`KeyA:cs`（c/a/s/m 依次为 Control、Option、Shift、Command）。
+    /// 连接里的写法：`KeyA:cs`（c/a/s/m 依次为 Control、Option、Shift、Command）。
     pub(crate) fn encode(&self) -> String {
         let mods: String = [(self.ctrl, 'c'), (self.alt, 'a'), (self.shift, 's'), (self.meta, 'm')]
             .iter()
@@ -52,8 +52,8 @@ impl Combo {
 }
 
 struct Capture {
-    /// 发起录制的设置进程。
-    settings: u32,
+    /// 发起录制的连接。
+    owner: u64,
     /// 拦下了按下、还没等到抬起的键。
     held: Vec<u16>,
     /// 已要求结束的时刻：等 `held` 都松开再退出，不把半截组合键漏给系统。
@@ -77,30 +77,30 @@ fn end(slot: &mut Option<Capture>, timed_out: bool) {
     }
 }
 
-/// 只给位于前台的 Mousetroke 设置窗口代录：通知谁都能发，录到的键也是广播出去的，
-/// 不限制的话没有输入监控权限的程序可以借引擎在后台读按键。`front` 为前台程序的（PID，bundle id）。
+/// 只给位于前台的 Mousetroke 设置窗口代录，`settings` 是连接对方经系统核实的 PID。
+/// `front` 为前台程序的（PID，bundle id）。
 pub(crate) fn settings_in_front(settings: u32, front: Option<(u32, Option<&str>)>, own: Option<&str>) -> bool {
     front.is_some_and(|(pid, bundle)| pid == settings && own.is_some() && bundle == own)
 }
 
 /// 设置进程要求开始录制，或录制中的“还在录”（主线程）。
-pub(crate) fn keep(settings: u32, now: Instant) {
+pub(crate) fn keep(owner: u64, pid: u32, now: Instant) {
     CAPTURE.with(|slot| {
         let mut slot = slot.borrow_mut();
-        if let Some(c) = slot.as_mut().filter(|c| c.settings == settings && c.stopping.is_none()) {
+        if let Some(c) = slot.as_mut().filter(|c| c.owner == owner && c.stopping.is_none()) {
             c.last_seen = now;
             return;
         }
-        *slot = Some(Capture { settings, held: Vec::new(), stopping: None, last_seen: now, downs: 0, captured: 0 });
-        crate::log!("录制快捷键：开始（设置进程 {settings}）");
+        *slot = Some(Capture { owner, held: Vec::new(), stopping: None, last_seen: now, downs: 0, captured: 0 });
+        crate::log!("录制快捷键：开始（设置进程 {pid}）");
     });
 }
 
-/// 设置进程要求结束录制（主线程）。还有按着的键，等它们松开再退出。
-pub(crate) fn stop(settings: u32, now: Instant) {
+/// 结束这条连接的录制（主线程）。还有按着的键，等它们松开再退出。
+pub(crate) fn stop(owner: u64, now: Instant) {
     CAPTURE.with(|slot| {
         let mut slot = slot.borrow_mut();
-        let Some(c) = slot.as_mut().filter(|c| c.settings == settings) else { return };
+        let Some(c) = slot.as_mut().filter(|c| c.owner == owner) else { return };
         if c.held.is_empty() {
             end(&mut slot, false);
         } else {
@@ -115,8 +115,8 @@ fn is_modifier(kvk: u16) -> bool {
 
 /// 事件 tap 调用（Mousetroke 自己发出的按键已在此之前放行）。修饰键的按下 / 抬起由调用方从 FlagsChanged 判断。
 /// 不在录制、或是录制前就按着的键的抬起，返回 None（照常处理）；
-/// 否则返回（是否拦下，录到的组合和要推给的设置进程），拦下的不交给手势引擎。
-pub(crate) fn on_key(kvk: u16, down: bool, flags: u64, now: Instant) -> Option<(bool, Option<(u32, Combo)>)> {
+/// 否则返回（是否拦下，录到的组合和要写回的连接），拦下的不交给手势引擎。
+pub(crate) fn on_key(kvk: u16, down: bool, flags: u64, now: Instant) -> Option<(bool, Option<(u64, Combo)>)> {
     CAPTURE.with(|slot| {
         let mut slot = slot.borrow_mut();
         let c = slot.as_mut()?;
@@ -149,7 +149,7 @@ pub(crate) fn on_key(kvk: u16, down: bool, flags: u64, now: Instant) -> Option<(
         let combo = (!is_modifier(kvk)).then(|| dom_code(kvk)).flatten().map(|code| {
             c.captured += 1;
             let combo = Combo { code, ctrl: flags & CONTROL != 0, alt: flags & OPTION != 0, shift: flags & SHIFT != 0, meta: flags & COMMAND != 0 };
-            (c.settings, combo)
+            (c.owner, combo)
         });
         // 录制期间拦下：不让系统、其他程序和手势处理
         Some((true, combo))
@@ -224,7 +224,7 @@ mod tests {
     }
 
     #[test]
-    fn combo_round_trips_through_notification_text() {
+    fn combo_round_trips_through_connection_text() {
         let combo = Combo { code: "Tab".into(), ctrl: false, alt: true, shift: false, meta: true };
         assert_eq!(combo.encode(), "Tab:am");
         assert_eq!(Combo::decode(&combo.encode()), Some(combo));
@@ -238,7 +238,7 @@ mod tests {
     fn capture_swallows_combos_and_releases_cleanly() {
         let t0 = Instant::now();
         assert_eq!(on_key(0x00, true, 0, t0), None, "不在录制时不插手");
-        keep(7, t0);
+        keep(7, 70, t0);
         // Command 按着时按 Tab：都拦下，录到 Cmd+Tab，推给设置进程 7
         assert_eq!(on_key(0x37, true, COMMAND, t0), Some((true, None)));
         let tab = Combo { code: "Tab".into(), ctrl: false, alt: false, shift: false, meta: true };
@@ -257,14 +257,14 @@ mod tests {
         assert_eq!(on_key(0x37, false, 0, t0), Some((true, None)));
         assert_eq!(on_key(0x0B, false, 0, t0), None, "已退出录制");
         // 设置窗口不再回应：超时后不再拦新按的键，按着的键等松开
-        keep(7, t0);
+        keep(7, 70, t0);
         assert_eq!(on_key(0x08, true, 0, t0).map(|(s, _)| s), Some(true));
         let late = t0 + KEEPALIVE_TIMEOUT + Duration::from_millis(1);
         assert_eq!(on_key(0x09, true, 0, late), Some((false, None)));
         assert_eq!(on_key(0x08, false, 0, late), Some((true, None)));
         assert_eq!(on_key(0x09, false, 0, late), None, "已退出录制");
         // 等松开超时：结束录制，这次按键照常交给引擎
-        keep(7, t0);
+        keep(7, 70, t0);
         assert_eq!(on_key(0x08, true, 0, t0).map(|(s, _)| s), Some(true));
         stop(7, t0);
         assert_eq!(on_key(0x08, false, 0, t0 + RELEASE_WAIT + Duration::from_millis(1)), None);

@@ -430,6 +430,7 @@ fn run_main(mtm: MainThreadMarker, config_path: Option<std::path::PathBuf>) -> R
         return Ok(if selftest { 1 } else { 0 });
     };
     let _control = crate::control::Observer::new(mtm);
+    crate::keyipc::serve();
     instance::publish_input_state(false);
     let first_run = !path.exists();
     let config = if selftest {

@@ -66,7 +66,14 @@ export function KeysInput({ value, onChange, single }: { value: string; onChange
       }
       captured.current = ok;
       while (ok && alive) {
-        const k = await api.keysCaptureNext().catch(() => null);
+        let k: KeyLike | null;
+        try {
+          k = await api.keysCaptureNext();
+        } catch {
+          // 引擎退出或断开：不再向引擎要键，改用浏览器按键接着录
+          captured.current = false;
+          return;
+        }
         if (k && alive) recordRef.current(k);
       }
     })();
