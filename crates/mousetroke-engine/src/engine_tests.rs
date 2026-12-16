@@ -21,6 +21,8 @@ struct Log {
     fades: usize,
     label_clears: usize,
     labels: Vec<String>,
+    /// 屏幕上此刻的标签：结束轨迹（清除或淡出）会把标签一起清掉，和真实覆盖层一样。
+    shown: Option<String>,
     samples: Vec<Vec<i32>>,
     effects: Vec<(mousetroke_core::presets::native::FunEffect, i32, i32)>,
 }
@@ -38,17 +40,25 @@ impl Canvas for FakeCanvas {
         self.0.borrow_mut().lines += 1;
     }
     fn finish(&mut self) {
-        self.0.borrow_mut().finishes += 1;
+        let mut l = self.0.borrow_mut();
+        l.finishes += 1;
+        l.shown = None;
     }
     fn fade_out(&mut self) {
-        self.0.borrow_mut().fades += 1;
+        let mut l = self.0.borrow_mut();
+        l.fades += 1;
+        l.shown = None;
     }
     fn tick_fade(&mut self) {}
     fn draw_label(&mut self, text: &str, _: i32, _: i32, _: &str) {
-        self.0.borrow_mut().labels.push(text.into());
+        let mut l = self.0.borrow_mut();
+        l.labels.push(text.into());
+        l.shown = Some(text.into());
     }
     fn clear_label(&mut self) {
-        self.0.borrow_mut().label_clears += 1;
+        let mut l = self.0.borrow_mut();
+        l.label_clears += 1;
+        l.shown = None;
     }
     fn virtual_rect(&self) -> (i32, i32, i32, i32) {
         (0, 0, 1920, 1080)
@@ -1772,6 +1782,7 @@ const VK_B: u16 = 0x42;
 const VK_E: u16 = 0x45;
 const VK_W: u16 = 0x57;
 const VK_1: u16 = 0x31;
+const VK_Q: u16 = 0x51;
 
 fn left_config() -> Config {
     let mut cfg = config(false);
@@ -1850,12 +1861,14 @@ fn left_keys_pass_unrelated_and_modifiers() {
     assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass), "1 之后的 B 接不上");
     assert_eq!(t.up(B::Left), Verdict::Pass, "只按了一个 1，没匹配");
     assert!(t.executed().is_empty() && t.releases().is_empty());
-    // 接不上的键放行，不影响已有前缀：E 之后的 B 放行，松开仍按 E 执行
+    // 已按 E 又按到接不上的 Q：放行 Q，这次作废，提示清掉，之后能接上的 B 也不再拦截，松开不执行 e（#204）
     t.down(B::Left);
-    t.tap(VK_E);
+    assert_eq!(t.tap(VK_E), (Verdict::Swallow, Verdict::Swallow));
+    assert_eq!(t.tap(VK_Q), (Verdict::Pass, Verdict::Pass));
+    assert!(t.log.borrow().shown.is_none());
     assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass));
-    assert_eq!(t.up(B::Left), Verdict::Swallow);
-    assert_eq!(t.executed(), ["e"]);
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert!(t.executed().is_empty());
 }
 
 #[test]
@@ -2145,4 +2158,102 @@ fn keys_that_continue_a_gesture_are_kept_from_the_app_while_the_trigger_is_held(
     assert_eq!(t.key_up(VK_B), Verdict::Swallow);
     t.up(B::Right);
     assert_eq!(t.executed(), ["r11", "rb_down"]);
+}
+
+#[test]
+fn left_hold_shows_keys_live_before_release() {
+    let mut t = T::with_config(left_config());
+    // 按住左键还没按键：不提示，不影响平常拖选
+    t.down(B::Left);
+    t.drag(1100, 600);
+    assert!(t.log.borrow().labels.is_empty());
+    // 按下 E：还有 e、ew 两个可能 → 显示已按的键（#204）
+    t.tap(VK_E);
+    let keys = t.log.borrow().labels.last().cloned().unwrap();
+    assert!(keys.ends_with('E') && keys != "e", "{keys}");
+    // 再按 W：只剩 ew 且已按完 → 显示手势名，松开左键执行
+    t.tap(VK_W);
+    assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some("ew"));
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert_eq!(t.executed(), ["ew"]);
+    // 唯一的手势：按下即显示名称
+    t.down(B::Left);
+    t.tap(VK_B);
+    assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some("bing"));
+    t.up(B::Left);
+    // 没按完就松开：不执行，提示清掉
+    t.down(B::Left);
+    t.tap(VK_1);
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert!(t.e.live_label.is_none());
+}
+
+#[test]
+fn hit_label_stays_for_configured_time() {
+    let mut cfg = left_config();
+    cfg.settings.label.hold_ms = 2000;
+    let mut t = T::with_config(cfg);
+    t.down(B::Left);
+    t.tap(VK_B);
+    t.up(B::Left);
+    let left = t.e.label_deadline.unwrap().saturating_duration_since(Instant::now());
+    assert!(left > Duration::from_millis(1500), "{left:?}");
+    assert_eq!(t.log.borrow().shown.as_deref(), Some("bing"), "结束轨迹后手势名仍在屏幕上");
+    // 超出范围按 3 秒算
+    t.e.cfg.settings.label.hold_ms = 60_000;
+    assert_eq!(t.e.hit_label(), Duration::from_secs(3));
+}
+
+/// 命中的手势名不跟着轨迹淡出一闪而过（#204）：右键手势、边角直接执行都留在屏幕上。
+#[test]
+fn hit_label_survives_trail_end() {
+    let mut t = T::with_config(shape_config());
+    t.e.cfg.settings.trail.fade_out = true;
+    t.to(960, 540);
+    t.down(B::Right);
+    t.drag(960, 740);
+    t.drag(1160, 740);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["close"]);
+    assert!(t.log.borrow().shown.is_some(), "命中后手势名仍显示");
+    // 停留期满由定时器清掉
+    t.e.label_deadline = Some(Instant::now());
+    t.e.toast_tick();
+    assert!(t.log.borrow().shown.is_none());
+}
+
+/// 连续两次同一个左键手势：第二次按键时也要立即提示，不能因为上一次的同名标签还在停留而跳过（#204）。
+#[test]
+fn left_hold_live_label_repeats() {
+    let mut t = T::with_config(left_config());
+    for i in 0..2 {
+        t.down(B::Left);
+        let before = t.log.borrow().labels.len();
+        t.tap(VK_B);
+        assert_eq!(t.log.borrow().labels.len(), before + 1, "第 {i} 次按键时提示");
+        assert_eq!(t.log.borrow().shown.as_deref(), Some("bing"));
+        t.up(B::Left);
+    }
+    assert_eq!(t.executed(), ["bing", "bing"]);
+}
+
+
+/// 上一个手势的名称还在停留时画下一个不显示名称的手势：松开后不能把画的过程中的方向箭头当名称留着（#205 审查）。
+#[test]
+fn previous_hit_deadline_does_not_keep_arrows() {
+    let mut cfg = shape_config();
+    cfg.settings.label.arrows = true;
+    for b in &mut cfg.scopes[0].bindings {
+        b.hide_label = b.name == "close";
+    }
+    let mut t = T::with_config(cfg);
+    t.e.label_deadline = Some(Instant::now() + Duration::from_secs(3)); // 上一个手势的名称还在停留
+    t.to(960, 540);
+    t.down(B::Right);
+    t.drag(960, 740);
+    t.drag(1160, 740);
+    assert!(t.log.borrow().shown.is_some(), "画的过程中显示方向");
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["close"]);
+    assert!(t.log.borrow().shown.is_none(), "{:?}", t.log.borrow().shown);
 }

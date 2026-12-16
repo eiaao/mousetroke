@@ -625,6 +625,8 @@ pub struct Label {
     pub border: u32,
     /// 箭头和手势名共用的文字颜色；识别成功时不变色（旧配置中的 `color_matched` 解析时忽略）。
     pub color_normal: String,
+    /// 手势命中、未识别等结束提示停留多久（毫秒，#204）；引擎限制在 300..=3000。
+    pub hold_ms: u32,
 }
 
 /// WebDAV 同步（默认坚果云）。只由设置界面显式上传/下载，引擎不参与。
@@ -691,6 +693,7 @@ impl Default for Settings {
                 pos: 0.25,
                 border: 1,
                 color_normal: "#FFFFFFE6".into(),
+                hold_ms: 600,
             },
             webdav: WebDav::default(),
         }

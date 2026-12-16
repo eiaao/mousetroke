@@ -58,8 +58,6 @@ const TRIM_AFTER: Duration = Duration::from_secs(3);
 /// 补发点击的回声窗口：其他鼠标工具（uTools 长按右键等）会截下我们补发的点击再重发，
 /// 重发后我们的标记丢失、只剩系统的"注入"标志。窗口内匹配的注入事件视为回声，直接放行。
 const ECHO_WINDOW: Duration = Duration::from_millis(500);
-/// 命中标签停留时间。
-const HIT_LABEL: Duration = Duration::from_millis(600);
 /// 超长取消提示停留时间，松键不打断。
 const TOO_LONG_LABEL: Duration = Duration::from_millis(1500);
 /// 点击容差下限(px)：位移不超过 max(此值, 最小识别距离/3) 不算开始移动（仍可回落为原生拖拽）；
@@ -883,6 +881,16 @@ impl Engine {
         let mut presses = hold.presses.clone();
         presses.push(PatternKey::Keyboard(vk));
         if !self.left_hold_feasible(&presses) {
+            if presses.len() > 1 {
+                // 已按了键又按到接不上的键：这次作废，松开左键不执行已按的前缀（#204）
+                crate::log!("左键 + 键：按到接不上的键，本次作废");
+                if let Some(hold) = &mut self.left_hold {
+                    hold.presses.clear();
+                    hold.expired = true;
+                }
+                self.overlay.clear_label();
+                self.live_label = None;
+            }
             return Verdict::Pass;
         }
         let Some(hold) = &mut self.left_hold else {
@@ -890,6 +898,7 @@ impl Engine {
         };
         hold.presses = presses;
         self.swallowed_keys.push(vk);
+        self.show_left_hold_live();
         Verdict::Swallow
     }
 
@@ -909,6 +918,7 @@ impl Engine {
         };
         hold.presses = presses;
         self.swallowed_buttons.push(btn);
+        self.show_left_hold_live();
         true
     }
 
@@ -935,15 +945,17 @@ impl Engine {
         self.target = Some(hold.target);
         let Some(b) = self.match_steps(&[steps], &[], None) else {
             crate::log!("左键 + {} 个键未匹配，放行", hold.presses.len());
-            self.target = None;
+            self.end_visuals(false);
             return Verdict::Pass;
         };
         crate::log!("手势命中: {}（左键 + 键，作用域 {}）", b.name, self.scope_name());
         self.vars = self.build_vars(x, y);
         self.last_pos = (x, y);
-        self.label_at = self.host.label_anchor(x, y);
         self.active_at = Some(Instant::now());
-        self.overlay.start_session(x, y);
+        if self.live_label.is_none() {
+            self.label_at = self.host.label_anchor(x, y);
+            self.overlay.start_session(x, y);
+        }
         self.show_label(&b, true);
         self.record_trigger(&b);
         let action = self.prepare_action(b.action.clone());
@@ -1039,6 +1051,9 @@ impl Engine {
     fn end_edge_capture(&mut self) {
         self.capture = None;
         self.overlay.finish();
+        if self.keeps_hit_label() {
+            self.redraw_hit_label(); // 边角直接执行的手势名（#204）
+        }
         self.target = None;
         self.edge_disarmed = true;
         self.edge_pending = None;
@@ -1223,8 +1238,49 @@ impl Engine {
         let (x, y) = self.label_at;
         self.overlay.draw_label(text, x, y, color);
         self.live_label = Some(text.to_string());
-        if let Some(d) = hold {
-            self.label_deadline = Some(Instant::now() + d);
+        // 截止时间只跟当前这段文字走：实时文字没有截止时间，不能沿用上一个手势命中名称的（#205 审查）
+        self.label_deadline = hold.map(|d| Instant::now() + d);
+    }
+
+    /// 结束提示（命中、未识别）停留多久：偏好设置里可调（#204）。
+    fn hit_label(&self) -> Duration {
+        Duration::from_millis(self.cfg.settings.label.hold_ms.clamp(300, 3000) as u64)
+    }
+
+    /// 按住左键时按下了能接上手势的键（#204）：立即显示提示，不必等松开左键。
+    /// 只剩一个手势且已按完 → 显示手势名；否则显示已按的键，如「左键 C」。
+    fn show_left_hold_live(&mut self) {
+        let Some(hold) = &self.left_hold else { return };
+        if !self.cfg.settings.label.show {
+            return;
+        }
+        let steps = matcher::build_steps(Trigger::Button(MouseButton::Left), &hold.presses, None);
+        let scopes = matcher::resolve_scopes(&self.cfg, hold.target.is_desktop, hold.target.exe.as_deref());
+        let mut candidates = scopes.iter().flat_map(|s| &s.bindings).filter(|b| {
+            !b.disabled && matcher::is_left_keys_pattern(&b.pattern) && b.pattern.len() >= steps.len() && b.pattern.iter().zip(&steps).all(|(p, q)| p == q)
+        });
+        let only = match (candidates.next(), candidates.next()) {
+            (Some(b), None) if b.pattern.len() == steps.len() => Some(b.clone()),
+            _ => None,
+        };
+        if hold.presses.len() == 1 {
+            // 第一个键：新的一次提示。上一次的手势名可能还在停留，同名时不能当成已显示而跳过（#204）
+            let (x, y) = self.last_pos;
+            self.label_deadline = None;
+            self.live_label = None;
+            self.label_at = self.host.label_anchor(x, y);
+            self.overlay.start_session(x, y);
+        }
+        match only {
+            Some(b) if !b.hide_label => self.show_label(&b, false),
+            _ => {
+                if let Some(text) = mousetroke_core::cheatsheet::pattern_text(&steps) {
+                    if self.live_label.as_deref() != Some(text.as_str()) {
+                        let color = self.cfg.settings.label.color_normal.clone();
+                        self.show_text(&text, &color, None);
+                    }
+                }
+            }
         }
     }
 
@@ -1243,23 +1299,39 @@ impl Engine {
         let (x, y) = self.label_at;
         self.overlay.draw_label(name, x, y, &color);
         self.live_label = Some(name.to_string());
-        if matched {
-            self.label_deadline = Some(Instant::now() + HIT_LABEL);
-        }
+        self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
     }
 
     /// 结束一次捕获的视觉：命中 → 命中色淡出；否则淡出/清除并清掉标签。
     fn end_visuals(&mut self, matched: bool) {
-        if self.cfg.settings.trail.fade_out {
-            self.overlay.fade_out();
-        } else {
+        if matched && self.keeps_hit_label() {
+            // 覆盖层淡出会连标签一起淡掉（一闪而过，#204）：轨迹直接清掉，手势名重画并按停留时长保留
             self.overlay.finish();
-        }
-        if !matched || self.label_deadline.is_none() {
+            self.redraw_hit_label();
+        } else {
+            if self.cfg.settings.trail.fade_out {
+                self.overlay.fade_out();
+            } else {
+                self.overlay.finish();
+            }
             self.overlay.clear_label();
             self.live_label = None;
         }
         self.target = None;
+    }
+
+    /// 刚执行的手势名还在停留期内。
+    fn keeps_hit_label(&self) -> bool {
+        self.label_deadline.is_some() && self.live_label.is_some()
+    }
+
+    /// 结束轨迹（会清掉标签）之后重画手势名。
+    fn redraw_hit_label(&mut self) {
+        if let Some(text) = self.live_label.clone() {
+            let (x, y) = self.label_at;
+            let color = self.cfg.settings.label.color_normal.clone();
+            self.overlay.draw_label(&text, x, y, &color);
+        }
     }
 
     fn finish_gesture(&mut self, cap: Capture) {
@@ -1307,7 +1379,8 @@ impl Engine {
                             a => mousetroke_core::i18n::tf(mousetroke_core::i18n::keys::OVERLAY_UNRECOGNIZED_ARROWS, &[("arrows", &a)]),
                         };
                         let color = self.cfg.settings.label.color_normal.clone();
-                        self.show_text(&text, &color, Some(HIT_LABEL));
+                        let hold = self.hit_label();
+                        self.show_text(&text, &color, Some(hold));
                     }
                     return;
                 }

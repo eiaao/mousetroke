@@ -174,6 +174,8 @@ const TrailIcon = () => (
 export function FeedbackSettings({ settings: s, onChange }: { settings: Settings; onChange: Change }) {
   const trail = (patch: Partial<Settings["trail"]>, coalesce?: string) => onChange((x) => ({ ...x, trail: { ...x.trail, ...patch } }), coalesce);
   const label = (patch: Partial<Settings["label"]>, coalesce?: string) => onChange((x) => ({ ...x, label: { ...x.label, ...patch } }), coalesce);
+  // 引擎按 0.3–3 秒执行，手改配置的超范围值也按实际生效的时长显示
+  const holdS = Math.min(3, Math.max(0.3, (s.label.hold_ms ?? 600) / 1000));
   const arrows = s.label.arrows ?? true;
   const textOff = !arrows && !s.label.show;
   return (
@@ -205,6 +207,8 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
             {t("ui.prefs.text_style")} <span className="fb-shared">· {t("ui.prefs.text_style_shared")}</span>
           </h3>
           <Range label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} text={`${s.label.font_size ?? 24} px`} onChange={(v) => label({ font_size: v }, "lfs")} />
+          {/* 结束提示（命中的手势名、未识别）停留多久（#204） */}
+          <Range label={t("ui.prefs.label_hold")} value={holdS} min={0.3} max={3} step={0.1} text={`${holdS.toFixed(1)} s`} onChange={(v) => label({ hold_ms: Math.round(v * 1000) }, "lh")} />
           <Field label={t("ui.prefs.color")}>
             <Swatch value={s.label.color_normal} label={`${t("ui.prefs.text_style")} · ${t("ui.prefs.color")}`} onChange={(rgb) => label({ color_normal: joinColor(rgb, splitColor(s.label.color_normal)[1]) }, "lc")} />
           </Field>
