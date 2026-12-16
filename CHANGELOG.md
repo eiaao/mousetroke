@@ -8,9 +8,9 @@ Each version lists its highlights in English, then in Chinese. The release page,
 
 - **Config sync over WebDAV** (Import & export): add a WebDAV account such as Jianguoyun, test the connection, then upload the current settings or download them on another computer. Syncing only happens when you click; the account and app password stay on each computer and aren't uploaded. Thanks to @Robin-zero. (#185, #201)
 - Import & export is reordered: Mousetroke config file, Config sync, Import from StrokesPlus.net, then Import from gestures.json. Config sync shows only its switch until you turn it on.
-- Recording a custom shortcut now captures combinations that Windows or other apps already use, such as Alt+Tab or Win+Ctrl+←. Recording in the action picker and in the action details works the same way: each new combination replaces the previous one, and recording ends when you click **Done**. (#202)
+- Recording a custom shortcut now captures combinations that Windows or other apps already use, such as Alt+Tab or Win+Ctrl+←. Recording in the action picker and in the action details works the same way: each new combination replaces the previous one, and recording ends when you click **Done** or click elsewhere. (#202)
 - New **Display time** for hint text (Appearance → Text style, 0.3–3 s): the gesture name after it runs and the **Unrecognized** hint stay that long. The gesture name no longer disappears almost immediately. (#204)
-- **Hold down the left button** gestures show a hint as soon as you press a key that continues a gesture: the keys so far, or the gesture's name once it's complete. Pressing a key that can't continue any gesture cancels that attempt, so releasing the left button does nothing. (#204)
+- **Hold down the left button** gestures show a hint as soon as you press a key that continues a gesture: the keys so far, or the gesture's name once it's complete. After that, pressing a key that can't continue any gesture cancels that attempt, so releasing the left button does nothing. (#204)
 - Holding the right button and scrolling the wheel (for example to zoom) keeps working when you pause between scrolls for more than half a second. (#199)
 - Downloads are mirrored at `dl.mousetroke.com`. When GitHub can't be reached, checking for and installing updates switch to the mirror automatically, with the same SHA-256 verification.
 
@@ -18,7 +18,7 @@ Each version lists its highlights in English, then in Chinese. The release page,
 
 - **WebDAV 配置同步**（导入与导出）：添加坚果云等 WebDAV 账号，测试连接后，上传当前配置，或在另一台电脑上下载。只在手动点击时同步；账号和应用密码只保存在各自电脑上，不会上传。感谢 @Robin-zero。（#185、#201）
 - “导入与导出”调整顺序：Mousetroke 配置文件、配置同步、从 StrokesPlus.net 导入、从 gestures.json 导入。配置同步未启用时只显示开关。
-- 录制自定义快捷键能录到 Windows 或其他程序已经占用的组合键，如 Alt+Tab、Win+Ctrl+←。动作选择和动作详情里的录制行为一致：新录的组合替换上一个，点“完成”才结束录制。（#202）
+- 录制自定义快捷键能录到 Windows 或其他程序已经占用的组合键，如 Alt+Tab、Win+Ctrl+←。动作选择和动作详情里的录制行为一致：新录的组合替换上一个，点“完成”或点到别处时结束录制。（#202）
 - 提示文字新增“停留时长”（外观 → 提示文字样式，0.3–3 秒）：执行后的手势名和“未识别”提示按这个时长停留，手势名不再一闪而过。（#204）
 - “按住左键”手势按下能接上手势的键时就立即提示：显示已按的键，按完后显示手势名。中途按到接不上的键，这次作废，松开左键不执行。（#204）
 - 按住右键滚动滚轮（如调缩放）时，两次滚动之间停顿超过半秒也不再失效。（#199）
