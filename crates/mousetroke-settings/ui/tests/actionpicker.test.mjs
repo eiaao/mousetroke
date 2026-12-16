@@ -229,8 +229,8 @@ test("param form renders by kind and blocks empty required params (1)", () => {
   assert.ok(html.includes(t("preset.param.text")));
   assert.ok(html.includes(t("preset.choice.paste")));
   assert.ok(html.includes(t("preset.choice.type")));
-  assert.ok(html.includes(t("ui.actpick.fill_required")), "页脚提示填写必填项");
-  assert.ok(html.includes(t("ui.actpick.required")), "字段旁显示必填");
+  assert.ok(!html.includes(t("ui.actpick.fill_required")), "刚打开不提示必填（#198）");
+  assert.ok(!html.includes(t("ui.actpick.required")), "刚打开不提示必填（#198）");
   assert.match(html, /class="btn primary small" disabled/, "必填未填时不能确认");
   // 字符串参数提交前 trim
   assert.deepEqual(actions.cleanPresetParams(site, { url: "  https://a.com/  " }), { url: "https://a.com/" });
@@ -1161,6 +1161,7 @@ test("custom search validates with the backend and clearing its URL stays requir
     assert.ok(document.activeElement === field, "焦点应回到校验失败的参数框");
     assert.ok(view.el.querySelector(".act-form"));
     await input(field, "   ");
+    assert.ok(view.el.textContent.includes(t("ui.actpick.required")), "改空之后提示必填");
     assert.equal(field.getAttribute("aria-required"), "true");
     assert.equal(field.getAttribute("aria-invalid"), "true");
     assert.equal(button(view.el, t("ui.actpick.apply")).disabled, true);
@@ -1446,4 +1447,65 @@ test("hold-left trigger keeps keys and mouse clicks, offers no trace or wheel (#
   assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "kb:69" }, { type: "press", key: "kb:87" }]), true);
   assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "mouse:right" }]), true, "按住左键点右键");
   assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "mouse:left" }]), false, "左键不能接左键");
+});
+
+test("a new gesture's picker reopens on the last category clicked; an existing action still opens its own (#198)", async (t_) => {
+  setup();
+  // 其他用例依赖“没有 localStorage”的环境，只在这里临时提供
+  globalThis.localStorage = dom.window.localStorage;
+  t_.after(() => { localStorage.clear(); delete globalThis.localStorage; });
+  const pressed = (el) => el.querySelector(".act-cat.on")?.textContent;
+  let view = await mount(createElement(ActionPicker, { onPick() {}, onClose() {} }));
+  assert.equal(pressed(view.el), t("preset.category.common"));
+  await click(button(view.el, t("preset.category.text")));
+  await view.close();
+  view = await mount(createElement(ActionPicker, { onPick() {}, onClose() {} }));
+  assert.equal(pressed(view.el), t("preset.category.text"));
+  await view.close();
+  view = await mount(createElement(ActionPicker, { current: { type: "preset", id: "mousetroke.cheatsheet" }, onPick() {}, onClose() {} }));
+  assert.equal(pressed(view.el), t("preset.category.mousetroke"));
+  await view.close();
+  // 搜索时的结果不算“停留的分类”
+  view = await mount(createElement(ActionPicker, { onPick() {}, onClose() {} }));
+  await input(view.el.querySelector("input.search"), "网站");
+  await view.close();
+  view = await mount(createElement(ActionPicker, { onPick() {}, onClose() {} }));
+  assert.equal(pressed(view.el), t("preset.category.text"));
+  await view.close();
+});
+
+test("send-keys and open actions share one quick row; only one form opens at a time (#198)", async () => {
+  setup();
+  const template = actions.findPreset("open.website");
+  const extra = ["app", "file", "folder"].map((kind) => ({ ...template, id: `open.${kind}`, name_key: `preset.action.open.${kind}.name`, params: [{ ...template.params[0], default: { kind: "literal", value: "" } }] }));
+  actions.initActionCatalog({ ...fixture, presets: [...fixture.presets, ...extra] });
+  const picked = [];
+  const view = await mount(createElement(ActionPicker, { onPick: (a) => picked.push(a), onClose() {} }));
+  const row = () => view.el.querySelector(".act-quick");
+  const names = () => [...row().querySelectorAll("button")].map((b) => b.textContent);
+  const expected = [t("ui.actpick.send_keys"), ...["app", "file", "folder", "website"].map((k) => t(`ui.actpick.open_${k}`))];
+  assert.deepEqual(names(), expected);
+  await click(button(view.el, t("preset.category.browser")));
+  assert.deepEqual(names(), expected, "任何分类下都在");
+  // 先展开发送快捷键，再点打开程序：只剩打开程序的表单，且刚打开不提示必填
+  await click(view.el.querySelector(".act-custom-head"));
+  assert.ok(view.el.querySelector(".act-custom-form"));
+  await click(button(row(), t("ui.actpick.open_app")));
+  assert.equal(view.el.querySelector(".act-custom-form"), null, "同一时间只展开一个表单");
+  assert.equal(view.el.querySelectorAll(".act-form").length, 1);
+  assert.equal(button(row(), t("ui.actpick.open_app")).getAttribute("aria-pressed"), "true");
+  assert.ok(!view.el.textContent.includes(t("ui.actpick.required")), "刚打开不提示必填");
+  await key(view.el.querySelector("#param-url"), "Enter");
+  assert.ok(view.el.textContent.includes(t("ui.actpick.required")), "按回车确认后才提示必填");
+  await click(button(row(), t("ui.actpick.open_website")));
+  assert.ok(!view.el.textContent.includes(t("ui.actpick.required")), "换一个表单重新开始");
+  await input(view.el.querySelector("#param-url"), "https://example.com/");
+  await click(view.el.querySelector(".act-form .btn.primary"));
+  assert.deepEqual(picked, [{ type: "preset", id: "open.website", params: { url: "https://example.com/" } }]);
+  // “打开”分类本身不重复显示打开按钮；搜索时不显示
+  await click(button(view.el, t("preset.category.open")));
+  assert.deepEqual(names(), [t("ui.actpick.send_keys")]);
+  await input(view.el.querySelector("input.search"), "网站");
+  assert.equal(row(), null);
+  await view.close();
 });

@@ -2598,43 +2598,62 @@ select.lang-select {
   padding: 10px;
 }
 
-/* 「发送快捷键」：固定在分类下方，任何分类都能直接用 */
-.act-custom {
-  flex-shrink: 0;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-m);
-  background: var(--panel-2);
-}
-
-.act-custom.open {
-  border-color: var(--trail);
-}
-
-.act-custom-head {
+/* 「发送快捷键」和「打开」类：分类下方一行文字按钮，任何分类都能直接用 */
+.act-quick {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
   align-items: center;
-  width: 100%;
-  padding: 8px 10px;
+  gap: 2px;
+}
+
+.act-quick-btn {
+  padding: 3px 8px;
   border: 0;
+  border-radius: var(--radius-m);
   background: none;
-  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
 }
 
-.act-custom-head .act-desc {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--muted);
+.act-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-.act-custom-icon {
-  font-size: 15px;
+.act-quick-btn .ico {
   color: var(--trail-ink);
 }
 
-.act-custom .act-custom-form {
+.act-quick-btn:hover {
+  background: var(--trail-soft);
+}
+
+.act-quick-btn.on {
+  background: var(--trail-soft);
+  color: var(--trail-ink);
+}
+
+.act-quick-label {
+  margin-left: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+/* 参数输入框：聚焦时和搜索框一样只换边框颜色，不加外圈 */
+.act-form input:focus-visible,
+.act-form textarea:focus-visible,
+.act-form select:focus-visible {
+  border-color: var(--trail);
+  box-shadow: none;
+}
+
+.act-form {
   max-height: none;
   padding: 10px;
+  border-top: 1px solid var(--line-soft);
 }
 
 .act-form {
