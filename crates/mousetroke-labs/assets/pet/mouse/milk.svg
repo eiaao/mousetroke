@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="friendsgradsnow" x1="0" y1="0" x2=".15" y2="1">
+<stop stop-color="#fffdf9"/>
+<stop offset="1" stop-color="#f6e3cd"/>
+</linearGradient>
+</defs>
+<g transform="translate(139 356) rotate(11)">
+<ellipse cx="1" cy="16" rx="49" ry="48" fill="#16295538" stroke="none" stroke-width="0"/>
+<path d="M-43 4 C-43 -37 -27 -54 2 -54 C33 -54 43 -29 43 4 Q43 48 0 48 Q-43 48 -43 4Z" fill="#cfbfad" stroke="#1d2c53" stroke-width="5" transform="translate(0 6)"/>
+<path d="M-43 4 C-43 -37 -27 -54 2 -54 C33 -54 43 -29 43 4 Q43 48 0 48 Q-43 48 -43 4Z" fill="url(#friendsgradsnow)" stroke="#1d2c53" stroke-width="5" />
+<path d="M0 -50V-6 M-39 -7Q0 0 39 -7" fill="none" stroke="#1d2c53" stroke-width="2.6" />
+<rect x="-6" y="-37" width="12" height="24" rx="6" fill="#ff993d" stroke="#1d2c53" stroke-width="3"/>
+</g>
+</svg>

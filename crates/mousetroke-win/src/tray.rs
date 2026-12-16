@@ -41,6 +41,11 @@ const MENU_OPEN_DIR: u32 = 4;
 const MENU_AUTOSTART: u32 = 5;
 const MENU_UPDATE: u32 = 6;
 const MENU_RESTART: u32 = 7;
+const MENU_LABS: u32 = 8;
+const MENU_MOVE_PET: u32 = 9;
+const MENU_PET_VISIBILITY: u32 = 10;
+const WM_PET_MENU: u32 = WM_APP + 8;
+use mousetroke_labs::controls;
 const HOTKEY_PAUSE_ID: i32 = 1;
 const TOAST_TIMER_ID: usize = 2;
 const CONFIG_TIMER_ID: usize = 3;
@@ -78,6 +83,14 @@ pub fn send_settings_canvas(engine: isize, rect: Option<(i32, i32, i32, i32)>) -
 /// 控制窗口句柄的全局镜像（跨线程 PostMessage 用）。
 static TRAY_HWND_GLOBAL: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 static UPDATE_BALLOON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Track menus on the tray thread. The overlay keeps processing privacy changes.
+pub fn request_pet_menu(pet: HWND) {
+    let h = TRAY_HWND_GLOBAL.load(std::sync::atomic::Ordering::Relaxed);
+    if h != 0 {
+        unsafe { let _ = PostMessageW(Some(HWND(h as *mut _)), WM_PET_MENU, WPARAM(pet.0 as usize), LPARAM(0)); }
+    }
+}
 
 /// 从任意线程向引擎线程发命令。
 pub fn post_engine_cmd(cmd: usize) -> bool {
@@ -289,7 +302,7 @@ fn sync_pause_ui(announce: bool) {
 /// 配置路径的全局镜像（工作线程也能打开设置）。
 static CFG_PATH: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
-fn cfg_path() -> Option<PathBuf> {
+pub(crate) fn cfg_path() -> Option<PathBuf> {
     CFG_PATH.lock().ok().and_then(|g| g.clone())
 }
 
@@ -327,6 +340,7 @@ fn poll_config(hwnd: HWND) {
             if let Some((enabled, popup)) = with_engine(|e| (e.config().settings.update_check, e.config().settings.update_notify)) {
                 crate::update::set_automatic(enabled, popup);
             }
+            with_engine(|e| crate::labs::configure(e.config(), cfg_path()));
             if !quiet {
                 crate::engine::push_toast(t(keys::TOAST_CONFIG_UPDATED).into(), 1200);
             }
@@ -344,6 +358,10 @@ fn poll_config(hwnd: HWND) {
 
 unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
+        WM_PET_MENU => {
+            show_pet_menu(hwnd, HWND(wparam.0 as *mut _));
+            LRESULT(0)
+        }
         WM_TRAY => {
             match (lparam.0 & 0xffff) as u32 {
                 WM_LBUTTONUP => open_settings(),
@@ -360,6 +378,9 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
                     with_engine(|e| e.toggle_paused());
                     sync_pause_ui(true);
                 }
+                MENU_LABS => crate::labs::toggle(),
+                MENU_MOVE_PET => crate::labs::request_move(),
+                MENU_PET_VISIBILITY if controls::enabled() => controls::toggle_hidden(),
                 MENU_SETTINGS => open_settings(),
                 MENU_UPDATE => open_settings_page(true),
                 MENU_OPEN_DIR => open_config_dir(),
@@ -506,6 +527,56 @@ pub fn restart_elevated() {
     }
 }
 
+unsafe fn show_pet_menu(hwnd: HWND, pet: HWND) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, MF_POPUP, TPMPARAMS, TPM_RETURNCMD, TPM_NONOTIFY, TPM_VERTICAL};
+    if !controls::enabled() || controls::hidden() { return; }
+    let Some(path) = cfg_path() else { return };
+    let Some(cfg) = with_engine(|e| e.config().settings.labs.pet.clone()) else { return };
+    let items = controls::menu();
+    let Ok(menu) = CreatePopupMenu() else { return };
+    let mut target = menu;
+    let mut last_group = None;
+    for (i, choice) in items.iter().enumerate() {
+        if choice.group != last_group {
+            if let Some(title) = choice.group {
+                let Ok(sub) = CreatePopupMenu() else { continue };
+                // DestroyMenu(menu) releases successfully attached submenus.
+                if AppendMenuW(menu, MF_POPUP | MF_STRING, sub.0 as usize, PCWSTR(wide(title).as_ptr())).is_err() {
+                    let _ = DestroyMenu(sub);
+                    continue;
+                }
+                target = sub;
+            } else {
+                target = menu;
+                let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+            }
+            last_group = choice.group;
+        }
+        if choice.command == controls::Command::Hide {
+            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+        }
+        let flags = if choice.command.checked(&cfg) { MF_STRING | MF_CHECKED } else { MF_STRING };
+        let _ = AppendMenuW(target, flags, i + 1, PCWSTR(wide(choice.label).as_ptr()));
+    }
+    let mut pt = POINT::default();
+    let _ = GetCursorPos(&mut pt);
+    let _ = SetForegroundWindow(hwnd);
+    // A topmost pet must never cover its own menu, even after a focus change.
+    let mut params = TPMPARAMS { cbSize: size_of::<TPMPARAMS>() as u32, ..Default::default() };
+    let _ = GetWindowRect(pet, &mut params.rcExclude);
+    let flags = TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY | TPM_VERTICAL;
+    let selection = TrackPopupMenuEx(menu, flags.0, pt.x, pt.y, hwnd, Some(&params));
+    let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
+    let _ = DestroyMenu(menu);
+    if let Some(choice) = items.get((selection.0 as usize).wrapping_sub(1)) {
+        if choice.command.apply(&path).is_err() {
+            notify(t(keys::TRAY_RELOAD_FAILED));
+        } else {
+            poll_config(hwnd);
+        }
+    }
+}
+
 unsafe fn show_menu(hwnd: HWND) {
     let paused = is_paused();
     let Ok(menu) = CreatePopupMenu() else { return };
@@ -522,6 +593,13 @@ unsafe fn show_menu(hwnd: HWND) {
         sep();
     }
     item(MENU_SETTINGS, t(keys::TRAY_MENU_SETTINGS), false);
+    if crate::labs::enabled() {
+        item(MENU_LABS, t(if crate::labs::paused() { "labs.resume" } else { "labs.pause" }), false);
+        if controls::enabled() {
+            item(MENU_PET_VISIBILITY, controls::visibility_label(), false);
+            if !controls::hidden() { item(MENU_MOVE_PET, t("labs.move"), false); }
+        }
+    }
     item(MENU_TOGGLE_PAUSE, t(if paused { keys::TRAY_MENU_RESUME } else { keys::TRAY_MENU_PAUSE }), false);
     sep();
     item(MENU_AUTOSTART, t(keys::TRAY_MENU_AUTOSTART), crate::autostart::is_enabled());

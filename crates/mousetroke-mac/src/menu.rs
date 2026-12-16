@@ -16,6 +16,7 @@ use objc2_foundation::{
 };
 
 use crate::permissions::Permissions;
+use mousetroke_labs::controls;
 thread_local! { static DIRTY: Cell<bool> = const { Cell::new(true) }; }
 thread_local! { static SELECTED: Cell<Option<usize>> = const { Cell::new(None) }; }
 thread_local! { static VISIBLE: Cell<bool> = const { Cell::new(true) }; }
@@ -46,6 +47,28 @@ define_class!(
         #[unsafe(method(selectAction:))]
         fn select_action(&self, sender: &NSMenuItem) {
             guard(|| SELECTED.with(|s| s.set(usize::try_from(sender.tag()).ok())));
+        }
+        #[unsafe(method(toggleLabs:))]
+        fn toggle_labs(&self, _sender: Option<&NSObject>) {
+            guard(|| { crate::labs::toggle(); request_refresh(); crate::app::wake(); });
+        }
+        #[unsafe(method(petAction:))]
+        fn pet_action(&self, sender: &NSMenuItem) {
+            guard(|| {
+                if let Some(choice) = controls::menu().get(sender.tag() as usize) {
+                    crate::labs::pet_action(choice.command);
+                    request_refresh();
+                    crate::app::wake();
+                }
+            });
+        }
+        #[unsafe(method(togglePetVisibility:))]
+        fn toggle_pet_visibility(&self, _sender: Option<&NSObject>) {
+            guard(|| { controls::toggle_hidden(); crate::labs::wake(); request_refresh(); crate::app::wake(); });
+        }
+        #[unsafe(method(movePet:))]
+        fn move_pet(&self, _sender: Option<&NSObject>) {
+            guard(crate::labs::request_move);
         }
         #[unsafe(method(togglePause:))]
         fn toggle_pause(&self, _sender: Option<&NSObject>) {
@@ -151,12 +174,64 @@ fn grant_permission(accessibility: bool) {
     }
 }
 
+/// NSMenuItem targets are weak. Keep the target alive as long as the pet view.
+pub(crate) struct PetMenu {
+    pub menu: Retained<NSMenu>,
+    _target: Retained<MenuTarget>,
+}
+impl PetMenu {
+    pub fn new(mtm: MainThreadMarker, cfg: &mousetroke_core::schema::PetSettings) -> Self {
+        let target: Retained<MenuTarget> = unsafe { msg_send![MenuTarget::alloc(mtm), init] };
+        let menu = NSMenu::new(mtm);
+        menu.setAutoenablesItems(false);
+        let mut group = None;
+        let mut level = menu.clone();
+        for (i, choice) in controls::menu().iter().enumerate() {
+            if choice.group != group {
+                if let Some(title) = choice.group {
+                    let text = NSString::from_str(title);
+                    let parent = unsafe {
+                        NSMenuItem::initWithTitle_action_keyEquivalent(
+                            NSMenuItem::alloc(mtm), &text, None, ns_string!(""),
+                        )
+                    };
+                    level = NSMenu::new(mtm);
+                    level.setAutoenablesItems(false);
+                    parent.setSubmenu(Some(&level));
+                    menu.addItem(&parent);
+                } else {
+                    level = menu.clone();
+                    level.addItem(&NSMenuItem::separatorItem(mtm));
+                }
+                group = choice.group;
+            }
+            if choice.command == controls::Command::Hide {
+                level.addItem(&NSMenuItem::separatorItem(mtm));
+            }
+            // Safety: petAction: is defined on MenuTarget, retained above.
+            let entry = unsafe {
+                NSMenuItem::initWithTitle_action_keyEquivalent(
+                    NSMenuItem::alloc(mtm), &NSString::from_str(choice.label), Some(sel!(petAction:)), ns_string!(""),
+                )
+            };
+            entry.setTag(i as isize);
+            entry.setState(if choice.command.checked(cfg) { 1 } else { 0 });
+            unsafe { entry.setTarget(Some(&target)) };
+            level.addItem(&entry);
+        }
+        Self { menu, _target: target }
+    }
+}
+
 pub struct Menu {
     item: Retained<NSStatusItem>,
     _menu: Retained<NSMenu>,
     _target: Retained<MenuTarget>,
     status: Retained<NSMenuItem>,
     pause: Retained<NSMenuItem>,
+    labs: Retained<NSMenuItem>,
+    move_pet: Retained<NSMenuItem>,
+    pet_visibility: Retained<NSMenuItem>,
     accessibility: Retained<NSMenuItem>,
     input_monitoring: Retained<NSMenuItem>,
     open_log: Retained<NSMenuItem>,
@@ -196,6 +271,9 @@ impl Menu {
                 | NSEventModifierFlags::Option
                 | NSEventModifierFlags::Command,
         );
+        let labs = entry(Some(sel!(toggleLabs:)));
+        let move_pet = entry(Some(sel!(movePet:)));
+        let pet_visibility = entry(Some(sel!(togglePetVisibility:)));
         let accessibility = entry(Some(sel!(grantAccessibility:)));
         let input_monitoring = entry(Some(sel!(grantInputMonitoring:)));
         input_monitoring.setHidden(true);
@@ -243,6 +321,9 @@ impl Menu {
             _target: target,
             status,
             pause,
+            labs,
+            move_pet,
+            pet_visibility,
             accessibility,
             input_monitoring,
             open_log,
@@ -280,6 +361,12 @@ impl Menu {
         self.status.setTitle(&NSString::from_str(t(key)));
         self.pause.setTitle(&NSString::from_str(t(keys::TRAY_MENU_PAUSE)));
         self.pause.setState(if paused { 1 } else { 0 });
+        self.labs.setHidden(!crate::labs::enabled());
+        self.move_pet.setHidden(!controls::enabled() || controls::hidden());
+        self.pet_visibility.setHidden(!controls::enabled());
+        self.pet_visibility.setTitle(&NSString::from_str(controls::visibility_label()));
+        self.labs.setTitle(&NSString::from_str(t(if crate::labs::paused() { "labs.resume" } else { "labs.pause" })));
+        self.move_pet.setTitle(&NSString::from_str(t("labs.move")));
         self.accessibility
             .setTitle(&NSString::from_str(t(keys::MAC_GRANT_ACCESSIBILITY)));
         self.accessibility.setHidden(permissions.accessibility);

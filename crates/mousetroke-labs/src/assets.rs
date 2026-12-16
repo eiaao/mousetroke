@@ -1,0 +1,87 @@
+//! The settings preview and native renderer share this directory.
+pub const MANIFEST: &[u8] = include_bytes!("../assets/pet/manifest.json");
+pub const LAYOUTS: &[u8] = include_bytes!("../assets/pet/foldpet-layouts.json");
+// Only native render layers belong in the resident binary.
+// The settings UI loads its thumbnails and static arm previews through Vite.
+macro_rules! layers {
+    ($($file:literal),+ $(,)?) => {
+        pub fn layer(path: &str) -> &'static [u8] {
+            match path {
+                $($file => include_bytes!(concat!("../assets/pet/", $file)),)+
+                _ => &[],
+            }
+        }
+    };
+}
+layers!(
+    "characters/niangao-cat/back.svg",
+    "characters/niangao-cat/paw.svg",
+    "characters/niangao-cat/faces.svg",
+    "characters/manman-capybara/back.svg",
+    "characters/manman-capybara/paw.svg",
+    "characters/manman-capybara/faces.svg",
+    "characters/diandian-robot/back.svg",
+    "characters/diandian-robot/paw.svg",
+    "characters/diandian-robot/faces.svg",
+    "characters/zhezhe/back.svg",
+    "characters/zhezhe/paw.svg",
+    "characters/zhezhe/faces.svg",
+    "characters/ai/claude-moods.png",
+    "characters/ai/claude-reach.png",
+    "characters/ai/chatgpt-moods.png",
+    "characters/ai/chatgpt-reach.png",
+    "characters/ai/gemini-moods.png",
+    "characters/ai/grok-moods.png",
+    "characters/ai/deepseek-moods.png",
+    "characters/ai/llama-moods.png",
+    "characters/ai/qwen-moods.png",
+    "characters/ai/doubao-moods.png",
+    "characters/ai/kimi-moods.png",
+    "characters/ai/ernie-moods.png",
+    "characters/ai/glm-moods.png",
+    "characters/ai/mistral-moods.png",
+    "characters/ai/chatgpt-pearl-moods.png",
+    "characters/ai/gemini-kitten-moods.png",
+    "characters/ai/grok-gold-moods.png",
+    "characters/ai/kimi-moon-moods.png",
+    "characters/ai/glm-fox-moods.png",
+    "characters/ai/ernie-ink-moods.png",
+    "characters/mikan-cat/back.svg",
+    "characters/mikan-cat/paw.svg",
+    "characters/mikan-cat/faces.svg",
+    "characters/luna-cat/back.svg",
+    "characters/luna-cat/paw.svg",
+    "characters/luna-cat/faces.svg",
+    "characters/mugi-shiba/back.svg",
+    "characters/mugi-shiba/paw.svg",
+    "characters/mugi-shiba/faces.svg",
+    "characters/pancake-corgi/back.svg",
+    "characters/pancake-corgi/paw.svg",
+    "characters/pancake-corgi/faces.svg",
+    "characters/cocoa-pup/back.svg",
+    "characters/cocoa-pup/paw.svg",
+    "characters/cocoa-pup/faces.svg",
+    "mouse/milk.svg",
+    "mouse/midnight.svg",
+    "mouse/peach.svg",
+    "mouse/sage.svg",
+    "mouse/lilac.svg",
+    "mouse/citrus.svg",
+    "mouse/abyss.svg",
+    "pad/ocean.svg",
+    "pad/mint.svg",
+    "pad/cherry.svg",
+    "pad/sage.svg",
+    "pad/lilac.svg",
+    "pad/citrus.svg",
+    "pad/abyss.svg",
+    "board/sky.svg",
+    "board/obsidian.svg",
+    "board/matcha.svg",
+    "board/sakura.svg",
+    "board/tide.svg",
+    "board/sunset.svg",
+    "board/aurora.svg",
+    "board/graphite.svg",
+    "board/terminal.svg",
+);

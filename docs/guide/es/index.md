@@ -19,6 +19,7 @@ Estas guías cubren Windows y macOS. El soporte de Mac está en beta; las difere
 - [Biblioteca de acciones](action-library.md): buscar acciones predefinidas, configurar parámetros y consultar la disponibilidad por plataforma.
 - [Acciones](actions.md): elegir qué hace un gesto, incluida la búsqueda web con el texto seleccionado.
 - [Reglas por aplicación](per-app.md): gestos específicos, exclusiones y comportamiento a pantalla completa.
+- [Funciones experimentales · Pulsaciones / Mascota de escritorio](labs.md)
 
 ## Enviar atajos y escribir scripts
 

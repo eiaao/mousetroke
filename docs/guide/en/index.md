@@ -19,6 +19,7 @@ These guides cover Windows and macOS. Mac support is in beta; platform differenc
 - [Action library](action-library.md): search ready-to-use presets, set parameters and check platform availability.
 - [Actions](actions.md): choose what a gesture does, including selected-text web search.
 - [Per-app rules](per-app.md): overrides, exclusions and fullscreen behavior.
+- [Experimental features · Keystrokes / Desktop pet](labs.md)
 
 ## Send shortcuts and write scripts
 

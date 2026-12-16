@@ -19,6 +19,7 @@ Queste guide trattano Windows e macOS. Il supporto per Mac è in beta; le differ
 - [Libreria delle azioni](action-library.md): cercare azioni predefinite, impostare i parametri e verificarne la disponibilità sulle piattaforme.
 - [Azioni](actions.md): scegliere cosa fa un gesto, inclusa la ricerca web sul testo selezionato.
 - [Regole per app](per-app.md): sostituzioni, esclusioni e comportamento a schermo intero.
+- [Funzioni sperimentali · Tasti premuti / Cucciolo sul desktop](labs.md)
 
 ## Inviare scorciatoie e scrivere script
 

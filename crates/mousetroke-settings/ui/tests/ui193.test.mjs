@@ -75,6 +75,22 @@ async function type(input, value) {
   });
 }
 
+test("实验性功能紧跟统计，点选后切换页面", async () => {
+  const v = await mountSidebar({ kind: "stats" });
+  try {
+    const items = [...v.el.querySelectorAll(".nav-bottom .nav-item")];
+    const stats = items.findIndex(b => b.textContent === t("ui.sidebar.stats"));
+    assert.ok(stats >= 0);
+    const labs = items[stats + 1];
+    assert.equal(labs.textContent, t("labs.title"));
+    await click(labs);
+    assert.deepEqual(v.calls, [["view", { kind: "labs" }]]);
+    assert.ok(labs.classList.contains("on"));
+  } finally {
+    await v.close();
+  }
+});
+
 test("点没选中的分组：选中并展开；再点已选中的分组：收起，再点展开", async () => {
   const v = await mountSidebar();
   assert.ok(!folder(v.el, "Web").classList.contains("open"));

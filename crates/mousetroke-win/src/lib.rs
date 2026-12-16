@@ -21,6 +21,7 @@ pub mod brightness;
 pub mod engine;
 pub mod fx;
 pub mod hooks;
+mod labs;
 pub mod input;
 pub mod keycapture;
 pub mod log;

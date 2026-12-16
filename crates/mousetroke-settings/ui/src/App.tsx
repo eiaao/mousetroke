@@ -20,6 +20,7 @@ import { GesturePicker } from "./components/GesturePicker";
 import { ImportWizard } from "./components/ImportWizard";
 import { Sidebar, scopeTitle, type NavCommand, type View } from "./components/Sidebar";
 import { StatsPage } from "./components/StatsPage";
+import { Labs } from "./components/Labs";
 import { BindingList, type ListFilter, type ListTab } from "./components/BindingList";
 import { Editor } from "./components/Editor";
 import { TransferDialog } from "./components/TransferDialog";
@@ -1003,6 +1004,9 @@ function Main({ init }: { init: InitState }) {
             filter={libFilter}
             onFilter={setLibFilter}
           />
+        )}
+        {view.kind === "labs" && (
+          <Labs value={config.settings.labs} onChange={labs => edit(c => ({ ...c, settings: { ...c.settings, labs } }))} />
         )}
         {view.kind === "prefs" && (
           <Prefs

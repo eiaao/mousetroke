@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<path id="meadow" d="M52 324C50 301 74 287 98 297Q117 279 140 294Q161 277 183 294C210 283 233 297 232 326Q253 339 239 360C260 386 241 414 217 411Q205 436 170 420Q139 439 109 420Q80 436 65 414C33 420 17 384 39 364Q26 340 52 324Z"/>
+<g id="daisy">
+<path fill="#57886c" d="M-2 19Q-10 29-24 28Q-18 14-2 19M-4 19Q11 14 17 31Q3 32-4 19M0-19Q4-35 21-34Q17-20 0-19"/>
+<path fill="#fffde3" d="M-6-13C-9-30 9-30 6-13C20-24 28-7 13-4C31 1 20 18 9 10C14 30-7 30-5 13C-17 29-28 10-14 4C-32 1-23-17-10-10Z"/>
+<circle r="8" fill="#f6ae3f"/>
+</g>
+</defs>
+<g stroke="#1d2c53" fill="#1d2c53">
+<use href="#meadow" y="7" stroke-width="7"/>
+<use href="#meadow" fill="#a9d6ae" stroke-width="5"/>
+</g>
+<use href="#daisy" x="67" y="355"/>
+<use href="#daisy" transform="translate(211 367) rotate(161) scale(.9)"/>
+<path stroke="#fffde3" stroke-width="7" d="M72 313h1M94 331h1M198 401h1M61 397h1M217 318h1"/>
+</svg>

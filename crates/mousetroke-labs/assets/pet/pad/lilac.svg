@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<path id="cloud" d="M63 415C15 412 20 345 57 341Q60 296 106 306C122 269 180 280 185 313Q226 299 224 344C267 361 248 420 206 411Q188 434 158 422Q119 438 99 417Q77 432 63 415Z"/>
+<linearGradient id="lilac" x2="0" y2="1">
+<stop stop-color="#8e7ace"/>
+<stop offset="1" stop-color="#d8c8ff"/>
+</linearGradient>
+</defs>
+<g fill="#1d2c53" stroke="#1d2c53">
+<use href="#cloud" y="7" stroke-width="7"/>
+<use href="#cloud" fill="url(#lilac)" stroke-width="5"/>
+</g>
+<path fill="#fffbed" d="M79 338C31 352 53 410 91 379Q57 378 79 338Z"/>
+<path fill="#fff" d="M206 339Q209 358 225 360Q208 363 206 381Q202 364 187 360Q203 357 206 339M226 371l4 8 8 3-8 3-4 9-4-9-8-3 8-3ZM88 321l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>
+<path stroke="#f6edff" stroke-width="5" fill="none" d="M43 387Q48 406 69 405Q77 418 96 407M185 409Q196 410 202 400Q216 408 230 398"/>
+</svg>

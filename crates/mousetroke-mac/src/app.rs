@@ -143,6 +143,7 @@ fn apply_settings(config: &Config, selftest: bool) {
     crate::update::set_automatic(config.settings.update_check, config.settings.update_notify);
     if !selftest {
         crate::hot_corners::check(config);
+        crate::labs::configure(config);
     }
 }
 
@@ -363,6 +364,7 @@ impl Runtime {
 
 /// stop 不会唤醒 AppKit 正在等待的下一件事件，投递 application-defined 事件使 run 返回。
 fn stop(mtm: MainThreadMarker) {
+    crate::labs::stop();
     let app = NSApplication::sharedApplication(mtm);
     app.stop(None);
     // ApplicationDefined 事件不携带窗口或上下文，所有标量均按 AppKit 文档传入。
@@ -474,6 +476,7 @@ fn run_main(mtm: MainThreadMarker, config_path: Option<std::path::PathBuf>) -> R
     let displays = DisplayObserver::new();
     let automatic_updates = (config.settings.update_check, config.settings.update_notify);
     let restart_path = path.clone();
+    if !selftest { crate::labs::set_path(path.clone()); }
     let update_path = path.clone();
     let engine = Engine::new(
         config,

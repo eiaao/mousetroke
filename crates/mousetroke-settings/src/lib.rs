@@ -1108,6 +1108,8 @@ async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> Ms
     }
 }
 
+mod pet_assets;
+
 /// 运行设置界面（阻塞到窗口关闭）。`config` 缺省为默认配置路径。已有设置窗口时把它带到前台后返回。
 pub fn run(config: Option<PathBuf>) {
     // 启动时按配置确定语言：窗口标题等少量原生文字依赖它
@@ -1187,6 +1189,8 @@ pub fn run(config: Option<PathBuf>) {
         update_hint,
         ignore_update,
     ];
+    let mut context = tauri::generate_context!();
+    context.assets = Box::new(pet_assets::PetAssets(context.assets));
     tauri::Builder::default()
         // 必须最先注册：已有实例时把参数转交过去并立即退出，不再创建窗口
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -1224,7 +1228,7 @@ pub fn run(config: Option<PathBuf>) {
             });
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("设置程序启动失败"); // i18n:allow 内部断言
 }
 

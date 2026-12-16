@@ -88,7 +88,7 @@ export function EdgeIcon({ edge, size = 16 }: { edge?: number; size?: number }) 
 }
 
 /** 侧栏图标。 */
-export function NavIcon({ kind }: { kind: "search" | "global" | "desktop" | "app" | "gestures" | "prefs" | "data" | "stats" | "add" | "add-app" | "add-group" | "pick" | "about" }) {
+export function NavIcon({ kind }: { kind: "search" | "global" | "desktop" | "app" | "gestures" | "prefs" | "labs" | "data" | "stats" | "add" | "add-app" | "add-group" | "pick" | "about" }) {
   const p = {
     search: (
       <>
@@ -122,6 +122,7 @@ export function NavIcon({ kind }: { kind: "search" | "global" | "desktop" | "app
         <path className="ico-line" d="M10 13.5 13.5 10M10 10.6V10h.6" />
       </>
     ),
+    labs: <path className="ico-line" d="M5.4 1.8h5.2M6.4 2v4.1l-4 6.1a1.3 1.3 0 0 0 1.1 2h9a1.3 1.3 0 0 0 1.1-2l-4-6.1V2M4.6 9h6.8" />,
     prefs: (
       <>
         <path className="ico-line" d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" />

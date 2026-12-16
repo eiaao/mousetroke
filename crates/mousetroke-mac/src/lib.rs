@@ -40,6 +40,8 @@ pub mod fx;
 #[cfg(target_os = "macos")]
 mod host;
 #[cfg(target_os = "macos")]
+mod labs;
+#[cfg(target_os = "macos")]
 mod input;
 #[cfg(target_os = "macos")]
 pub mod instance;

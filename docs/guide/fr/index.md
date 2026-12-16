@@ -19,6 +19,7 @@ Ces guides couvrent Windows et macOS. La prise en charge du Mac est en version b
 - [Bibliothèque d’actions](action-library.md) : rechercher des actions prédéfinies, régler les paramètres et vérifier leur disponibilité par plateforme.
 - [Actions](actions.md) : choisir ce que fait un geste, y compris la recherche web sur le texte sélectionné.
 - [Règles par application](per-app.md) : substitutions, exclusions et comportement en plein écran.
+- [Fonctions expérimentales · Affichage des touches / Compagnon de bureau](labs.md)
 
 ## Envoyer des raccourcis et écrire des scripts
 

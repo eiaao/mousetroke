@@ -320,6 +320,7 @@ unsafe extern "C-unwind" fn callback(
         if input.and_then(|input| crate::app::with_engine(|engine| engine.handle(input))) == Some(Verdict::Swallow) {
             ptr::null_mut()
         } else {
+            crate::labs::observe(input, kind, event_ref, key);
             event.as_ptr()
         }
     })));
