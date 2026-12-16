@@ -2257,3 +2257,109 @@ fn previous_hit_deadline_does_not_keep_arrows() {
     assert_eq!(t.executed(), ["close"]);
     assert!(t.log.borrow().shown.is_none(), "{:?}", t.log.borrow().shown);
 }
+
+// ---------------------------------------------------------------- 侧键长按、短按（#209）
+
+const X1: Step = Step::Press { key: PatternKey::Mouse(B::X1) };
+
+fn long_press_config(bindings: Vec<Binding>) -> Config {
+    let mut cfg = config(false);
+    cfg.settings.long_press_ms = 150;
+    cfg.settings.drag_timeout_ms = 100;
+    cfg.scopes[0].bindings.extend(bindings);
+    cfg
+}
+
+fn hold(t: &mut T, btn: B, ms: u64) {
+    t.down(btn);
+    std::thread::sleep(Duration::from_millis(ms));
+    t.up(btn);
+}
+
+#[test]
+fn side_button_short_and_long_press_run_their_own_bindings() {
+    let mut t = T::with_config(long_press_config(vec![bind("short", vec![X1]), bind("long", vec![X1, Step::LongPress])]));
+    hold(&mut t, B::X1, 0);
+    hold(&mut t, B::X1, 200);
+    assert_eq!(t.executed(), ["short", "long"]);
+    assert!(t.replays().is_empty(), "命中就不补发侧键");
+}
+
+#[test]
+fn long_press_alone_keeps_the_native_click_for_short_presses() {
+    let mut t = T::with_config(long_press_config(vec![bind("long", vec![X1, Step::LongPress])]));
+    hold(&mut t, B::X1, 0);
+    assert!(t.executed().is_empty());
+    assert_eq!(t.replays(), [(B::X1, true)], "短按照旧补发侧键（浏览器后退）");
+    hold(&mut t, B::X1, 200);
+    assert_eq!(t.executed(), ["long"]);
+}
+
+#[test]
+fn slow_click_falls_back_to_the_short_press_binding() {
+    let mut t = T::with_config(long_press_config(vec![bind("short", vec![X1])]));
+    hold(&mut t, B::X1, 200);
+    assert_eq!(t.executed(), ["short"], "没绑长按时，按久了也算短按");
+}
+
+#[test]
+fn long_press_does_not_count_once_the_hold_continues_another_gesture() {
+    let mut t = T::with_config(long_press_config(vec![
+        bind("long", vec![X1, Step::LongPress]),
+        bind("x1_k", vec![X1, kb(0x4B)]),
+        bind("x1_down", vec![X1, trace(&DOWN)]),
+    ]));
+    t.down(B::X1);
+    std::thread::sleep(Duration::from_millis(200));
+    t.tap(0x4B);
+    t.up(B::X1);
+    t.to(960, 540);
+    t.down(B::X1);
+    std::thread::sleep(Duration::from_millis(200));
+    t.drag(960, 700);
+    t.up(B::X1);
+    assert_eq!(t.executed(), ["x1_k", "x1_down"]);
+}
+
+#[test]
+fn a_bound_long_press_survives_a_jitter_after_the_drag_timeout() {
+    let mut t = T::with_config(long_press_config(vec![bind("long", vec![X1, Step::LongPress])]));
+    t.down(B::X1);
+    std::thread::sleep(Duration::from_millis(200));
+    t.to(961, 540);
+    t.up(B::X1);
+    assert_eq!(t.executed(), ["long"]);
+    assert!(t.replays().is_empty(), "绑了长按：手抖不交还原生");
+}
+
+#[test]
+fn long_press_needs_a_side_button() {
+    // 只有侧键能长按；右键的长按步骤不生效，右键单击照旧补发
+    let mut t = T::with_config(long_press_config(vec![bind("r_long", vec![RIGHT, Step::LongPress])]));
+    hold(&mut t, B::Right, 0);
+    hold(&mut t, B::Right, 200);
+    assert!(t.executed().is_empty());
+}
+
+#[test]
+fn modifiers_count_for_short_and_long_press_whether_held_before_or_after_the_side_button() {
+    let mut t = T::with_config(long_press_config(vec![
+        bind("ctrl_short", vec![X1, kb(0x11)]),
+        bind("ctrl_long", vec![X1, kb(0x11), Step::LongPress]),
+    ]));
+    // 先按 Ctrl 再按侧键（执行动作时假宿主会清空按住的修饰键，每次重设）
+    for ms in [0, 200] {
+        *t.mods.borrow_mut() = vec![0x11];
+        hold(&mut t, B::X1, ms);
+        t.key_up(0x11);
+    }
+    // 先按侧键再按 Ctrl
+    for ms in [0, 200] {
+        t.down(B::X1);
+        t.key(0x11);
+        std::thread::sleep(Duration::from_millis(ms));
+        t.up(B::X1);
+        t.key_up(0x11);
+    }
+    assert_eq!(t.executed(), ["ctrl_short", "ctrl_long", "ctrl_short", "ctrl_long"]);
+}

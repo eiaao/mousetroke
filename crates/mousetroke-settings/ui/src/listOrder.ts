@@ -23,7 +23,7 @@ function directions(points: number[]): string {
 export function shapeKey(pattern: Step[]): string {
   const [first, ...rest] = pattern;
   const head = first?.type === "edge" ? `e${first.edge}` : first?.type === "press" && first.key.startsWith("mouse:") ? `b${BUTTON_RANK.indexOf(first.key.slice(6))}` : "z";
-  const parts = rest.map((s) => (s.type === "trace" ? `t${directions(s.points)}` : s.type === "shape" ? "s" : s.type === "press" ? `k${s.key}` : s.type === "wheel" ? "w" : `e${s.edge}`));
+  const parts = rest.map((s) => (s.type === "trace" ? `t${directions(s.points)}` : s.type === "shape" ? "s" : s.type === "press" ? `k${s.key}` : s.type === "wheel" ? "w" : s.type === "long_press" ? "l" : `e${s.edge}`));
   return [head, ...parts].join("|");
 }
 

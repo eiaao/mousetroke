@@ -228,6 +228,8 @@ pub struct Engine {
     capture: Option<Capture>,
     target: Option<Target>,
     trigger_buttons: Vec<MouseButton>,
+    /// 绑了长按的侧键（#209）。
+    long_press_buttons: Vec<MouseButton>,
     /// 配置中有启用的“左键 + 键”手势；false 时完全不跟踪左键。
     left_keys: bool,
     left_hold: Option<LeftHold>,
@@ -301,6 +303,7 @@ impl Engine {
             capture: None,
             target: None,
             trigger_buttons: Vec::new(),
+            long_press_buttons: Vec::new(),
             left_keys: false,
             left_hold: None,
             swallowed_keys: Vec::new(),
@@ -339,6 +342,7 @@ impl Engine {
             self.host.refresh_texts();
         }
         self.trigger_buttons = matcher::trigger_buttons(&cfg);
+        self.long_press_buttons = matcher::long_press_buttons(&cfg);
         self.left_keys = matcher::left_key_bindings(&cfg);
         if !self.left_keys {
             self.left_hold = None;
@@ -709,7 +713,9 @@ impl Engine {
 
         // 按住触发键不动超时 → 补发按下，此后放行（保留原生拖拽）。已开始移动则不再超时；
         // 这次按住已执行过滚轮等手势也不再超时：按住右键来回滚动调缩放时手一抖就失效（#199）
-        if !cap.moved && !cap.consumed && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods {
+        // 绑了长按的侧键也不交还：按住等长按时手一抖，长按就没了（#209）
+        let awaiting_long = matches!(cap.trigger, Trigger::Button(b) if self.long_press_buttons.contains(&b));
+        if !cap.moved && !cap.consumed && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods && !awaiting_long {
             let b = cap.button().unwrap();
             crate::log!("{b:?} 按住不动超过 {}ms，交还原生拖拽", drag_timeout.as_millis());
             cap.state = CaptureState::Passthrough;
@@ -1337,7 +1343,12 @@ impl Engine {
     fn finish_gesture(&mut self, cap: Capture) {
         self.log_shape_sample(&cap);
         let segs = self.tracker.strokes();
-        let steps = cap.candidates(None, false);
+        let mut steps = cap.candidates(None, false);
+        if self.is_long_press(&cap) {
+            // 长按先找“侧键 + 长按”，没有再按短按找（没绑长按时，按久了也算短按）
+            let long: Vec<Steps> = steps.iter().map(|s| s.iter().cloned().chain([Step::LongPress]).collect()).collect();
+            steps = long.into_iter().chain(steps).collect();
+        }
         let path = cap.trace_at.is_some().then_some(self.path.as_slice());
         if trace_log() {
             let raw: Vec<String> = self.path.iter().map(|(x, y)| format!("{x:.0},{y:.0}")).collect();
@@ -1413,6 +1424,15 @@ impl Engine {
     }
 
     /// 按候选顺序匹配，返回第一个命中。
+    /// 侧键按住不动达到长按时长再松开：没画轨迹、没按别的键（#209）。
+    /// 侧键按住不动到时长才松开。按下侧键后才按的修饰键不算附加步骤，与先按住修饰键一样。
+    fn is_long_press(&self, cap: &Capture) -> bool {
+        matches!(cap.trigger, Trigger::Button(MouseButton::X1 | MouseButton::X2))
+            && cap.trace_at.is_none()
+            && cap.presses.iter().all(|k| matches!(k, PatternKey::Keyboard(vk) if matcher::is_modifier_vk(*vk)))
+            && cap.started.elapsed() >= Duration::from_millis(self.cfg.settings.long_press_ms as u64)
+    }
+
     fn match_steps(&self, candidates: &[Steps], segs: &[Segment], path: Option<&[(f64, f64)]>) -> Option<Binding> {
         let scopes = self.active_scopes();
         candidates.iter().find_map(|steps| matcher::match_chain_path(&scopes, steps, segs, path).map(|(b, _)| b.clone()))

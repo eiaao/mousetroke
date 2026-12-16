@@ -132,6 +132,16 @@ export function Prefs({
           onChange={(v) => onChange((x) => ({ ...x, drag_timeout_ms: v }), "drag")}
         />
         <Slider
+          label={t("ui.prefs.long_press")}
+          help={t("ui.prefs.long_press_help")}
+          value={s.long_press_ms ?? 500}
+          min={200}
+          max={2000}
+          step={50}
+          unit=" ms"
+          onChange={(v) => onChange((x) => ({ ...x, long_press_ms: v }), "long_press")}
+        />
+        <Slider
           label={t("ui.prefs.stroke_px")}
           help={t("ui.prefs.stroke_px_help")}
           value={s.min_stroke_px}

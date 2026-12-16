@@ -256,6 +256,9 @@ pub enum Step {
     Edge { edge: u8 },
     /// 滚动滚轮。
     Wheel { horizontal: bool },
+    /// 长按：只跟在侧键（可带修饰键）后面、作为最后一步。按住不动达到
+    /// [`Settings::long_press_ms`] 再松开才算；没有这一步的 `[侧键]` 就是短按（#209）。
+    LongPress,
 }
 
 impl Step {
@@ -562,6 +565,9 @@ pub struct Settings {
     /// 按下触发键后超此时间(ms)未移动则放行为普通点击。
     pub drag_timeout_ms: u32,
     pub drag_timeout_hint: bool,
+    /// 侧键按住不动至少这么久(ms)再松开算长按（#209）。默认值不写出。
+    #[serde(skip_serializing_if = "is_default_long_press")]
+    pub long_press_ms: u32,
     /// 轨迹最小识别距离(px)。
     pub min_stroke_px: u32,
     /// 暂停/恢复热键（keyseq 语法）。
@@ -583,6 +589,12 @@ pub struct Settings {
     /// 默认值不写出：全新配置与旧版本逐字节一致，备份和 diff 也少一段噪音。
     #[serde(default, skip_serializing_if = "WebDav::is_default")]
     pub webdav: WebDav,
+}
+
+pub const DEFAULT_LONG_PRESS_MS: u32 = 500;
+
+fn is_default_long_press(ms: &u32) -> bool {
+    *ms == DEFAULT_LONG_PRESS_MS
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -772,6 +784,7 @@ impl Default for Settings {
             theme: UiTheme::System,
             drag_timeout_ms: 500,
             drag_timeout_hint: true,
+            long_press_ms: DEFAULT_LONG_PRESS_MS,
             min_stroke_px: 30,
             pause_hotkey: "#({ESC})".into(),
             pause_on_fullscreen: true,
@@ -887,6 +900,10 @@ impl Config {
         if self.scopes.iter().any(|s| s.kind == ScopeKind::Group) {
             version = version.max(3);
         }
+        // 长按（#209）旧版本不认识这种步骤，写 4 便于识别
+        if self.all_bindings().any(|b| b.pattern.contains(&Step::LongPress)) || self.gestures.iter().any(|g| g.pattern.contains(&Step::LongPress)) {
+            version = version.max(4);
+        }
         for binding in self.all_bindings() {
             binding.action.visit(&mut |a| {
                 if matches!(a, Action::Preset { .. }) || matches!(a, Action::Unknown(raw) if raw.get("type").and_then(serde_json::Value::as_str) == Some("preset")) {
@@ -997,7 +1014,7 @@ impl Config {
             let text = std::str::from_utf8(&original).map_err(|e| e.to_string())?;
             Self::from_json(text)?;
             let raw: serde_json::Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
-            // 版本升级（1 → 2 预置动作；2 → 3 程序分组）前保留原始字节，旧版本仍能用备份
+            // 版本升级（1 → 2 预置动作；2 → 3 程序分组；→ 4 侧键长按）前保留原始字节，旧版本仍能用备份
             let old = raw.get("version").and_then(serde_json::Value::as_u64).unwrap_or(1);
             if old < u64::from(self.saved_version()) {
                 backup_version(path, &original, old)?;
@@ -1557,5 +1574,29 @@ mod update_schema_tests {
         assert!(!serde_json::from_str::<Config>(r#"{"settings":{"update_check":false}}"#).unwrap().settings.update_check);
         assert!(serde_json::from_str::<Config>(r#"{"settings":{}}"#).unwrap().settings.update_notify, "旧配置默认开启通知");
         assert!(!serde_json::from_str::<Config>(r#"{"settings":{"update_notify":false}}"#).unwrap().settings.update_notify);
+    }
+}
+
+#[cfg(test)]
+mod long_press_tests {
+    use super::*;
+
+    #[test]
+    fn long_press_round_trips_and_bumps_the_saved_version() {
+        let mut cfg = Config::builtin();
+        assert!(!cfg.to_json().contains("long_press_ms"), "默认长按时长不写出");
+        let global = cfg.scopes.iter_mut().find(|s| s.kind == ScopeKind::Global).unwrap();
+        let mut b = global.bindings[0].clone();
+        b.id = "x1-long".into();
+        b.gesture = None;
+        b.pattern = vec![Step::Press { key: PatternKey::Mouse(MouseButton::X1) }, Step::LongPress];
+        global.bindings.push(b);
+        cfg.settings.long_press_ms = 800;
+        let json = cfg.to_json();
+        assert!(json.contains(r#""type": "long_press""#), "{json}");
+        let back = Config::from_json(&json).unwrap();
+        assert_eq!(back.settings.long_press_ms, 800);
+        assert_eq!(back.saved_version(), 4, "旧版本不认识长按，写 4");
+        assert!(back.all_bindings().any(|b| b.pattern.last() == Some(&Step::LongPress)));
     }
 }

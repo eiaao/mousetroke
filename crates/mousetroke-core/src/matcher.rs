@@ -138,6 +138,7 @@ fn step_equal(pattern: &Step, built: &Step) -> bool {
         // 旧格式 Scroll 元素（垂直）视为任意方向的滚轮 press
         (Step::Wheel { horizontal: false }, Step::Press { key: PatternKey::Wheel(_) }) => true,
         (Step::Edge { edge: a }, Step::Edge { edge: b }) => a == b,
+        (Step::LongPress, Step::LongPress) => true,
         _ => false,
     }
 }
@@ -304,6 +305,19 @@ pub fn trigger_buttons(cfg: &Config) -> Vec<MouseButton> {
     for b in cfg.all_bindings().filter(|b| !b.disabled) {
         if let Some(Step::Press { key: PatternKey::Mouse(btn) }) = b.pattern.first() {
             if *btn != MouseButton::Left && !buttons.contains(btn) {
+                buttons.push(*btn);
+            }
+        }
+    }
+    buttons
+}
+
+/// 绑了长按的侧键：按住不动超时后不再交还原生（手一抖长按就没了），见 [`Step::LongPress`]。
+pub fn long_press_buttons(cfg: &Config) -> Vec<MouseButton> {
+    let mut buttons = Vec::new();
+    for b in cfg.all_bindings().filter(|b| !b.disabled && b.pattern.last() == Some(&Step::LongPress)) {
+        if let Some(Step::Press { key: PatternKey::Mouse(btn @ (MouseButton::X1 | MouseButton::X2)) }) = b.pattern.first() {
+            if !buttons.contains(btn) {
                 buttons.push(*btn);
             }
         }

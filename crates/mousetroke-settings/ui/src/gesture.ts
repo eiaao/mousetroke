@@ -191,24 +191,29 @@ export type PatternItem =
 export interface PatternModel {
   trigger: TriggerSpec;
   items: PatternItem[];
+  /** 侧键长按（#209），对应模式末尾的 `long_press`。 */
+  long?: boolean;
 }
 
 export function decompose(pattern: Step[]): PatternModel {
-  const [first, ...rest] = pattern;
+  const long = pattern.at(-1)?.type === "long_press";
+  const [first, ...rest] = long ? pattern.slice(0, -1) : pattern;
   let trigger: TriggerSpec = { kind: "button", button: "right" };
   if (first?.type === "edge") trigger = { kind: "edge", edge: first.edge };
   else if (first?.type === "press" && first.key.startsWith("mouse:"))
     trigger = { kind: "button", button: first.key.slice(6) as MouseButton };
-  const items: PatternItem[] = rest.map((s) => {
+  const items = rest.flatMap((s): PatternItem[] => {
     switch (s.type) {
-      case "trace": return { kind: "trace", points: s.points };
-      case "shape": return { kind: "shape", templates: s.templates };
-      case "press": return { kind: "key", key: s.key };
-      case "wheel": return { kind: "key", key: "wheel:1", step: s };
-      case "edge": return { kind: "key", key: `edge:${s.edge}`, step: s };
+      case "trace": return [{ kind: "trace", points: s.points }];
+      case "shape": return [{ kind: "shape", templates: s.templates }];
+      case "press": return [{ kind: "key", key: s.key }];
+      case "wheel": return [{ kind: "key", key: "wheel:1", step: s }];
+      case "edge": return [{ kind: "key", key: `edge:${s.edge}`, step: s }];
+      // 长按只在末尾，上面已经取出
+      case "long_press": return [];
     }
   });
-  return { trigger, items };
+  return long ? { trigger, items, long } : { trigger, items };
 }
 
 export function compose(m: PatternModel): Step[] {
@@ -220,7 +225,7 @@ export function compose(m: PatternModel): Step[] {
       case "shape": return { type: "shape", templates: it.templates };
       case "key": return it.step ?? { type: "press", key: it.key };
     }
-  })];
+  }), ...(m.long ? [{ type: "long_press" } as const] : [])];
 }
 
 export function traceOf(pattern: Step[]): number[] | null {
@@ -249,7 +254,9 @@ export function describePattern(pattern: Step[]): string {
   const head =
     m.trigger.kind === "edge"
       ? t(`ui.pattern.move_to_edge.${m.trigger.edge}` as MsgKey)
-      : buttonPhrase(m.trigger.button, mods.length > 0 && items.length === 0 ? "click" : "hold");
+      : m.long
+        ? t(`ui.pattern.long_btn.${m.trigger.button}` as MsgKey)
+        : buttonPhrase(m.trigger.button, items.length === 0 && (mods.length > 0 || isSideButton(m.trigger.button)) ? "click" : "hold");
   const parts = items.map((it) => (it.kind === "trace" ? t("ui.pattern.draw", { arrows: arrows(it.points) || t("ui.pattern.stroke") }) : it.kind === "shape" ? t("ui.pattern.draw_shape") : it.key.startsWith("mouse:") ? buttonPhrase(it.key.slice(6) as MouseButton, "click") : keyTagName(it.key)));
   return [...mods.map(modName), head, ...parts].join(t("ui.pattern.join"));
 }
@@ -267,6 +274,8 @@ function stepKey(s: Step): string {
       return `trace:${arrows(s.points)}`;
     case "shape":
       return `shape:${JSON.stringify(s.templates)}`;
+    case "long_press":
+      return "long";
   }
 }
 
@@ -335,9 +344,17 @@ export function isLeftKeysPattern(pattern: Step[]): boolean {
   return first?.type === "press" && first.key === "mouse:left" && rest.length > 0 && rest.every((s) => s.type === "press" && isLeftKeyTag(s.key));
 }
 
+/** 侧键：单独按下就能触发（短按、长按，#209）。 */
+export function isSideButton(b: MouseButton): boolean {
+  return b === "x1" || b === "x2";
+}
+
 export function hasConflictPattern(pattern: Step[]): boolean {
   // 左键开头的只有“左键 + 键盘键”能生效，缺键或混了别的步骤都算未完成
   if (pattern[0]?.type === "press" && pattern[0].key === "mouse:left") return isLeftKeysPattern(pattern);
+  // 侧键单独按（可带修饰键、可长按）就是完整的手势
+  const m = decompose(pattern);
+  if (m.trigger.kind === "button" && isSideButton(m.trigger.button) && pattern[0]?.type === "press" && leadingMods(m).length === m.items.length) return true;
   return pattern.some((step) => step.type === "edge" || step.type === "wheel" || (step.type === "trace" && step.points.length >= 4) || (step.type === "shape" && step.templates.some((sample) => sample.length > 0))) || pattern.filter((step) => step.type === "press").length > 1;
 }
 
