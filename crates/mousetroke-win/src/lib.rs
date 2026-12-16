@@ -22,6 +22,7 @@ pub mod engine;
 pub mod fx;
 pub mod hooks;
 pub mod input;
+pub mod keycapture;
 pub mod log;
 pub mod lua;
 pub mod overlay;

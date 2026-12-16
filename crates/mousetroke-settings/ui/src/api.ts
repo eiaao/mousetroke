@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, SpPlan, WebDav } from "./types";
 import type { UsageStats } from "./stats";
 import { t, type MsgKey } from "./i18n";
+import type { KeyLike } from "./gesture";
 import zh from "../../../../i18n/zh-CN.json";
 
 /** 后端错误（词条键 + 参数），前端翻译。 */
@@ -26,6 +27,9 @@ export const api = {
   engineStatus: () => invoke<EngineStatus>("get_engine_status"),
   setUiLang: (tag: string) => invoke<void>("set_ui_lang", { tag }),
   /** 校验结果直接给出已翻译的错误文本；合法返回 null。 */
+  /** 录制快捷键时由后端拦下按键（Windows，#202）；返回 false 时用浏览器按键。 */
+  keysCapture: (on: boolean) => invoke<boolean>("keys_capture", { on }),
+  keysCaptureNext: () => invoke<KeyLike | null>("keys_capture_next"),
   validateKeys: (keys: string) =>
     invoke<Msg | null>("validate_keys", { keys }).then((m) => (m ? msgText(m) : null)),
   recordTrace: (points: [number, number][], grid: number) => invoke<number[]>("record_trace", { points, grid }),

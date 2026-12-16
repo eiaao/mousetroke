@@ -12,6 +12,15 @@ mod autostart;
 pub mod icons;
 mod menu;
 pub mod picker;
+
+/// 录制快捷键沿用浏览器按键：Mac 上拦全局按键要辅助功能权限，设置程序不申请。
+pub mod keycapture {
+    #[derive(Debug, Clone, serde::Serialize)]
+    pub struct CapturedKey;
+    pub fn start() -> bool { false }
+    pub fn stop() {}
+    pub fn next(_wait: std::time::Duration) -> Option<CapturedKey> { None }
+}
 pub use mousetroke_mac::log::path as log_path;
 pub use mousetroke_mac::{default_config_path, system_langs};
 

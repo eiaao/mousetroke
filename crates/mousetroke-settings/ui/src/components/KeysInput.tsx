@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import { comboToKeyseq, keyseqToCaps } from "../gesture";
+import { comboToKeyseq, keyseqToCaps, type KeyLike } from "../gesture";
 import { t } from "../i18n";
 import { isMac } from "../platform";
 
@@ -23,8 +23,8 @@ export function Caps({ keys, compact }: { keys: string; compact?: boolean }) {
 
 /**
  * 按键序列输入。两种方式：
- * - 点「录制」后直接按组合键（可连续录多组；点「完成」或点别处结束）
- * - 直接编辑语法文本（^Ctrl %Alt +Shift #Win，{F5} {SLEEP 100} 等），实时校验
+ * - 点「录制」后直接按组合键，点「完成」或点别处结束；再按一组就替换，保留最后一组
+ * - 直接编辑语法文本（要发送多组按键时用）（^Ctrl %Alt +Shift #Win，{F5} {SLEEP 100} 等），实时校验
  */
 export function KeysInput({ value, onChange, single }: { value: string; onChange: (v: string) => void; single?: boolean }) {
   const [recording, setRecording] = useState(false);
@@ -42,19 +42,46 @@ export function KeysInput({ value, onChange, single }: { value: string; onChange
     return () => clearTimeout(t);
   }, [value]);
 
+  const record = (e: KeyLike) => {
+    const k = comboToKeyseq(e);
+    if (!k) return;
+    // 三处录制一致：点「完成」（或点别处）才结束，再按一组就替换。要发一串按键直接编辑文本。
+    onChange(k);
+    recordingStarted.current = true;
+  };
+  const recordRef = useRef(record);
+  recordRef.current = record;
+  /** 后端拦下了按键时，浏览器收不到按键，不能再按浏览器按键记一遍。 */
+  const captured = useRef(false);
+
+  // Windows：录制期间由后端临时拦下按键，系统和其他程序占用的组合键（Win+Tab 等）也录得到（#202）。
+  useEffect(() => {
+    if (!recording) return;
+    let alive = true;
+    void (async () => {
+      const ok = await api.keysCapture(true).catch(() => false);
+      if (!alive) {
+        if (ok) void api.keysCapture(false);
+        return;
+      }
+      captured.current = ok;
+      while (ok && alive) {
+        const k = await api.keysCaptureNext().catch(() => null);
+        if (k && alive) recordRef.current(k);
+      }
+    })();
+    return () => {
+      alive = false;
+      captured.current = false;
+      void api.keysCapture(false).catch(() => {});
+    };
+  }, [recording]);
+
   const onKey = (e: React.KeyboardEvent) => {
     if (!recording) return;
     e.preventDefault();
     e.stopPropagation();
-    const k = comboToKeyseq(e);
-    if (!k) return;
-    if (single) {
-      onChange(k);
-      setRecording(false);
-    } else {
-      onChange((value && recordingStarted.current ? value : "") + k);
-      recordingStarted.current = true;
-    }
+    if (!captured.current) record(e);
   };
   const toggle = () => {
     recordingStarted.current = false;
