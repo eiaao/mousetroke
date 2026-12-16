@@ -32,9 +32,8 @@ static APP: OnceLock<AppHandle> = OnceLock::new();
 /// PushSymbolicHotKeyMode 返回的令牌（只在主线程读写，存成整数以便跨线程传递）。
 static HOTKEY_MODE: Mutex<Option<usize>> = Mutex::new(None);
 
-/// 主线程、启动时调用一次：开始监听引擎推来的录制结果。
-pub fn init(app: &tauri::App, mtm: objc2::MainThreadMarker) {
-    mousetroke_mac::instance::listen_keys(mtm);
+/// 启动时调用一次：暂停系统快捷键要回到主线程执行。
+pub fn init(app: &tauri::App) {
     let _ = APP.set(app.handle().clone());
 }
 
@@ -67,7 +66,8 @@ pub fn stop() {
     system_hotkeys(false);
 }
 
-/// 等下一个按键（最多 `wait`）。不能在主线程调用。
-pub fn next(wait: Duration) -> Option<CapturedKey> {
-    mousetroke_mac::instance::keys_capture_next(wait).map(|c| CapturedKey { code: c.code, ctrl_key: c.ctrl, alt_key: c.alt, shift_key: c.shift, meta_key: c.meta })
+/// 等下一个按键（最多 `wait`）；和引擎的连接断了返回错误。不能在主线程调用。
+pub fn next(wait: Duration) -> Result<Option<CapturedKey>, String> {
+    let combo = mousetroke_mac::instance::keys_capture_next(wait).map_err(|error| error.to_string())?;
+    Ok(combo.map(|c| CapturedKey { code: c.code, ctrl_key: c.ctrl, alt_key: c.alt, shift_key: c.shift, meta_key: c.meta }))
 }

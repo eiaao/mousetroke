@@ -380,10 +380,12 @@ async fn keys_capture(on: bool) -> bool {
     .unwrap_or(false)
 }
 
-/// 取录到的下一个按键，最多等 500ms；前端在录制期间循环调用。
+/// 取录到的下一个按键，最多等 500ms；前端在录制期间循环调用。和引擎断开时返回错误，前端改用浏览器按键。
 #[tauri::command]
-async fn keys_capture_next() -> Option<platform::keycapture::CapturedKey> {
-    tauri::async_runtime::spawn_blocking(|| platform::keycapture::next(std::time::Duration::from_millis(500))).await.ok().flatten()
+async fn keys_capture_next() -> Result<Option<platform::keycapture::CapturedKey>, String> {
+    tauri::async_runtime::spawn_blocking(|| platform::keycapture::next(std::time::Duration::from_millis(500)))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 /// 校验按键序列语法；返回错误词条（含位置），合法返回 None。

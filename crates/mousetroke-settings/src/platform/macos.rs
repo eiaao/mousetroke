@@ -45,7 +45,7 @@ pub fn setup(app: &tauri::App) {
         native.setActivationPolicy(NSApplicationActivationPolicy::Regular);
         #[allow(deprecated)]
         native.activateIgnoringOtherApps(true);
-        keycapture::init(app, mtm);
+        keycapture::init(app);
     }
     menu::install(app);
 }

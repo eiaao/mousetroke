@@ -102,3 +102,20 @@ test("switching to another app stops recording, even when the button keeps focus
     assert.equal(btn.textContent, t("ui.keys.record"));
   } finally { await view.close(); }
 });
+
+test("when the engine goes away mid-recording, recording falls back to browser keys instead of polling in a loop (#208)", async () => {
+  let polls = 0;
+  api.keysCapture = async () => true;
+  api.keysCaptureNext = async () => { polls += 1; throw new Error("engine disconnected"); };
+  let value = "";
+  const view = await mountKeys({ value, onChange: (v) => { value = v; } });
+  try {
+    const btn = view.el.querySelector(".keys-input button");
+    await act(async () => btn.click());
+    await act(async () => { await tick(50); });
+    assert.equal(polls, 1, "断开后不再反复要键");
+    await act(async () => btn.dispatchEvent(new dom.window.KeyboardEvent("keydown", { code: "KeyK", ctrlKey: true, bubbles: true })));
+    assert.equal(value, "^k", "改用浏览器按键");
+    assert.equal(btn.textContent, t("ui.keys.done"));
+  } finally { await view.close(); }
+});
