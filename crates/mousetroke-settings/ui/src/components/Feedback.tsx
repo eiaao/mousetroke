@@ -205,6 +205,8 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
             {t("ui.prefs.text_style")} <span className="fb-shared">· {t("ui.prefs.text_style_shared")}</span>
           </h3>
           <Range label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} text={`${s.label.font_size ?? 24} px`} onChange={(v) => label({ font_size: v }, "lfs")} />
+          {/* 结束提示（命中的手势名、未识别）停留多久（#204） */}
+          <Range label={t("ui.prefs.label_hold")} value={(s.label.hold_ms ?? 600) / 1000} min={0.3} max={3} step={0.1} text={`${((s.label.hold_ms ?? 600) / 1000).toFixed(1)} s`} onChange={(v) => label({ hold_ms: Math.round(v * 1000) }, "lh")} />
           <Field label={t("ui.prefs.color")}>
             <Swatch value={s.label.color_normal} label={`${t("ui.prefs.text_style")} · ${t("ui.prefs.color")}`} onChange={(rgb) => label({ color_normal: joinColor(rgb, splitColor(s.label.color_normal)[1]) }, "lc")} />
           </Field>

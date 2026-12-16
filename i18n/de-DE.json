@@ -524,6 +524,7 @@
   "ui.prefs.text_style_off": "Nicht verfügbar, solange Pfeile und Gestenname aus sind.",
   "ui.prefs.width": "Breite",
   "ui.prefs.size": "Größe",
+  "ui.prefs.label_hold": "Anzeigedauer",
   "ui.prefs.color": "Farbe",
   "ui.prefs.opacity": "Deckkraft",
   "ui.prefs.show_trail": "Spur anzeigen",

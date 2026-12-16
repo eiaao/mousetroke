@@ -558,6 +558,7 @@
   "ui.prefs.text_style_off": "Недоступно, пока стрелки и имя жеста выключены.",
   "ui.prefs.width": "Толщина",
   "ui.prefs.size": "Размер",
+  "ui.prefs.label_hold": "Время показа",
   "ui.prefs.color": "Цвет",
   "ui.prefs.opacity": "Прозрачность",
   "ui.prefs.show_trail": "Показывать след",

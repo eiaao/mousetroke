@@ -524,6 +524,7 @@
   "ui.prefs.text_style_off": "Non disponibile con frecce e nome del gesto spenti.",
   "ui.prefs.width": "Spessore",
   "ui.prefs.size": "Dimensione",
+  "ui.prefs.label_hold": "Durata",
   "ui.prefs.color": "Colore",
   "ui.prefs.opacity": "Opacità",
   "ui.prefs.show_trail": "Mostra la scia",

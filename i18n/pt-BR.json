@@ -524,6 +524,7 @@
   "ui.prefs.text_style_off": "Indisponível com setas e nome do gesto desativados.",
   "ui.prefs.width": "Espessura",
   "ui.prefs.size": "Tamanho",
+  "ui.prefs.label_hold": "Tempo de exibição",
   "ui.prefs.color": "Cor",
   "ui.prefs.opacity": "Opacidade",
   "ui.prefs.show_trail": "Mostrar o rastro",

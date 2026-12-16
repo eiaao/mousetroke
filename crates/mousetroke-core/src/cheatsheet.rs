@@ -59,7 +59,7 @@ pub fn expand(action: &mut Action, scopes: &[&Scope]) -> bool {
 }
 
 /// 紧凑的模式文字，如「右键 ↓→」，键名规则与设置界面一致。含形状时返回 `None`（只显示名称）。
-fn pattern_text(pattern: &[Step]) -> Option<String> {
+pub fn pattern_text(pattern: &[Step]) -> Option<String> {
     let mut parts = Vec::new();
     for step in pattern {
         parts.push(match step {

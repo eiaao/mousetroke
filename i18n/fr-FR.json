@@ -524,6 +524,7 @@
   "ui.prefs.text_style_off": "Indisponible quand flèches et nom du geste sont désactivés.",
   "ui.prefs.width": "Épaisseur",
   "ui.prefs.size": "Taille",
+  "ui.prefs.label_hold": "Durée d’affichage",
   "ui.prefs.color": "Couleur",
   "ui.prefs.opacity": "Opacité",
   "ui.prefs.show_trail": "Afficher la traînée",

@@ -518,8 +518,7 @@ impl Overlay {
     pub fn draw_label(&mut self, text: &str, cx: i32, cy: i32, color: &str) {
         // 轨迹淡出中再画提示（如手势执行后的提示）会被一起淡掉、一闪而过：
         // 先结束淡出并清掉旧轨迹（与 Mac 覆盖层一致）
-        let interrupted = self.fade_frames > 0;
-        if interrupted {
+        if self.fade_frames > 0 {
             self.finish();
         }
         unsafe {
@@ -661,8 +660,9 @@ impl Overlay {
                 rect = union_rect(&rect, &RECT { left: l, top: t, right: r, bottom: b });
             }
             self.union_bounds(&rect);
-            // 刚为中断淡出强制提交过：这次不强制会被 6ms 节流暂存，之后没有提交把它带出来
-            self.present_dirty(&rect, interrupted);
+            // 总是强制提交：标签只在文字变化时画，紧跟在清屏（finish、start_session、中断淡出）的强制提交之后，
+            // 不强制会被 6ms 节流暂存，之后没有提交把它带出来，文字就上不了屏（#204）
+            self.present_dirty(&rect, true);
         }
     }
 
@@ -873,6 +873,21 @@ mod tests {
         for x in 90..180 {
             assert_eq!(px(&o, x, 100), 0, "轨迹残留于 ({x},100)");
         }
+    }
+
+    /// 清屏后紧接着画标签（命中后重画手势名、左键手势第一个键）：必须立即提交，不能被节流暂存（#204）。
+    #[test]
+    fn label_right_after_clear_is_presented() {
+        let mut o = Overlay::new("#00C2FF08", 2.0).expect("overlay");
+        let (vx, vy) = (o.vx, o.vy);
+        o.start_session(vx + 100, vy + 100);
+        o.line_to(vx + 160, vy + 100);
+        o.finish();
+        o.draw_label("测试", vx + 300, vy + 300, "#FFFFFF08");
+        assert!(o.pending_dirty.is_none(), "标签被节流暂存");
+        o.start_session(vx + 200, vy + 200);
+        o.draw_label("测试", vx + 300, vy + 300, "#FFFFFF08");
+        assert!(o.pending_dirty.is_none(), "标签被节流暂存");
     }
 
     /// 淡出途中开始新手势：上次的轨迹必须清零（曾因先 take 走包围盒而残留在屏幕上）。

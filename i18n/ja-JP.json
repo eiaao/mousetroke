@@ -507,6 +507,7 @@
   "ui.prefs.text_style_off": "矢印とジェスチャ名がどちらもオフだと使えません。",
   "ui.prefs.width": "太さ",
   "ui.prefs.size": "サイズ",
+  "ui.prefs.label_hold": "表示時間",
   "ui.prefs.color": "色",
   "ui.prefs.opacity": "不透明度",
   "ui.prefs.show_trail": "軌跡を表示",

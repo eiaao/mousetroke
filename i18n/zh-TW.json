@@ -524,6 +524,7 @@
   "ui.prefs.text_style_off": "箭頭和手勢名都關閉時，這一欄不可用。",
   "ui.prefs.width": "粗細",
   "ui.prefs.size": "大小",
+  "ui.prefs.label_hold": "停留時間",
   "ui.prefs.color": "顏色",
   "ui.prefs.opacity": "不透明度",
   "ui.prefs.show_trail": "顯示軌跡",
