@@ -286,7 +286,9 @@ pub fn replay_click(btn: MouseButton) {
 /// 运行 cmd 脚本（隐藏窗口）。
 pub fn run_shell(script: &str) {
     use std::os::windows::ffi::OsStrExt;
-    let cmdline = format!("cmd.exe /C {script}");
+    // /S + 外层引号：cmd 只去掉这一层，命令里的多对引号原样保留
+    // （否则 `"C:\Program Files\x.exe" "参数"` 首尾引号被剥掉，路径断开）
+    let cmdline = format!("cmd.exe /S /C \"{script}\"");
     let mut wide: Vec<u16> = cmdline.encode_utf16().chain([0]).collect();
     // 程序名必须给完整路径：留空时 CreateProcess 会在本程序目录和当前目录里找 cmd.exe
     let app: Vec<u16> = system_exe(r"System32\cmd.exe").as_os_str().encode_wide().chain([0]).collect();
