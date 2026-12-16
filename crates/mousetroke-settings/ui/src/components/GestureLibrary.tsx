@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Action, Binding, Config, Gesture, MouseButton, Step } from "../types";
-import { EDGE, actionSummary, buttonName, decompose, describePattern, edgeName, gestureName, hasConflictPattern, patternKey, quote, quoteJoin } from "../gesture";
+import { EDGE, actionSummary, buttonName, decompose, describePattern, edgeName, gestureName, hasConflictPattern, isSideButton, leadingMods, patternKey, quote, quoteJoin } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
 import { categoryOf, gestureById, gestureConflicts, gestureUses, gesturesOf, libraryReady, type BindingRef } from "../library";
 import { PatternGlyph } from "./Glyph";
@@ -293,7 +293,8 @@ export function GestureDetail({
             others={[]}
             onChange={(p) => {
               // 录完（有笔画/边角/滚轮且笔画完整）才入库，避免空手势进入配置
-              if (hasConflictPattern(p) && libraryReady(p)) onCreate(p, nameRef.current.trim());
+              // 单独的侧键（短按）先不入库：选侧键后多半还要加步骤，入库会重建编辑区、丢掉“加按键或手势”（#209）
+              if (hasConflictPattern(p) && libraryReady(p) && !bareSide(p)) onCreate(p, nameRef.current.trim());
               else setDraft(p);
             }}
           />
@@ -408,4 +409,10 @@ export function GestureDetail({
       )}
     </section>
   );
+}
+
+/** 只有侧键（可带修饰键）、没有其他步骤也不是长按。 */
+function bareSide(p: Step[]): boolean {
+  const m = decompose(p);
+  return m.trigger.kind === "button" && isSideButton(m.trigger.button) && !m.long && leadingMods(m).length === m.items.length;
 }

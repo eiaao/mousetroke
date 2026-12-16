@@ -469,7 +469,7 @@
   "ui.pattern.mode_short": "Kurz drücken",
   "ui.pattern.mode_long": "Lang drücken",
   "ui.pattern.mode_short_help": "Wird bei einem kurzen Druck ausgeführt; die Seitentaste hat dann nicht mehr ihre übliche Funktion (z. B. Zurück im Browser).",
-  "ui.pattern.mode_long_help": "Wird ausgeführt, wenn du die Seitentaste länger als die Langdruck-Zeit ruhig hältst und loslässt; kurzes Drücken behält die übliche Funktion. Die Zeit stellst du in den Einstellungen ein.",
+  "ui.pattern.mode_long_help": "Wird ausgeführt, wenn du die Seitentaste länger als die Langdruck-Zeit ruhig hältst und loslässt; ist kein kurzer Druck belegt, behält das kurze Drücken die übliche Funktion der Seitentaste. Die Zeit stellst du in den Einstellungen ein.",
   "ui.pattern.hold_btn.left": "Die linke Maustaste gedrückt halten",
   "ui.pattern.hold_btn.right": "Die rechte Maustaste gedrückt halten",
   "ui.pattern.hold_btn.middle": "Die mittlere Maustaste gedrückt halten",

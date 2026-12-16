@@ -469,7 +469,7 @@
   "ui.pattern.mode_short": "短按",
   "ui.pattern.mode_long": "長按",
   "ui.pattern.mode_short_help": "按一下側鍵就執行，不再送出側鍵本身（如瀏覽器的上一頁）。",
-  "ui.pattern.mode_long_help": "按住側鍵不動、超過長按時長再放開時執行；短按仍是側鍵原本的功能。長按時長在偏好設定裡調整。",
+  "ui.pattern.mode_long_help": "按住側鍵不動、超過長按時長再放開時執行；沒有綁定短按時，短按仍是側鍵原本的功能。長按時長在偏好設定裡調整。",
   "ui.pattern.hold_btn.left": "按住左鍵",
   "ui.pattern.hold_btn.right": "按住右鍵",
   "ui.pattern.hold_btn.middle": "按住中鍵",

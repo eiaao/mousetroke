@@ -453,7 +453,7 @@
   "ui.pattern.mode_short": "短押し",
   "ui.pattern.mode_long": "長押し",
   "ui.pattern.mode_short_help": "1 回押すと実行します。サイドボタン本来の動作（ブラウザーの「戻る」など）はしなくなります。",
-  "ui.pattern.mode_long_help": "サイドボタンを動かさずに長押し時間を超えて押し、離したときに実行します。短押しは本来の動作のままです。時間は環境設定で変更できます。",
+  "ui.pattern.mode_long_help": "サイドボタンを動かさずに長押し時間を超えて押し、離したときに実行します。短押しの割り当てがない場合、短押しは本来の動作のままです。時間は環境設定で変更できます。",
   "ui.pattern.hold_btn.left": "左ボタンを押しながら",
   "ui.pattern.hold_btn.right": "右ボタンを押しながら",
   "ui.pattern.hold_btn.middle": "中ボタンを押しながら",

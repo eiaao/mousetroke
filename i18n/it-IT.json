@@ -469,7 +469,7 @@
   "ui.pattern.mode_short": "Breve",
   "ui.pattern.mode_long": "Lunga",
   "ui.pattern.mode_short_help": "Si esegue con una pressione; il tasto laterale non svolge più la sua funzione abituale (come Indietro nel browser).",
-  "ui.pattern.mode_long_help": "Si esegue quando tieni fermo il tasto laterale oltre la durata della pressione lunga e lo rilasci; la pressione breve mantiene la funzione abituale. Imposta la durata nelle Preferenze.",
+  "ui.pattern.mode_long_help": "Si esegue quando tieni fermo il tasto laterale oltre la durata della pressione lunga e lo rilasci; se non è assegnata alcuna pressione breve, la pressione breve mantiene la funzione abituale. Imposta la durata nelle Preferenze.",
   "ui.pattern.hold_btn.left": "Tenere premuto il pulsante sinistro",
   "ui.pattern.hold_btn.right": "Tenere premuto il pulsante destro",
   "ui.pattern.hold_btn.middle": "Tenere premuto il pulsante centrale",

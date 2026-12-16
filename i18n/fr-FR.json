@@ -469,7 +469,7 @@
   "ui.pattern.mode_short": "Appui court",
   "ui.pattern.mode_long": "Appui long",
   "ui.pattern.mode_short_help": "S’exécute en un appui ; le bouton latéral ne fait plus son action habituelle (comme Précédent dans le navigateur).",
-  "ui.pattern.mode_long_help": "S’exécute quand vous maintenez le bouton latéral immobile au-delà de la durée d’appui long puis le relâchez ; un appui court garde son action habituelle. Réglez la durée dans les Préférences.",
+  "ui.pattern.mode_long_help": "S’exécute quand vous maintenez le bouton latéral immobile au-delà de la durée d’appui long puis le relâchez ; sans appui court assigné, un appui court garde son action habituelle. Réglez la durée dans les Préférences.",
   "ui.pattern.hold_btn.left": "Maintenir le bouton gauche enfoncé",
   "ui.pattern.hold_btn.right": "Maintenir le bouton droit enfoncé",
   "ui.pattern.hold_btn.middle": "Maintenir le bouton du milieu enfoncé",

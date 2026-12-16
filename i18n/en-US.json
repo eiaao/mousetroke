@@ -469,7 +469,7 @@
   "ui.pattern.mode_short": "Short press",
   "ui.pattern.mode_long": "Long press",
   "ui.pattern.mode_short_help": "Runs on a single press; the side button no longer does its usual job (such as Back in browsers).",
-  "ui.pattern.mode_long_help": "Runs when you hold the side button still past the long-press time and release it; a short press keeps its usual job. Set the time in Preferences.",
+  "ui.pattern.mode_long_help": "Runs when you hold the side button still past the long-press time and release it; if no short press is bound, a short press keeps its usual job. Set the time in Preferences.",
   "ui.pattern.hold_btn.left": "Hold down the left button",
   "ui.pattern.hold_btn.right": "Hold down the right button",
   "ui.pattern.hold_btn.middle": "Hold down the middle button",
