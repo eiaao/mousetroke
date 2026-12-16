@@ -220,6 +220,8 @@ export function WebDavSettings({ webdav, onChange, actions }: { webdav: WebDav; 
   return (
     <>
       <Toggle label={t("ui.sync.enabled")} help={t("ui.sync.enabled_help")} checked={webdav.enabled} onChange={(v) => patch({ enabled: v })} />
+      {/* 没启用时只留开关，下面的服务器设置和按钮都收起来 */}
+      {webdav.enabled && <>
       <div className="pref-row">
         <span className="pref-label">{t("ui.sync.url")}</span>
         <span className="pref-control">
@@ -256,6 +258,7 @@ export function WebDavSettings({ webdav, onChange, actions }: { webdav: WebDav; 
       </div>
       {ok && <p className="field-help sync-ok">{ok}</p>}
       {error && <p className="field-error">{error}</p>}
+      </>}
     </>
   );
 }

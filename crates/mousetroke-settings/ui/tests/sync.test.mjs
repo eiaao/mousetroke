@@ -45,6 +45,29 @@ test("Prefs no longer shows sync settings", async () => {
   } finally { await view.close(); }
 });
 
+test("DataPage sections: config file, sync, StrokesPlus, gestures.json", async () => {
+  const settings = baseConf().settings;
+  const view = await mount(createElement(DataPage, { ...dataBase(), config: { ...baseConf(), settings }, onChangeSettings() {} }));
+  try {
+    const titles = [...view.el.querySelectorAll(".pref-group > h2")].map((el) => el.textContent);
+    assert.deepEqual(titles, ["ui.data.config_group", "ui.sync.title", "ui.data.sp_group", "ui.data.legacy_group"].map((k) => t(k)));
+    assert.equal(t("ui.data.legacy_group"), "Import from gestures.json");
+  } finally { await view.close(); }
+});
+
+test("DataPage sync collapses fields until enabled", async () => {
+  const settings = { ...baseConf().settings, webdav: { ...baseConf().settings.webdav, enabled: false } };
+  const view = await mount(createElement(DataPage, { ...dataBase(), config: { ...baseConf(), settings }, onChangeSettings() {} }));
+  try {
+    const group = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
+    assert.ok(group.textContent.includes(t("ui.sync.enabled")));
+    assert.equal(group.querySelectorAll("input[type=text], input[type=password]").length, 0);
+    assert.equal([...group.querySelectorAll("button")].some((el) => el.textContent === t("ui.sync.test")), false);
+    assert.ok(!group.textContent.includes(t("ui.sync.not_configured")), "未启用时不提示去填写");
+    for (const k of ["ui.sync.upload_help", "ui.sync.download_warn"]) assert.ok(!group.textContent.includes(t(k)), k);
+  } finally { await view.close(); }
+});
+
 test("DataPage sync fields write through and test the typed-in values", async () => {
   let settings = baseConf().settings;
   const calls = [];
@@ -74,7 +97,7 @@ test("DataPage sync fields write through and test the typed-in values", async ()
 });
 
 test("sync test reports the backend message and skips incomplete fields", async () => {
-  let settings = { ...baseConf().settings, webdav: { enabled: false, url: "https://dav.example.com/dav/", username: "", password: "", path: "a/b.json" } };
+  let settings = { ...baseConf().settings, webdav: { enabled: true, url: "https://dav.example.com/dav/", username: "", password: "", path: "a/b.json" } };
   let calls = 0;
   api.webdavTest = async () => { calls++; };
   const props = () => ({ ...dataBase(), config: { ...baseConf(), settings }, onChangeSettings: (f) => { settings = f(settings); } });
@@ -151,7 +174,7 @@ test("DataPage uploads the current config and downloads only after confirming", 
 });
 
 test("DataPage keeps sync actions disabled until configured", async () => {
-  const config = { ...baseConf(), settings: { ...baseConf().settings, webdav: { enabled: false, url: "", username: "", password: "", path: "" } } };
+  const config = { ...baseConf(), settings: { ...baseConf().settings, webdav: { enabled: true, url: "", username: "", password: "", path: "" } } };
   const props = () => ({ config, configPath: "/tmp/config.json", hasIncomplete: false, revision: 0, onReplace: async () => {}, onReplaceDownloaded: async () => false, notify: () => {} });
   const view = await mount(createElement(DataPage, props()));
   try {
@@ -222,6 +245,10 @@ test("sync settings default to a Jianguoyun sync folder and explain the path fie
   const props = () => ({ ...dataBase(), config: { ...baseConf(), settings }, onChangeSettings: (f) => { settings = f(settings); } });
   const view = await mount(createElement(DataPage, props()));
   try {
+    // 默认未启用，先打开开关才展开设置
+    const toggle = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title"))).querySelector('input[type="checkbox"]');
+    await act(async () => toggle.click());
+    await view.render(createElement(DataPage, props()));
     const group = [...view.el.querySelectorAll(".pref-group")].find((el) => el.textContent.includes(t("ui.sync.title")));
     assert.ok(group);
     const pathInput = [...group.querySelectorAll("input")].find((el) => el.getAttribute("aria-label") === t("ui.sync.path"));

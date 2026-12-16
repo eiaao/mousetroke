@@ -561,7 +561,7 @@
   "ui.picker.picking": "Picking…",
   "ui.picker.pick_window": "Pick a window",
   "ui.data.title": "Import & export",
-  "ui.data.legacy_group": "Import gesture settings from another format",
+  "ui.data.legacy_group": "Import from gestures.json",
   "ui.data.legacy_help": "Choose gestures.json; if prefs.json sits in the same folder, trail colors, the pause hotkey and other preferences are imported together.",
   "ui.data.import_replace": "Import and replace current gestures…",
   "ui.data.import_merge": "Merge into current gestures…",

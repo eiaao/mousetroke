@@ -561,7 +561,7 @@
   "ui.picker.picking": "正在點選…",
   "ui.picker.pick_window": "點選視窗",
   "ui.data.title": "匯入與匯出",
-  "ui.data.legacy_group": "從其他格式匯入手勢設定",
+  "ui.data.legacy_group": "從 gestures.json 匯入",
   "ui.data.legacy_help": "選擇 gestures.json；同一資料夾裡有 prefs.json 時，軌跡顏色、暫停快速鍵等偏好會一起匯入。",
   "ui.data.import_replace": "匯入並替換目前手勢…",
   "ui.data.import_merge": "合併到目前手勢…",

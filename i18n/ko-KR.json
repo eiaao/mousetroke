@@ -544,7 +544,7 @@
   "ui.picker.picking": "선택 중…",
   "ui.picker.pick_window": "창 지정",
   "ui.data.title": "가져오기와 내보내기",
-  "ui.data.legacy_group": "다른 형식에서 제스처 설정 가져오기",
+  "ui.data.legacy_group": "gestures.json에서 가져오기",
   "ui.data.legacy_help": "gestures.json을 선택하세요. 같은 폴더에 prefs.json이 있으면 궤적 색, 일시 정지 단축키 등의 설정도 함께 가져옵니다.",
   "ui.data.import_replace": "가져와서 현재 제스처 바꾸기…",
   "ui.data.import_merge": "현재 제스처에 합치기…",

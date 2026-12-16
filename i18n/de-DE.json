@@ -561,7 +561,7 @@
   "ui.picker.picking": "Auswahl läuft…",
   "ui.picker.pick_window": "Fenster auswählen",
   "ui.data.title": "Import und Export",
-  "ui.data.legacy_group": "Gesteneinstellungen aus einem anderen Format importieren",
+  "ui.data.legacy_group": "Von gestures.json importieren",
   "ui.data.legacy_help": "Wählen Sie gestures.json; liegt eine prefs.json im selben Ordner, werden Spurfarbe, Pause-Kürzel und weitere Einstellungen zusammen importiert.",
   "ui.data.import_replace": "Importieren und aktuelle Gesten ersetzen…",
   "ui.data.import_merge": "Mit aktuellen Gesten zusammenführen…",

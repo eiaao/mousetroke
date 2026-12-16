@@ -396,31 +396,6 @@ export function DataPage({
       <h1>{t("ui.data.title")}</h1>
 
       <div className="pref-group">
-        <h2>{t("ui.data.legacy_group")}</h2>
-        <p>{t("ui.data.legacy_help")}</p>
-        <div className="btn-row">
-          <button type="button" className="btn primary" disabled={busy} onClick={() => pickLegacy("replace")}>
-            {t("ui.data.import_replace")}
-          </button>
-          <button type="button" className="btn" disabled={busy} onClick={() => pickLegacy("merge")}>
-            {t("ui.data.import_merge")}
-          </button>
-        </div>
-        <p className="field-help">{t("ui.data.undo_help")}</p>
-      </div>
-
-      {/* StrokesPlus.net 只有 Windows 版，程序规则按 exe 名，Mac 上对不上（#176 审查） */}
-      {!isMac() && <div className="pref-group">
-        <h2>{t("ui.data.sp_group")}</h2>
-        <p>{t("ui.data.sp_help")}</p>
-        <div className="btn-row">
-          <button type="button" className="btn" disabled={busy} onClick={pickStrokesPlus}>
-            {t("ui.data.sp_pick")}
-          </button>
-        </div>
-      </div>}
-
-      <div className="pref-group">
         <h2>{t("ui.data.config_group")}</h2>
         <p className="muted path">{configPath}</p>
         <div className="btn-row">
@@ -484,10 +459,13 @@ export function DataPage({
             </>
           }
         />
-        <p className="field-help">{t("ui.sync.upload_help")}</p>
-        <p className="field-help">{t("ui.sync.download_warn")}</p>
-        {hasIncomplete && <p className="field-help">{t("ui.sync.need_finish")}</p>}
-        {!syncReady && <p className="field-help">{t("ui.sync.not_configured")}</p>}
+        {/* 没启用时整组只留开关：上传、下载的说明随设置一起收起 */}
+        {sync?.enabled && <>
+          <p className="field-help">{t("ui.sync.upload_help")}</p>
+          <p className="field-help">{t("ui.sync.download_warn")}</p>
+          {hasIncomplete && <p className="field-help">{t("ui.sync.need_finish")}</p>}
+          {!syncReady && <p className="field-help">{t("ui.sync.not_configured")}</p>}
+        </>}
       </div>
 
       {confirmSync && sync && createPortal(
@@ -520,6 +498,31 @@ export function DataPage({
         </Modal>,
         document.body,
       )}
+
+      {/* StrokesPlus.net 只有 Windows 版，程序规则按 exe 名，Mac 上对不上（#176 审查） */}
+      {!isMac() && <div className="pref-group">
+        <h2>{t("ui.data.sp_group")}</h2>
+        <p>{t("ui.data.sp_help")}</p>
+        <div className="btn-row">
+          <button type="button" className="btn" disabled={busy} onClick={pickStrokesPlus}>
+            {t("ui.data.sp_pick")}
+          </button>
+        </div>
+      </div>}
+
+      <div className="pref-group">
+        <h2>{t("ui.data.legacy_group")}</h2>
+        <p>{t("ui.data.legacy_help")}</p>
+        <div className="btn-row">
+          <button type="button" className="btn primary" disabled={busy} onClick={() => pickLegacy("replace")}>
+            {t("ui.data.import_replace")}
+          </button>
+          <button type="button" className="btn" disabled={busy} onClick={() => pickLegacy("merge")}>
+            {t("ui.data.import_merge")}
+          </button>
+        </div>
+        <p className="field-help">{t("ui.data.undo_help")}</p>
+      </div>
     </section>
   );
 }

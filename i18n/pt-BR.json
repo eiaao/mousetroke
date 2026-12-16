@@ -561,7 +561,7 @@
   "ui.picker.picking": "Selecionando…",
   "ui.picker.pick_window": "Escolher uma janela",
   "ui.data.title": "Importar e exportar",
-  "ui.data.legacy_group": "Importar configurações de gestos de outro formato",
+  "ui.data.legacy_group": "Importar do gestures.json",
   "ui.data.legacy_help": "Escolha o gestures.json; se houver um prefs.json na mesma pasta, cor do rastro, atalho de pausa e outras preferências vêm juntos.",
   "ui.data.import_replace": "Importar e substituir os gestos atuais…",
   "ui.data.import_merge": "Mesclar com os gestos atuais…",

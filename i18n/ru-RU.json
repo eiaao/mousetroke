@@ -595,7 +595,7 @@
   "ui.picker.picking": "Выбор…",
   "ui.picker.pick_window": "Выбрать окно",
   "ui.data.title": "Импорт и экспорт",
-  "ui.data.legacy_group": "Импорт настроек жестов из другого формата",
+  "ui.data.legacy_group": "Импорт из gestures.json",
   "ui.data.legacy_help": "Выберите gestures.json; если рядом лежит prefs.json, вместе импортируются цвет следа, клавиша паузы и другие настройки.",
   "ui.data.import_replace": "Импортировать, заменив текущие жесты…",
   "ui.data.import_merge": "Объединить с текущими жестами…",
