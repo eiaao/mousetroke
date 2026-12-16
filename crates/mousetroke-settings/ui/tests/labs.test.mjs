@@ -15,8 +15,64 @@ const { Labs } = await server.ssrLoadModule("/src/components/Labs.tsx");
 const { t } = await server.ssrLoadModule("/src/i18n/index.ts");
 after(() => dom.window.close());
 
+test("Pet can mirror real keys with text and bubbles off, and old shared settings stay stable", async () => {
+  const host = document.createElement("div");
+  const app = createRoot(host);
+  let saved;
+  const render = () => app.render(createElement(Labs, { value: saved, onChange(v) { saved = v; render(); } }));
+  const click = selector => act(() => host.querySelector(selector).click());
+  const mode = () => host.querySelector('.labs-settings select option[value="all"]').parentElement;
+  const choose = value => act(() => {
+    mode().value = value;
+    mode().dispatchEvent(new window.Event("change", { bubbles: true }));
+  });
+  const modal = () => host.querySelector('[role="dialog"]');
+  const accept = () => click('[role="dialog"] .primary');
+  try {
+    await act(() => { render(); });
+    await click(".labs-feature input");
+    await accept();
+    await click(".labs-basics input");
+    assert.equal(mode().getAttribute("aria-label"), t("labs.pet_mode"));
+    assert.equal(mode().querySelector('option[value="all"]').textContent, t("labs.actual_keys"));
+    await choose("all");
+    assert.ok(modal().textContent.includes(t("labs.pet_expose")));
+    await click('[role="dialog"] footer button');
+    assert.equal(mode().value, "shortcuts");
+    await choose("all");
+    await accept();
+    assert.equal(saved.pet.key_mode, "all");
+    assert.equal(saved.pet.show_keys, false);
+    assert.equal(saved.keyviz.enabled, false);
+    assert.equal(saved.keyviz.mode, "shortcuts");
+    assert.equal(host.querySelector('svg[role="img"] g[aria-label]'), null);
+    assert.equal(host.querySelectorAll('svg[role="img"] [fill="#18c8ff"]').length, 1);
+    await click(".labs-feature input");
+    await click(".labs-feature input");
+    assert.equal(modal(), null);
+    assert.equal(mode().value, "all");
+    // A saved shared setting must not follow subsequent overlay edits.
+    const legacy = structuredClone(saved);
+    delete legacy.pet.key_mode;
+    legacy.keyviz.mode = "controls";
+    legacy.excluded_apps = ["iTerm2", "my-app"];
+    saved = legacy;
+    await act(() => { render(); });
+    assert.equal(mode().value, "controls");
+    await click(".labs-feature:last-child button");
+    await choose("shortcuts");
+    assert.equal(saved.pet.key_mode, "controls");
+    assert.equal(saved.keyviz.mode, "shortcuts");
+    assert.deepEqual(saved.excluded_apps, ["iTerm2", "my-app"]);
+  } finally {
+    await act(() => { app.unmount(); });
+  }
+});
+
 test("Labs prompts, independent switches, swaps and reset", async () => {
   const host = document.createElement("div");
+  // A button only submits a form that is connected to the document.
+  document.body.append(host);
   const app = createRoot(host);
   let saved;
   function Harness() {
@@ -49,7 +105,8 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
     await click(modal().querySelector(".primary"));
     assert.equal(saved.keyviz.enabled, true);
     assert.equal(saved.keyviz.rows, 1);
-    assert.ok(saved.excluded_apps.includes("mintty") && saved.excluded_apps.includes("putty"));
+    const defaults = ["1Password", "Bitwarden", "KeePass", "KeePassXC", "Dashlane", "Enpass"];
+    assert.deepEqual(saved.excluded_apps, defaults);
     assert.equal(host.querySelectorAll(".labs-key-preview kbd").length, 1);
     await click(advanced().querySelector("summary"));
     const rows = advanced().querySelector('input[type=range][max="6"]');
@@ -86,6 +143,7 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
     await choose();
     await click(modal().querySelector(".primary"));
     assert.equal(saved.keyviz.mode, "all");
+    assert.equal(saved.pet.key_mode, "shortcuts");
     await click(toggle("pet"));
     assert.equal(saved.pet.enabled, false);
     await click(toggle("pet"));
@@ -218,6 +276,16 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
     await click(host.querySelector(".labs-exclusions summary"));
     const tags = () => host.querySelectorAll(".labs-tags button");
     const count = tags().length;
+    const manual = host.querySelector(".labs-exclusions input");
+    await act(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(manual, "WindowsTerminal");
+      manual.dispatchEvent(new window.Event("input", { bubbles: true }));
+    });
+    await click(host.querySelector(".labs-exclusions form button"));
+    assert.deepEqual(saved.excluded_apps, [...defaults, "WindowsTerminal"]);
+    await click(toggle("show_keys"));
+    assert.deepEqual(saved.excluded_apps, [...defaults, "WindowsTerminal"]);
+    await click(tags()[count]);
     await click(tags()[0]);
     assert.equal(tags().length, count - 1);
     assert.equal(host.querySelector(".labs-exclusions summary span").textContent, String(count - 1));
@@ -238,5 +306,6 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
     assert.equal(saved, undefined);
   } finally {
     await act(() => { app.unmount(); });
+    host.remove();
   }
 });

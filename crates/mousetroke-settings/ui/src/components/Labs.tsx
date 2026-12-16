@@ -14,12 +14,10 @@ const defaults: LabsSettings = {
   acknowledged: false,
   keyviz: { enabled: false, mode: "shortcuts", clicks: false, wheel: false, collapse: true,
     position: "bottom_left", size: 1, light: false, opacity: 90, hold_ms: 1200, rows: 1 },
-  pet: { enabled: false, show_keys: true, show_mouse: true, show_pad: true, click_through: false,
+  pet: { enabled: false, key_mode: "shortcuts", show_keys: true, show_mouse: true, show_pad: true, click_through: false,
     character: "niangao-cat", mouse: "milk", pad: "ocean", board: "sky",
     layout: "auto", enter: "auto", legends: "auto", size: 1, position: "bottom_right", display: "", offset: [0, 0] },
-  excluded_apps: ["1Password", "Bitwarden", "KeePass", "KeePassXC", "Dashlane", "Enpass",
-    "WindowsTerminal", "OpenConsole", "conhost", "cmd", "powershell", "pwsh", "Terminal",
-    "iTerm2", "Alacritty", "WezTerm", "kitty", "Ghostty", "mintty", "putty"],
+  excluded_apps: ["1Password", "Bitwarden", "KeePass", "KeePassXC", "Dashlane", "Enpass"],
 };
 type Pet = LabsSettings["pet"];
 type Feature = "pet" | "keyviz";
@@ -50,10 +48,13 @@ function Example({ cfg }: { cfg: LabsSettings["keyviz"] }) {
 }
 
 export function Labs({ value, onChange }: { value?: LabsSettings; onChange: (value?: LabsSettings) => void }) {
-  const cfg = value ?? defaults;
+  const raw = value ?? defaults;
+  // Freeze the old shared mode before either panel changes it.
+  const cfg = raw.pet.key_mode == null
+    ? { ...raw, pet: { ...raw.pet, key_mode: raw.keyviz.mode } } : raw;
   const { pet: p, keyviz: k, excluded_apps: apps } = cfg;
   const [active, setActive] = useState<Feature>(k.enabled && !p.enabled ? "keyviz" : "pet");
-  const [confirm, setConfirm] = useState<Feature | "mode" | "reset">();
+  const [confirm, setConfirm] = useState<Feature | "mode" | "pet_mode" | "reset">();
   const [resetCount, setResetCount] = useState(0);
   const [manual, setManual] = useState("");
   const [running, setRunning] = useState<string[]>([]);
@@ -72,6 +73,19 @@ export function Labs({ value, onChange }: { value?: LabsSettings; onChange: (val
   };
   const check = (id: string, checked: boolean, change: (v: boolean) => void) =>
     <input className="switch" aria-label={tr(id)} type="checkbox" checked={checked} onChange={e => change(e.target.checked)} />;
+  const modeSelect = (id: "mode" | "pet_mode") => (
+    <label>{tr(id)}<select className="lang-select" aria-label={tr(id)}
+      value={id === "pet_mode" ? p.key_mode : k.mode} onChange={e => {
+        const mode = e.target.value as typeof k.mode;
+        if (mode === "all") setConfirm(id);
+        else if (id === "pet_mode") pet({ key_mode: mode });
+        else key({ mode });
+      }}>
+      <option value="shortcuts">{tr("shortcuts")}</option>
+      <option value="controls">{tr("controls")}</option>
+      <option value="all">{tr(id === "pet_mode" ? "actual_keys" : "all")}</option>
+    </select></label>
+  );
   const select = (id: string, v: string, options: string[], change: (v: string) => void, literal = false) =>
     <label>{tr(id)}<select aria-label={tr(id)} className="lang-select" value={v} onChange={e => change(e.target.value)}>
       {options.map(o => <option key={o} value={o}>{literal && o !== "auto" ? o.toUpperCase() : tr(o)}</option>)}
@@ -115,6 +129,7 @@ export function Labs({ value, onChange }: { value?: LabsSettings; onChange: (val
             {select("size", sizes[p.size], sizes, v => pet({ size: sizes.indexOf(v) }))}
             {select("position", p.position, p.position === "custom" ? [...corners, "custom"] : corners,
               position => pet({ position, display: "", offset: [0,0] }))}
+            {modeSelect("pet_mode")}
             <label>{tr("show_keys")}{check("show_keys", p.show_keys, show_keys => pet({ show_keys }))}</label>
           </div>
           <details className="labs-advanced">
@@ -130,10 +145,7 @@ export function Labs({ value, onChange }: { value?: LabsSettings; onChange: (val
         </> : <>
           <Example cfg={k} />
           <div className="labs-grid">
-            {select("mode", k.mode, ["shortcuts", "controls", "all"], v => {
-              if (v === "all") setConfirm("mode");
-              else key({ mode: v as typeof k.mode });
-            })}
+            {modeSelect("mode")}
             {select("position", k.position, [...corners, "bottom_center", "follow"], position => key({ position }))}
             {(["clicks", "wheel"] as const).map(id =>
               <label key={id}>{tr(id)}{check(id, k[id], v => key({ [id]: v }))}</label>)}
@@ -180,6 +192,7 @@ export function Labs({ value, onChange }: { value?: LabsSettings; onChange: (val
       <div className="modal-body">
         <p>{tr(confirm === "reset" ? "reset_hint" : "warning")}</p>
         {confirm === "mode" && <p>{tr("expose")}</p>}
+        {confirm === "pet_mode" && <p>{tr("pet_expose")}</p>}
       </div>
       <footer className="modal-foot btn-row">
         <button type="button" className="btn" onClick={() => setConfirm(undefined)}>{t("common.cancel")}</button>
@@ -190,6 +203,7 @@ export function Labs({ value, onChange }: { value?: LabsSettings; onChange: (val
             setManual("");
             onChange(undefined);
           } else if (confirm === "mode") key({ mode: "all" });
+          else if (confirm === "pet_mode") pet({ key_mode: "all" });
           else {
             setActive(confirm);
             update({ [confirm]: { ...cfg[confirm], enabled: true }, acknowledged: true });

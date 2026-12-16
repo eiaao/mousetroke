@@ -189,6 +189,7 @@ export interface LabsSettings {
   };
   pet: {
     enabled: boolean;
+    key_mode?: LabsSettings["keyviz"]["mode"];
     show_keys: boolean;
     show_mouse: boolean;
     show_pad: boolean;

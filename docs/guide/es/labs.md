@@ -14,13 +14,13 @@ En Ajustes abre Funciones experimentales. Selecciona una tarjeta para configurar
 
 Elige solo atajos, añade controles como Esc y flechas o confirma la visualización de letras y números. Los clics y la rueda se activan por separado. Puedes agrupar repeticiones en 450 ms.
 
-Al escribir, la mascota alterna las patas sin iluminar las teclas reales de los caracteres. Los atajos y controles siguen el modo elegido. Tras confirmar el modo individual se muestran las posiciones reales. Al desactivar la superposición de teclas, la mascota sigue usando el modo elegido.
-
 Elige una esquina, el centro inferior o seguir el puntero. Se muestra una entrada por defecto y hasta seis si lo prefieres. Ajusta el tamaño de letra, el color, la opacidad y la duración.
 
 ## Mascota de escritorio
 
-Combina personaje, ratón, alfombrilla y teclado. El modo automático empieza con 87 teclas ANSI y solo cambia cuando el modo de visualización muestra una tecla del teclado numérico o la tecla ISO adicional. También puedes elegir distribución, forma de Intro e idioma de las teclas. Los globos respetan el modo de visualización.
+Por defecto, la mascota alterna las patas sin iluminar las letras que escribes. Selecciona **Mascota de escritorio → Reacción a las teclas → Teclas reales** y confirma para que imite tus pulsaciones. Puedes dejar Pulsaciones desactivado o mostrar solo atajos. Ocultar el globo mantiene la animación y el resaltado de las teclas.
+
+Combina personaje, ratón, alfombrilla y teclado. El modo automático empieza con 87 teclas ANSI y solo cambia cuando el modo de visualización muestra una tecla del teclado numérico o la tecla ISO adicional. También puedes elegir distribución, forma de Intro e idioma de las teclas.
 
 Filtra los personajes por grupo y los teclados por tonos claros u oscuros. Pasa el cursor o usa las flechas izquierda y derecha para probar. Haz clic o pulsa Intro para elegir. También puedes cambiar el personaje y el teclado en el menú contextual.
 
@@ -32,7 +32,7 @@ Puedes ocultar el ratón y la alfombrilla por separado en los ajustes de la masc
 
 ## Aplicaciones excluidas
 
-Elige una aplicación abierta o escribe su nombre. × elimina la exclusión. Se excluyen gestores de contraseñas y terminales habituales. Una contraseña, bloqueo, pantalla completa o pausar gestos o Funciones experimentales borra la vista. Las entradas solo permanecen brevemente en memoria. Restablecer restaura ambas funciones y la lista.
+Elige una aplicación abierta o escribe su nombre. × elimina la exclusión. Por defecto solo se excluyen los gestores de contraseñas habituales. Mostrar cada tecla puede revelar una contraseña aunque el terminal la oculte. Pausa la visualización antes de escribirla o añade el terminal a la lista de exclusiones. Una contraseña, bloqueo, pantalla completa o pausar gestos o Funciones experimentales borra la vista. Las entradas solo permanecen brevemente en memoria. Restablecer restaura ambas funciones y la lista.
 
 **Pausar funciones experimentales / Reanudar visualización** · Estas capas son visibles al grabar o compartir pantalla. Pausa antes de escribir contraseñas o códigos de verificación.
 

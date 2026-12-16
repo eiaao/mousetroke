@@ -14,13 +14,13 @@ Nas configurações, abra Recursos experimentais. Selecione um cartão para conf
 
 Mostre apenas atalhos, inclua controles como Esc e setas ou confirme a exibição de letras e números. Cliques e rolagem são independentes. O agrupamento combina repetições em até 450 ms.
 
-Por padrão, o mascote alterna as patas sem iluminar as teclas dos caracteres digitados. Atalhos e controles seguem o modo escolhido. A exibição individual mostra as posições reais após a confirmação. Ao desativar a sobreposição de teclas, o mascote continua usando o modo escolhido.
-
 Escolha um canto, o centro inferior ou siga o ponteiro. Por padrão aparece uma linha, com limite de seis. Ajuste o tamanho da fonte, a cor, a opacidade e a duração.
 
 ## Mascote da área de trabalho
 
-Combine personagem, mouse, tapete e teclado. O modo automático começa com 87 teclas ANSI e só muda quando o modo de exibição mostra uma tecla do teclado numérico ou a tecla ISO extra. Também é possível definir o layout, o formato do Enter e o idioma das teclas. Os balões seguem o modo de exibição.
+Por padrão, o mascote alterna as patas sem iluminar as letras digitadas. Selecione **Mascote da área de trabalho → Reação às teclas → Teclas reais** e confirme para que ele imite o que você digita. Você pode manter a opção Teclas pressionadas desativada ou mostrar apenas atalhos. Ao ocultar o balão, a animação e o destaque das teclas continuam visíveis.
+
+Combine personagem, mouse, tapete e teclado. O modo automático começa com 87 teclas ANSI e só muda quando o modo de exibição mostra uma tecla do teclado numérico ou a tecla ISO extra. Também é possível definir o layout, o formato do Enter e o idioma das teclas.
 
 Filtre os personagens por grupo e os teclados por tons claros ou escuros. Use o ponteiro ou as setas para visualizar. Clique ou pressione Enter para escolher. Também é possível trocar o personagem e o teclado pelo menu de contexto.
 
@@ -32,7 +32,7 @@ Você pode ocultar o mouse e o mousepad separadamente nas configurações do mas
 
 ## Apps excluídos
 
-Escolha um app em execução ou digite o nome. × remove a exclusão. Terminais e gerenciadores de senhas comuns já são excluídos. Campos de senha, bloqueio, tela cheia e a pausa dos gestos ou dRecursos experimentais limpam a exibição. As entradas ficam brevemente na memória. Redefinir restaura os dois recursos e a lista.
+Escolha um app em execução ou digite o nome. × remove a exclusão. Por padrão, apenas os gerenciadores de senhas mais comuns são excluídos. Exibir cada tecla pode revelar a senha mesmo quando o terminal a oculta. Pause a exibição antes de digitar a senha ou adicione o terminal à lista de exclusões. Campos de senha, bloqueio, tela cheia e a pausa dos gestos ou dos recursos experimentais limpam a exibição. As entradas ficam brevemente na memória. Redefinir restaura os dois recursos e a lista.
 
 **Pausar recursos experimentais / Retomar exibição** · O público vê o conteúdo nas gravações e nos compartilhamentos de tela. Pause antes de digitar senhas ou códigos de verificação.
 

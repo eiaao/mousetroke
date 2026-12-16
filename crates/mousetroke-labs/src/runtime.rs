@@ -3,7 +3,7 @@ use crate::{
     controls,
     input::{self, Kind, GATE},
     keyviz::{modifier, Keyviz},
-    pet::{self, Pet},
+    pet::{self, Bubble, Pet},
     render::{self, Caps, Frame, Skin},
 };
 use mousetroke_core::schema::{KeyvizMode, LabsSettings, PetSettings};
@@ -56,8 +56,6 @@ pub struct Runtime {
     mac: bool,
     version: u64,
     start: Instant,
-    bubble_key: Option<String>,
-
     last_pet: u64,
     key_scale: f32,
     blink: bool,
@@ -81,8 +79,6 @@ impl Runtime {
             mac,
             version: 0,
             start: Instant::now(),
-            bubble_key: None,
-
             last_pet: 0,
             key_scale: 0.,
             blink: false,
@@ -99,7 +95,9 @@ impl Runtime {
             return false;
         }
         let old = &self.cfg;
-        let revoke = old.keyviz.mode != next.keyviz.mode || old.excluded_apps != next.excluded_apps;
+        let revoke = old.keyviz.mode != next.keyviz.mode
+            || old.pet_key_mode() != next.pet_key_mode()
+            || old.excluded_apps != next.excluded_apps;
         if old.keyviz != next.keyviz {
             self.key_scale = 0.;
             if old.keyviz.clicks != next.keyviz.clicks || old.keyviz.wheel != next.keyviz.wheel {
@@ -114,7 +112,8 @@ impl Runtime {
             self.model.rows.drain(..remove);
         }
         let (a, b) = (&old.pet, &next.pet);
-        if a.show_keys && !b.show_keys && self.bubble_key.take().is_some() {
+        if a.show_keys && !b.show_keys && self.pet.bubble.as_ref().is_some_and(|b| b.key.is_some())
+        {
             self.pet.bubble = None;
         }
         if a.show_mouse && !b.show_mouse {
@@ -177,7 +176,6 @@ impl Runtime {
             iso: self.pet.iso,
             ..Pet::default()
         };
-        self.bubble_key = None;
         if let Some(skin) = &mut self.skin {
             skin.clear();
         }
@@ -199,40 +197,45 @@ impl Runtime {
             self.skin = None
         }
     }
-    // Use the same filter for all three surfaces (text, bubble and pet).
+    // The bubble follows the pet. Only the independent text overlay writes rows.
     fn key(&mut self, at: u64, code: &str, cap: &str, k: input::Key, show_pet: bool) -> bool {
-        let text = self.model.key(
-            &self.cfg.keyviz,
-            at,
-            code,
-            &pet::label(code, cap),
-            k,
-            self.mac,
-        );
-        let disclosed = text.is_some();
+        let fresh = self.model.track_key(at, code, k);
+        let label = || pet::label(code, cap);
+        let text = if fresh && self.cfg.keyviz.enabled {
+            self.model
+                .display_key(&self.cfg.keyviz, at, code, &label(), self.mac)
+        } else {
+            None
+        };
+        let overlay = text.is_some();
         if !show_pet {
-            return disclosed;
+            return overlay;
         }
-        if self.cfg.pet.show_keys {
-            if let Some(text) = text {
-                self.bubble_key = Some(code.to_owned());
-                self.pet.bubble = Some((text, at + 8000));
-            }
-        }
-        let all = self.cfg.keyviz.mode == KeyvizMode::All;
+        let mode = self.cfg.pet_key_mode();
+        let all = mode == KeyvizMode::All;
+        let disclosed = fresh && self.model.allows(mode, code, self.mac);
         // A release or repeat may only affect a key we actually showed.
         // Otherwise a later anonymous tap could extend a previous shortcut.
         if !all && !disclosed && !((!k.down || k.repeat) && self.pet.is_pressed(code)) {
             if k.down && !k.repeat && modifier(code).is_none() {
                 self.pet.anonymous_tap(at);
             }
-            return false;
+            return overlay;
         }
-        if self.bubble_key.as_deref() == Some(code) {
-            if let Some((_, until)) = &mut self.pet.bubble {
-                // Keep the cue for 500 ms after the cap's 215 ms release.
-                *until = at + if k.down { 8000 } else { 715 };
-            }
+        if disclosed && self.cfg.pet.show_keys {
+            self.pet.bubble = Some(Bubble {
+                text: text.unwrap_or_else(|| self.model.chord(&label(), self.mac)),
+                until: at + 8000,
+                key: Some(code.to_owned()),
+            });
+        } else if let Some(bubble) = self
+            .pet
+            .bubble
+            .as_mut()
+            .filter(|b| b.key.as_deref() == Some(code))
+        {
+            // Keep the cue for 500 ms after the cap's 215 ms release.
+            bubble.until = at + if k.down { 8000 } else { 715 };
         }
         if disclosed && !all {
             // Shift or a composition modifier alone must not reveal a position.
@@ -243,7 +246,7 @@ impl Runtime {
             }
         }
         self.pet.key(at, &self.cfg.pet, code, k);
-        disclosed
+        overlay
     }
     pub fn tick(&mut self, version: u64, key_scale: f32, pet_scale: f32, checked: usize) {
         let resumed = self.version != version;
@@ -304,8 +307,11 @@ impl Runtime {
                 Kind::Gesture(g) if show_pet => {
                     self.pet.gesture = Some((g, at));
                     let name: String = g.name.into_iter().take_while(|ch| *ch != '\0').collect();
-                    self.bubble_key = None;
-                    self.pet.bubble = (!name.is_empty()).then_some((name, at + 1050));
+                    self.pet.bubble = (!name.is_empty()).then_some(Bubble {
+                        text: name,
+                        until: at + 1050,
+                        key: None,
+                    });
                 }
                 _ => continue,
             }
@@ -353,7 +359,7 @@ impl Runtime {
                 && (self.pet.click_until <= now
                     || self.skin.as_ref().is_some_and(Skin::has_typing_poses))
             || self.pet.wheel_until > self.last_pet && self.pet.wheel_until <= now
-            || self.pet.bubble.as_ref().is_some_and(|b| b.1 <= now);
+            || self.pet.bubble.as_ref().is_some_and(|b| b.until <= now);
         let layout = self.pet.layout(&self.cfg.pet);
         let width = (pet_width(&self.cfg.pet) as f32 * pet_scale).clamp(120., 1600.) as u32;
         let rebuild = !self.skin.as_ref().is_some_and(|s| s.matches(layout, width));
@@ -365,9 +371,6 @@ impl Runtime {
             || self.drag_drawn != self.drag
         {
             self.pet.tick(now);
-            if self.pet.bubble.is_none() {
-                self.bubble_key = None;
-            }
             if rebuild {
                 let manual = Caps::new();
                 self.skin = Some(Skin::new(

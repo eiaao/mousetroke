@@ -185,13 +185,20 @@ impl Typing {
     }
 }
 
+pub struct Bubble {
+    pub text: String,
+    pub until: u64,
+    // Keep the originating key after the hand has returned. Gestures have no key.
+    pub key: Option<String>,
+}
+
 #[derive(Default)]
 pub struct Pet {
     pub typing: Typing,
     pub num: bool,
     pub iso: bool,
     pub held: Vec<Press>,
-    pub bubble: Option<(String, u64)>,
+    pub bubble: Option<Bubble>,
     pub click_until: u64,
     pub wheel_until: u64,
     pub gesture: Option<(Gesture, u64)>,
@@ -301,7 +308,7 @@ impl Pet {
     }
     pub fn tick(&mut self, now: u64) {
         self.held.retain(|p| now < p.up + p.travel_ms);
-        if self.bubble.as_ref().is_some_and(|b| now >= b.1) {
+        if self.bubble.as_ref().is_some_and(|b| now >= b.until) {
             self.bubble = None
         }
         if self.gesture.is_some_and(|(_, t)| now >= t + 1050) {

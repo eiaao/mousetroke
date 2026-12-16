@@ -6,6 +6,51 @@ use mousetroke_labs::{
 };
 
 #[test]
+fn only_missing_exclusions_use_the_password_manager_defaults() {
+    let mut data = serde_json::to_value(Config::default()).unwrap();
+    data["settings"]["labs"] = serde_json::json!({"pet": {"enabled": true}});
+    let cfg = Config::from_json(&data.to_string()).unwrap();
+    assert_eq!(
+        cfg.settings.labs.excluded_apps,
+        [
+            "1Password",
+            "Bitwarden",
+            "KeePass",
+            "KeePassXC",
+            "Dashlane",
+            "Enpass"
+        ]
+    );
+
+    for saved in [
+        vec!["WindowsTerminal", "my-app", "iTerm2", "mintty"],
+        vec![],
+    ] {
+        data["settings"]["labs"]["excluded_apps"] = serde_json::json!(saved);
+        let mut cfg = Config::from_json(&data.to_string()).unwrap();
+        cfg.settings.labs.keyviz.mode = KeyvizMode::All;
+        let reloaded = Config::from_json(&cfg.to_json()).unwrap();
+        assert_eq!(reloaded.settings.labs.excluded_apps, saved);
+    }
+}
+
+#[test]
+fn pet_mode_follows_legacy_settings_until_an_independent_choice_is_saved() {
+    let mut labs: LabsSettings = serde_json::from_str(
+        r#"{"pet":{"enabled":true},"keyviz":{"enabled":false,"mode":"controls"}}"#,
+    )
+    .unwrap();
+    assert_eq!(labs.pet_key_mode(), KeyvizMode::Controls);
+    labs.pet.key_mode = Some(KeyvizMode::All);
+    labs.keyviz.mode = KeyvizMode::Shortcuts;
+    let saved = serde_json::to_string(&labs).unwrap();
+    let restored: LabsSettings = serde_json::from_str(&saved).unwrap();
+    assert_eq!(restored.pet_key_mode(), KeyvizMode::All);
+    assert_eq!(restored.keyviz.mode, KeyvizMode::Shortcuts);
+    assert!(!restored.keyviz.enabled && restored.pet.enabled);
+}
+
+#[test]
 fn only_feature_switches_and_new_art_restart_the_owner() {
     let mut a = LabsSettings::default();
     a.pet.enabled = true;
@@ -19,6 +64,7 @@ fn only_feature_switches_and_new_art_restart_the_owner() {
     check(|c| c.pet.display = "secondary".into(), Change::Update);
     check(|c| c.pet.offset = [44, 55], Change::Update);
     check(|c| c.pet.show_keys = false, Change::Update);
+    check(|c| c.pet.key_mode = Some(KeyvizMode::All), Change::Update);
     check(|c| c.pet.show_mouse = false, Change::Update);
     check(|c| c.pet.legends = "de".into(), Change::Update);
     check(|c| c.keyviz.opacity = 40, Change::Update);
@@ -132,6 +178,17 @@ fn live_updates_redraw_without_input_and_revoke_stale_content() {
     assert!(GATE.decide(GATE.version(), ok));
     rt.tick(GATE.ticket().unwrap(), 1., 1., input::queued());
     assert!(rt.pet.held.is_empty() && rt.model.rows.is_empty());
+    next.pet.key_mode = Some(KeyvizMode::All);
+    assert!(rt.apply_settings(next.clone()));
+    assert!(GATE.decide(GATE.version(), ok));
+    input::send(press, false);
+    rt.tick(GATE.ticket().unwrap(), 1., 1., input::queued());
+    assert!(rt.pet.held.iter().any(|press| press.code == "KeyA"));
+    assert!(rt.pet.bubble.is_none() && rt.keyframe.is_none());
+    next.pet.key_mode = Some(KeyvizMode::Shortcuts);
+    assert!(rt.apply_settings(next.clone()));
+    assert!(rt.pet.held.is_empty());
+    assert!(GATE.decide(GATE.version(), ok));
     next.excluded_apps.push("private".into());
     assert!(rt.apply_settings(next));
     assert!(GATE.ticket().is_none() && !rt.valid());

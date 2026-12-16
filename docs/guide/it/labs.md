@@ -14,13 +14,13 @@ Nelle impostazioni apri Funzioni sperimentali. Seleziona una scheda per configur
 
 Mostra solo le scorciatoie, aggiungi i controlli come Esc e frecce oppure conferma la visualizzazione di lettere e cifre. Clic e rotellina sono indipendenti. Il raggruppamento unisce le ripetizioni entro 450 ms.
 
-Per impostazione predefinita il cucciolo alterna le zampe senza illuminare i tasti dei caratteri digitati. Scorciatoie e controlli seguono la modalità scelta. Dopo la conferma la modalità individuale mostra i tasti effettivi. Se disattivi la visualizzazione dei tasti, il cucciolo continua a usare la modalità scelta.
-
 Scegli un angolo, il centro in basso o segui il puntatore. Viene mostrata una voce per impostazione predefinita, fino a sei a scelta. Regola dimensione del testo, colore, opacità e durata.
 
 ## Cucciolo sul desktop
 
-Combina personaggio, mouse, tappetino e tastiera. Il rilevamento parte da 87 tasti ANSI e cambia la disposizione solo quando la modalità di visualizzazione mostra un tasto del tastierino numerico o il tasto ISO aggiuntivo. Puoi scegliere disposizione, forma di Invio e lingua dei tasti. I fumetti seguono la modalità di visualizzazione.
+Di norma il cucciolo alterna le zampe senza illuminare le lettere digitate. Seleziona **Cucciolo sul desktop → Reazione ai tasti → Tasti reali** e conferma per fargli riprodurre i tasti premuti. Puoi lasciare disattivata la funzione Tasti premuti o limitarla alle scorciatoie. Se nascondi il fumetto, i movimenti e i tasti evidenziati rimangono visibili.
+
+Combina personaggio, mouse, tappetino e tastiera. Il rilevamento parte da 87 tasti ANSI e cambia la disposizione solo quando la modalità di visualizzazione mostra un tasto del tastierino numerico o il tasto ISO aggiuntivo. Puoi scegliere disposizione, forma di Invio e lingua dei tasti.
 
 Filtra i personaggi per gruppo e le tastiere per toni chiari o scuri. Usa il puntatore o le frecce destra e sinistra per provare. Fai clic o premi Invio per scegliere. Il menu contestuale consente anche di cambiare personaggio e tastiera.
 
@@ -32,7 +32,7 @@ Puoi nascondere il mouse e il tappetino separatamente nelle impostazioni del com
 
 ## App escluse
 
-Scegli un’app aperta o digita il nome. × elimina l’esclusione. Terminali e gestori di password comuni sono esclusi. Password, blocco, schermo intero e pausa dei gesti o delle funzioni sperimentali cancellano la vista. I dati restano brevemente in memoria. Il ripristino reimposta entrambe le funzioni e l’elenco.
+Scegli un’app aperta o digita il nome. × elimina l’esclusione. Per impostazione predefinita sono esclusi solo i gestori di password più comuni. Mostrare i singoli tasti può rivelare una password anche se il terminale la nasconde. Sospendi la visualizzazione prima di digitarla o aggiungi il terminale alle esclusioni. Password, blocco, schermo intero e pausa dei gesti o delle funzioni sperimentali cancellano la vista. I dati restano brevemente in memoria. Il ripristino reimposta entrambe le funzioni e l’elenco.
 
 **Sospendi funzioni sperimentali / Riprendi visualizzazione** · Le sovrimpressioni sono visibili nelle registrazioni e nelle condivisioni dello schermo. Sospendile prima di digitare password o codici di verifica.
 

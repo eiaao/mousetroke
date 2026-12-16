@@ -14,13 +14,13 @@ Dans les réglages, ouvrez « Fonctions expérimentales ». Sélectionnez une ca
 
 Affichez les raccourcis seuls, ajoutez les touches de contrôle (Échap, flèches) ou confirmez l’affichage des lettres et chiffres. Les clics et la molette sont indépendants. Le regroupement réunit les répétitions en 450 ms.
 
-Par défaut, le compagnon alterne les pattes sans éclairer les touches des caractères saisis. Le mode choisi détermine les raccourcis et touches de contrôle visibles. Le mode individuel montre les touches réelles après confirmation. Si vous désactivez l’affichage des touches, le compagnon continue d’utiliser le mode choisi.
-
 Choisissez un coin, le bas au centre ou le suivi du pointeur. Une ligne s’affiche par défaut, avec un maximum de six. Réglez la taille de police, la couleur, l’opacité et la durée.
 
 ## Compagnon de bureau
 
-Combinez personnage, souris, tapis et clavier. Le mode automatique démarre avec 87 touches ANSI et ne change que si le mode d’affichage révèle une touche du pavé numérique ou la touche ISO supplémentaire. Vous pouvez imposer la disposition, la forme d’Entrée et la langue des touches. Les bulles suivent le mode d’affichage.
+Par défaut, le compagnon alterne les pattes sans éclairer les lettres saisies. Sélectionnez **Compagnon de bureau → Réaction aux touches → Touches réelles** et confirmez pour qu’il reproduise vos frappes. Vous pouvez désactiver l’affichage des touches ou le limiter aux raccourcis. Masquer la bulle laisse l’animation et la surbrillance visibles.
+
+Combinez personnage, souris, tapis et clavier. Le mode automatique démarre avec 87 touches ANSI et ne change que si le mode d’affichage révèle une touche du pavé numérique ou la touche ISO supplémentaire. Vous pouvez imposer la disposition, la forme d’Entrée et la langue des touches.
 
 Filtrez les personnages par groupe et les claviers par teinte claire ou sombre. Survolez ou utilisez les flèches gauche et droite pour prévisualiser. Cliquez ou appuyez sur Entrée pour choisir. Le menu contextuel permet aussi de changer de personnage et de clavier.
 
@@ -32,7 +32,7 @@ Vous pouvez masquer séparément la souris et le tapis de souris dans les régla
 
 ## Applications exclues
 
-Sélectionnez une application ouverte ou saisissez son nom. × retire une exclusion. Les terminaux et gestionnaires de mots de passe courants sont exclus. Les champs de mot de passe, le verrouillage, le plein écran et les deux commandes de pause effacent l’affichage. Les frappes restent brièvement en mémoire. La réinitialisation restaure les deux fonctions et la liste.
+Sélectionnez une application ouverte ou saisissez son nom. × retire une exclusion. Par défaut, seuls les gestionnaires de mots de passe courants sont exclus. Afficher chaque touche peut révéler un mot de passe même si le terminal le masque. Suspendez l’affichage avant la saisie ou ajoutez le terminal aux exclusions. Les champs de mot de passe, le verrouillage, le plein écran et les deux commandes de pause effacent l’affichage. Les frappes restent brièvement en mémoire. La réinitialisation restaure les deux fonctions et la liste.
 
 **Suspendre les fonctions expérimentales / Reprendre l’affichage** · Ces éléments sont visibles lors des enregistrements ou partages d’écran. Faites une pause avant de saisir un mot de passe ou un code de vérification.
 

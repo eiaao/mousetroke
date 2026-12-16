@@ -140,7 +140,6 @@ pub(super) struct TypingArt {
     faces: [Pixmap; 6],
     active: Option<[Pixmap; 4]>,
     arms: [Sleeve; 2],
-    pub moved_right: bool,
     upper: Sleeve,
 }
 impl TypingArt {
@@ -220,7 +219,6 @@ impl TypingArt {
             faces,
             active,
             arms,
-            moved_right: false,
             // Only the knitted shoulder from the short sleeve, without the cuff.
             upper: Sleeve {
                 art: cutout(parts, [rects[0][0], rects[0][1], rects[0][2], 50]),
@@ -299,7 +297,6 @@ impl TypingArt {
     pub fn draw(&mut self, pm: &mut Pixmap, pet: &Pet, layout: &Layout, now: u64, reduced: bool) {
         let target = Self::target(pet, now, reduced);
         let weights = self.expression.update(target, now, reduced);
-        self.moved_right = false;
         let active = weights[1..=self.active_x.len()].iter().sum::<f32>().min(1.);
         let typing = matches!(target, Mood::Tap | Mood::Focus | Mood::Combo | Mood::Bonus);
         if reduced || (active == 0. && !typing) {
@@ -349,7 +346,6 @@ impl TypingArt {
         };
         let adjust = [shift * (opacity - 1.), down * (opacity - 1.)];
         let (shift, down) = (shift * opacity, down * opacity);
-        self.moved_right = shift > 35.;
         let lean = shift.clamp(self.shift_limits[0], self.shift_limits[1]);
         self.draw_face(pm, weights, lean, down);
         // The resting hand follows the torso. Keep each engaged shoulder
@@ -403,6 +399,13 @@ const SHOULDERS: [f32; 2] = [399., 513.];
 const SHOULDER_Y: f32 = 273.;
 const SIDE_REACH: f32 = 41.;
 const DOWN_REACH: f32 = 103.;
+
+// Use the final reach, not the animated lean. The bubble outlives the press.
+pub(super) fn bubble_on_left(layout: &Layout, key: &str) -> bool {
+    layout
+        .center(key)
+        .is_some_and(|[x, _]| x > SHOULDERS[1] + SIDE_REACH + 35.)
+}
 
 fn pose(tips: &mut [[f32; 2]; 2], weights: [f32; 2], primary: usize) -> [f32; 2] {
     let offsets = [tips[0][0] - SHOULDERS[0], tips[1][0] - SHOULDERS[1]];

@@ -522,12 +522,15 @@ impl Skin {
             }
             path(pm, p, 0x16c9ff, 10., tr)
         }
-        if let Some((text, _)) = &pet.bubble {
-            let x = if matches!(&self.foreground, Foreground::Typing(art) if art.moved_right) {
-                10.
-            } else {
-                610.
-            };
+        if let Some(bubble) = &pet.bubble {
+            let text = &bubble.text;
+            let left = !reduced
+                && matches!(&self.foreground, Foreground::Typing(_))
+                && bubble
+                    .key
+                    .as_deref()
+                    .is_some_and(|key| typing::bubble_on_left(self.layout, key));
+            let x = if left { 10. } else { 610. };
             pill(pm, [x * s, 30. * s, 300. * s, 64. * s], 0x057ebc, 246);
             self.frame.text(
                 text.clone(),

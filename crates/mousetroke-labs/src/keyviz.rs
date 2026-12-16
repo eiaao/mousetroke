@@ -77,7 +77,7 @@ impl Keyviz {
         }
         result
     }
-    fn chord(&self, label: &str, mac: bool) -> String {
+    pub(crate) fn chord(&self, label: &str, mac: bool) -> String {
         let keys = if mac {
             ["⌃", "⌥", "⇧", "⌘"]
         } else {
@@ -105,28 +105,44 @@ impl Keyviz {
         key: crate::input::Key,
         mac: bool,
     ) -> Option<String> {
+        if !self.track_key(now, code, key) {
+            return None;
+        }
+        self.display_key(cfg, now, code, label, mac)
+    }
+    // Update the physical key state once, even if only the pet is visible.
+    pub(crate) fn track_key(&mut self, now: u64, code: &str, key: crate::input::Key) -> bool {
         if !key.down {
             if self.held.remove(code).is_some() && self.last_code == code {
                 if let Some(last) = self.rows.last_mut() {
                     last.released = Some(now)
                 }
             }
-            return None;
+            return false;
         }
         let held = self.held.insert(code.to_owned(), now).is_some();
-        if held || key.repeat || modifier(code).is_some() || label.is_empty() {
-            return None;
-        }
+        !held && !key.repeat && modifier(code).is_none()
+    }
+    pub(crate) fn allows(&self, mode: Mode, code: &str, mac: bool) -> bool {
         let [ctrl, alt, _, meta] = self.mods();
         let composed = if mac {
             alt && !ctrl && !meta
         } else {
             self.held.contains_key("AltRight") && ctrl
         };
-        if cfg.mode != Mode::All
-            && (composed && !control(code)
-                || !(ctrl || alt || meta || cfg.mode == Mode::Controls && control(code)))
-        {
+        mode == Mode::All
+            || ((!composed || control(code))
+                && (ctrl || alt || meta || mode == Mode::Controls && control(code)))
+    }
+    pub(crate) fn display_key(
+        &mut self,
+        cfg: &KeyvizSettings,
+        now: u64,
+        code: &str,
+        label: &str,
+        mac: bool,
+    ) -> Option<String> {
+        if label.is_empty() || !self.allows(cfg.mode, code, mac) {
             return None;
         }
         let text = self.chord(label, mac);

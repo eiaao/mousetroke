@@ -678,6 +678,10 @@ pub struct LabsSettings {
 
 impl LabsSettings {
     fn is_default(&self) -> bool { self == &Self::default() }
+
+    pub fn pet_key_mode(&self) -> KeyvizMode {
+        self.pet.key_mode.unwrap_or(self.keyviz.mode)
+    }
 }
 
 impl Default for LabsSettings {
@@ -687,8 +691,6 @@ impl Default for LabsSettings {
             pet: PetSettings::default(),
             excluded_apps: [
                 "1Password", "Bitwarden", "KeePass", "KeePassXC", "Dashlane", "Enpass",
-                "WindowsTerminal", "OpenConsole", "conhost", "cmd", "powershell", "pwsh", "Terminal",
-                "iTerm2", "Alacritty", "WezTerm", "kitty", "Ghostty", "mintty", "putty",
             ].into_iter().map(String::from).collect(),
             acknowledged: false,
         }
@@ -732,6 +734,9 @@ impl Default for KeyvizSettings {
 #[serde(default)]
 pub struct PetSettings {
     pub enabled: bool,
+    /// Older settings used the text overlay's mode for both surfaces.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key_mode: Option<KeyvizMode>,
     pub show_keys: bool,
     pub show_mouse: bool,
     pub show_pad: bool,
@@ -751,7 +756,7 @@ pub struct PetSettings {
 
 impl Default for PetSettings {
     fn default() -> Self {
-        Self { enabled: false, show_keys: true, show_mouse: true, show_pad: true, click_through: false,
+        Self { enabled: false, key_mode: None, show_keys: true, show_mouse: true, show_pad: true, click_through: false,
             character: "niangao-cat".into(), mouse: "milk".into(),
             pad: "ocean".into(), board: "sky".into(), layout: "auto".into(),
             enter: "auto".into(), legends: "auto".into(), size: 1, position: "bottom_right".into(),

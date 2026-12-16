@@ -29,6 +29,13 @@ function image(file: string) {
   return <image key={file} href={src(file)} width="920" height="454" />;
 }
 
+// Synthetic input only. The bubble and highlighted keys use the same sample.
+function keySample(pet: Pet) {
+  if (pet.key_mode === "all") return { keys: ["KeyF"], label: "F" };
+  if (pet.key_mode === "controls") return { keys: ["Escape"], label: "Esc" };
+  return isMac() ? { keys: ["MetaLeft", "KeyC"], label: "⌘C" } : { keys: ["ControlLeft", "KeyC"], label: "Ctrl+C" };
+}
+
 // Preview and swatches share the physical layout, base key groups and accent keys.
 function Keyboard({ board, pet, mini = false }: { board: Board; pet: Pet; mini?: boolean }) {
   const layoutId = (pet.layout === "auto" ? "tkl" : pet.layout) + (pet.enter === "iso" ? "-iso" : "-ansi");
@@ -36,13 +43,14 @@ function Keyboard({ board, pet, mini = false }: { board: Board; pet: Pet; mini?:
   const caps = (keyboards.keycaps[pet.legends as keyof typeof keyboards.keycaps] ?? keyboards.keycaps.us) as Record<string, string>;
   const [left, top, width, height] = layout.bounds;
   const dx = width / layout.units[0], dy = height / layout.units[1];
+  const pressed = mini ? [] : keySample(pet).keys;
   const capsLayer = <>
     <g transform={`translate(889 0) scale(${(width + 22) / 632} 1) translate(-889 0)`}>{image(board.layers[0])}</g>
     <g transform={`translate(${left} ${top})`}>
       {layout.keys.map(([code, x, y, w, h, shape]) => {
         const name = String(code), label = caps[name] ?? name.replace(/^(Key|Digit|Numpad)/, "");
         const plain = /^(Key|Digit|Numpad)/.test(name) || name === "Space";
-        const fill = board.colors[board.accent.includes(name) ? 3 : plain ? 1 : 2];
+        const fill = pressed.includes(name) ? "#18c8ff" : board.colors[board.accent.includes(name) ? 3 : plain ? 1 : 2];
         return <g key={name} transform={`translate(${+x * dx} ${+y * dy})`}>
           {shape === "iso"
             ? <polygon points={keyboards.isoEnterShapeU.map(([a,b]) => [a*dx,b*dy].join(",")).join(" ")} fill={fill} />
@@ -138,7 +146,7 @@ function PetPreview({ pet, mood }: { pet: Pet; mood: Mood }) {
     <Keyboard board={board} pet={pet}/>
     {pet.show_keys && <g aria-label={tr("show_keys")}>
       <rect x={610} y={30} width={300} height={64} rx={32} fill="#057ebc" />
-      <text textAnchor="middle" x={760} y={75} fontSize={36} fill="white">{isMac() ? "⌘C" : "Ctrl+C"}</text>
+      <text textAnchor="middle" x={760} y={75} fontSize={36} fill="white">{keySample(pet).label}</text>
     </g>}
     <Foreground body={body} mood={mood}/>
   </svg>;
