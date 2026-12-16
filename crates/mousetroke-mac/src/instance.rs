@@ -123,6 +123,25 @@ pub fn send_canvas(pid: u32, rect: Option<(i32, i32, i32, i32)>) -> io::Result<(
     crate::control::send_canvas(pid, rect)
 }
 
+/// 设置进程开始监听录制快捷键的结果（#202）；须在主线程、进程启动时调用一次，监听一直保留。
+pub fn listen_keys(mtm: objc2::MainThreadMarker) {
+    std::mem::forget(crate::control::Observer::settings(mtm));
+}
+
+/// 设置进程请引擎代录快捷键；引擎没运行或是旧版（300ms 内没确认）返回 false。不能在主线程调用。
+pub fn keys_capture_start() -> bool {
+    engine_pid().is_some_and(|pid| crate::control::capture_start(pid, std::time::Duration::from_millis(300)))
+}
+
+pub fn keys_capture_stop() {
+    crate::control::capture_stop(engine_pid());
+}
+
+/// 取引擎录到的下一组键，最多等 `wait`。不能在主线程调用。
+pub fn keys_capture_next(wait: std::time::Duration) -> Option<crate::Combo> {
+    crate::control::capture_next(engine_pid(), wait)
+}
+
 /// 更新请求只控制当前锁持有者；退出和重启共用无文件轮询的通知通道。
 pub fn request_quit(pid: u32) -> io::Result<()> {
     crate::control::send(pid, crate::control::Request::Quit)

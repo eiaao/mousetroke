@@ -363,16 +363,21 @@ fn get_engine_status() -> EngineStatus {
     engine_status()
 }
 
-/// 开始/结束录制快捷键（#202）。Windows 上请引擎的键盘钩子代录，录得到系统和其他程序占用的组合键；
+/// 开始/结束录制快捷键（#202）。请引擎代录（Windows 用键盘钩子，Mac 用事件 tap），录得到系统和其他程序占用的组合键；
 /// 返回 false 表示引擎没运行、是旧版或平台不支持，前端沿用浏览器按键。
+/// 放到工作线程：Mac 上要等引擎从主线程交付的确认。
 #[tauri::command]
-fn keys_capture(on: bool) -> bool {
-    if on {
-        platform::keycapture::start()
-    } else {
-        platform::keycapture::stop();
-        false
-    }
+async fn keys_capture(on: bool) -> bool {
+    tauri::async_runtime::spawn_blocking(move || {
+        if on {
+            platform::keycapture::start()
+        } else {
+            platform::keycapture::stop();
+            false
+        }
+    })
+    .await
+    .unwrap_or(false)
 }
 
 /// 取录到的下一个按键，最多等 500ms；前端在录制期间循环调用。

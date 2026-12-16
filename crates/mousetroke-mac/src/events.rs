@@ -259,11 +259,21 @@ unsafe extern "C-unwind" fn callback(
             return event.as_ptr();
         }
         let key = CGEvent::integer_value_field(Some(event_ref), Field::KeyboardEventKeycode) as u16;
+        let flags = CGEvent::flags(Some(event_ref)).bits();
+        if matches!(kind, Kind::KeyDown | Kind::KeyUp | Kind::FlagsChanged) && !matches!(key, 0x39 | 0x3F) {
+            // 设置窗口正在录制快捷键：按键交给录制，不给手势和暂停热键（#202）。大写锁定和 fn 照常放行
+            let down = if kind == Kind::FlagsChanged { modifier_pressed(key, flags) } else { kind == Kind::KeyDown };
+            if let Some((swallow, combo)) = crate::keycapture::on_key(key, down, flags, Instant::now()) {
+                if let Some((settings, combo)) = combo {
+                    crate::control::send_captured(settings, Some(&combo));
+                }
+                return if swallow { ptr::null_mut() } else { event.as_ptr() };
+            }
+        }
         let pause = PAUSE_KEY.with(Cell::get).filter(|(code, _)| *code == key);
         if kind == Kind::KeyUp && pause.is_some() && HOTKEY_HELD.with(|held| held.replace(false)) {
             return ptr::null_mut();
         }
-        let flags = CGEvent::flags(Some(event_ref)).bits();
         if kind == Kind::KeyDown
             && pause.is_some_and(|(_, mods)| HOTKEY_HELD.with(Cell::get) || pause_chord(flags, mods))
         {
