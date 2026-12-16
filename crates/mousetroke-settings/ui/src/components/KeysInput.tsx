@@ -54,7 +54,7 @@ export function KeysInput({ value, onChange, single }: { value: string; onChange
   /** 后端拦下了按键时，浏览器收不到按键，不能再按浏览器按键记一遍。 */
   const captured = useRef(false);
 
-  // Windows：录制期间由后端临时拦下按键，系统和其他程序占用的组合键（Win+Tab 等）也录得到（#202）。
+  // 录制期间由引擎临时拦下按键，系统和其他程序占用的组合键（Win+Tab、Cmd+Tab 等）也录得到（#202）。
   useEffect(() => {
     if (!recording) return;
     let alive = true;
@@ -70,9 +70,13 @@ export function KeysInput({ value, onChange, single }: { value: string; onChange
         if (k && alive) recordRef.current(k);
       }
     })();
+    // 切到别的程序就结束录制。Mac 的 WebView 切走时按钮不失焦，只有窗口失焦
+    const stop = () => setRecording(false);
+    window.addEventListener("blur", stop);
     return () => {
       alive = false;
       captured.current = false;
+      window.removeEventListener("blur", stop);
       void api.keysCapture(false).catch(() => {});
     };
   }, [recording]);
@@ -110,6 +114,8 @@ export function KeysInput({ value, onChange, single }: { value: string; onChange
           ref={btn}
           type="button"
           className={`btn small ${recording ? "rec" : ""}`}
+          // Mac 的 WebKit 按下鼠标时会把焦点从按钮移走，先失焦停录、松开再点击又开始；不让按下改焦点
+          onMouseDown={(e) => e.preventDefault()}
           onClick={toggle}
           onKeyDown={onKey}
           onKeyUp={(e) => recording && e.preventDefault()}

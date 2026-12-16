@@ -23,6 +23,10 @@ mod targeting;
 mod app;
 #[cfg(target_os = "macos")]
 mod control;
+#[cfg(target_os = "macos")]
+mod keycapture;
+#[cfg(target_os = "macos")]
+pub use keycapture::Combo;
 #[cfg(any(target_os = "macos", test))]
 mod canvas;
 #[cfg(any(target_os = "macos", test))]

@@ -1,9 +1,13 @@
 //! 同一登录会话内的推送控制；通知 object 是目标 PID，不读写请求文件。
 use std::cell::Cell;
+use std::collections::VecDeque;
 use std::io;
+use std::sync::{Condvar, Mutex};
+use std::time::{Duration, Instant};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use objc2::{define_class, msg_send, rc::Retained, sel, MainThreadMarker, MainThreadOnly};
+use crate::keycapture::Combo;
 use objc2_foundation::{
     ns_string, NSDistributedNotificationCenter, NSNotification, NSNotificationSuspensionBehavior,
     NSObject, NSObjectProtocol, NSString,
@@ -70,6 +74,125 @@ fn decode_canvas(object: &str, pid: u32) -> Option<Option<Rect>> {
     Some(Some((l, t, r, b)))
 }
 
+/// 录制快捷键（#202），设置进程 → 引擎：object 为 `"<引擎 PID>:<设置 PID>:on|off"`。
+/// `on` 开始录制，录制期间反复发作“还在录”；`off` 结束。
+fn capture_name() -> &'static NSString {
+    ns_string!("io.github.eiaao.mousetroke.keys.capture")
+}
+
+/// 引擎 → 设置进程：object 为 `"<设置 PID>:"`（确认开始）或 `"<设置 PID>:<组合>"`（见 [`Combo::encode`]）。
+fn captured_name() -> &'static NSString {
+    ns_string!("io.github.eiaao.mousetroke.keys.captured")
+}
+
+fn decode_capture(object: &str, pid: u32) -> Option<(u32, bool)> {
+    let mut parts = object.split(':');
+    let (owner, settings, on) = (parts.next()?, parts.next()?, parts.next()?);
+    if owner.parse::<u32>().ok()? != pid || parts.next().is_some() {
+        return None;
+    }
+    let on = match on {
+        "on" => true,
+        "off" => false,
+        _ => return None,
+    };
+    Some((settings.parse().ok()?, on))
+}
+
+/// 拆出发给 `pid` 的录制结果：Some(None) 为确认开始，Some(Some(组合)) 为录到的一组键。
+fn decode_captured(object: &str, pid: u32) -> Option<Option<Combo>> {
+    let (owner, rest) = object.split_once(':')?;
+    if owner.parse::<u32>().ok()? != pid {
+        return None;
+    }
+    if rest.is_empty() {
+        return Some(None);
+    }
+    Combo::decode(rest).map(Some)
+}
+
+fn post(name: &NSString, object: &str) {
+    let object = NSString::from_str(object);
+    // 安全：无 userInfo；名称和 object 都是字符串，只发给当前登录会话。
+    unsafe {
+        NSDistributedNotificationCenter::defaultCenter()
+            .postNotificationName_object_userInfo_deliverImmediately(name, Some(&object), None, true);
+    }
+}
+
+/// 引擎：把录到的一组键（或开始确认）推给设置进程。
+pub(crate) fn send_captured(settings: u32, combo: Option<&Combo>) {
+    post(captured_name(), &format!("{settings}:{}", combo.map(Combo::encode).unwrap_or_default()));
+}
+
+/// 设置进程这一侧：收到的确认和按键。通知在主线程交付，命令在工作线程等待。
+struct Listen {
+    active: bool,
+    acked: bool,
+    queue: VecDeque<Combo>,
+}
+static LISTEN: Mutex<Listen> = Mutex::new(Listen { active: false, acked: false, queue: VecDeque::new() });
+static ARRIVED: Condvar = Condvar::new();
+
+fn listen() -> std::sync::MutexGuard<'static, Listen> {
+    LISTEN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn send_capture(pid: u32, on: bool) {
+    post(capture_name(), &format!("{pid}:{}:{}", std::process::id(), if on { "on" } else { "off" }));
+}
+
+/// 设置进程开始录制：等引擎确认，旧版引擎不认识这个通知、或引擎没运行时返回 false。
+pub(crate) fn capture_start(pid: u32, wait: Duration) -> bool {
+    let mut l = listen();
+    l.active = true;
+    l.acked = false;
+    l.queue.clear();
+    send_capture(pid, true);
+    let deadline = Instant::now() + wait;
+    while !l.acked {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            l.active = false;
+            return false;
+        }
+        l = ARRIVED.wait_timeout(l, left).unwrap_or_else(|e| e.into_inner()).0;
+    }
+    true
+}
+
+pub(crate) fn capture_stop(pid: Option<u32>) {
+    let mut l = listen();
+    l.active = false;
+    l.queue.clear();
+    // 引擎重启过就不用通知了：新引擎没在录
+    if let Some(pid) = pid {
+        send_capture(pid, false);
+    }
+}
+
+/// 取下一组录到的键，最多等 `wait`；顺带告诉引擎还在录。结束录制后不再发，免得引擎又开始录。
+pub(crate) fn capture_next(pid: Option<u32>, wait: Duration) -> Option<Combo> {
+    let mut l = listen();
+    if !l.active {
+        return None;
+    }
+    if let Some(pid) = pid {
+        send_capture(pid, true);
+    }
+    let deadline = Instant::now() + wait;
+    loop {
+        if let Some(combo) = l.queue.pop_front() {
+            return Some(combo);
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || !l.active {
+            return None;
+        }
+        l = ARRIVED.wait_timeout(l, left).unwrap_or_else(|e| e.into_inner()).0;
+    }
+}
+
 define_class!(
     // 安全：无额外 ivar，分布式通知仅在主线程交付，selector 签名与通知中心一致。
     #[unsafe(super = NSObject)]
@@ -82,6 +205,30 @@ define_class!(
             let _ = catch_unwind(AssertUnwindSafe(|| {
                 let object = notification.object();
                 let object = object.as_deref().and_then(|value| value.downcast_ref::<NSString>());
+                if &*notification.name() == capture_name() {
+                    if let Some((settings, on)) = object.and_then(|o| decode_capture(&o.to_string(), std::process::id())) {
+                        if on {
+                            crate::keycapture::keep(settings, Instant::now());
+                            send_captured(settings, None);
+                        } else {
+                            crate::keycapture::stop(settings, Instant::now());
+                        }
+                    }
+                    return;
+                }
+                if &*notification.name() == captured_name() {
+                    if let Some(item) = object.and_then(|o| decode_captured(&o.to_string(), std::process::id())) {
+                        let mut l = listen();
+                        if l.active {
+                            match item {
+                                Some(combo) => l.queue.push_back(combo),
+                                None => l.acked = true,
+                            }
+                            ARRIVED.notify_all();
+                        }
+                    }
+                    return;
+                }
                 if &*notification.name() == canvas_name() {
                     if let Some(rect) = object.and_then(|o| decode_canvas(&o.to_string(), std::process::id())) {
                         CANVAS.with(|slot| slot.set(Some(rect)));
@@ -123,12 +270,30 @@ impl Observer {
                 );
             }
         }
-        // 画布通知的 object 带矩形，无法按 PID 精确注册，收到后再核验。
+        // 画布、录制通知的 object 带其他内容，无法按 PID 精确注册，收到后再核验。
+        for name in [canvas_name(), capture_name()] {
+            unsafe {
+                center.addObserver_selector_name_object_suspensionBehavior(
+                    &receiver,
+                    sel!(receive:),
+                    Some(name),
+                    None,
+                    NSNotificationSuspensionBehavior::DeliverImmediately,
+                );
+            }
+        }
+        Self(receiver)
+    }
+
+    /// 设置进程：只收引擎推来的录制结果（主线程注册，通知在主线程交付）。
+    pub(crate) fn settings(mtm: MainThreadMarker) -> Self {
+        // 安全：同上。
+        let receiver: Retained<Receiver> = unsafe { msg_send![Receiver::alloc(mtm), init] };
         unsafe {
-            center.addObserver_selector_name_object_suspensionBehavior(
+            NSDistributedNotificationCenter::defaultCenter().addObserver_selector_name_object_suspensionBehavior(
                 &receiver,
                 sel!(receive:),
-                Some(canvas_name()),
+                Some(captured_name()),
                 None,
                 NSNotificationSuspensionBehavior::DeliverImmediately,
             );
@@ -190,7 +355,20 @@ pub(crate) fn take(request: Request) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{decode_canvas, encode_canvas};
+    use super::{decode_canvas, decode_capture, decode_captured, encode_canvas, Combo};
+
+    #[test]
+    fn capture_notifications_check_pid() {
+        assert_eq!(decode_capture("42:9:on", 42), Some((9, true)));
+        assert_eq!(decode_capture("42:9:off", 42), Some((9, false)));
+        assert_eq!(decode_capture("7:9:on", 42), None);
+        assert_eq!(decode_capture("42:9:maybe", 42), None);
+        assert_eq!(decode_capture("42:9", 42), None);
+        assert_eq!(decode_captured("9:", 9), Some(None));
+        let tab = Combo { code: "Tab".into(), ctrl: false, alt: false, shift: false, meta: true };
+        assert_eq!(decode_captured(&format!("9:{}", tab.encode()), 9), Some(Some(tab)));
+        assert_eq!(decode_captured("9:Tab:m", 8), None);
+    }
 
     #[test]
     fn canvas_notification_round_trips_and_checks_pid() {
