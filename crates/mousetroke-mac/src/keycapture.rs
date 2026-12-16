@@ -77,6 +77,12 @@ fn end(slot: &mut Option<Capture>, timed_out: bool) {
     }
 }
 
+/// 只给位于前台的 Mousetroke 设置窗口代录：通知谁都能发，录到的键也是广播出去的，
+/// 不限制的话没有输入监控权限的程序可以借引擎在后台读按键。`front` 为前台程序的（PID，bundle id）。
+pub(crate) fn settings_in_front(settings: u32, front: Option<(u32, Option<&str>)>, own: Option<&str>) -> bool {
+    front.is_some_and(|(pid, bundle)| pid == settings && own.is_some() && bundle == own)
+}
+
 /// 设置进程要求开始录制，或录制中的“还在录”（主线程）。
 pub(crate) fn keep(settings: u32, now: Instant) {
     CAPTURE.with(|slot| {
@@ -205,6 +211,16 @@ mod tests {
             assert_eq!(dom_code(kvk).as_deref(), Some(code), "kVK {kvk:#x}");
         }
         assert_eq!(dom_code(0x43), None, "小键盘乘号不在录制范围");
+    }
+
+    #[test]
+    fn only_the_frontmost_settings_window_may_capture() {
+        let own = Some("io.github.eiaao.mousetroke");
+        assert!(settings_in_front(9, Some((9, own)), own));
+        assert!(!settings_in_front(9, Some((9, Some("com.evil.app"))), own), "前台是别的程序，自己填了自己的 PID");
+        assert!(!settings_in_front(9, Some((5, own)), own), "前台是另一个设置窗口");
+        assert!(!settings_in_front(9, None, own));
+        assert!(!settings_in_front(9, Some((9, None)), None), "没有 bundle id 的程序不放行");
     }
 
     #[test]

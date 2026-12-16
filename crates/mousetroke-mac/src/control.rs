@@ -8,6 +8,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use objc2::{define_class, msg_send, rc::Retained, sel, MainThreadMarker, MainThreadOnly};
 use crate::keycapture::Combo;
+use objc2_app_kit::{NSRunningApplication, NSWorkspace};
 use objc2_foundation::{
     ns_string, NSDistributedNotificationCenter, NSNotification, NSNotificationSuspensionBehavior,
     NSObject, NSObjectProtocol, NSString,
@@ -207,10 +208,18 @@ define_class!(
                 let object = object.as_deref().and_then(|value| value.downcast_ref::<NSString>());
                 if &*notification.name() == capture_name() {
                     if let Some((settings, on)) = object.and_then(|o| decode_capture(&o.to_string(), std::process::id())) {
-                        if on {
+                        let front = NSWorkspace::sharedWorkspace().frontmostApplication().map(|app| {
+                            (app.processIdentifier() as u32, app.bundleIdentifier().map(|id| id.to_string()))
+                        });
+                        let own = NSRunningApplication::currentApplication().bundleIdentifier().map(|id| id.to_string());
+                        let front = front.as_ref().map(|(pid, id)| (*pid, id.as_deref()));
+                        if on && crate::keycapture::settings_in_front(settings, front, own.as_deref()) {
                             crate::keycapture::keep(settings, Instant::now());
                             send_captured(settings, None);
                         } else {
+                            if on {
+                                crate::log!("录制快捷键：进程 {settings} 不是前台的设置窗口，不代录");
+                            }
                             crate::keycapture::stop(settings, Instant::now());
                         }
                     }
