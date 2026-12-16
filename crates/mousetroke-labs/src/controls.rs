@@ -140,7 +140,8 @@ pub struct Drag {
     grab: Option<Grab>,
 }
 struct Grab {
-    original: PetSettings,
+    // Only the placement. A settings reload during the grab must survive a cancel.
+    original: (String, String, [i32; 2]),
     start: [i32; 2],
     delta: [f32; 2],
     moved: bool,
@@ -162,13 +163,13 @@ impl Drag {
     pub fn cancel(&mut self, pet: &mut PetSettings) {
         self.until = None;
         if let Some(g) = self.grab.take() {
-            *pet = g.original;
+            (pet.position, pet.display, pet.offset) = g.original;
         }
     }
     pub fn press(&mut self, pet: &PetSettings, origin: [i32; 2], local: [i32; 2], scale: f32) {
         if self.grab.is_none() && (!pet.click_through || self.until.is_some()) {
             self.grab = Some(Grab {
-                original: pet.clone(),
+                original: (pet.position.clone(), pet.display.clone(), pet.offset),
                 start: std::array::from_fn(|i| origin[i] + local[i]),
                 delta: local.map(|d| d as f32 / scale),
                 moved: false,

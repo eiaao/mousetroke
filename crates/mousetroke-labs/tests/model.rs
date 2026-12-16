@@ -225,7 +225,11 @@ fn pet_drag_click_cancel_and_scaled_drop() {
     drag.press(&pet, [20, 30], [80, 60], 1.);
     assert!(!drag.update(&mut pet, pointer([-900, 420], true, false), at));
     assert_eq!(pet.offset, [370, 140]);
+    // A settings reload during the grab survives the cancel; only placement reverts.
+    pet.key_mode = Some(Shortcuts);
     assert!(!drag.update(&mut pet, pointer([-900, 420], true, true), at));
+    assert_eq!(pet.key_mode, Some(Shortcuts));
+    pet.key_mode = None;
     assert_eq!(pet, PetSettings::default());
     assert!(!drag.active());
     drag.press(&pet, [20, 30], [80, 60], 1.);
