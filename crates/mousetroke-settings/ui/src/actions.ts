@@ -182,7 +182,7 @@ function shortcutIdentities(keys: string): string[] {
 /** 打开时按当前动作定位；带参数的指定入口才直接展开表单。 */
 export function pickerInitial(current?: Action, initialId?: string) {
   const preset = initialId ? findPreset(initialId) : current ? presetDefinition(current) : undefined;
-  const category: PickerCategory = preset ? categoryOfPreset(preset, isCommonPreset(preset.id)) : "common";
+  const category: PickerCategory = preset ? categoryOfPreset(preset, isCommonPreset(preset.id)) : lastCategory();
   const active = preset ? Math.max(0, visiblePresets(category, "").findIndex((p) => p.id === preset.id)) : 0;
   return { preset, category, active };
 }
@@ -224,6 +224,31 @@ export const PRESET_CATEGORIES = ["browser", "edit", "text", "window", "desktop"
 export type PickerCategory = "common" | (typeof PRESET_CATEGORIES)[number] | "advanced";
 
 export const CATEGORY_ORDER: PickerCategory[] = ["common", ...PRESET_CATEGORIES];
+
+const CATEGORY_KEY = "mousetroke.actpick.category";
+
+/** 新建手势选动作时回到上次点过的分类（记在本机，不写进配置）。 */
+function lastCategory(): PickerCategory {
+  try {
+    const saved = localStorage.getItem(CATEGORY_KEY) as PickerCategory | null;
+    return saved && CATEGORY_ORDER.includes(saved) ? saved : "common";
+  } catch {
+    return "common";
+  }
+}
+
+export function rememberCategory(category: PickerCategory) {
+  try {
+    localStorage.setItem(CATEGORY_KEY, category);
+  } catch {
+    // 存不了就只是下次仍从“常用”开始
+  }
+}
+
+/** 「打开」类动作很常用，在选择器里固定成一行，任何分类下都能直接选。 */
+export function openPresets(): ActionPreset[] {
+  return ["open.app", "open.file", "open.folder", "open.website"].flatMap((id) => findPreset(id) ?? []);
+}
 
 /** 某个分类下可见的动作；搜索时忽略分类，匹配所有动作。 */
 export function visiblePresets(category: PickerCategory, query: string): ActionPreset[] {

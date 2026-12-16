@@ -12,12 +12,14 @@ import {
   visibleParams,
   matchAdvancedPick,
   missingRequiredParams,
+  openPresets,
   pickerNav,
   presetParamValues,
   presetParamRequired,
   presetPickResult,
   presetPlatformStatus,
   presetStatusReason,
+  rememberCategory,
   visiblePresets,
   type PickerCategory,
 } from "../actions";
@@ -27,6 +29,7 @@ import { api, errText, type Msg } from "../api";
 import { LaunchAppPicker, Modal } from "./Dialogs";
 import { isMac } from "../platform";
 import { Caps, KeysInput } from "./KeysInput";
+import { QuickIcon } from "./Icons";
 
 /**
  * 动作选择器：按"我想做什么"选动作。搜索框自动聚焦；
@@ -57,6 +60,8 @@ export function ActionPicker({
   const [announce, setAnnounce] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  /** 必填提示等用户改过参数或按回车确认之后再显示，刚打开时不报错。 */
+  const [tried, setTried] = useState(false);
   /** 「发送快捷键」：就地录制一个组合键，选用后即按键序列动作。 */
   const [customOpen, setCustomOpen] = useState(false);
   const [customKeys, setCustomKeys] = useState<string>(() => {
@@ -95,9 +100,13 @@ export function ActionPicker({
     invalidateValidation();
     setFormId(null);
     setValues({});
+    setTried(false);
     setCustomOpen(false);
     setCustomError("");
   };
+  // 「打开」类：和发送快捷键并排固定一行；「打开」分类本身已经列出，搜索时按搜索结果走
+  const quickOpen = openPresets();
+  const openVisible = !searching && cat !== "open" && quickOpen.length > 0;
   const customVisible = !searching || matchAdvancedPick("ui.actpick.send_keys", "ui.actpick.send_keys_desc", q) || matchAdvancedPick("action.key_sequence", "ui.actpick.adv_key_sequence", q);
   const openCustom = () => {
     closeForm();
@@ -142,6 +151,9 @@ export function ActionPicker({
 
   const openForm = (p: ActionPreset) => {
     invalidateValidation();
+    setCustomOpen(false);
+    setCustomError("");
+    setTried(false);
     const base = presetParamValues(p, current);
     setFormId(p.id);
     setValues(base);
@@ -157,6 +169,7 @@ export function ActionPicker({
     if (submission.current?.id === p.id) return;
     const missing = missingRequiredParams(p, values);
     if (missing.length) {
+      setTried(true);
       // 校验不通过：就地提示并聚焦第一个缺项
       const first = missing[0];
       const el = bodyRef.current?.querySelector<HTMLElement>(`[data-param="${first}"]`);
@@ -277,6 +290,32 @@ export function ActionPicker({
     if (formId) bodyRef.current?.querySelector<HTMLElement>('.act-form [data-param]:not([role="radio"]), .act-form [role="radio"][aria-checked="true"]')?.focus();
   }, [formId]);
 
+  const presetForm = (
+    <>
+      {formError && <p className="field-error" role="alert">{formError}</p>}
+      {formPreset && (
+
+          <div className="act-form">
+            {visibleParams(formPreset, values).map((param) => (
+              <ParamField
+                key={param.name}
+                param={param}
+                value={values[param.name] ?? ""}
+                showRequired={tried}
+                onChange={(v) => { invalidateValidation(); setTried(true); setValues((old) => ({ ...old, [param.name]: v })); }}
+              />
+            ))}
+            <div className="act-form-foot">
+              {tried && missing.length > 0 && <span className="field-error">{t("ui.actpick.fill_required")}</span>}
+              <button type="button" className="btn primary small" disabled={submitting || missing.length > 0} onClick={() => applyForm(formPreset)}>
+                {t("ui.actpick.apply")}
+              </button>
+            </div>
+          </div>
+      )}
+    </>
+  );
+
   return (
     <Modal title={t("ui.actpick.title")} onClose={closePicker} wide onEscape={() => {
       if (!formId && !customOpen) return false;
@@ -303,29 +342,40 @@ export function ActionPicker({
               type="button"
               aria-pressed={!searching && cat === c}
               className={`act-cat ${!searching && cat === c ? "on" : ""}`}
-              onClick={() => { invalidateValidation(); setQ(""); setCat(c); }}
+              onClick={() => { invalidateValidation(); setQ(""); setCat(c); rememberCategory(c); }}
             >
               {t(categoryKey(c))}
             </button>
           ))}
         </div>
-        {customVisible && (
-          <div className={`act-custom ${customOpen ? "open" : ""}`}>
-            <button type="button" className="act-custom-head" aria-expanded={customOpen} onClick={() => (customOpen ? closeForm() : openCustom())}>
-              <span className="act-custom-icon" aria-hidden>⌨</span>
-              <span className="act-name">{t("ui.actpick.send_keys")}…</span>
-              <span className="act-desc">{t("ui.actpick.send_keys_desc")}</span>
-            </button>
-            {customOpen && (
-              <div className="act-form act-custom-form">
-                <KeysInput single value={customKeys} onChange={(v) => { setCustomKeys(v); setCustomError(""); }} />
-                {customError && <p className="field-error" role="alert">{customError}</p>}
-                <div className="act-form-foot">
-                  <span className="muted">{t("ui.actpick.send_keys_hint")}</span>
-                  <button type="button" className="btn primary small" disabled={!customKeys.trim()} onClick={() => void applyCustom()}>{t("ui.actpick.apply")}</button>
-                </div>
-              </div>
+        {(customVisible || openVisible) && (
+          <div className="act-quick">
+            {customVisible && (
+              <button
+                type="button"
+                className={`act-quick-btn act-custom-head ${customOpen ? "on" : ""}`}
+                aria-pressed={customOpen}
+                title={t("ui.actpick.send_keys_desc")}
+                onClick={() => (customOpen ? closeForm() : openCustom())}
+              >
+                <QuickIcon kind="keys" />{t("ui.actpick.send_keys")}
+              </button>
             )}
+            {openVisible && <span className="act-quick-label muted" aria-hidden>{t("preset.category.open")}</span>}
+            {openVisible && quickOpen.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`act-quick-btn ${formId === p.id ? "on" : ""}`}
+                aria-pressed={formId === p.id}
+                disabled={presetPlatformStatus(p) !== "implemented"}
+                title={presetName(p)}
+                onClick={() => (formId === p.id ? closeForm() : openForm(p))}
+              >
+                <QuickIcon kind={p.id.slice("open.".length) as "app" | "file" | "folder" | "website"} />
+                {t(`ui.actpick.${p.id.replace(".", "_")}` as MsgKey)}
+              </button>
+            ))}
           </div>
         )}
         <p className="act-search-hint muted" aria-live="polite">{searching ? t("ui.actpick.search_all_cats") : "\u00a0"}</p>
@@ -367,25 +417,17 @@ export function ActionPicker({
           {rowCount === 0 && !customVisible && <li className="muted act-none">{t("ui.actpick.no_match")}</li>}
         </ul>
         <p className="act-detail muted">{presets[activeRow] ? presetDescription(presets[activeRow]) : "\u00a0"}</p>
-        {formError && <p className="field-error" role="alert">{formError}</p>}
-        {formPreset && (
-          <div className="act-form">
-            {visibleParams(formPreset, values).map((param) => (
-              <ParamField
-                key={param.name}
-                param={param}
-                value={values[param.name] ?? ""}
-                onChange={(v) => { invalidateValidation(); setValues((old) => ({ ...old, [param.name]: v })); }}
-              />
-            ))}
+        {customOpen && (
+          <div className="act-form act-custom-form">
+            <KeysInput single value={customKeys} onChange={(v) => { setCustomKeys(v); setCustomError(""); }} />
+            {customError && <p className="field-error" role="alert">{customError}</p>}
             <div className="act-form-foot">
-              {missing.length > 0 && <span className="field-error">{t("ui.actpick.fill_required")}</span>}
-              <button type="button" className="btn primary small" disabled={submitting || missing.length > 0} onClick={() => applyForm(formPreset)}>
-                {t("ui.actpick.apply")}
-              </button>
+              <span className="muted">{t("ui.actpick.send_keys_hint")}</span>
+              <button type="button" className="btn primary small" disabled={!customKeys.trim()} onClick={() => void applyCustom()}>{t("ui.actpick.apply")}</button>
             </div>
           </div>
         )}
+        {presetForm}
         <div aria-live="polite" className="sr-only">{announce}</div>
       </div>
     </Modal>
@@ -397,7 +439,7 @@ function categoryKey(c: PickerCategory): MsgKey {
 }
 
 /** 按参数类型渲染表单字段；路径带"浏览"，程序带"浏览/点选窗口"。 */
-function ParamField({ param, value, onChange }: { param: ActionPreset["params"][number]; value: string; onChange: (v: string) => void }) {
+function ParamField({ param, value, showRequired, onChange }: { param: ActionPreset["params"][number]; value: string; showRequired: boolean; onChange: (v: string) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [listOpen, setListOpen] = useState(false);
   const label = t(param.label_key as MsgKey);
@@ -406,7 +448,7 @@ function ParamField({ param, value, onChange }: { param: ActionPreset["params"][
   const displayValue = customUrl ? value.replaceAll("%MS_SELECTED_TEXT%", selectionLabel) : value;
   const required = presetParamRequired(param);
   const empty = required && !(param.kind.type === "multiline_text" ? value : value.trim());
-  const error = empty ? <span className="field-error">{t("ui.actpick.required")}</span> : null;
+  const error = empty && showRequired ? <span className="field-error">{t("ui.actpick.required")}</span> : null;
   switch (param.kind.type) {
     case "number":
       return (

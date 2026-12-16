@@ -21,6 +21,27 @@ export function TrashIcon() {
   );
 }
 
+/** 选动作弹窗里的快捷入口图标：发送快捷键、打开程序 / 文件 / 文件夹 / 网站。 */
+export function QuickIcon({ kind }: { kind: "keys" | "app" | "file" | "folder" | "website" }) {
+  return (
+    <svg className="ico" width="14" height="14" viewBox="0 0 16 16" aria-hidden>
+      {kind === "keys" ? (
+        <>
+          <rect className="ico-line" x="1.5" y="3.5" width="13" height="9" rx="1.5" />
+          <path className="ico-line" d="M4 6.3h.01M6.7 6.3h.01M9.3 6.3h.01M12 6.3h.01M4 8.3h.01M12 8.3h.01M5.5 10.3h5" />
+        </>
+      ) : kind === "app" ? (
+        <>
+          <rect className="ico-line" x="1.5" y="2.5" width="13" height="11" rx="2" />
+          <path className="ico-line" d="M1.5 5.5h13" />
+        </>
+      ) : (
+        GROUP_ICON_PATHS[{ file: "office", folder: "folder", website: "globe" }[kind]]
+      )}
+    </svg>
+  );
+}
+
 /** 编辑（铅笔）图标。 */
 export function EditIcon() {
   return (
