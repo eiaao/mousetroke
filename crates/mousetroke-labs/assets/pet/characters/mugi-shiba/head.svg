@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="156 0 428 287" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(370 0)">
+<path d="M-146 103Q-149 54-119 18Q-104 4-49 57Q0 42 49 57Q108 4 119 18Q149 54 146 103C186 172 158 226 96 248Q5 275-96 248C-158 226-186 172-146 103Z" fill="#ec9756" stroke="#1d2c53" stroke-width="6"/>
+<path d="M-127 100Q-127 59-112 39L-73 76Q-104 79-127 100Z" fill="#cc6943"/>
+<g transform="scale(-1 1)">
+<path d="M-127 100Q-127 59-112 39L-73 76Q-104 79-127 100Z" fill="#cc6943"/>
+</g>
+
+<path d="M-159 153Q-130 211-60 187Q-28 164 0 163Q30 164 59 187Q130 207 159 153Q168 225 96 248Q5 275-96 248Q-164 223-159 153Z" fill="#fff8e9"/>
+<path d="M-146 103Q-149 54-119 18Q-104 4-49 57Q0 42 49 57Q108 4 119 18Q149 54 146 103C186 172 158 226 96 248Q5 275-96 248C-158 226-186 172-146 103Z" fill="none" stroke="#1d2c53" stroke-width="6"/>
+<ellipse cx="-61" cy="147" rx="14" ry="17" fill="#1d2c53"/>
+<ellipse cx="-61" cy="153" rx="11" ry="9" fill="#9f5136"/>
+<ellipse cx="-61" cy="145" rx="8.12" ry="10.64" fill="#1d2c53"/>
+<ellipse cx="-66" cy="141" rx="5" ry="5" fill="#ffffff"/>
+<ellipse cx="-55" cy="153" rx="2.5" ry="2.5" fill="#ffffff"/>
+<ellipse cx="-94" cy="185" rx="17" ry="9" fill="#ff9991"/>
+<g transform="scale(-1 1)">
+<ellipse cx="-61" cy="147" rx="14" ry="17" fill="#1d2c53"/>
+<ellipse cx="-61" cy="153" rx="11" ry="9" fill="#9f5136"/>
+<ellipse cx="-61" cy="145" rx="8.12" ry="10.64" fill="#1d2c53"/>
+<ellipse cx="-66" cy="141" rx="5" ry="5" fill="#ffffff"/>
+<ellipse cx="-55" cy="153" rx="2.5" ry="2.5" fill="#ffffff"/>
+<ellipse cx="-94" cy="185" rx="17" ry="9" fill="#ff9991"/>
+</g>
+<ellipse cx="-59" cy="105" rx="21" ry="11" fill="#fff8e9"/>
+<g transform="scale(-1 1)">
+<ellipse cx="-59" cy="105" rx="21" ry="11" fill="#fff8e9"/>
+</g>
+<path d="M-32 198Q-43 206-53 197M32 198Q43 206 53 197" fill="none" stroke="#1d2c53" stroke-width="4"/>
+<path d="M0 186V193Q-16 214-35 198M0 193Q16 214 35 198" fill="none" stroke="#1d2c53" stroke-width="6"/>
+<path d="M-20 176C-20 161 20 161 20 176Q0 204-20 176Z" fill="#1d2c53"/>
+<ellipse cx="-6" cy="172" rx="7" ry="3" fill="#726f85"/>
+
+</g>
+</svg>

@@ -19,6 +19,7 @@ Diese Anleitungen behandeln Windows und macOS. Die Mac-Unterstützung ist beta; 
 - [Aktionsbibliothek](action-library.md): fertige Voreinstellungen suchen, Parameter festlegen und die Plattformverfügbarkeit prüfen.
 - [Aktionen](actions.md): wählen, was eine Geste tut, einschließlich Websuche mit markiertem Text.
 - [App-spezifische Regeln](per-app.md): Überschreibungen, Ausnahmen und Vollbildverhalten.
+- [Experimentelle Funktionen · Tastenanzeige / Desktop-Tier](labs.md)
 
 ## Tastenkürzel senden und Skripte schreiben
 

@@ -1,0 +1,2322 @@
+{
+  "version": 1,
+  "canvas": [
+    920,
+    454
+  ],
+  "characters": [
+    {
+      "id": "niangao-cat",
+      "name": "labs.niangao_cat",
+      "layers": [
+        "characters/niangao-cat/back.svg",
+        "characters/niangao-cat/paw.svg",
+        "characters/niangao-cat/head.svg",
+        "characters/niangao-cat/front.svg",
+        "characters/niangao-cat/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          592,
+          190
+        ]
+      },
+      "coat": "#fffaf2",
+      "shade": "#e9d8cc",
+      "series": "cats"
+    },
+    {
+      "id": "manman-capybara",
+      "name": "labs.manman_capybara",
+      "layers": [
+        "characters/manman-capybara/back.svg",
+        "characters/manman-capybara/paw.svg",
+        "characters/manman-capybara/head.svg",
+        "characters/manman-capybara/front.svg",
+        "characters/manman-capybara/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          581,
+          160
+        ]
+      },
+      "coat": "#eeb086",
+      "shade": "#c78361",
+      "series": "friends"
+    },
+    {
+      "id": "diandian-robot",
+      "name": "labs.diandian_robot",
+      "layers": [
+        "characters/diandian-robot/back.svg",
+        "characters/diandian-robot/paw.svg",
+        "characters/diandian-robot/head.svg",
+        "characters/diandian-robot/front.svg",
+        "characters/diandian-robot/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          460,
+          36
+        ]
+      },
+      "coat": "#fbfbff",
+      "shade": "#cbdcf2",
+      "series": "friends"
+    },
+    {
+      "id": "zhezhe",
+      "name": "labs.zhezhe",
+      "layers": [
+        "characters/zhezhe/back.svg",
+        "characters/zhezhe/paw.svg",
+        "characters/zhezhe/head.svg",
+        "characters/zhezhe/front.svg",
+        "characters/zhezhe/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          582,
+          178
+        ]
+      },
+      "coat": "#aebbe0",
+      "shade": "#8396c5",
+      "series": "friends"
+    },
+    {
+      "id": "claude",
+      "name": "labs.claude",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/claude-moods.png"
+      ],
+      "atlasSize": [
+        480,
+        320
+      ],
+      "tile": [
+        0,
+        0,
+        160,
+        140
+      ],
+      "moods": {
+        "reach": "characters/ai/claude-reach.png",
+        "centerX": 426,
+        "activeX": [
+          417,
+          437,
+          428,
+          437
+        ],
+        "sleeves": [
+          [
+            30,
+            26,
+            30,
+            90
+          ],
+          [
+            23,
+            27,
+            82,
+            97
+          ]
+        ],
+        "tap": [
+          160,
+          0,
+          160,
+          144
+        ],
+        "focus": [
+          320,
+          0,
+          160,
+          141
+        ],
+        "combo": [
+          0,
+          160,
+          160,
+          134
+        ],
+        "bonus": [
+          160,
+          160,
+          160,
+          140
+        ],
+        "sleep": [
+          320,
+          160,
+          160,
+          132
+        ]
+      },
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      }
+    },
+    {
+      "id": "chatgpt",
+      "name": "labs.chatgpt",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/chatgpt-moods.png"
+      ],
+      "atlasSize": [
+        432,
+        288
+      ],
+      "tile": [
+        0,
+        0,
+        144,
+        130
+      ],
+      "moods": {
+        "reach": "characters/ai/chatgpt-reach.png",
+        "centerX": 440,
+        "activeX": [
+          440,
+          440,
+          444,
+          446
+        ],
+        "sleeves": [
+          [
+            29,
+            26,
+            31,
+            90
+          ],
+          [
+            27,
+            29,
+            75,
+            98
+          ]
+        ],
+        "tap": [
+          144,
+          0,
+          144,
+          130
+        ],
+        "focus": [
+          288,
+          0,
+          144,
+          130
+        ],
+        "combo": [
+          0,
+          144,
+          144,
+          130
+        ],
+        "bonus": [
+          144,
+          144,
+          144,
+          130
+        ],
+        "sleep": [
+          288,
+          144,
+          144,
+          130
+        ]
+      },
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "labs.gemini",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/gemini-moods.png"
+      ],
+      "tile": [
+        8,
+        1,
+        114,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 459,
+        "activeX": [
+          453,
+          452,
+          452,
+          450
+        ],
+        "sleeves": [
+          [
+            29,
+            25,
+            31,
+            92
+          ],
+          [
+            30,
+            23,
+            88,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          137,
+          1,
+          116,
+          108
+        ],
+        "focus": [
+          266,
+          1,
+          117,
+          108
+        ],
+        "combo": [
+          6,
+          111,
+          117,
+          108
+        ],
+        "bonus": [
+          136,
+          111,
+          118,
+          108
+        ],
+        "sleep": [
+          261,
+          111,
+          128,
+          108
+        ]
+      }
+    },
+    {
+      "id": "grok",
+      "name": "labs.grok",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/grok-moods.png"
+      ],
+      "tile": [
+        9,
+        1,
+        111,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 437,
+        "activeX": [
+          437,
+          441,
+          440,
+          443
+        ],
+        "sleeves": [
+          [
+            28,
+            25,
+            32,
+            92
+          ],
+          [
+            27,
+            23,
+            85,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          137,
+          1,
+          115,
+          108
+        ],
+        "focus": [
+          269,
+          1,
+          112,
+          108
+        ],
+        "combo": [
+          7,
+          111,
+          115,
+          108
+        ],
+        "bonus": [
+          138,
+          111,
+          113,
+          108
+        ],
+        "sleep": [
+          266,
+          111,
+          118,
+          108
+        ]
+      }
+    },
+    {
+      "id": "deepseek",
+      "name": "labs.deepseek",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/deepseek-moods.png"
+      ],
+      "tile": [
+        10,
+        1,
+        110,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 436,
+        "activeX": [
+          434,
+          434,
+          431,
+          439
+        ],
+        "sleeves": [
+          [
+            28,
+            25,
+            35,
+            92
+          ],
+          [
+            28,
+            23,
+            89,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          138,
+          1,
+          113,
+          108
+        ],
+        "focus": [
+          268,
+          1,
+          113,
+          108
+        ],
+        "combo": [
+          8,
+          111,
+          113,
+          108
+        ],
+        "bonus": [
+          138,
+          111,
+          114,
+          108
+        ],
+        "sleep": [
+          264,
+          111,
+          121,
+          108
+        ]
+      }
+    },
+    {
+      "id": "llama",
+      "name": "labs.llama",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/llama-moods.png"
+      ],
+      "tile": [
+        12,
+        1,
+        106,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 450,
+        "activeX": [
+          449,
+          449,
+          450,
+          450
+        ],
+        "sleeves": [
+          [
+            26,
+            25,
+            33,
+            92
+          ],
+          [
+            27,
+            23,
+            85,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          139,
+          1,
+          111,
+          108
+        ],
+        "focus": [
+          269,
+          1,
+          111,
+          108
+        ],
+        "combo": [
+          10,
+          111,
+          110,
+          108
+        ],
+        "bonus": [
+          140,
+          111,
+          110,
+          108
+        ],
+        "sleep": [
+          267,
+          111,
+          116,
+          108
+        ]
+      }
+    },
+    {
+      "id": "qwen",
+      "name": "labs.qwen",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/qwen-moods.png"
+      ],
+      "tile": [
+        11,
+        1,
+        108,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 433,
+        "activeX": [
+          435,
+          435,
+          433,
+          436
+        ],
+        "sleeves": [
+          [
+            30,
+            25,
+            38,
+            92
+          ],
+          [
+            27,
+            23,
+            88,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          137,
+          1,
+          115,
+          108
+        ],
+        "focus": [
+          267,
+          1,
+          115,
+          108
+        ],
+        "combo": [
+          7,
+          111,
+          116,
+          108
+        ],
+        "bonus": [
+          137,
+          111,
+          116,
+          108
+        ],
+        "sleep": [
+          264,
+          111,
+          122,
+          108
+        ]
+      }
+    },
+    {
+      "id": "doubao",
+      "name": "labs.doubao",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/doubao-moods.png"
+      ],
+      "tile": [
+        12,
+        1,
+        106,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 441,
+        "activeX": [
+          436,
+          436,
+          434,
+          434
+        ],
+        "sleeves": [
+          [
+            29,
+            25,
+            33,
+            92
+          ],
+          [
+            26,
+            23,
+            87,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          141,
+          1,
+          108,
+          108
+        ],
+        "focus": [
+          271,
+          1,
+          108,
+          108
+        ],
+        "combo": [
+          10,
+          111,
+          109,
+          108
+        ],
+        "bonus": [
+          140,
+          111,
+          109,
+          108
+        ],
+        "sleep": [
+          266,
+          111,
+          117,
+          108
+        ]
+      }
+    },
+    {
+      "id": "kimi",
+      "name": "labs.kimi",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/kimi-moods.png"
+      ],
+      "tile": [
+        12,
+        1,
+        106,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 444,
+        "activeX": [
+          443,
+          440,
+          444,
+          441
+        ],
+        "sleeves": [
+          [
+            30,
+            25,
+            36,
+            92
+          ],
+          [
+            27,
+            23,
+            83,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          140,
+          1,
+          109,
+          108
+        ],
+        "focus": [
+          270,
+          1,
+          109,
+          108
+        ],
+        "combo": [
+          11,
+          111,
+          108,
+          108
+        ],
+        "bonus": [
+          140,
+          111,
+          110,
+          108
+        ],
+        "sleep": [
+          266,
+          111,
+          118,
+          108
+        ]
+      }
+    },
+    {
+      "id": "ernie",
+      "name": "labs.ernie",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/ernie-moods.png"
+      ],
+      "tile": [
+        11,
+        1,
+        107,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 428,
+        "activeX": [
+          433,
+          434,
+          433,
+          436
+        ],
+        "sleeves": [
+          [
+            28,
+            25,
+            34,
+            92
+          ],
+          [
+            25,
+            23,
+            86,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          140,
+          1,
+          110,
+          108
+        ],
+        "focus": [
+          270,
+          1,
+          109,
+          108
+        ],
+        "combo": [
+          10,
+          111,
+          110,
+          108
+        ],
+        "bonus": [
+          140,
+          111,
+          110,
+          108
+        ],
+        "sleep": [
+          265,
+          111,
+          120,
+          108
+        ]
+      }
+    },
+    {
+      "id": "glm",
+      "name": "labs.glm",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/glm-moods.png"
+      ],
+      "tile": [
+        11,
+        1,
+        107,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 440,
+        "activeX": [
+          441,
+          441,
+          441,
+          441
+        ],
+        "sleeves": [
+          [
+            29,
+            25,
+            39,
+            92
+          ],
+          [
+            32,
+            23,
+            88,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          139,
+          1,
+          112,
+          108
+        ],
+        "focus": [
+          269,
+          1,
+          112,
+          108
+        ],
+        "combo": [
+          10,
+          111,
+          110,
+          108
+        ],
+        "bonus": [
+          140,
+          111,
+          110,
+          108
+        ],
+        "sleep": [
+          267,
+          111,
+          116,
+          108
+        ]
+      }
+    },
+    {
+      "id": "mistral",
+      "name": "labs.mistral",
+      "series": "dolls",
+      "layers": [
+        "characters/ai/mistral-moods.png"
+      ],
+      "tile": [
+        9,
+        1,
+        111,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 428,
+        "activeX": [
+          434,
+          434,
+          433,
+          434
+        ],
+        "sleeves": [
+          [
+            29,
+            25,
+            34,
+            92
+          ],
+          [
+            26,
+            23,
+            87,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          137,
+          1,
+          115,
+          108
+        ],
+        "focus": [
+          267,
+          1,
+          115,
+          108
+        ],
+        "combo": [
+          7,
+          111,
+          116,
+          108
+        ],
+        "bonus": [
+          137,
+          111,
+          115,
+          108
+        ],
+        "sleep": [
+          261,
+          111,
+          128,
+          108
+        ]
+      }
+    },
+    {
+      "id": "chatgpt-pearl",
+      "name": "labs.chatgpt_pearl",
+      "series": "variants",
+      "layers": [
+        "characters/ai/chatgpt-pearl-moods.png"
+      ],
+      "tile": [
+        10,
+        1,
+        109,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 426,
+        "activeX": [
+          424,
+          428,
+          427,
+          425
+        ],
+        "sleeves": [
+          [
+            29,
+            25,
+            36,
+            92
+          ],
+          [
+            26,
+            23,
+            88,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          141,
+          1,
+          108,
+          108
+        ],
+        "focus": [
+          271,
+          1,
+          107,
+          108
+        ],
+        "combo": [
+          11,
+          111,
+          107,
+          108
+        ],
+        "bonus": [
+          142,
+          111,
+          106,
+          108
+        ],
+        "sleep": [
+          263,
+          111,
+          123,
+          108
+        ]
+      }
+    },
+    {
+      "id": "gemini-kitten",
+      "name": "labs.gemini_kitten",
+      "series": "variants",
+      "layers": [
+        "characters/ai/gemini-kitten-moods.png"
+      ],
+      "tile": [
+        10,
+        1,
+        110,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 459,
+        "activeX": [
+          460,
+          461,
+          461,
+          461
+        ],
+        "sleeves": [
+          [
+            31,
+            25,
+            34,
+            92
+          ],
+          [
+            26,
+            23,
+            85,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          141,
+          1,
+          108,
+          108
+        ],
+        "focus": [
+          266,
+          1,
+          117,
+          108
+        ],
+        "combo": [
+          8,
+          111,
+          113,
+          108
+        ],
+        "bonus": [
+          139,
+          111,
+          112,
+          108
+        ],
+        "sleep": [
+          263,
+          111,
+          124,
+          108
+        ]
+      }
+    },
+    {
+      "id": "grok-gold",
+      "name": "labs.grok_gold",
+      "series": "variants",
+      "layers": [
+        "characters/ai/grok-gold-moods.png"
+      ],
+      "tile": [
+        7,
+        1,
+        115,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 440,
+        "activeX": [
+          443,
+          450,
+          446,
+          449
+        ],
+        "sleeves": [
+          [
+            29,
+            25,
+            36,
+            92
+          ],
+          [
+            31,
+            23,
+            92,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          135,
+          1,
+          119,
+          108
+        ],
+        "focus": [
+          265,
+          1,
+          120,
+          108
+        ],
+        "combo": [
+          5,
+          111,
+          119,
+          108
+        ],
+        "bonus": [
+          133,
+          111,
+          123,
+          108
+        ],
+        "sleep": [
+          264,
+          111,
+          121,
+          108
+        ]
+      }
+    },
+    {
+      "id": "kimi-moon",
+      "name": "labs.kimi_moon",
+      "series": "variants",
+      "layers": [
+        "characters/ai/kimi-moon-moods.png"
+      ],
+      "tile": [
+        10,
+        1,
+        110,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 447,
+        "activeX": [
+          456,
+          455,
+          455,
+          452
+        ],
+        "sleeves": [
+          [
+            28,
+            25,
+            33,
+            92
+          ],
+          [
+            29,
+            23,
+            83,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          140,
+          1,
+          110,
+          108
+        ],
+        "focus": [
+          270,
+          1,
+          109,
+          108
+        ],
+        "combo": [
+          10,
+          111,
+          109,
+          108
+        ],
+        "bonus": [
+          140,
+          111,
+          109,
+          108
+        ],
+        "sleep": [
+          264,
+          111,
+          122,
+          108
+        ]
+      }
+    },
+    {
+      "id": "glm-fox",
+      "name": "labs.glm_fox",
+      "series": "variants",
+      "layers": [
+        "characters/ai/glm-fox-moods.png"
+      ],
+      "tile": [
+        11,
+        1,
+        108,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 444,
+        "activeX": [
+          449,
+          453,
+          443,
+          444
+        ],
+        "sleeves": [
+          [
+            32,
+            25,
+            36,
+            92
+          ],
+          [
+            25,
+            23,
+            91,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          140,
+          1,
+          109,
+          108
+        ],
+        "focus": [
+          270,
+          1,
+          110,
+          108
+        ],
+        "combo": [
+          10,
+          111,
+          109,
+          108
+        ],
+        "bonus": [
+          141,
+          111,
+          108,
+          108
+        ],
+        "sleep": [
+          269,
+          111,
+          112,
+          108
+        ]
+      }
+    },
+    {
+      "id": "ernie-ink",
+      "name": "labs.ernie_ink",
+      "series": "variants",
+      "layers": [
+        "characters/ai/ernie-ink-moods.png"
+      ],
+      "tile": [
+        10,
+        1,
+        110,
+        108
+      ],
+      "anchors": {
+        "tip": [
+          603,
+          177
+        ]
+      },
+      "atlasSize": [
+        490,
+        220
+      ],
+      "moods": {
+        "centerX": 437,
+        "activeX": [
+          441,
+          442,
+          441,
+          441
+        ],
+        "sleeves": [
+          [
+            27,
+            25,
+            34,
+            92
+          ],
+          [
+            27,
+            23,
+            86,
+            100
+          ]
+        ],
+        "arms": [
+          [
+            410,
+            4,
+            59,
+            95
+          ],
+          [
+            391,
+            114,
+            97,
+            103
+          ]
+        ],
+        "tap": [
+          138,
+          1,
+          113,
+          108
+        ],
+        "focus": [
+          268,
+          1,
+          114,
+          108
+        ],
+        "combo": [
+          8,
+          111,
+          113,
+          108
+        ],
+        "bonus": [
+          137,
+          111,
+          116,
+          108
+        ],
+        "sleep": [
+          263,
+          111,
+          124,
+          108
+        ]
+      }
+    },
+    {
+      "id": "mikan-cat",
+      "name": "labs.mikan_cat",
+      "series": "cats",
+      "layers": [
+        "characters/mikan-cat/back.svg",
+        "characters/mikan-cat/paw.svg",
+        "characters/mikan-cat/head.svg",
+        "characters/mikan-cat/front.svg",
+        "characters/mikan-cat/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          597,
+          167
+        ]
+      },
+      "coat": "#fff6e7",
+      "shade": "#e9bfa1"
+    },
+    {
+      "id": "luna-cat",
+      "name": "labs.luna_cat",
+      "series": "cats",
+      "layers": [
+        "characters/luna-cat/back.svg",
+        "characters/luna-cat/paw.svg",
+        "characters/luna-cat/head.svg",
+        "characters/luna-cat/front.svg",
+        "characters/luna-cat/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          579,
+          138
+        ]
+      },
+      "coat": "#333953",
+      "shade": "#252a44"
+    },
+    {
+      "id": "mugi-shiba",
+      "name": "labs.mugi_shiba",
+      "series": "dogs",
+      "layers": [
+        "characters/mugi-shiba/back.svg",
+        "characters/mugi-shiba/paw.svg",
+        "characters/mugi-shiba/head.svg",
+        "characters/mugi-shiba/front.svg",
+        "characters/mugi-shiba/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          593,
+          197
+        ]
+      },
+      "coat": "#ec9756",
+      "shade": "#d27441"
+    },
+    {
+      "id": "pancake-corgi",
+      "name": "labs.pancake_corgi",
+      "series": "dogs",
+      "layers": [
+        "characters/pancake-corgi/back.svg",
+        "characters/pancake-corgi/paw.svg",
+        "characters/pancake-corgi/head.svg",
+        "characters/pancake-corgi/front.svg",
+        "characters/pancake-corgi/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          575,
+          218
+        ]
+      },
+      "coat": "#e7a25a",
+      "shade": "#ca6f36"
+    },
+    {
+      "id": "cocoa-pup",
+      "name": "labs.cocoa_pup",
+      "series": "dogs",
+      "layers": [
+        "characters/cocoa-pup/back.svg",
+        "characters/cocoa-pup/paw.svg",
+        "characters/cocoa-pup/head.svg",
+        "characters/cocoa-pup/front.svg",
+        "characters/cocoa-pup/faces.svg"
+      ],
+      "anchors": {
+        "tip": [
+          594,
+          198
+        ]
+      },
+      "coat": "#f4cf9b",
+      "shade": "#d29568"
+    }
+  ],
+  "mouse": [
+    {
+      "id": "milk",
+      "name": "labs.milk",
+      "layers": [
+        "mouse/milk.svg"
+      ],
+      "anchors": {
+        "origin": [
+          139,
+          356
+        ],
+        "click": [
+          126,
+          329
+        ],
+        "wheel": [
+          144,
+          331
+        ]
+      }
+    },
+    {
+      "id": "midnight",
+      "name": "labs.midnight",
+      "layers": [
+        "mouse/midnight.svg"
+      ],
+      "anchors": {
+        "origin": [
+          139,
+          356
+        ],
+        "click": [
+          126,
+          329
+        ],
+        "wheel": [
+          144,
+          331
+        ]
+      }
+    },
+    {
+      "id": "peach",
+      "name": "labs.peach",
+      "layers": [
+        "mouse/peach.svg"
+      ],
+      "anchors": {
+        "origin": [
+          139,
+          356
+        ],
+        "click": [
+          126,
+          329
+        ],
+        "wheel": [
+          144,
+          331
+        ]
+      }
+    },
+    {
+      "id": "sage-mouse",
+      "name": "labs.sage_mouse",
+      "layers": [
+        "mouse/sage.svg"
+      ],
+      "anchors": {
+        "origin": [
+          139,
+          356
+        ],
+        "click": [
+          126,
+          329
+        ],
+        "wheel": [
+          144,
+          331
+        ]
+      }
+    },
+    {
+      "id": "lilac-mouse",
+      "name": "labs.lilac_mouse",
+      "layers": [
+        "mouse/lilac.svg"
+      ],
+      "anchors": {
+        "origin": [
+          139,
+          356
+        ],
+        "click": [
+          126,
+          329
+        ],
+        "wheel": [
+          144,
+          331
+        ]
+      }
+    },
+    {
+      "id": "citrus-mouse",
+      "name": "labs.citrus_mouse",
+      "layers": [
+        "mouse/citrus.svg"
+      ],
+      "anchors": {
+        "origin": [
+          139,
+          356
+        ],
+        "click": [
+          126,
+          329
+        ],
+        "wheel": [
+          144,
+          331
+        ]
+      }
+    },
+    {
+      "id": "abyss-mouse",
+      "name": "labs.abyss_mouse",
+      "layers": [
+        "mouse/abyss.svg"
+      ],
+      "anchors": {
+        "origin": [
+          139,
+          356
+        ],
+        "click": [
+          126,
+          329
+        ],
+        "wheel": [
+          144,
+          331
+        ]
+      }
+    }
+  ],
+  "pad": [
+    {
+      "id": "ocean",
+      "name": "labs.ocean",
+      "layers": [
+        "pad/ocean.svg"
+      ],
+      "anchors": {
+        "dock": [
+          139,
+          356
+        ]
+      }
+    },
+    {
+      "id": "mint",
+      "name": "labs.mint",
+      "layers": [
+        "pad/mint.svg"
+      ],
+      "anchors": {
+        "dock": [
+          139,
+          356
+        ]
+      }
+    },
+    {
+      "id": "cherry",
+      "name": "labs.cherry",
+      "layers": [
+        "pad/cherry.svg"
+      ],
+      "anchors": {
+        "dock": [
+          139,
+          356
+        ]
+      }
+    },
+    {
+      "id": "sage-pad",
+      "name": "labs.sage_pad",
+      "layers": [
+        "pad/sage.svg"
+      ],
+      "anchors": {
+        "dock": [
+          139,
+          356
+        ]
+      }
+    },
+    {
+      "id": "lilac-pad",
+      "name": "labs.lilac_pad",
+      "layers": [
+        "pad/lilac.svg"
+      ],
+      "anchors": {
+        "dock": [
+          139,
+          356
+        ]
+      }
+    },
+    {
+      "id": "citrus-pad",
+      "name": "labs.citrus_pad",
+      "layers": [
+        "pad/citrus.svg"
+      ],
+      "anchors": {
+        "dock": [
+          139,
+          356
+        ]
+      }
+    },
+    {
+      "id": "abyss-pad",
+      "name": "labs.abyss_pad",
+      "layers": [
+        "pad/abyss.svg"
+      ],
+      "anchors": {
+        "dock": [
+          139,
+          356
+        ]
+      }
+    }
+  ],
+  "board": [
+    {
+      "id": "sky",
+      "name": "labs.sky",
+      "layers": [
+        "board/sky.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#303e63",
+        "#fbf8ef",
+        "#c4e4fb",
+        "#ffab57",
+        "#1e3551",
+        "#99b7d4"
+      ],
+      "tone": "light",
+      "accent": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "obsidian",
+      "name": "labs.obsidian",
+      "layers": [
+        "board/obsidian.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#272640",
+        "#424565",
+        "#605f92",
+        "#b898ff",
+        "#f7f4ff",
+        "#232440"
+      ],
+      "tone": "dark",
+      "accent": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "matcha",
+      "name": "labs.matcha",
+      "layers": [
+        "board/matcha.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#486052",
+        "#fff3de",
+        "#b2d4a2",
+        "#f9a879",
+        "#294334",
+        "#9f9871"
+      ],
+      "tone": "light",
+      "accent": [
+        "Escape"
+      ]
+    },
+    {
+      "id": "sakura",
+      "name": "labs.sakura",
+      "tone": "light",
+      "layers": [
+        "board/sakura.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#945773",
+        "#fff6f5",
+        "#ffc5d6",
+        "#ff83af",
+        "#4c2140",
+        "#db679d"
+      ],
+      "accent": [
+        "Escape",
+        "Enter",
+        "Space",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowDown"
+      ]
+    },
+    {
+      "id": "tide",
+      "name": "labs.tide",
+      "tone": "light",
+      "layers": [
+        "board/tide.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#166677",
+        "#f0fcff",
+        "#8ae2e0",
+        "#57d0f4",
+        "#073952",
+        "#40bfc7"
+      ],
+      "accent": [
+        "Escape",
+        "Space",
+        "Enter",
+        "Backspace",
+        "Tab",
+        "ShiftLeft",
+        "ShiftRight"
+      ]
+    },
+    {
+      "id": "sunset",
+      "name": "labs.sunset",
+      "tone": "light",
+      "layers": [
+        "board/sunset.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#693e50",
+        "#fff3d0",
+        "#ffb586",
+        "#ff866b",
+        "#462136",
+        "#e9684c"
+      ],
+      "accent": [
+        "Escape",
+        "Enter",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowDown",
+        "KeyW",
+        "KeyA",
+        "KeyS",
+        "KeyD"
+      ]
+    },
+    {
+      "id": "aurora",
+      "name": "labs.aurora",
+      "tone": "dark",
+      "layers": [
+        "board/aurora.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#191936",
+        "#30385f",
+        "#484586",
+        "#0e6c83",
+        "#fbfbff",
+        "#36efdb"
+      ],
+      "accent": [
+        "Escape",
+        "Enter",
+        "Space",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowDown"
+      ]
+    },
+    {
+      "id": "graphite",
+      "name": "labs.graphite",
+      "tone": "dark",
+      "layers": [
+        "board/graphite.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#191e25",
+        "#32373e",
+        "#545e6e",
+        "#a52f45",
+        "#ffffff",
+        "#f5686e"
+      ],
+      "accent": [
+        "Escape",
+        "Enter",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowDown"
+      ]
+    },
+    {
+      "id": "terminal",
+      "name": "labs.terminal",
+      "tone": "dark",
+      "layers": [
+        "board/terminal.svg"
+      ],
+      "anchors": {
+        "right": 878,
+        "top": 318
+      },
+      "colors": [
+        "#112822",
+        "#1c3831",
+        "#28524b",
+        "#1c5843",
+        "#adffd0",
+        "#62e499"
+      ],
+      "accent": [
+        "Escape",
+        "Enter",
+        "Space",
+        "Backspace",
+        "KeyW",
+        "KeyA",
+        "KeyS",
+        "KeyD"
+      ]
+    }
+  ],
+  "anchors": {
+    "shoulders": [
+      [
+        288,
+        279
+      ],
+      [
+        453,
+        279
+      ]
+    ],
+    "restPaws": [
+      [
+        144,
+        300
+      ],
+      [
+        528,
+        291
+      ]
+    ],
+    "portraitBase": [
+      426,
+      314
+    ],
+    "keyContactOffset": [
+      0,
+      -25
+    ],
+    "handSplitX": 385
+  }
+}

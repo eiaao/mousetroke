@@ -171,7 +171,44 @@ export interface Scope {
   bindings: Binding[];
 }
 
+export interface LabsSettings {
+  acknowledged: boolean;
+  excluded_apps: string[];
+  keyviz: {
+    enabled: boolean;
+    mode: "shortcuts" | "controls" | "all";
+    clicks: boolean;
+    wheel: boolean;
+    collapse: boolean;
+    position: string;
+    size: number;
+    light: boolean;
+    opacity: number;
+    hold_ms: number;
+    rows: number;
+  };
+  pet: {
+    enabled: boolean;
+    show_keys: boolean;
+    show_mouse: boolean;
+    show_pad: boolean;
+    click_through: boolean;
+    character: string;
+    mouse: string;
+    pad: string;
+    board: string;
+    layout: string;
+    enter: string;
+    legends: string;
+    size: number;
+    position: string;
+    display: string;
+    offset: [number, number];
+  };
+}
+
 export interface Settings {
+  labs?: LabsSettings;
   update_check?: boolean;
   /** 发现新版本时是否打开窗口提示。缺省 = true */
   update_notify?: boolean;

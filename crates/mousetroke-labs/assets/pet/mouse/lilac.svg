@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="dusk" x2=".3" y2="1">
+<stop stop-color="#ebdcff"/>
+<stop offset="1" stop-color="#9076da"/>
+</linearGradient>
+</defs>
+<g transform="translate(139 356) rotate(11)">
+<ellipse cy="16" rx="49" ry="48" fill="#16295538"/>
+<g stroke="#1d2c53" stroke-width="5">
+<path d="M-40-19Q-43-53-9-53H9Q43-53 40-19C36 12 53 17 34 37Q23 48 0 48T-34 37C-53 17-36 12-40-19Z" fill="#65569f" transform="translate(0 6)"/>
+<path d="M-40-19Q-43-53-9-53H9Q43-53 40-19C36 12 53 17 34 37Q23 48 0 48T-34 37C-53 17-36 12-40-19Z" fill="url(#dusk)"/>
+</g>
+<path d="M0-51V-6M-38-11Q0 0 38-11" fill="none" stroke="#1d2c53" stroke-width="2.6"/>
+<path d="M-31-30Q-28-43-15-44" fill="none" stroke="#fff5ff" stroke-width="4"/>
+<rect x="-6" y="-37" width="12" height="24" rx="6" fill="#f6f9ff" stroke="#1d2c53" stroke-width="3"/>
+<path d="M-4 1A18 18 0 1 0 14 28Q-9 30-4 1" fill="#fcfaff"/>
+<path d="M10 0Q11 10 21 11Q11 12 10 22Q9 12-1 11Q9 10 10 0M26 19L31 24L26 29L21 24Z" fill="#fff1ad"/>
+</g>
+</svg>

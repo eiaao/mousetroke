@@ -1,0 +1,39 @@
+---
+title: "Funzioni sperimentali"
+description: "Tasti premuti · Cucciolo sul desktop"
+order: 6.5
+---
+
+# Funzioni sperimentali
+
+Nelle impostazioni apri Funzioni sperimentali. Seleziona una scheda per configurare la funzione e vedere un’anteprima con dati di esempio. Entrambe sono disattivate all’inizio. Usa i singoli interruttori e leggi l’avviso alla prima attivazione.
+
+> Le sovrimpressioni sono visibili nelle registrazioni e nelle condivisioni dello schermo. Sospendile prima di digitare password o codici di verifica.
+
+## Tasti premuti
+
+Mostra solo le scorciatoie, aggiungi i controlli come Esc e frecce oppure conferma la visualizzazione di lettere e cifre. Clic e rotellina sono indipendenti. Il raggruppamento unisce le ripetizioni entro 450 ms.
+
+Per impostazione predefinita il cucciolo alterna le zampe senza illuminare i tasti dei caratteri digitati. Scorciatoie e controlli seguono la modalità scelta. Dopo la conferma la modalità individuale mostra i tasti effettivi. Se disattivi la visualizzazione dei tasti, il cucciolo continua a usare la modalità scelta.
+
+Scegli un angolo, il centro in basso o segui il puntatore. Viene mostrata una voce per impostazione predefinita, fino a sei a scelta. Regola dimensione del testo, colore, opacità e durata.
+
+## Cucciolo sul desktop
+
+Combina personaggio, mouse, tappetino e tastiera. Il rilevamento parte da 87 tasti ANSI e cambia la disposizione solo quando la modalità di visualizzazione mostra un tasto del tastierino numerico o il tasto ISO aggiuntivo. Puoi scegliere disposizione, forma di Invio e lingua dei tasti. I fumetti seguono la modalità di visualizzazione.
+
+Filtra i personaggi per gruppo e le tastiere per toni chiari o scuri. Usa il puntatore o le frecce destra e sinistra per provare. Fai clic o premi Invio per scegliere. Il menu contestuale consente anche di cambiare personaggio e tastiera.
+
+Scegli dimensione e angolo. Trascina la mascotte per spostarla. Fai clic destro per cambiarla o nasconderla. Se i clic passano attraverso la mascotte, spostala dall’area di notifica o dalla barra dei menu. Rilascia per salvare o premi Esc per annullare. La modalità di spostamento termina dopo 10 secondi di inattività.
+
+Il menu contestuale consente anche di nascondere il fumetto senza modificare le zampe o la visualizzazione dei tasti. Ripristina la mascotte nascosta dall’area di notifica o dalla barra dei menu. Se la disattivi, riattivala in Funzioni sperimentali. Sul desktop o nelle impostazioni resta ferma se non è possibile determinare il campo attivo.
+
+Puoi nascondere il mouse e il tappetino separatamente nelle impostazioni del compagno o facendo clic con il tasto destro su di lui. Gli stili selezionati vengono mantenuti. Tutti e 27 i compagni hanno sei espressioni. Se digiti molto velocemente, arrossiscono e sudano per la fatica, ma continuano a digitare con la fronte corrugata.
+
+## App escluse
+
+Scegli un’app aperta o digita il nome. × elimina l’esclusione. Terminali e gestori di password comuni sono esclusi. Password, blocco, schermo intero e pausa dei gesti o delle funzioni sperimentali cancellano la vista. I dati restano brevemente in memoria. Il ripristino reimposta entrambe le funzioni e l’elenco.
+
+**Sospendi funzioni sperimentali / Riprendi visualizzazione** · Le sovrimpressioni sono visibili nelle registrazioni e nelle condivisioni dello schermo. Sospendile prima di digitare password o codici di verifica.
+
+Alcuni campi personalizzati possono sfuggire al controllo. Le app con privilegi elevati possono nascondere i tasti. La condivisione di una singola finestra può omettere le sovrapposizioni.

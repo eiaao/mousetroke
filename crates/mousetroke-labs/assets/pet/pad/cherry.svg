@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<pattern id="friendschecks" width="30" height="30" patternUnits="userSpaceOnUse">
+<rect width="30" height="30" fill="#fff0e4"/>
+<path d="M0 0H15V30H0ZM0 0H30V15H0Z" fill="#ff9ba7" fill-opacity=".53" fill-rule="evenodd"/>
+<rect width="15" height="15" fill="#f88c9c"/>
+</pattern>
+</defs>
+<g >
+<path d="M67 293H219 Q234 293 238 311L252 409 Q253 428 234 428H43 Q24 428 28 410L45 312Q48 293 67 293Z" fill="#1d2c53" stroke="#1d2c53" stroke-width="7" transform="translate(0 7)"/>
+<path d="M67 293H219 Q234 293 238 311L252 409 Q253 428 234 428H43 Q24 428 28 410L45 312Q48 293 67 293Z" fill="url(#friendschecks)" stroke="#1d2c53" stroke-width="5" />
+<path d="M75 302H219 Q229 302 231 315L239 405Q241 419 227 419H51Q35 419 38 405L57 315Q60 302 75 302Z" fill="none" stroke="#c55675" stroke-width="2.8" stroke-dasharray="6 8"/>
+</g>
+</svg>

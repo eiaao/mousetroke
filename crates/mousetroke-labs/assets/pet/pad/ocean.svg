@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="friendsgradpad" x1="0" y1="0" x2=".15" y2="1">
+<stop stop-color="#205278"/>
+<stop offset="1" stop-color="#326e8d"/>
+</linearGradient>
+</defs>
+<g >
+<path d="M75 293H220Q238 293 240 314L249 406Q251 428 230 428H46Q23 428 28 406L48 313Q52 293 75 293Z" fill="#1d2c53" stroke="#1d2c53" stroke-width="7" transform="translate(0 7)"/>
+<path d="M75 293H220Q238 293 240 314L249 406Q251 428 230 428H46Q23 428 28 406L48 313Q52 293 75 293Z" fill="url(#friendsgradpad)" stroke="#1d2c53" stroke-width="5" />
+<path d="M75 302H219 Q229 302 231 315L239 405Q241 419 227 419H51Q35 419 38 405L57 315Q60 302 75 302Z" fill="none" stroke="#bcf1fb" stroke-width="2.8" stroke-dasharray="6 8"/>
+</g>
+</svg>

@@ -161,9 +161,11 @@ impl Host for SystemHost {
         });
     }
     fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
+        crate::labs::gesture(&action);
         crate::actions::enqueue(action, target, vars, pos);
     }
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), button: MouseButton) {
+        if let Some(a) = &action { crate::labs::gesture(a); }
         match action {
             // 动作队列轮到它时先补发抬起（要读选中文字的读完再补发），见 actions::enqueue_after_release
             Some(action) => crate::actions::enqueue_after_release(action, target, vars, pos, button),

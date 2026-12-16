@@ -550,6 +550,8 @@ impl Action {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "snake_case")]
 pub struct Settings {
+    #[serde(default, skip_serializing_if = "LabsSettings::is_default")]
+    pub labs: LabsSettings,
     /// 界面语言：`auto`（跟随系统）| `zh-CN` | `en-US`。
     /// 用字符串而不是枚举：将来新增的语言写进配置后，旧版本读到不认识的值也不会解析失败。
     #[serde(default = "default_language", skip_serializing_if = "is_auto")]
@@ -664,9 +666,103 @@ impl Default for WebDav {
     }
 }
 
+/// Pure configuration. Only materialize the optional section after an edit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LabsSettings {
+    pub keyviz: KeyvizSettings,
+    pub pet: PetSettings,
+    pub excluded_apps: Vec<String>,
+    pub acknowledged: bool,
+}
+
+impl LabsSettings {
+    fn is_default(&self) -> bool { self == &Self::default() }
+}
+
+impl Default for LabsSettings {
+    fn default() -> Self {
+        Self {
+            keyviz: KeyvizSettings::default(),
+            pet: PetSettings::default(),
+            excluded_apps: [
+                "1Password", "Bitwarden", "KeePass", "KeePassXC", "Dashlane", "Enpass",
+                "WindowsTerminal", "OpenConsole", "conhost", "cmd", "powershell", "pwsh", "Terminal",
+                "iTerm2", "Alacritty", "WezTerm", "kitty", "Ghostty", "mintty", "putty",
+            ].into_iter().map(String::from).collect(),
+            acknowledged: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all="snake_case")]
+pub enum KeyvizMode {
+    #[default]
+    Shortcuts,
+    Controls,
+    All,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct KeyvizSettings {
+    pub enabled: bool,
+    pub mode: KeyvizMode,
+    pub clicks: bool,
+    pub wheel: bool,
+    pub collapse: bool,
+    pub position: String,
+    pub size: u8,
+    pub light: bool,
+    pub opacity: u8,
+    pub hold_ms: u32,
+    pub rows: u8,
+}
+
+impl Default for KeyvizSettings {
+    fn default() -> Self {
+        Self { enabled: false, mode: KeyvizMode::Shortcuts, clicks: false, wheel: false,
+            collapse: true, position: "bottom_left".into(), size: 1, light: false,
+            opacity: 90, hold_ms: 1200, rows: 1 }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PetSettings {
+    pub enabled: bool,
+    pub show_keys: bool,
+    pub show_mouse: bool,
+    pub show_pad: bool,
+    pub click_through: bool,
+    pub character: String,
+    pub mouse: String,
+    pub pad: String,
+    pub board: String,
+    pub layout: String,
+    pub enter: String,
+    pub legends: String,
+    pub size: u8,
+    pub position: String,
+    pub display: String,
+    pub offset: [i32; 2],
+}
+
+impl Default for PetSettings {
+    fn default() -> Self {
+        Self { enabled: false, show_keys: true, show_mouse: true, show_pad: true, click_through: false,
+            character: "niangao-cat".into(), mouse: "milk".into(),
+            pad: "ocean".into(), board: "sky".into(), layout: "auto".into(),
+            enter: "auto".into(), legends: "auto".into(), size: 1, position: "bottom_right".into(),
+            display: String::new(), offset: [0, 0] }
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            labs: LabsSettings::default(),
             language: default_language(),
             theme: UiTheme::System,
             drag_timeout_ms: 500,

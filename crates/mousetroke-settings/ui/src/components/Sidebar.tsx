@@ -16,7 +16,7 @@ import { dropAt, memberKey, reordered, type DragSource, type Drop, type FolderBo
 export type { NavCommand } from "./SidebarMenu";
 
 /** `member`：分组里还没有单独设置的程序（没有独立手势），按程序标识打开。 */
-export type View = { kind: "scope"; index: number } | { kind: "member"; exe: string } | { kind: "gestures" } | { kind: "prefs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
+export type View = { kind: "scope"; index: number } | { kind: "member"; exe: string } | { kind: "gestures" } | { kind: "prefs" } | { kind: "labs" } | { kind: "data" } | { kind: "stats" } | { kind: "about" };
 
 const EXPANDED_KEY = "mousetroke.sidebar.expanded";
 
@@ -496,6 +496,10 @@ export function Sidebar({
         <button type="button" className={`nav-item ${view.kind === "stats" ? "on" : ""}`} onClick={() => choose({ kind: "stats" })}>
           <NavIcon kind="stats" />
           {t("ui.sidebar.stats")}
+        </button>
+        <button type="button" className={`nav-item ${view.kind === "labs" ? "on" : ""}`} onClick={() => choose({ kind: "labs" })}>
+          <NavIcon kind="labs" />
+          <span className="nav-label" title={t("labs.title")}>{t("labs.title")}</span>
         </button>
         <button type="button" className={`nav-item ${view.kind === "about" ? "on" : ""}`} onClick={() => choose({ kind: "about" })}>
           <NavIcon kind="about" />

@@ -19,6 +19,7 @@ Estes guias cobrem Windows e macOS. O suporte ao Mac está em beta; as diferenç
 - [Biblioteca de ações](action-library.md): pesquisar ações predefinidas, definir parâmetros e verificar a disponibilidade por plataforma.
 - [Ações](actions.md): escolher o que um gesto faz, incluindo a pesquisa na web com o texto selecionado.
 - [Regras por aplicativo](per-app.md): substituições, exclusões e o comportamento em tela cheia.
+- [Recursos experimentais · Teclas pressionadas / Mascote da área de trabalho](labs.md)
 
 ## Enviar atalhos e escrever scripts
 

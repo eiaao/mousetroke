@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" stroke-linejoin="round" stroke-linecap="round">
+<g stroke="#1d2c53" fill="#1d2c53" stroke-width="6">
+<ellipse cx="139" cy="364" rx="108" ry="72"/>
+<ellipse cx="139" cy="357" rx="108" ry="72" fill="#fa933c" stroke-width="5"/>
+</g>
+<g transform="translate(139 357) scale(1 .665)">
+<circle r="99" fill="#fff2cc"/>
+<defs>
+<path id="wedge" d="M-26-87Q0-97 26-87Q32-84 27-74L4-14Q0-8-4-14L-27-74Q-32-84-26-87Z"/>
+</defs>
+<g id="zest">
+<use href="#wedge" fill="#ffae43"/>
+<use href="#wedge" fill="#ff8938" transform="rotate(45)"/>
+<path d="M-18-78Q-9-81 2-80M50-62l5 6" stroke="#ffdf90" stroke-width="7"/>
+</g>
+<use href="#zest" transform="rotate(90)"/>
+<use href="#zest" transform="rotate(180)"/>
+<use href="#zest" transform="rotate(270)"/>
+</g>
+</svg>

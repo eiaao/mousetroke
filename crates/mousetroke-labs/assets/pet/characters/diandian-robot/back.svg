@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="friendsgradface" x1="0" y1="0" x2=".15" y2="1">
+<stop stop-color="#343351"/>
+<stop offset="1" stop-color="#4f5471"/>
+</linearGradient>
+<linearGradient id="friendsgradcoat" x1="0" y1="0" x2=".15" y2="1">
+<stop stop-color="#ffffff"/>
+<stop offset="1" stop-color="#fbfbff"/>
+</linearGradient>
+<linearGradient id="friendsgradblue" x1="0" y1="0" x2=".15" y2="1">
+<stop stop-color="#65d5fb"/>
+<stop offset="1" stop-color="#50d0ff"/>
+</linearGradient>
+</defs>
+<g transform="translate(-54 0) rotate(0)">
+<g >
+<g transform="translate(663 160) rotate(0)">
+<ellipse cx="2" cy="-10" rx="41" ry="41" fill="transparent" stroke="none" stroke-width="0"/>
+<path d="M-15 -6L10 -37Q16 -42 10 -13L7 -4L46 -23" fill="none" stroke="#119bd9" stroke-width="9" />
+<path d="M-15 -6L10 -37Q16 -42 10 -13L7 -4L46 -23" fill="none" stroke="#7de7ff" stroke-width="4" />
+</g>
+</g>
+<path d="M307 316Q303 205 424 205Q548 205 541 316Z" fill="#fbfbff" stroke="#1d2c53" stroke-width="6" />
+<ellipse cx="424" cy="305" rx="68" ry="47" fill="#fff3e6" stroke="none" stroke-width="0"/>
+<rect x="392" y="243" width="64" height="45" rx="16" fill="#65caff" stroke="#1d2c53" stroke-width="6"/>
+<g transform="translate(424 165) rotate(0)">
+<g transform="scale(-1 1)">
+<ellipse cx="150" cy="12" rx="41" ry="53" fill="url(#friendsgradblue)" stroke="#1d2c53" stroke-width="7"/>
+<path d="M173 -16l-6 7" fill="none" stroke="#e1fbff" stroke-width="6" />
+</g>
+<g transform="scale(1 1)">
+<ellipse cx="150" cy="12" rx="41" ry="53" fill="url(#friendsgradblue)" stroke="#1d2c53" stroke-width="7"/>
+<path d="M173 -16l-6 7" fill="none" stroke="#e1fbff" stroke-width="6" />
+</g>
+<path d="M-157 13C-157 -75 -111 -99 0 -99C111 -99 157 -75 157 13C157 92 109 102 0 102C-109 102 -157 92 -157 13Z" fill="url(#friendsgradcoat)" stroke="#1d2c53" stroke-width="7" />
+<path d="M-124 21Q-124 -56 -39 -56H39Q124 -56 124 21Q124 80 52 78H-52Q-124 80 -124 21Z" fill="url(#friendsgradface)" stroke="#1d2c53" stroke-width="6" />
+<path d="M-92 -21Q-81 -31 -61 -33" fill="none" stroke="#abaec8" stroke-width="9" />
+<g transform="scale(-1 1)">
+<path d="M82 39l-3 8M94 39l-3 8" fill="none" stroke="#ffa8bb" stroke-width="6" />
+</g>
+<g transform="scale(1 1)">
+<path d="M82 39l-3 8M94 39l-3 8" fill="none" stroke="#ffa8bb" stroke-width="6" />
+</g>
+<g >
+<path d="M66 -94l12 -31 18 8-13 29Z" fill="#e8f3ff" stroke="#1d2c53" stroke-width="5" />
+<ellipse cx="90" cy="-129" rx="22" ry="22" fill="url(#friendsgradblue)" stroke="#1d2c53" stroke-width="6"/>
+<ellipse cx="85" cy="-137" rx="6" ry="5" fill="#edffff" stroke="none" stroke-width="0"/>
+</g>
+</g>
+</g>
+</svg>

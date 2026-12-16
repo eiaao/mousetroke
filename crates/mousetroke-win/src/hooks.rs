@@ -102,6 +102,7 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
     if let Some(path) = cfg_path { crate::update::start_automatic(path, update_check, update_notify); }
 
     install_hooks()?;
+    crate::engine::with_engine(|e| crate::labs::configure(e.config(), crate::tray::cfg_path()));
     crate::log!("引擎已启动：钩子/托盘/热键就绪（托盘菜单或 Ctrl+C 退出）");
     unsafe {
         let mut msg = MSG::default();
@@ -110,6 +111,7 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
             DispatchMessageW(&msg);
         }
     }
+    crate::labs::stop();
     crate::watchdog::stop();
     unhook();
     crate::log!("引擎退出");
@@ -240,6 +242,8 @@ fn forward(ev: InputEvent, injected: bool, code: i32, wparam: WPARAM, lparam: LP
     let t0 = std::time::Instant::now();
     let verdict = crate::engine::with_engine(|e| e.handle_input(ev, injected));
     let swallow = verdict == Some(Verdict::Swallow);
+    // The original injected argument is engine-specific. Labs reads the raw LL flags.
+    crate::labs::observe(ev, swallow, injected, lparam);
     // 回调太慢会被系统判超时：事件不等我们的结果就放行（右键菜单/点击错乱的根源），记下来
     let ms = t0.elapsed().as_millis();
     if ms >= 20 {

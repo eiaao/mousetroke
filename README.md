@@ -26,6 +26,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Config sync over WebDAV: keep a copy of the configuration on Jianguoyun or another WebDAV server and
   download it on another computer; the uploaded copy leaves out the account and app password
 - Show or hide the trail, the direction arrows and the gesture name separately, with a live preview
+- [Experimental features](docs/guide/en/labs.md) include optional keystroke overlays and a desktop pet with interchangeable gear
 - Pauses automatically for fullscreen games, video and presentations, with global and per-app controls; `Win+Esc` pauses any time
 - About 19 MB of memory; a single exe (≈16 MB) or a portable zip; 11 interface languages
 

@@ -99,9 +99,11 @@ impl Host for SystemHost {
         std::thread::spawn(move || if click { input::replay_click(btn) } else { input::replay_down(btn) });
     }
     fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
+        crate::labs::gesture(&action);
         std::thread::spawn(move || execute(action, target.map(Into::into), vars, pos));
     }
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, mut vars: Vars, pos: (i32, i32), btn: MouseButton) {
+        if let Some(a) = &action { crate::labs::gesture(a); }
         std::thread::spawn(move || {
             let (platform, lang) = (mousetroke_core::caps::Platform::Windows, mousetroke_core::i18n::lang());
             if let Some((action, command)) = action.clone().and_then(|a| vars::clipboard_command(&a, platform, lang).map(|c| (a, c))) {
