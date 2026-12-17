@@ -34,6 +34,8 @@ Se você pressionar teclas ou clicar botões do mouse sem mover o mouse depois d
 
 Ao soltar o botão esquerdo, o Mousetroke repassa primeiro a soltura ao app e depois executa a ação, então ações como selecionar tudo ou renomear não são desfeitas por esse clique. Ações que usam o texto selecionado (como pesquisar ou traduzir a seleção, ou uma URL ou um comando com `%MS_SELECTED_TEXT%`) leem o texto antes de soltar, e uma ação que só copia ou recorta (Ctrl+C ou Ctrl+X no Windows, ⌘C ou ⌘X no Mac) também é executada antes de soltar. Se a ação é um script Lua, um menu ou uma cópia junto com outras teclas, segurar parado sobre um texto já selecionado pode perder a seleção; use uma das ações acima.
 
+Você também pode adicionar uma única etapa de roda (Para cima ou Para baixo em **Girar a roda**), para usos como ajustar o volume segurando o botão esquerdo: pressione o botão esquerdo sem mover o mouse e gire a roda; a ação é executada a cada passo, quantas vezes você girar. Se você moveu o mouse depois de pressionar (por exemplo, rolando enquanto seleciona texto) ou algum passo da roda já chegou ao app durante esse clique, a roda vai para o app normalmente. A roda deve ser a única etapa e não pode ser combinada com teclas. O app continua recebendo o pressionar e o soltar do botão esquerdo, então ao soltar acontece um clique onde você pressionou; o mais seguro é segurar sobre uma área vazia ou a área de trabalho.
+
 Para gestos direcionais, **Executar assim que reconhecer** executa sem esperar a soltura. Isso serve para ações repetidas com a roda. Formas sempre esperam a soltura. **Não mostrar o nome do gesto ao desenhar** oculta o nome desse vínculo.
 
 ## Reconhecimento e aparência

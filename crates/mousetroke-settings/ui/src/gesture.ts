@@ -338,10 +338,12 @@ export function isLeftKeyTag(key: string): boolean {
   return key.startsWith("kb:") && !isModifierVk(Number(key.slice(3)));
 }
 
-/** “按住左键 + 键”手势（#163、#190），与引擎 `is_left_keys_pattern` 一致。 */
+/** “按住左键 + 键”手势（#163、#190），或单独一步“按住左键 + 滚轮”（#217），与引擎 `is_left_keys_pattern` 一致。 */
 export function isLeftKeysPattern(pattern: Step[]): boolean {
   const [first, ...rest] = pattern;
-  return first?.type === "press" && first.key === "mouse:left" && rest.length > 0 && rest.every((s) => s.type === "press" && isLeftKeyTag(s.key));
+  if (!(first?.type === "press" && first.key === "mouse:left")) return false;
+  if (rest.length === 1 && rest[0].type === "press" && rest[0].key.startsWith("wheel:")) return true;
+  return rest.length > 0 && rest.every((s) => s.type === "press" && isLeftKeyTag(s.key));
 }
 
 /** 侧键：单独按下就能触发（短按、长按，#209）。 */
@@ -350,7 +352,7 @@ export function isSideButton(b: MouseButton): boolean {
 }
 
 export function hasConflictPattern(pattern: Step[]): boolean {
-  // 左键开头的只有“左键 + 键盘键”能生效，缺键或混了别的步骤都算未完成
+  // 左键开头的只有“左键 + 键”或“左键 + 滚轮”能生效，缺键或混了别的步骤都算未完成
   if (pattern[0]?.type === "press" && pattern[0].key === "mouse:left") return isLeftKeysPattern(pattern);
   // 侧键单独按（可带修饰键、可长按）就是完整的手势
   const m = decompose(pattern);

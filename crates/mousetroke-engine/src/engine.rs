@@ -166,6 +166,12 @@ struct LeftHold {
     presses: Vec<PatternKey>,
     /// 超时未按键：本次按住不再拦截。
     expired: bool,
+    /// 离开按下点超过点击容差：在拖选或拖动，滚轮交给程序（#217）。
+    moved: bool,
+    /// 这次按住已有滚轮交给了程序：之后的滚轮也交给程序，不一半翻页一半执行。
+    wheel_passed: bool,
+    /// 这次按住执行过“左键 + 滚轮”：之后按的键交给程序，松开时结束显示。
+    wheel_ran: bool,
 }
 
 impl Capture {
@@ -725,6 +731,9 @@ impl Engine {
             c.state == CaptureState::Active && !c.moved && c.is_plain_click() && c.started.elapsed() > drag_timeout && self.awaiting_long_press(c)
         });
         let Some(cap) = &mut self.capture else {
+            if let Some(hold) = &mut self.left_hold {
+                hold.moved |= (x - hold.pos.0).abs().max((y - hold.pos.1).abs()) > slop;
+            }
             self.detect_edge(x, y);
             return Verdict::Pass;
         };
@@ -783,7 +792,7 @@ impl Engine {
 
     fn on_wheel(&mut self, delta: i32) -> Verdict {
         let Some(cap) = &self.capture else {
-            return Verdict::Pass;
+            return self.left_hold_wheel(delta);
         };
         match cap.state {
             CaptureState::Passthrough => return Verdict::Pass,
@@ -896,7 +905,7 @@ impl Engine {
         if self.host.ignore_target(&target) || self.host.is_settings_target(&target) || matcher::gestures_off(&self.cfg, target.is_desktop, target.exe.as_deref()) {
             return;
         }
-        self.left_hold = Some(LeftHold { target, pos: (x, y), started: Instant::now(), presses: Vec::new(), expired: false });
+        self.left_hold = Some(LeftHold { target, pos: (x, y), started: Instant::now(), presses: Vec::new(), expired: false, moved: false, wheel_passed: false, wheel_ran: false });
     }
 
     /// 按住左键时按下一个键：能接上某个左键手势才吞下，否则放行。
@@ -904,7 +913,7 @@ impl Engine {
         let Some(hold) = &mut self.left_hold else {
             return Verdict::Pass;
         };
-        if hold.expired || matcher::is_modifier_vk(vk) || vk >= 0xFF {
+        if hold.expired || hold.wheel_ran || matcher::is_modifier_vk(vk) || vk >= 0xFF {
             return Verdict::Pass;
         }
         if hold.presses.is_empty() && hold.started.elapsed() > LEFT_KEYS_TIMEOUT {
@@ -939,7 +948,7 @@ impl Engine {
     /// 按住左键时按下别的鼠标键（#190，如“选中文字时点右键复制”）：能接上某个左键手势才吞下按下和抬起。
     /// 不受 [`LEFT_KEYS_TIMEOUT`] 限制：拖选长文字常超过 3 秒，而超时只为不误拦打字。
     fn left_hold_button(&mut self, btn: MouseButton) -> bool {
-        let Some(hold) = &mut self.left_hold else {
+        let Some(hold) = self.left_hold.as_mut().filter(|h| !h.wheel_ran) else {
             return false;
         };
         let mut presses = hold.presses.clone();
@@ -954,6 +963,41 @@ impl Engine {
         self.swallowed_buttons.push(btn);
         self.show_left_hold_live();
         true
+    }
+
+    /// 按住左键滚滚轮（#217）：按下后没移动、还没按别的键时，命中“左键 + 滚轮”就立即执行，每格一次。
+    /// 左键的按下和松开照常交给程序；没命中的滚轮交给程序，这次按住之后的滚轮也不再拦。
+    fn left_hold_wheel(&mut self, delta: i32) -> Verdict {
+        let Some(hold) = &mut self.left_hold else {
+            return Verdict::Pass;
+        };
+        if hold.moved || hold.wheel_passed || !hold.presses.is_empty() {
+            hold.wheel_passed = true;
+            return Verdict::Pass;
+        }
+        let (target, (x, y)) = (hold.target.clone(), hold.pos);
+        let steps = matcher::build_steps(Trigger::Button(MouseButton::Left), &[PatternKey::Wheel(delta.signum())], None);
+        self.target = Some(target);
+        let Some(b) = self.match_steps(&[steps], &[], None) else {
+            if let Some(hold) = &mut self.left_hold {
+                hold.wheel_passed = true;
+            }
+            return Verdict::Pass;
+        };
+        if let Some(hold) = &mut self.left_hold {
+            hold.wheel_ran = true;
+        }
+        crate::log!("手势命中: {}（左键 + 滚轮，作用域 {}）", b.name, self.scope_name());
+        self.vars = self.build_vars(x, y);
+        self.last_pos = (x, y);
+        self.active_at = Some(Instant::now());
+        if self.live_label.is_none() {
+            self.label_at = self.host.label_anchor(x, y);
+            self.overlay.start_session(x, y);
+        }
+        self.show_label(&b, true);
+        self.run_binding(&b);
+        Verdict::Swallow
     }
 
     /// 按住左键后依次按下 `presses`，能否接上某个有效的“左键 + 键”手势。
@@ -972,6 +1016,9 @@ impl Engine {
     /// 松开左键：整串命中则吞下抬起，交给平台补发抬起并执行动作；否则放行。
     fn finish_left_hold(&mut self, hold: LeftHold) -> Verdict {
         if hold.presses.is_empty() {
+            if hold.wheel_ran {
+                self.end_visuals(true);
+            }
             return Verdict::Pass;
         }
         let steps = matcher::build_steps(Trigger::Button(MouseButton::Left), &hold.presses, None);

@@ -34,6 +34,8 @@ If you press keys or click mouse buttons without moving after pressing the left 
 
 When you release the left button, Mousetroke passes the release to the app first and then runs the action, so actions such as select all or rename aren't undone by that click. Actions that use the selected text (such as searching or translating the selection, or a URL or command containing `%MS_SELECTED_TEXT%`) read the text before the release, and an action that only copies or cuts (Ctrl+C or Ctrl+X on Windows, ⌘C or ⌘X on Mac) also runs before the release. If the action is a Lua script, a menu, or a copy combined with other keys, holding still on text that is already selected may lose the selection; use one of the actions above instead.
 
+You can also add a single wheel step (Up or Down under **Scroll the wheel**), for uses such as holding the left button to adjust the volume: press the left button, keep the mouse still and scroll, and the action runs once per notch, as many times as you scroll. If you moved after pressing (for example, scrolling while drag-selecting text), or a notch already went to the app during this hold, the wheel goes to the app as usual. The wheel must be the only step and can't be combined with keys. The left press and release still reach the app, so releasing still clicks where you pressed; holding over an empty area or the desktop is safest.
+
 
 For directional gestures, **Run as soon as recognized** runs without waiting for release. It suits repeated wheel actions. Shapes always wait for release. **Don’t show the gesture name while drawing** hides the name for that binding.
 
