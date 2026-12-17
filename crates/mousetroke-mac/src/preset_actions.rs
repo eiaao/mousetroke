@@ -10,6 +10,7 @@ pub use mousetroke_core::action_geometry::Monitor;
 
 mod datetime;
 mod main_thread;
+mod mic;
 mod power;
 pub use datetime::local_now;
 pub(crate) use main_thread::on_main;
@@ -77,45 +78,42 @@ pub(crate) fn execute(
     }
 }
 
-fn osascript(script: &str) -> Result<String, String> {
-    let out = std::process::Command::new("/usr/bin/osascript")
-        .args(["-e", script])
-        .output()
-        .map_err(|e| format!("Run osascript failed: {e}"))?;
-    if !out.status.success() {
-        return Err(format!("osascript exited with {}", out.status));
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
-}
-
-/// 静音前的输入音量（只在本次运行内记住）。
+/// 静音前的输入音量（只在本次运行内记住）：给没有静音开关、用音量 0 模拟静音的设备用。
 static MIC_BEFORE_MUTE: std::sync::Mutex<Option<u8>> = std::sync::Mutex::new(None);
 
-/// 输入音量（AppleScript）。Mac 没有麦克风静音开关，静音切换用音量 0 模拟。
+/// 默认录音设备的音量和静音。调音量不碰设备的静音；静音切换用设备自己的开关，不改音量，
+/// 设备没有静音开关时才用音量 0 模拟。
 fn mic_volume(change: LevelChange) -> Result<(), String> {
     use mousetroke_core::i18n::{keys, t, tf};
-    let current = match osascript("input volume of (get volume settings)").ok().and_then(|v| v.parse::<u8>().ok()) {
-        Some(v) => v.min(100),
-        None => {
-            // 没有录音设备：只给友好提示，不再当执行失败报出技术错误
-            crate::log!("麦克风音量：读不到输入音量");
+    let result = (|| -> Result<String, String> {
+        let mic = mic::Mic::default_input()?;
+        let LevelChange::ToggleMute { restore } = change else {
+            let level = change.level_from(mic.volume()?);
+            mic.set_volume(level)?;
+            return Ok(tf(keys::OVERLAY_MIC_VOLUME, &[("value", &level.to_string())]));
+        };
+        let muted = match mic.muted()? {
+            Some(muted) => {
+                mic.set_muted(!muted)?;
+                !muted
+            }
+            None => {
+                let mut remembered = MIC_BEFORE_MUTE.lock().unwrap_or_else(|e| e.into_inner());
+                let level = LevelChange::toggle_by_level(mic.volume()?, &mut remembered, restore);
+                mic.set_volume(level)?;
+                level == 0
+            }
+        };
+        Ok(t(if muted { keys::OVERLAY_MIC_MUTED } else { keys::OVERLAY_MIC_UNMUTED }).to_string())
+    })();
+    match result {
+        Ok(msg) => mousetroke_engine::push_toast(msg, 900),
+        Err(e) => {
+            // 没有录音设备：只给友好提示，不当执行失败报出技术错误
+            crate::log!("麦克风音量：{e}");
             mousetroke_engine::push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
-            return Ok(());
         }
-    };
-    let level = match change {
-        LevelChange::ToggleMute { restore } => {
-            let mut remembered = MIC_BEFORE_MUTE.lock().unwrap_or_else(|e| e.into_inner());
-            LevelChange::toggle_by_level(current, &mut remembered, restore)
-        }
-        _ => change.level_from(current),
-    };
-    osascript(&format!("set volume input volume {level}"))?;
-    let msg = match change {
-        LevelChange::ToggleMute { .. } => t(if level == 0 { keys::OVERLAY_MIC_MUTED } else { keys::OVERLAY_MIC_UNMUTED }).to_string(),
-        _ => tf(keys::OVERLAY_MIC_VOLUME, &[("value", &level.to_string())]),
-    };
-    mousetroke_engine::push_toast(msg, 900);
+    }
     Ok(())
 }
 

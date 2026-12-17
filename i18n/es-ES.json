@@ -1720,6 +1720,6 @@
   "preset.note.accessibility": "Requiere permiso de Accesibilidad.",
   "preset.note.fun_no_capture": "En Mac no se captura la pantalla, así que el escritorio en sí no se rompe ni se deforma.",
   "preset.note.mic_mute_windows": "Windows usa el interruptor de silencio del micrófono del sistema y no cambia el volumen, por lo que no se usa el valor de restauración de abajo.",
-  "preset.note.mic_mute_mac": "En Mac no hay interruptor de silencio del micrófono: al silenciar se baja el volumen de entrada a 0 y se recuerda el volumen anterior; al reactivar se restaura. Si no hay ningún volumen recordado (por ejemplo, si se reinició Mousetroke), se restaura al valor indicado abajo.",
+  "preset.note.mic_mute_mac": "Si el dispositivo de entrada tiene su propio interruptor de silencio, se alterna y el volumen no cambia. En dispositivos sin él, al silenciar se baja el volumen de entrada a 0 y se recuerda el volumen anterior, y al reactivar se restaura; si no hay ningún volumen recordado (por ejemplo, si se reinició Mousetroke), se restaura al valor indicado abajo.",
   "config.recovery_readable": "La configuración ya se puede leer. Vuelve a abrir Ajustes antes de continuar."
 }

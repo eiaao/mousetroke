@@ -1720,6 +1720,6 @@
   "preset.note.accessibility": "Requer permissão de Acessibilidade.",
   "preset.note.fun_no_capture": "No Mac a tela não é capturada, então a própria área de trabalho não se parte nem se deforma.",
   "preset.note.mic_mute_windows": "O Windows usa o botão de silêncio do microfone do sistema e não altera o volume, então o valor de restauração abaixo não é usado.",
-  "preset.note.mic_mute_mac": "O Mac não tem botão de silêncio do microfone: ao silenciar, o volume de entrada vai para 0 e o volume anterior é guardado; ao reativar, ele é restaurado. Se não houver volume guardado (por exemplo, o Mousetroke foi reiniciado), usa-se o valor definido abaixo.",
+  "preset.note.mic_mute_mac": "Se o dispositivo de entrada tiver um botão de silêncio próprio, ele é alternado e o volume não muda. Em dispositivos sem esse botão, ao silenciar o volume de entrada vai para 0 e o volume anterior é guardado, e ao reativar ele é restaurado; se não houver volume guardado (por exemplo, o Mousetroke foi reiniciado), usa-se o valor definido abaixo.",
   "config.recovery_readable": "A configuração já pode ser lida. Reabra as configurações antes de continuar."
 }

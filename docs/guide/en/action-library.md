@@ -155,7 +155,7 @@ The tables below are generated from the registry and include all 87 entries. ✓
 | Microphone volume up<br>`media.mic_volume_up` | Raises the volume of the default recording device. | Step per action (%) (`step`): default `10` | ✓ | ✓ |
 | Microphone volume down<br>`media.mic_volume_down` | Lowers the volume of the default recording device. | Step per action (%) (`step`): default `10` | ✓ | ✓ |
 | Set microphone volume<br>`media.mic_set_volume` | Sets the volume of the default recording device to a fixed value. | Volume (%) (`level`): default `50` | ✓ | ✓ |
-| Toggle microphone mute<br>`media.mic_mute` | Mutes the microphone; run it again to unmute. | Restore to when unmuting (%) (`restore`): default `50` | ✓<br>Windows uses the system microphone mute switch and doesn’t change the volume, so the restore value below isn’t used. | ✓<br>Macs have no microphone mute switch: muting sets the input volume to 0 and remembers the previous volume; unmuting restores it. If no volume was remembered (for example, Mousetroke was restarted), it restores to the value set below. |
+| Toggle microphone mute<br>`media.mic_mute` | Mutes the microphone; run it again to unmute. | Restore to when unmuting (%) (`restore`): default `50` | ✓<br>Windows uses the system microphone mute switch and doesn’t change the volume, so the restore value below isn’t used. | ✓<br>If the input device has its own mute switch, it is toggled and the volume is left unchanged. For devices without one, muting sets the input volume to 0 and remembers the previous volume, and unmuting restores it; if no volume was remembered (for example, Mousetroke was restarted), it restores to the value set below. |
 
 ### Open
 

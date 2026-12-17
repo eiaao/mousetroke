@@ -1720,6 +1720,6 @@
   "preset.note.accessibility": "Nécessite l’autorisation Accessibilité.",
   "preset.note.fun_no_capture": "Sur Mac, l’écran n’est pas capturé : le bureau lui-même ne se brise ni ne se déforme.",
   "preset.note.mic_mute_windows": "Windows utilise l’interrupteur de sourdine du micro du système et ne modifie pas le volume ; la valeur de restauration ci-dessous n’est donc pas utilisée.",
-  "preset.note.mic_mute_mac": "Le Mac n’a pas d’interrupteur de sourdine du micro : la sourdine met le volume d’entrée à 0 et mémorise l’ancien volume ; la réactivation le rétablit. Si aucun volume n’a été mémorisé (par exemple après un redémarrage de Mousetroke), le volume revient à la valeur définie ci-dessous.",
+  "preset.note.mic_mute_mac": "Si le périphérique d’entrée a son propre interrupteur de sourdine, il est basculé et le volume ne change pas. Pour les périphériques qui n’en ont pas, la sourdine met le volume d’entrée à 0 et mémorise l’ancien volume, et la réactivation le rétablit ; si aucun volume n’a été mémorisé (par exemple après un redémarrage de Mousetroke), le volume revient à la valeur définie ci-dessous.",
   "config.recovery_readable": "Le fichier de configuration est maintenant lisible. Rouvrez les réglages avant de continuer."
 }

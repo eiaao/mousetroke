@@ -1720,6 +1720,6 @@
   "preset.note.accessibility": "Richiede il permesso Accessibilità.",
   "preset.note.fun_no_capture": "Su Mac lo schermo non viene catturato, quindi il desktop in sé non si spezza né si deforma.",
   "preset.note.mic_mute_windows": "Windows usa l’interruttore di silenziamento del microfono di sistema e non cambia il volume, quindi il valore di ripristino qui sotto non viene usato.",
-  "preset.note.mic_mute_mac": "Il Mac non ha un interruttore di silenziamento del microfono: silenziando, il volume di ingresso va a 0 e il volume precedente viene ricordato; riattivando, viene ripristinato. Se non c’è un volume ricordato (ad esempio Mousetroke è stato riavviato), si usa il valore impostato qui sotto.",
+  "preset.note.mic_mute_mac": "Se il dispositivo di ingresso ha un proprio interruttore di silenziamento, viene attivato o disattivato senza cambiare il volume. Per i dispositivi che non ce l’hanno, silenziando il volume di ingresso va a 0 e il volume precedente viene ricordato, e riattivando viene ripristinato; se non c’è un volume ricordato (ad esempio Mousetroke è stato riavviato), si usa il valore impostato qui sotto.",
   "config.recovery_readable": "Il file di configurazione è ora leggibile. Riapri Impostazioni prima di continuare."
 }

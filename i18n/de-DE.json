@@ -1720,6 +1720,6 @@
   "preset.note.accessibility": "Erfordert die Berechtigung Bedienungshilfen.",
   "preset.note.fun_no_capture": "Auf dem Mac wird der Bildschirm nicht aufgenommen, daher bricht oder verzerrt sich der Desktop selbst nicht.",
   "preset.note.mic_mute_windows": "Windows verwendet den System-Schalter zum Stummschalten des Mikrofons und ändert die Lautstärke nicht, deshalb wird der Wiederherstellungswert unten nicht benötigt.",
-  "preset.note.mic_mute_mac": "Der Mac hat keinen Schalter zum Stummschalten des Mikrofons: Beim Stummschalten wird die Eingangslautstärke auf 0 gesetzt und die bisherige Lautstärke gemerkt; beim Einschalten wird sie wiederhergestellt. Ist keine Lautstärke gemerkt (z. B. weil Mousetroke neu gestartet wurde), wird der unten eingestellte Wert verwendet.",
+  "preset.note.mic_mute_mac": "Hat das Eingabegerät einen eigenen Stummschalter, wird dieser umgeschaltet und die Lautstärke bleibt unverändert. Bei Geräten ohne Stummschalter wird beim Stummschalten die Eingangslautstärke auf 0 gesetzt und die bisherige Lautstärke gemerkt, beim Einschalten wird sie wiederhergestellt; ist keine Lautstärke gemerkt (z. B. weil Mousetroke neu gestartet wurde), wird der unten eingestellte Wert verwendet.",
   "config.recovery_readable": "Die Konfiguration ist wieder lesbar. Öffne die Einstellungen erneut, bevor du fortfährst."
 }

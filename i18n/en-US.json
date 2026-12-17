@@ -1720,6 +1720,6 @@
   "preset.note.accessibility": "Requires Accessibility permission.",
   "preset.note.fun_no_capture": "On Mac the screen isn’t captured, so the desktop itself doesn’t break apart or warp.",
   "preset.note.mic_mute_windows": "Windows uses the system microphone mute switch and doesn’t change the volume, so the restore value below isn’t used.",
-  "preset.note.mic_mute_mac": "Macs have no microphone mute switch: muting sets the input volume to 0 and remembers the previous volume; unmuting restores it. If no volume was remembered (for example, Mousetroke was restarted), it restores to the value set below.",
+  "preset.note.mic_mute_mac": "If the input device has its own mute switch, it is toggled and the volume is left unchanged. For devices without one, muting sets the input volume to 0 and remembers the previous volume, and unmuting restores it; if no volume was remembered (for example, Mousetroke was restarted), it restores to the value set below.",
   "config.recovery_readable": "The config file is readable now. Reopen Settings before continuing."
 }

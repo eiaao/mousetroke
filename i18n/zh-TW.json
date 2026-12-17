@@ -1720,6 +1720,6 @@
   "preset.note.accessibility": "需要輔助功能權限。",
   "preset.note.fun_no_capture": "Mac 上不會擷取螢幕內容，只疊加動畫，桌面本身不會碎開或變形。",
   "preset.note.mic_mute_windows": "Windows 使用系統的麥克風靜音開關，不會更改音量，所以用不到下面的恢復值。",
-  "preset.note.mic_mute_mac": "Mac 沒有麥克風靜音開關：靜音時把輸入音量調到 0，並記住原來的音量；取消靜音時恢復到記住的音量。沒有記住的音量時（例如 Mousetroke 重新啟動過），恢復到下面設定的值。",
+  "preset.note.mic_mute_mac": "錄音裝置有靜音開關時直接切換它，不改音量。沒有靜音開關的裝置，靜音時把輸入音量調到 0 並記住原來的音量，取消靜音時恢復；沒有記住的音量時（例如 Mousetroke 重新啟動過），恢復到下面設定的值。",
   "config.recovery_readable": "設定檔案已可讀取，請重新開啟設定後再操作。"
 }
