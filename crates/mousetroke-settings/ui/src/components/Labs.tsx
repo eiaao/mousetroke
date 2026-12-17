@@ -115,9 +115,13 @@ export function Labs({ value, onChange }: { value?: LabsSettings; onChange: (val
   return <div className="prefs labs">
     <div className="labs-page" key={resetCount}>
       <header className="labs-heading">
-        <h1>{tr("title")}</h1>
-        <p>{tr("intro")}</p>
+        <div>
+          <h1>{tr("title")}</h1>
+          <p>{tr("intro")}</p>
+        </div>
+        <button type="button" className="link labs-reset" onClick={() => setConfirm("reset")}>{tr("reset")}</button>
       </header>
+      <div className="labs-body">
       <div className="labs-features" role="group" aria-label={tr("title")}>
         {feature("pet")}
         {feature("keyviz")}
@@ -162,31 +166,30 @@ export function Labs({ value, onChange }: { value?: LabsSettings; onChange: (val
             </div>
           </details>
         </>}
+        {/* 排除的程序和录屏提醒只和按键有关：桌宠、按键显示共用同一份列表 */}
+        <details className="labs-exclusions">
+          <summary>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+              <path d="M12 2c3 2 6 3 9 3v6q0 7-9 11-9-4-9-11V5c3 0 6-1 9-3ZM8.5 12l2.5 2.5 5-5"/>
+            </svg>
+            {tr("excluded")}<span>{apps.length}</span>
+          </summary>
+          <form onSubmit={e => { e.preventDefault(); add(manual); }}>
+            <input value={manual} aria-label={tr("placeholder")} placeholder={tr("placeholder")} onChange={e => setManual(e.target.value)} />
+            <button className="btn" disabled={!manual.trim()}>{tr("add")}</button>
+            <select className="lang-select" value="" aria-label={tr("running")}
+              onFocus={() => api.runningApps().then(list => setRunning([...new Set(list.map(a => a.exe))].sort())).catch(() => setRunning([]))}
+              onChange={e => add(e.target.value)}>
+              <option value="">{tr("running")}</option>
+              {running.map(exe => <option key={exe}>{exe}</option>)}
+            </select>
+          </form>
+          <div className="labs-tags">{apps.map((name, i) => <button className="btn" type="button" key={i}
+            aria-label={tr("remove") + " " + name} onClick={() => update({ excluded_apps: apps.filter((_, j) => i !== j) })}>{name} ×</button>)}</div>
+        </details>
+        <p className="labs-warning">{tr("warning")}</p>
       </section>
-      <details className="labs-exclusions">
-        <summary>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-            <path d="M12 2c3 2 6 3 9 3v6q0 7-9 11-9-4-9-11V5c3 0 6-1 9-3ZM8.5 12l2.5 2.5 5-5"/>
-          </svg>
-          {tr("excluded")}<span>{apps.length}</span>
-        </summary>
-        <form onSubmit={e => { e.preventDefault(); add(manual); }}>
-          <input value={manual} aria-label={tr("placeholder")} placeholder={tr("placeholder")} onChange={e => setManual(e.target.value)} />
-          <button className="btn" disabled={!manual.trim()}>{tr("add")}</button>
-          <select className="lang-select" value="" aria-label={tr("running")}
-            onFocus={() => api.runningApps().then(list => setRunning([...new Set(list.map(a => a.exe))].sort())).catch(() => setRunning([]))}
-            onChange={e => add(e.target.value)}>
-            <option value="">{tr("running")}</option>
-            {running.map(exe => <option key={exe}>{exe}</option>)}
-          </select>
-        </form>
-        <div className="labs-tags">{apps.map((name, i) => <button className="btn" type="button" key={i}
-          aria-label={tr("remove") + " " + name} onClick={() => update({ excluded_apps: apps.filter((_, j) => i !== j) })}>{name} ×</button>)}</div>
-      </details>
-      <footer className="labs-foot">
-        <p>{tr("warning")}</p>
-        <button type="button" className="link" onClick={() => setConfirm("reset")}>{tr("reset")}</button>
-      </footer>
+      </div>
     </div>
     {confirm && <Modal title={tr(confirm)} onClose={() => setConfirm(undefined)}>
       <div className="modal-body">

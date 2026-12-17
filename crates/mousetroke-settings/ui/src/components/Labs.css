@@ -1,9 +1,12 @@
 .labs { container-type: inline-size; }
-.labs-page { max-width: 896px; }
-.labs-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 18px; }
-.labs-heading h1 { font: 600 22px var(--font-display); }
+.labs-page { max-width: 960px; }
+.labs-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px 14px; margin-bottom: 18px; }
+.labs-heading h1 { font: 600 22px var(--font-display); margin-bottom: 4px; }
+.labs-heading button.link { flex: none; font-size: 12px; margin-top: 6px; }
+/* 左边功能列表，右边选中功能的设置；窄时上下排 */
+.labs-body { display: grid; grid-template-columns: minmax(210px, 260px) minmax(0, 1fr); gap: 14px; align-items: start; }
 .labs-page p { color: var(--muted); font-size: 13px; margin: 0; }
-.labs-features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.labs-features { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .labs-feature {
   display: flex;
   align-items: center;
@@ -78,15 +81,13 @@
 .labs-advanced > summary { color: var(--muted); }
 .labs-advanced[open] > summary { color: var(--trail-ink); }
 .labs-advanced p { margin: 5px 0; font-size: 12px; }
-.labs-exclusions { margin-top: 14px; padding-top: 0; }
-.labs-exclusions summary { font-weight: 600; min-height: 52px; }
+.labs-exclusions { margin: 0 -18px; padding: 0 18px; border-top: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; }
+.labs-exclusions summary { font-weight: 500; }
 .labs-exclusions summary span {
   background: var(--panel-2); font-size: 12px; color: var(--muted);
   font-weight: 500; padding: 1px 8px; border-radius: 10px;
 }
-.labs-foot { display: flex; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; margin: 16px 2px 0; }
-.labs-foot p { font-size: 12px; flex: 1 1 280px; }
-.labs-foot button.link { font-size: 12px; }
+.labs-page p.labs-warning { font-size: 12px; margin: 0 -18px; padding: 10px 18px 14px; border-top: 1px solid var(--line-soft); }
 .labs form, .labs-tags { display: flex; gap: 8px; }
 .labs form select.lang-select { width: auto; max-width: 100%; }
 .labs form input { min-width: min(170px, 100%); }
@@ -106,6 +107,8 @@
 .labs-demo kbd { background: #17263a; color: white; font-family: inherit; padding: 6px 12px; border-radius: 7px; }
 .labs-demo .light { background: white; color: #17263a; box-shadow: var(--shadow-card); }
 @container (max-width: 684px) {
+  .labs-body { grid-template-columns: minmax(0, 1fr); }
+  .labs-features { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .labs-grid { column-gap: 16px; }
   .labs-feature { padding-right: 12px; }
   .labs-feature button { padding: 12px 0 12px 12px; gap: 8px; }
@@ -113,7 +116,8 @@
 @container (max-width: 520px) {
   .labs-features, .labs-grid { grid-template-columns: minmax(0, 1fr); }
   .labs-features { gap: 7px; }
-  .labs-settings, .labs-exclusions { padding-inline: 12px; }
+  .labs-settings { padding-inline: 12px; }
+  .labs-exclusions, .labs-page p.labs-warning { margin-inline: -12px; padding-inline: 12px; }
 }
 .wardrobe { container-type: inline-size; }
 .wardrobe-overview { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
