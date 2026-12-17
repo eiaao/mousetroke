@@ -6,7 +6,7 @@ Each version lists its highlights in English, then in Chinese. The release page,
 
 ### English
 
-- **Experimental features** (new in the sidebar): **Keystrokes** shows the keys you press on screen, and **Desktop pet** sits on your desktop and reacts to typing, clicks, scrolling and gestures. Both are off by default and ask for confirmation before turning on. Keystrokes shows **Shortcuts only** by default; the pet's **Key feedback** taps along without showing which keys you press unless you choose **Actual keys**. Password fields, the lock screen, full-screen apps and common password managers clear the display. When both are off, Mousetroke works exactly as before. (#186)
+- **Experimental features** (new in the sidebar): **Keystrokes** shows the keys you press on screen, and **Desktop pet** sits on your desktop and reacts to typing, clicks, scrolling and gestures. Both are off by default and ask for confirmation before turning on. Keystrokes shows **Shortcuts only** by default; the pet's **Key feedback** taps along without showing which keys you press unless you choose **Actual keys**. Password fields, the lock screen, full-screen apps and common password managers clear the display. With **Every key** or **Actual keys**, what you type is shown, including passwords typed in a terminal even when it doesn't echo them; pause the display before typing a password, or add the terminal to the excluded apps. When both are off, Mousetroke works exactly as before. (#186)
 - Side buttons can run separate gestures for a **Short press** and a **Long press**: choose side button 1 or 2 in the gesture editor, then pick the press type. Set **Side button long-press time** in Preferences (0.2–2 s, default 0.5 s). If no short-press gesture is set, a short press keeps the button's usual function, such as Back in browsers. (#209)
 - Action picker: **Send a shortcut** and the **Open** actions (app, file, folder, website) are in one row under the categories, so you can use them from any category. New gestures open the picker in the category you used last. (#198)
 - **Run a command**: commands with several quoted parts, such as `"C:\Program Files\Example\tool.exe" "my file.txt"`, no longer break at the space in the path. Commands already wrapped in an extra pair of quotes keep working. (#202)
@@ -15,7 +15,7 @@ Each version lists its highlights in English, then in Chinese. The release page,
 
 ### 中文
 
-- **实验性功能**（侧栏新增）：“按键显示”在屏幕上显示你按下的键；“桌宠”待在桌面上，随打字、点击、滚轮和手势做出动作和表情。两项都默认关闭，开启前需要确认。按键显示默认“只显示组合键”；桌宠的“键位反馈”默认只做敲击动作，不对应你实际按下的键，选“实际键位”才会显示。遇到密码框、锁屏、全屏程序和常见密码管理器时自动清空显示。两项都关闭时，Mousetroke 和以前完全一样。（#186）
+- **实验性功能**（侧栏新增）：“按键显示”在屏幕上显示你按下的键；“桌宠”待在桌面上，随打字、点击、滚轮和手势做出动作和表情。两项都默认关闭，开启前需要确认。按键显示默认“只显示组合键”；桌宠的“键位反馈”默认只做敲击动作，不对应你实际按下的键，选“实际键位”才会显示。遇到密码框、锁屏、全屏程序和常见密码管理器时自动清空显示。选“逐个字母”或“实际键位”时，输入的内容（包括终端里不回显的密码）会显示出来，输入密码前请先暂停显示，或把终端加入排除名单。两项都关闭时，Mousetroke 和以前完全一样。（#186）
 - 侧键可以分别设置“短按”和“长按”手势：在手势编辑里选侧键 1 或 2，再选按法。“侧键长按时长”在偏好设置里调（0.2–2 秒，默认 0.5 秒）。没有设置短按手势时，短按仍是侧键原来的功能，比如浏览器里的后退。（#209）
 - 选动作弹窗：“发送快捷键”和“打开”类动作（程序、文件、文件夹、网站）固定在分类下方一行，在任何分类里都能直接选。新建手势时回到上次选的分类。（#198）
 - “运行命令”：命令里有多对引号时，比如 `"C:\Program Files\Example\tool.exe" "my file.txt"`，路径不会再从空格处断开。整条命令外面已经多包了一层引号的老写法照常可用。（#202）
