@@ -289,11 +289,11 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
     await click(tags()[0]);
     assert.equal(tags().length, count - 1);
     assert.equal(host.querySelector(".labs-exclusions summary span").textContent, String(count - 1));
-    await click(host.querySelector(".labs-foot button"));
+    await click(host.querySelector(".labs-reset"));
     assert.ok(modal().textContent.includes(t("labs.reset_hint")));
     await click(modal().querySelector("footer button"));
     assert.equal(saved.pet.mouse, "midnight");
-    await click(host.querySelector(".labs-foot button"));
+    await click(host.querySelector(".labs-reset"));
     await click(modal().querySelector(".primary"));
     assert.equal(saved, undefined);
     assert.equal(toggle("keyviz").checked, false);
