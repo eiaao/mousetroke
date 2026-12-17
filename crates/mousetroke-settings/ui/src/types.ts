@@ -208,6 +208,18 @@ export interface LabsSettings {
     display: string;
     offset: [number, number];
   };
+  floater: {
+    enabled: boolean;
+    size: number;
+    idle_opacity: number;
+    drawing_opacity: number;
+    position: string;
+    display: string;
+    offset: [number, number];
+    button: "right" | "middle" | "x1" | "x2";
+    locked: boolean;
+    image: string;
+  };
 }
 
 export interface Settings {

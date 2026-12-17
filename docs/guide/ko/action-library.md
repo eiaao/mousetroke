@@ -178,6 +178,9 @@ order: 5.5
 | 설정 열기<br>`mousetroke.settings` | Mousetroke 설정 열기. | — | ✓ | ✓ |
 | 제스처 목록 표시<br>`mousetroke.cheatsheet` | 현재 앱에서 사용할 수 있는 제스처를 커서 위치에 표시하고, 선택하면 실행합니다. | — | ✓ | ✓ |
 | 이 앱에서 제스처 끄기<br>`mousetroke.disable_here` | 포인터 아래에 있는 앱에서 모든 제스처가 동작하지 않습니다. 되돌리려면 설정에서 해당 앱을 찾아 제스처를 다시 켜세요. | — | ✓ | ✓ |
+| 플로팅 버튼 표시/숨기기<br>`mousetroke.floater_toggle` | 실험 기능의 플로팅 버튼을 표시하거나 숨깁니다. 숨김은 일시적이며 다시 시작하면 다시 표시됩니다. | — | ✓ | 이 동작은 Windows에서만 지원됩니다. |
+| 플로팅 버튼 표시<br>`mousetroke.floater_show` | 실험 기능의 플로팅 버튼을 표시합니다. | — | ✓ | 이 동작은 Windows에서만 지원됩니다. |
+| 플로팅 버튼 숨기기<br>`mousetroke.floater_hide` | 실험 기능의 플로팅 버튼을 일시적으로 숨깁니다. 다시 시작하면 다시 표시됩니다. | — | ✓ | 이 동작은 Windows에서만 지원됩니다. |
 
 <!-- action-library:generated:end -->
 

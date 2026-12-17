@@ -178,6 +178,9 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Ouvrir les réglages<br>`mousetroke.settings` | Ouvre les réglages de Mousetroke. | — | ✓ | ✓ |
 | Afficher la liste des gestes<br>`mousetroke.cheatsheet` | Liste les gestes de l’app actuelle sous le curseur ; choisissez-en un pour l’exécuter. | — | ✓ | ✓ |
 | Désactiver les gestes dans cette appli<br>`mousetroke.disable_here` | Désactive tous les gestes dans l’appli située sous le pointeur. Pour annuler, retrouvez l’appli dans les réglages et réactivez les gestes. | — | ✓ | ✓ |
+| Afficher/masquer le bouton flottant<br>`mousetroke.floater_toggle` | Affiche ou masque le bouton flottant des fonctions expérimentales. Le masquage est temporaire ; il réapparaît après un redémarrage. | — | ✓ | Cette action est uniquement disponible sur Windows. |
+| Afficher le bouton flottant<br>`mousetroke.floater_show` | Affiche le bouton flottant des fonctions expérimentales. | — | ✓ | Cette action est uniquement disponible sur Windows. |
+| Masquer le bouton flottant<br>`mousetroke.floater_hide` | Masque temporairement le bouton flottant des fonctions expérimentales ; il réapparaît après un redémarrage. | — | ✓ | Cette action est uniquement disponible sur Windows. |
 
 <!-- action-library:generated:end -->
 

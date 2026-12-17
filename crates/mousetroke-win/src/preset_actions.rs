@@ -41,6 +41,7 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>) -> Result<(
         NativeAction::Settings => crate::tray::try_open_settings(),
         // 手势列表由执行器交给引擎线程打开（见 engine::execute）；禁用当前程序由引擎处理。
         NativeAction::Cheatsheet | NativeAction::DisableHere => Ok(()),
+        NativeAction::Floater(op) => crate::floater::request(op),
         // 在鼠标所在的显示器上播放（不用手势起点：动作可能来自弹出菜单）。
         NativeAction::SetVolume(level) => crate::volume::set_master(level),
         NativeAction::Effect(effect) => {

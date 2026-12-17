@@ -120,6 +120,10 @@ impl Host for FakeHost {
     fn fullscreen_target(&self) -> Option<Target> {
         self.fullscreen.borrow().clone()
     }
+    fn foreground_target(&self) -> Option<Target> {
+        // 前台窗口和光标下的窗口用同一个假目标
+        Some(self.target_at(0, 0))
+    }
     fn replay(&self, btn: B, click: bool) {
         self.log.borrow_mut().replays.push((btn, click));
     }
@@ -2706,4 +2710,83 @@ fn an_unnamed_app_scope_titles_the_panel_with_the_file_name() {
     t.open_list();
     let p = t.panel().unwrap();
     assert_eq!((p.title.as_str(), p.named), ("chrome.exe", false));
+}
+
+// ------------------------------------------------------------ 悬浮按钮（#215）
+
+impl T {
+    /// 从悬浮按钮 (x, y) 起笔，每 10px 一个点画到 (x2, y2)；返回起笔是否成功。
+    fn floater_stroke(&mut self, (x, y): (i32, i32), (x2, y2): (i32, i32)) -> bool {
+        if !self.e.floater_begin(B::Right, x, y) {
+            return false;
+        }
+        let n = ((x2 - x).abs().max((y2 - y).abs()) / 10).max(1);
+        for i in 1..=n {
+            self.e.floater_move(x + (x2 - x) * i / n, y + (y2 - y) * i / n);
+        }
+        true
+    }
+}
+
+#[test]
+fn floater_strokes_run_right_button_gestures_on_the_foreground_app() {
+    let mut t = T::new(false);
+    assert!(t.floater_stroke((1800, 600), (1800, 900)));
+    t.e.floater_end();
+    assert_eq!(t.executed(), ["down"]);
+    assert_eq!(t.log.borrow().targets, [Some(r"C:\app\chrome.exe".to_string())]);
+    assert!(t.replays().is_empty(), "悬浮按钮不补发任何按键");
+}
+
+#[test]
+fn floater_without_a_stroke_does_nothing_and_never_replays_a_click() {
+    let mut t = T::new(false);
+    assert!(t.e.floater_begin(B::Right, 1800, 600));
+    t.e.floater_end();
+    assert!(t.executed().is_empty());
+    assert!(t.replays().is_empty());
+    assert!(t.e.capture.is_none());
+}
+
+#[test]
+fn floater_strokes_survive_pauses_longer_than_the_drag_timeout() {
+    let mut t = T::new(false);
+    assert!(t.e.floater_begin(B::Right, 1800, 600));
+    // 手指停在按钮上超过拖拽超时（测试配置 60ms）再画：不交还原生拖拽，也不补发按下
+    std::thread::sleep(Duration::from_millis(80));
+    for y in (610..=900).step_by(10) {
+        assert!(t.e.floater_move(1800, y));
+    }
+    t.e.floater_end();
+    assert_eq!(t.executed(), ["down"]);
+    assert!(t.replays().is_empty());
+}
+
+#[test]
+fn floater_does_not_start_when_paused_busy_or_on_ignored_windows() {
+    let mut t = T::new(false);
+    t.e.toggle_paused();
+    assert!(!t.e.floater_begin(B::Right, 1800, 600), "暂停时不起笔");
+    t.e.toggle_paused();
+    t.under("Shell_TrayWnd", None);
+    assert!(!t.e.floater_begin(B::Right, 1800, 600), "前台是任务栏等放行的窗口时不起笔");
+    t.under("Chrome_WidgetWin_1", Some(r"C:\app\chrome.exe"));
+    t.down(B::Right);
+    assert!(!t.e.floater_begin(B::Right, 1800, 600), "鼠标手势进行中不起笔");
+    assert!(!t.e.floater_move(1800, 700), "不是悬浮按钮的捕获，不接收它的点");
+}
+
+#[test]
+fn interrupted_floater_strokes_run_nothing() {
+    let mut t = T::new(false);
+    assert!(t.floater_stroke((1800, 600), (1800, 900)));
+    t.e.floater_cancel();
+    t.e.floater_end();
+    assert!(t.executed().is_empty());
+    // 画到一半暂停：捕获被打断，之后的点不再接收
+    assert!(t.floater_stroke((1800, 600), (1800, 700)));
+    t.e.toggle_paused();
+    assert!(!t.e.floater_move(1800, 800));
+    t.e.floater_end();
+    assert!(t.executed().is_empty());
 }

@@ -178,6 +178,9 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 87 entrad
 | Abrir configurações<br>`mousetroke.settings` | Abre as configurações do Mousetroke. | — | ✓ | ✓ |
 | Mostrar lista de gestos<br>`mousetroke.cheatsheet` | Lista os gestos do app atual junto ao cursor; escolha um para executá-lo. | — | ✓ | ✓ |
 | Desativar gestos neste aplicativo<br>`mousetroke.disable_here` | Interrompe todos os gestos no aplicativo sob o ponteiro. Para desfazer, encontre o aplicativo nas configurações e ative os gestos novamente. | — | ✓ | ✓ |
+| Mostrar/ocultar botão flutuante<br>`mousetroke.floater_toggle` | Mostra ou oculta o botão flutuante dos recursos experimentais. Ocultar é temporário; ele volta após reiniciar. | — | ✓ | Esta ação só é compatível com Windows. |
+| Mostrar botão flutuante<br>`mousetroke.floater_show` | Mostra o botão flutuante dos recursos experimentais. | — | ✓ | Esta ação só é compatível com Windows. |
+| Ocultar botão flutuante<br>`mousetroke.floater_hide` | Oculta temporariamente o botão flutuante dos recursos experimentais; ele volta após reiniciar. | — | ✓ | Esta ação só é compatível com Windows. |
 
 <!-- action-library:generated:end -->
 

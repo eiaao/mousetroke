@@ -178,6 +178,9 @@ Las tablas siguientes se generan a partir del registro e incluyen las 87 entrada
 | Abrir ajustes<br>`mousetroke.settings` | Abre los ajustes de Mousetroke. | — | ✓ | ✓ |
 | Mostrar lista de gestos<br>`mousetroke.cheatsheet` | Lista los gestos de la app actual junto al cursor; elige uno para ejecutarlo. | — | ✓ | ✓ |
 | Desactivar gestos en esta aplicación<br>`mousetroke.disable_here` | Detiene todos los gestos en la aplicación que hay bajo el puntero. Para deshacerlo, busca la aplicación en los ajustes y vuelve a activar los gestos. | — | ✓ | ✓ |
+| Mostrar/ocultar botón flotante<br>`mousetroke.floater_toggle` | Muestra u oculta el botón flotante de las funciones experimentales. Ocultarlo es temporal; vuelve a aparecer tras reiniciar. | — | ✓ | Esta acción solo es compatible con Windows. |
+| Mostrar botón flotante<br>`mousetroke.floater_show` | Muestra el botón flotante de las funciones experimentales. | — | ✓ | Esta acción solo es compatible con Windows. |
+| Ocultar botón flotante<br>`mousetroke.floater_hide` | Oculta temporalmente el botón flotante de las funciones experimentales; vuelve a aparecer tras reiniciar. | — | ✓ | Esta acción solo es compatible con Windows. |
 
 <!-- action-library:generated:end -->
 

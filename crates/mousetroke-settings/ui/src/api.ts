@@ -46,6 +46,8 @@ export const api = {
   exportConfig: (path: string, config: Config) => invoke<void>("export_config", { path, config: persistedConfig(config) }),
   pickFile: (kind: "json" | "exe" | "any", save: boolean, title: string) =>
     invoke<string | null>("pick_file", { kind, save, title }),
+  /** 悬浮按钮预览：用和屏幕上相同的绘制代码画出按钮，返回 PNG data URL。image 为空时是默认图标。 */
+  floaterPreview: (image: string, side: number) => invoke<string>("floater_preview", { image, side }),
   pickFolder: (title: string) => invoke<string | null>("pick_folder", { title }),
   recoverConfig: (config?: Config) => invoke<Config>("recover_config", { config: config ? persistedConfig(config) : null }),
   runningApps: () => invoke<RunningApp[]>("running_apps"),

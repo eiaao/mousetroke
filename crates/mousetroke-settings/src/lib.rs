@@ -186,6 +186,7 @@ fn init_state(paths: State<AppPaths>) -> InitState {
     let path = &paths.config;
     let (mut config, exists, load_error) = config_snapshot(path);
     remember_stamp(path);
+    remember_placement(&config);
     fill_app_names(&mut config);
     let system_langs = platform::system_langs();
     let resolved = i18n::resolve(&config.settings.language, &system_langs);
@@ -250,6 +251,33 @@ fn remember_stamp(path: &Path) {
     }
 }
 
+/// 悬浮按钮的位置（位置、显示器、偏移）。
+type Placement = (String, String, [i32; 2]);
+
+fn placement(config: &Config) -> Placement {
+    let f = &config.settings.labs.floater;
+    (f.position.clone(), f.display.clone(), f.offset)
+}
+
+/// 界面最近一次拿到的悬浮按钮位置（#215）。拖动按钮由引擎写盘，而按钮不抢焦点，
+/// 设置窗口收不到“回到前台”去重新载入；保存时界面没改过位置，就沿用磁盘上的。
+static UI_PLACEMENT: std::sync::Mutex<Option<Placement>> = std::sync::Mutex::new(None);
+
+fn remember_placement(config: &Config) {
+    if let Ok(mut p) = UI_PLACEMENT.lock() {
+        *p = Some(placement(config));
+    }
+}
+
+/// 界面里的位置还是上次拿到的那个（没在界面里恢复默认）→ 换成磁盘上的（可能刚被拖动过）。
+fn keep_dragged_placement(config: &mut Config, seen: Option<&Placement>, disk: Option<Placement>) {
+    let Some(disk) = disk else { return };
+    if seen == Some(&placement(config)) {
+        let f = &mut config.settings.labs.floater;
+        (f.position, f.display, f.offset) = disk;
+    }
+}
+
 /// 配置文件在设置窗口之外被改过 → 返回新内容；没变、读不到或文件损坏都返回 None（界面保持原样）。
 #[tauri::command]
 fn reload_if_changed(paths: State<AppPaths>) -> Option<Config> {
@@ -261,6 +289,7 @@ fn reload_if_changed(paths: State<AppPaths>) -> Option<Config> {
     }
     let mut config = Config::load(path).ok()?;
     *last = Some(now);
+    remember_placement(&config);
     fill_app_names(&mut config);
     Some(config)
 }
@@ -353,6 +382,14 @@ fn save_config(paths: State<AppPaths>, config: Config) -> MsgResult<()> {
 
 fn save_config_at(path: &Path, config: &Config) -> MsgResult<()> {
     validate_config(config)?;
+    let mut config = config.clone();
+    {
+        let mut seen = UI_PLACEMENT.lock().unwrap_or_else(|e| e.into_inner());
+        let disk = Config::load(path).ok().map(|c| placement(&c));
+        let ui = placement(&config);
+        keep_dragged_placement(&mut config, seen.as_ref(), disk);
+        *seen = Some(ui);
+    }
     config.save_live(path).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.display().to_string()), ("err", e)]))?;
     remember_stamp(path);
     Ok(())
@@ -562,6 +599,13 @@ async fn pick_file(window: WebviewWindow, kind: String, save: bool, title: Strin
     };
     let picked = if save { d.set_file_name("mousetroke-config.json").save_file() } else { d.pick_file() };
     picked.and_then(|p| platform::picked_file(p.to_string_lossy().into_owned(), &kind))
+}
+
+/// 悬浮按钮预览（#215）：用和引擎相同的绘制代码画出按钮，返回 PNG data URL。`image` 为空或解不出时是默认图标。
+#[tauri::command]
+fn floater_preview(image: String, side: u32) -> String {
+    use mousetroke_labs::floater::{data_url, decode, render_pixmap};
+    render_pixmap(side.clamp(16, 256), decode(&image).as_ref(), false).and_then(|pm| data_url(&pm)).unwrap_or_default()
 }
 
 #[tauri::command]
@@ -1153,6 +1197,7 @@ pub fn run(config: Option<PathBuf>) {
         export_config,
         pick_file,
         pick_folder,
+        floater_preview,
         recover_config,
         running_apps,
         app_names,
@@ -1340,7 +1385,7 @@ mod tests {
     #[test]
     fn settings_catalog_exposes_future_action_presentation_and_expansion() {
         let catalog = serde_json::to_value(action_catalog()).unwrap();
-        assert_eq!(catalog["presets"].as_array().unwrap().len(), 101);
+        assert_eq!(catalog["presets"].as_array().unwrap().len(), 104);
         assert_eq!(catalog["presets"][0]["advanced_expansion"]["windows"], true);
         assert_eq!(catalog["presets"].as_array().unwrap().iter().find(|p| p["id"] == "window.snap_left").unwrap()["advanced_expansion"]["windows"], false);
         assert_eq!(catalog["unknownActionKey"], "preset.status.unknown");
@@ -1384,6 +1429,19 @@ mod tests {
         for keys in ["#c", "%{LEFT}", "^+{F12}", "#c{SLEEP 500}#v"] {
             assert!(validate_keys(keys.into()).is_none());
         }
+    }
+
+    #[test]
+    fn saving_keeps_a_floater_position_dragged_while_settings_was_open() {
+        let mut ui = Config::builtin();
+        let seen = placement(&ui);
+        let dragged: Placement = ("custom".into(), "DISPLAY2".into(), [-80, 300]);
+        keep_dragged_placement(&mut ui, Some(&seen), Some(dragged.clone()));
+        assert_eq!(placement(&ui), dragged);
+        // 界面里恢复了默认：以界面为准
+        let mut reset = Config::builtin();
+        keep_dragged_placement(&mut reset, Some(&dragged), Some(dragged.clone()));
+        assert_eq!(placement(&reset), seen);
     }
 
     #[test]

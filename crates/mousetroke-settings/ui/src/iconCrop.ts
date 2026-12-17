@@ -49,8 +49,8 @@ export function cropLimits(w: number, h: number): { min: number; max: number } {
   return { min, max };
 }
 
-/** 整张图片画到输出画布上的位置和大小（输出像素）。 */
-export function outputRect(c: Crop, w: number, h: number): { x: number; y: number; w: number; h: number } {
-  const k = ICON_OUT / CROP_VIEW;
+/** 整张图片画到输出画布上的位置和大小（输出像素）；`out` 为输出边长。 */
+export function outputRect(c: Crop, w: number, h: number, out = ICON_OUT): { x: number; y: number; w: number; h: number } {
+  const k = out / CROP_VIEW;
   return { x: c.x * k, y: c.y * k, w: w * c.scale * k, h: h * c.scale * k };
 }

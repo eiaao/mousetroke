@@ -1,6 +1,7 @@
 //! Experimental overlays. No platform hooks or engine dependency.
 pub mod assets;
 pub mod controls;
+pub mod floater;
 pub mod input;
 pub mod keyviz;
 pub mod pet;

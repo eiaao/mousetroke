@@ -684,6 +684,8 @@ impl Default for WebDav {
 pub struct LabsSettings {
     pub keyviz: KeyvizSettings,
     pub pet: PetSettings,
+    /// 悬浮按钮：在它上面起笔、划出去在全屏画手势，给触屏用（#215）。仅 Windows。
+    pub floater: FloaterSettings,
     pub excluded_apps: Vec<String>,
     pub acknowledged: bool,
 }
@@ -701,6 +703,7 @@ impl Default for LabsSettings {
         Self {
             keyviz: KeyvizSettings::default(),
             pet: PetSettings::default(),
+            floater: FloaterSettings::default(),
             excluded_apps: [
                 "1Password", "Bitwarden", "KeePass", "KeePassXC", "Dashlane", "Enpass",
             ].into_iter().map(String::from).collect(),
@@ -773,6 +776,47 @@ impl Default for PetSettings {
             pad: "ocean".into(), board: "sky".into(), layout: "auto".into(),
             enter: "auto".into(), legends: "auto".into(), size: 1, position: "bottom_right".into(),
             display: String::new(), offset: [0, 0] }
+    }
+}
+
+/// 悬浮按钮（#215）。尺寸、边距都是逻辑像素。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FloaterSettings {
+    pub enabled: bool,
+    /// 0 小 / 1 中 / 2 大，见 [`FloaterSettings::SIZES`]。
+    pub size: u8,
+    /// 空闲时的不透明度（%），20–100。
+    pub idle_opacity: u8,
+    /// 画手势时的不透明度（%），0–100。
+    pub drawing_opacity: u8,
+    /// "right"：主屏右侧中下方；"custom"：拖动过，按 `display` + `offset` 放。
+    pub position: String,
+    pub display: String,
+    pub offset: [i32; 2],
+    /// 在按钮上起笔相当于按住这个键画手势。
+    pub button: MouseButton,
+    /// 锁定位置：长按不进入移动，直接弹菜单。
+    pub locked: bool,
+    /// 自定义图片：设置页裁剪后的 PNG 图片数据（`data:image/png;base64,…`，和分组图标同一套）；空 = 默认图标。
+    pub image: String,
+}
+
+impl FloaterSettings {
+    /// 三档边长。
+    pub const SIZES: [u32; 3] = [40, 56, 72];
+    /// 外框离左、右、下屏幕边缘至少这么远：再靠边，系统的边缘滑动会先抢走触摸。
+    pub const EDGE_GAP: i32 = 24;
+
+    pub fn side(&self) -> u32 {
+        Self::SIZES[(self.size as usize).min(Self::SIZES.len() - 1)]
+    }
+}
+
+impl Default for FloaterSettings {
+    fn default() -> Self {
+        Self { enabled: false, size: 1, idle_opacity: 60, drawing_opacity: 20, position: "right".into(),
+            display: String::new(), offset: [0, 0], button: MouseButton::Right, locked: false, image: String::new() }
     }
 }
 

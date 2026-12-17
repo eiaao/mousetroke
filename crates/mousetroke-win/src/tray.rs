@@ -44,6 +44,7 @@ const MENU_RESTART: u32 = 7;
 const MENU_LABS: u32 = 8;
 const MENU_MOVE_PET: u32 = 9;
 const MENU_PET_VISIBILITY: u32 = 10;
+const MENU_FLOATER: u32 = 11;
 const WM_PET_MENU: u32 = WM_APP + 8;
 use mousetroke_labs::controls;
 const HOTKEY_PAUSE_ID: i32 = 1;
@@ -63,6 +64,10 @@ pub const CMD_KEYS_CAPTURE: usize = 5;
 pub const CMD_KEYS_POLL: usize = 6;
 /// 打开 [`request_cheatsheet`] 记下的手势列表面板。
 const CMD_CHEATSHEET: usize = 7;
+/// 悬浮按钮的显示、隐藏、切换（#215），见 [`crate::floater::request`]。
+pub const CMD_FLOATER_SHOW: usize = 8;
+pub const CMD_FLOATER_HIDE: usize = 9;
+pub const CMD_FLOATER_TOGGLE: usize = 10;
 
 /// 菜单里选中的「显示手势列表」：目标、变量、位置。
 type CheatsheetRequest = (Option<mousetroke_engine::Target>, mousetroke_core::vars::Vars, (i32, i32));
@@ -107,6 +112,12 @@ pub fn request_pet_menu(pet: HWND) {
     if h != 0 {
         unsafe { let _ = PostMessageW(Some(HWND(h as *mut _)), WM_PET_MENU, WPARAM(pet.0 as usize), LPARAM(0)); }
     }
+}
+
+/// 引擎线程的控制窗口（托盘窗口）；还没创建时为 None。
+pub fn control_hwnd() -> Option<HWND> {
+    let h = TRAY_HWND_GLOBAL.load(std::sync::atomic::Ordering::Relaxed);
+    (h != 0).then_some(HWND(h as *mut core::ffi::c_void))
 }
 
 /// 从任意线程向引擎线程发命令。
@@ -358,6 +369,9 @@ fn poll_config(hwnd: HWND) {
                 crate::update::set_automatic(enabled, popup);
             }
             with_engine(|e| crate::labs::configure(e.config(), cfg_path()));
+            if let Some(cfg) = with_engine(|e| e.config().clone()) {
+                crate::floater::configure(&cfg, cfg_path());
+            }
             if !quiet {
                 crate::engine::push_toast(t(keys::TOAST_CONFIG_UPDATED).into(), 1200);
             }
@@ -398,6 +412,7 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
                 MENU_LABS => crate::labs::toggle(),
                 MENU_MOVE_PET => crate::labs::request_move(),
                 MENU_PET_VISIBILITY if controls::enabled() => controls::toggle_hidden(),
+                MENU_FLOATER => crate::floater::apply(mousetroke_core::presets::native::FloaterOp::Toggle),
                 MENU_SETTINGS => open_settings(),
                 MENU_UPDATE => open_settings_page(true),
                 MENU_OPEN_DIR => open_config_dir(),
@@ -434,6 +449,11 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
             LRESULT(1)
         }
         WM_ENGINE_CMD if wparam.0 == CMD_KEYS_POLL => LRESULT(crate::keycapture::poll()),
+        WM_ENGINE_CMD if (CMD_FLOATER_SHOW..=CMD_FLOATER_TOGGLE).contains(&wparam.0) => {
+            use mousetroke_core::presets::native::FloaterOp;
+            crate::floater::apply([FloaterOp::Show, FloaterOp::Hide, FloaterOp::Toggle][wparam.0 - CMD_FLOATER_SHOW]);
+            LRESULT(0)
+        }
         WM_ENGINE_CMD if wparam.0 == CMD_CHEATSHEET => {
             if let Some((target, vars, pos)) = CHEATSHEET.lock().ok().and_then(|mut slot| slot.take()) {
                 with_engine(|e| e.show_cheatsheet(target, vars, pos));
@@ -622,6 +642,9 @@ unsafe fn show_menu(hwnd: HWND) {
             item(MENU_PET_VISIBILITY, controls::visibility_label(), false);
             if !controls::hidden() { item(MENU_MOVE_PET, t("labs.move"), false); }
         }
+    }
+    if let Some(label) = crate::floater::tray_label() {
+        item(MENU_FLOATER, label, false);
     }
     item(MENU_TOGGLE_PAUSE, t(if paused { keys::TRAY_MENU_RESUME } else { keys::TRAY_MENU_PAUSE }), false);
     sep();

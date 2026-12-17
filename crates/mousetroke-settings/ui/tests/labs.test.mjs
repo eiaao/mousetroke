@@ -59,7 +59,7 @@ test("Pet can mirror real keys with text and bubbles off, and old shared setting
     saved = legacy;
     await act(() => { render(); });
     assert.equal(mode().value, "controls");
-    await click(".labs-feature:last-child button");
+    await click(".labs-feature:nth-of-type(2) button"); // 按键显示
     await choose("shortcuts");
     assert.equal(saved.pet.key_mode, "controls");
     assert.equal(saved.keyviz.mode, "shortcuts");
@@ -306,6 +306,43 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
     assert.equal(saved, undefined);
   } finally {
     await act(() => { app.unmount(); });
+    host.remove();
+  }
+});
+
+test("Floating button turns on without the key privacy prompt and has its own settings", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createRoot(host);
+  let saved;
+  function Harness() {
+    const [value, set] = useState();
+    return createElement(Labs, { value, onChange(v) { saved = v; set(v); } });
+  }
+  try {
+    await act(() => app.render(createElement(Harness)));
+    const click = node => act(() => node.click());
+    const toggle = name => [...host.querySelectorAll(".switch")].find(s => s.getAttribute("aria-label") === t("labs." + name));
+    const groups = [...host.querySelectorAll(".labs-group")].map(h => h.textContent);
+    assert.deepEqual(groups, [t("labs.group_display"), t("labs.group_input")]);
+    await click(toggle("floater"));
+    assert.equal(host.querySelector('[role="dialog"]'), null, "悬浮按钮不显示输入内容，不弹隐私确认");
+    assert.equal(saved.floater.enabled, true);
+    assert.equal(saved.acknowledged, false);
+    await click([...host.querySelectorAll(".labs-feature button")].find(b => b.querySelector("strong").textContent === t("labs.floater")));
+    assert.ok(host.querySelector(".labs-floater-preview"));
+    assert.equal(host.querySelector(".labs-exclusions"), null, "排除列表只在按键类功能里");
+    const size = host.querySelector(`.labs-settings select[aria-label="${t("labs.size")}"]`);
+    await act(() => {
+      size.value = "large";
+      size.dispatchEvent(new window.Event("change", { bubbles: true }));
+    });
+    assert.equal(saved.floater.size, 2);
+    await click(toggle("floater_lock"));
+    assert.equal(saved.floater.locked, true);
+    assert.equal(saved.pet.enabled, false, "其他功能不受影响");
+  } finally {
+    act(() => app.unmount());
     host.remove();
   }
 });

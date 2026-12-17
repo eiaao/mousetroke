@@ -178,6 +178,9 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 8
 | Einstellungen öffnen<br>`mousetroke.settings` | Öffnet die Mousetroke-Einstellungen. | — | ✓ | ✓ |
 | Gestenliste anzeigen<br>`mousetroke.cheatsheet` | Listet die Gesten der aktuellen App am Mauszeiger auf; ein Klick führt die Geste aus. | — | ✓ | ✓ |
 | Gesten in dieser App deaktivieren<br>`mousetroke.disable_here` | Deaktiviert alle Gesten in der App unter dem Mauszeiger. Zum Rückgängigmachen die App in den Einstellungen suchen und Gesten wieder einschalten. | — | ✓ | ✓ |
+| Schwebende Schaltfläche ein-/ausblenden<br>`mousetroke.floater_toggle` | Blendet die schwebende Schaltfläche aus den experimentellen Funktionen ein oder aus. Das Ausblenden ist vorübergehend; nach einem Neustart erscheint sie wieder. | — | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
+| Schwebende Schaltfläche anzeigen<br>`mousetroke.floater_show` | Zeigt die schwebende Schaltfläche aus den experimentellen Funktionen. | — | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
+| Schwebende Schaltfläche ausblenden<br>`mousetroke.floater_hide` | Blendet die schwebende Schaltfläche aus den experimentellen Funktionen vorübergehend aus; nach einem Neustart erscheint sie wieder. | — | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
 
 <!-- action-library:generated:end -->
 

@@ -90,6 +90,10 @@ pub trait Host {
     fn local_now(&self) -> Option<mousetroke_core::action_datetime::LocalDateTime> {
         None
     }
+    /// 前台窗口作为目标（悬浮按钮起笔时用，#215）；不支持的平台返回 `None`。
+    fn foreground_target(&self) -> Option<Target> {
+        None
+    }
     /// 查询当前光标；提示定时器和打开手势列表面板时调用，须快速返回。
     fn cursor_pos(&self) -> (i32, i32);
     /// 当前按住的修饰键，统一为不分左右的虚拟键码，按 Ctrl 0x11、Shift 0x10、Alt 0x12、Win/⌘ 0x5B 的顺序（#72）。
