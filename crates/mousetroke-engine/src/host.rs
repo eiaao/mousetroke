@@ -75,6 +75,13 @@ pub trait Host {
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: MouseButton);
     /// 返回所在显示器工作区内的标签中心点；输入回调或提示定时器调用，须快速返回。
     fn label_anchor(&self, x: i32, y: i32) -> (i32, i32);
+    /// (x, y) 所在显示器的工作区与缩放，「显示手势列表」面板据此定位、绘制；打开面板时调用，须快速返回。
+    fn panel_area(&self, x: i32, y: i32) -> mousetroke_core::panel::Area;
+    /// 显示或重画「显示手势列表」面板：置顶、不抢焦点（原前台窗口不变），放在 `panel.origin`。
+    /// 输入回调（悬停换行、滚动、展开）内调用，须快速返回。
+    fn show_panel(&self, panel: &mousetroke_core::panel::Panel);
+    /// 关闭面板；输入回调内调用。
+    fn hide_panel(&self);
     /// 创建绘制面；仅启动与显示器布局变化时调用，不在输入回调内重建。
     fn new_canvas(&self, color: &str, width: f64) -> Option<Box<dyn Canvas>>;
     /// 投递固定大小校准样本；输入回调调用，队列满时丢弃，不得等待或写盘。
@@ -83,7 +90,7 @@ pub trait Host {
     fn local_now(&self) -> Option<mousetroke_core::action_datetime::LocalDateTime> {
         None
     }
-    /// 查询当前光标；仅提示定时器调用，须快速返回。
+    /// 查询当前光标；提示定时器和打开手势列表面板时调用，须快速返回。
     fn cursor_pos(&self) -> (i32, i32);
     /// 当前按住的修饰键，统一为不分左右的虚拟键码，按 Ctrl 0x11、Shift 0x10、Alt 0x12、Win/⌘ 0x5B 的顺序（#72）。
     fn held_modifiers(&self) -> Vec<u16> {

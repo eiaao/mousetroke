@@ -16,6 +16,9 @@
 //! - 在屏幕边缘附近按下触发键，既可匹配边缘组合手势，也可回落为普通按键手势
 //! - 任务栏/托盘/系统菜单上不做手势
 //! - 捕获中按 Esc 取消手势
+//! - 「显示手势列表」面板不抢焦点：悬停、点击、滚轮和按键都由钩子转到这里处理，
+//!   面板上的点击被吞下，面板外的点击关闭面板并照常交给程序；面板打开时打字喂给搜索框，
+//!   前台程序收不到这些键（Ctrl/Alt/Cmd 组合键照常放行）
 //!
 //! 匹配逻辑本身在 [`mousetroke_core::matcher`]（纯逻辑、可测）。
 
@@ -25,6 +28,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use mousetroke_core::edge::{self, ScreenRect};
 use mousetroke_core::matcher::{self, Trigger};
+use mousetroke_core::panel::{Panel, Row};
 use mousetroke_core::recognizer::{self, PathTracker, Segment};
 use mousetroke_core::schema::{Action, Binding, Config, MouseButton, PatternKey, Scope, Step};
 use mousetroke_core::shape;
@@ -132,6 +136,19 @@ struct Capture {
 }
 
 type Steps = Vec<mousetroke_core::schema::Step>;
+
+/// 打开着的「显示手势列表」面板（#210）。
+struct PanelSession {
+    view: Panel,
+    /// 打开列表的手势锁定的目标与变量：选中的手势作用在它上面，不管光标此刻在哪个窗口上。
+    target: Option<Target>,
+    vars: Vars,
+    pos: (i32, i32),
+    /// 面板上按下、尚未抬起的鼠标键和按下时所在的行；抬起时还在同一行才算点击。
+    pressed: Option<(MouseButton, Option<Row>)>,
+    /// 最近的光标位置（滚轮事件不带坐标）。
+    cursor: (i32, i32),
+}
 
 /// 按住左键超过这么久还没按下第一个匹配的键，本次按住不再拦截任何键（#163）。
 const LEFT_KEYS_TIMEOUT: Duration = Duration::from_secs(3);
@@ -267,6 +284,7 @@ pub struct Engine {
     watch: Option<ConfigWatch>,
     /// 使用统计（有配置文件时才记）。
     stats: Option<crate::stats::Recorder>,
+    panel: Option<PanelSession>,
 }
 
 /// 日志用：带格数的箭头，如 `←6 ↙2 →9`。
@@ -324,6 +342,7 @@ impl Engine {
             settings_canvas: None,
             watch: cfg_path.map(ConfigWatch::new),
             stats: None,
+            panel: None,
         };
         engine.refresh_screens();
         engine.apply_config(cfg);
@@ -505,6 +524,9 @@ impl Engine {
                     return Verdict::Pass; // 我们补发的点击被别的工具重发回来
                 }
             }
+        }
+        if let Some(verdict) = self.panel_input(ev) {
+            return verdict;
         }
         if self.paused {
             return Verdict::Pass;
@@ -963,7 +985,7 @@ impl Engine {
         }
         self.show_label(&b, true);
         self.record_trigger(&b);
-        let action = self.prepare_action(b.action.clone());
+        let action = self.prepare_action(b.action.clone(), self.target.clone(), self.vars.clone(), self.last_pos);
         self.echoes.push((MouseButton::Left, false, Instant::now() + ECHO_WINDOW));
         self.host.release_then_execute(action, self.target.clone(), self.vars.clone(), self.last_pos, MouseButton::Left);
         self.end_visuals(true);
@@ -1498,23 +1520,23 @@ impl Engine {
             }
         }
         self.record_trigger(b);
-        if let Some(action) = self.prepare_action(b.action.clone()) {
-            // 触发角的按键发给当前前台窗口，不先激活角落下的窗口（#166）；
-            // 边缘捕获回落到的普通手势照常先激活鼠标下的窗口（#159）。
-            let edge = matches!(b.pattern.first(), Some(Step::Edge { .. }));
-            let target = self.target.clone().map(|t| Target { keep_focus: edge, ..t });
-            let (vars, pos) = (self.vars.clone(), self.last_pos);
+        // 触发角的按键发给当前前台窗口，不先激活角落下的窗口（#166）；
+        // 边缘捕获回落到的普通手势照常先激活鼠标下的窗口（#159）。
+        let edge = matches!(b.pattern.first(), Some(Step::Edge { .. }));
+        let target = self.target.clone().map(|t| Target { keep_focus: edge, ..t });
+        let (vars, pos) = (self.vars.clone(), self.last_pos);
+        if let Some(action) = self.prepare_action(b.action.clone(), target.clone(), vars.clone(), pos) {
             self.host.execute(action, target, vars, pos);
         }
     }
 
     /// 把鼠标下的程序设为“禁用手势”（#162）：改配置文件，引擎约 1 秒内热加载，
     /// 设置窗口回到前台时重新载入。桌面、设置窗口和认不出程序的窗口不处理。
-    fn disable_here(&self) {
+    fn disable_here(&self, target: Option<&Target>) {
         use mousetroke_core::i18n::{keys, t, tf};
         use mousetroke_core::schema::{AppMatch, ScopeKind};
         let unavailable = || push_toast(t(keys::OVERLAY_DISABLE_HERE_UNAVAILABLE).into(), 1500);
-        let exe = self.target.as_ref().filter(|t| !t.is_desktop && !self.host.is_settings_target(t)).and_then(|t| t.exe.as_deref());
+        let exe = target.filter(|t| !t.is_desktop && !self.host.is_settings_target(t)).and_then(|t| t.exe.as_deref());
         let (Some(exe), Some(path)) = (exe, self.watch.as_ref().map(|w| w.path.as_path())) else {
             return unavailable();
         };
@@ -1581,22 +1603,163 @@ impl Engine {
         });
     }
 
-    /// 展开速查表、跳过桌面上不适用的动作；None = 不执行。
-    /// “在当前程序中禁用手势”在这里由引擎自己处理（所有触发方式都经过这里）。
-    fn prepare_action(&self, mut action: Action) -> Option<Action> {
+    /// 跳过桌面上不适用的动作；None = 不执行。
+    /// “在当前程序中禁用手势”和“显示手势列表”在这里由引擎自己处理（所有触发方式都经过这里）。
+    fn prepare_action(&mut self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) -> Option<Action> {
         if matches!(&action, Action::Preset { id, .. } if id == "mousetroke.disable_here") {
-            self.disable_here();
+            self.disable_here(target.as_ref());
             return None;
         }
-        if !mousetroke_core::cheatsheet::expand(&mut action, &self.active_scopes()) {
-            push_toast(mousetroke_core::i18n::t("preset.cheatsheet.empty").into(), 1600);
-            return None;
-        }
-        if self.target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
+        if target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
             crate::log!("桌面上跳过窗口操作、退出与结束程序");
             return None;
         }
+        if mousetroke_core::cheatsheet::is_cheatsheet(&action) {
+            self.show_cheatsheet(target, vars, pos);
+            return None;
+        }
         Some(action)
+    }
+
+    /// 打开「显示手势列表」面板，列出 `target` 可用的手势；选中的手势带着 `target`、`vars`、`pos` 执行。
+    /// 没有可列出的手势时提示，不打开。嵌在菜单里的由平台选中后调用这里。
+    pub fn show_cheatsheet(&mut self, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
+        use mousetroke_core::i18n::{display_name, t};
+        let t_ref = target.as_ref();
+        let scopes = matcher::resolve_scopes(&self.cfg, t_ref.is_some_and(|t| t.is_desktop), t_ref.and_then(|t| t.exe.as_deref()));
+        let sheet = mousetroke_core::cheatsheet::sheet(&scopes);
+        if sheet.is_empty() {
+            push_toast(t("preset.cheatsheet.empty").into(), 1600);
+            return;
+        }
+        // 标题：程序（或桌面）有自己的设置时用它的名称；否则用文件名，平台取到系统显示名时换成显示名
+        let app = t_ref.filter(|t| !t.is_desktop).and_then(|t| t.exe.clone());
+        let own_scope = scopes.first().filter(|s| matches!(s.kind, mousetroke_core::schema::ScopeKind::App | mousetroke_core::schema::ScopeKind::Special));
+        let (title, named) = match (own_scope, app.as_deref()) {
+            (Some(scope), _) => (display_name(&scope.name, &scope.name_key).to_string(), true),
+            (None, Some(exe)) => (matcher::file_name(exe).to_string(), false),
+            (None, None) => (t("preset.action.mousetroke.cheatsheet.name").to_string(), false),
+        };
+        let cursor = self.host.cursor_pos();
+        let mut view = Panel::new(title, sheet, cursor, self.host.panel_area(cursor.0, cursor.1));
+        view.named = named;
+        view.app = app;
+        view.hover(cursor.0, cursor.1);
+        crate::log!("显示手势列表：{} 组，每组 {:?} 个", view.sheet.groups.len(), view.sheet.groups.iter().map(|g| g.entries.len()).collect::<Vec<_>>());
+        self.host.show_panel(&view);
+        self.panel = Some(PanelSession { view, target, vars, pos, pressed: None, cursor });
+    }
+
+    /// 面板打开时先处理输入：面板上的点击、滚轮和 Esc 吞下，面板外的按下关闭面板后照常处理。
+    /// 返回 None 表示交给后面的正常流程。
+    fn panel_input(&mut self, ev: InputEvent) -> Option<Verdict> {
+        let mut s = self.panel.take()?;
+        let (keep, verdict) = match ev {
+            InputEvent::MouseMove { x, y } => {
+                s.cursor = (x, y);
+                if s.view.hover(x, y) {
+                    self.host.show_panel(&s.view);
+                }
+                (true, None)
+            }
+            InputEvent::MouseDown { btn, x, y } if s.view.contains(x, y) => {
+                s.pressed = Some((btn, s.view.hit(x, y)));
+                (true, Some(Verdict::Swallow))
+            }
+            InputEvent::MouseDown { .. } => (false, None),
+            InputEvent::MouseUp { btn, x, y } if s.pressed.is_some_and(|(b, _)| b == btn) => {
+                if let Some(row) = s.pressed.take().and_then(|(_, row)| row).filter(|row| s.view.hit(x, y) == Some(*row)) {
+                    if let Row::Entry(i) = row {
+                        self.host.hide_panel();
+                        self.pick(s, i);
+                        return Some(Verdict::Swallow);
+                    }
+                    s.view.selected = Some(row);
+                    Self::open_row(&mut s.view, row);
+                    self.host.show_panel(&s.view);
+                }
+                (true, Some(Verdict::Swallow))
+            }
+            InputEvent::Wheel(delta) if s.view.contains(s.cursor.0, s.cursor.1) => {
+                if s.view.scroll_by(delta) {
+                    s.view.hover(s.cursor.0, s.cursor.1);
+                    self.host.show_panel(&s.view);
+                }
+                (true, Some(Verdict::Swallow))
+            }
+            InputEvent::KeyDown(vk) => {
+                // Ctrl、Alt、Cmd 组合键不是输入，交给前台程序；Shift 不影响
+                let typed = mousetroke_core::panel::typed_char(vk).filter(|_| self.host.held_modifiers().iter().all(|m| *m == 0x10));
+                let keep = match (vk, typed) {
+                    // Esc：有输入时先清空，再按才关闭
+                    (0x1B, _) => s.view.clear_query(),
+                    (0x08, _) => {
+                        s.view.backspace();
+                        true
+                    }
+                    (0x26 | 0x28, _) => {
+                        s.view.move_selection(if vk == 0x26 { -1 } else { 1 });
+                        true
+                    }
+                    (0x0D, _) => match s.view.selected {
+                        Some(Row::Entry(i)) => {
+                            if !self.swallowed_keys.contains(&vk) {
+                                self.swallowed_keys.push(vk);
+                            }
+                            self.host.hide_panel();
+                            self.pick(s, i);
+                            return Some(Verdict::Swallow);
+                        }
+                        Some(row) => {
+                            Self::open_row(&mut s.view, row);
+                            true
+                        }
+                        None => true,
+                    },
+                    (_, Some(c)) => {
+                        s.view.push_char(c);
+                        true
+                    }
+                    _ => {
+                        self.panel = Some(s);
+                        return None;
+                    }
+                };
+                // 接住的键，抬起和按着不放的自动重复也吞掉
+                if !self.swallowed_keys.contains(&vk) {
+                    self.swallowed_keys.push(vk);
+                }
+                if keep {
+                    self.host.show_panel(&s.view);
+                }
+                (keep, Some(Verdict::Swallow))
+            }
+            _ => (true, None),
+        };
+        if keep {
+            self.panel = Some(s);
+        } else {
+            self.host.hide_panel();
+        }
+        verdict
+    }
+
+    /// 点击或 Enter 组标题、“还有 N 个”：展开或收起整组。
+    fn open_row(view: &mut Panel, row: Row) {
+        match row {
+            Row::Header(g) => view.toggle_group(g),
+            Row::More(g) => view.expand_group(g),
+            Row::Entry(_) | Row::Empty => {}
+        }
+    }
+
+    /// 点中面板上的第 i 个手势：在打开列表时的目标上执行它的动作。
+    fn pick(&mut self, s: PanelSession, i: usize) {
+        let entry = s.view.entry(i);
+        crate::log!("手势列表选中: {}", entry.name);
+        if let Some(action) = self.prepare_action(entry.action.clone(), s.target.clone(), s.vars.clone(), s.pos) {
+            self.host.execute(action, s.target, s.vars, s.pos);
+        }
     }
 
     fn active_scopes(&self) -> Vec<&Scope> {

@@ -149,6 +149,20 @@ impl Host for SystemHost {
     fn new_canvas(&self, color: &str, width: f64) -> Option<Box<dyn Canvas>> {
         Overlay::new(color, width).map(|o| Box::new(o) as Box<dyn Canvas>)
     }
+    fn panel_area(&self, x: i32, y: i32) -> mousetroke_core::panel::Area {
+        let _stage = crate::watchdog::enter(crate::watchdog::Stage::Screens, 0);
+        // 物理像素坐标：逻辑像素乘显示器缩放即屏幕坐标，也是绘制像素
+        let screens = crate::labs::window::screens();
+        let screen = screens.iter().find(|s| s.contains([x, y])).or_else(|| screens.iter().find(|s| s.primary)).unwrap_or(&screens[0]);
+        let [l, t, r, b] = screen.area;
+        mousetroke_core::panel::Area { work: (l, t, r - l, b - t), unit: screen.scale, scale: screen.scale }
+    }
+    fn show_panel(&self, panel: &mousetroke_core::panel::Panel) {
+        crate::panel::show(panel);
+    }
+    fn hide_panel(&self) {
+        crate::panel::hide();
+    }
     fn trim_memory(&self) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::TrimMemory, 0);
         use windows::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
@@ -238,6 +252,11 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
     // 弹出菜单里选中的动作也走这里，与引擎 run_action 一样在桌面上跳过
     if target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
         crate::log!("桌面上跳过窗口操作、退出与结束程序");
+        return;
+    }
+    // 嵌在菜单里的「显示手势列表」：选中后交给引擎线程打开面板（直接触发的引擎已处理）
+    if mousetroke_core::cheatsheet::is_cheatsheet(&action) {
+        crate::tray::request_cheatsheet(target.map(Into::into), vars, pos);
         return;
     }
     // 只有会向目标窗口发送输入或操作窗口的动作才受 UIPI 影响；启动程序、打开网址等不提示。

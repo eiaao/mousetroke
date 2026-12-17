@@ -321,8 +321,8 @@ pub fn logical(f: &Frame, scale: f32) -> [i32; 2] {
     ]
 }
 
-/// 预乘 ARGB（小端内存为 BGRA）→ CGImage。
-fn image(px: &[u32], w: usize, h: usize) -> Option<objc2_core_foundation::CFRetained<CGImage>> {
+/// 预乘 ARGB（小端内存为 BGRA）→ CGImage。手势列表面板也用它。
+pub(crate) fn image(px: &[u32], w: usize, h: usize) -> Option<objc2_core_foundation::CFRetained<CGImage>> {
     // 安全：u32 切片按字节重新解释，长度为 4 倍，生命周期不超过本函数（CFData 会复制）。
     let bytes =
         unsafe { std::slice::from_raw_parts(px.as_ptr().cast::<u8>(), std::mem::size_of_val(px)) };

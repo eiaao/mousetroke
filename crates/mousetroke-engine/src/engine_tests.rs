@@ -7,6 +7,7 @@ use mousetroke_core::edge::{LEFT_BOTTOM, TOP};
 use mousetroke_core::schema::{Action, AppMatch, Binding, Config, FullscreenPolicy, MouseButton as B, PatternKey, Scope, ScopeKind, Step};
 
 use super::*;
+use mousetroke_core::panel::{Area, Panel, Row};
 
 #[derive(Default)]
 struct Log {
@@ -25,6 +26,12 @@ struct Log {
     shown: Option<String>,
     samples: Vec<Vec<i32>>,
     effects: Vec<(mousetroke_core::presets::native::FunEffect, i32, i32)>,
+    /// 交给宿主执行的全部动作，及每次执行时目标的 exe。
+    actions: Vec<Action>,
+    targets: Vec<Option<String>>,
+    /// 屏幕上此刻的手势列表面板，及显示/重画次数。
+    panel: Option<Panel>,
+    panel_draws: usize,
 }
 
 type Shared = Rc<RefCell<Log>>;
@@ -117,6 +124,8 @@ impl Host for FakeHost {
         self.log.borrow_mut().replays.push((btn, click));
     }
     fn execute(&self, action: Action, target: Option<Target>, _: Vars, _: (i32, i32)) {
+        self.log.borrow_mut().actions.push(action.clone());
+        self.log.borrow_mut().targets.push(target.as_ref().and_then(|t| t.exe.clone()));
         if let Action::Shell { script } = action {
             self.log.borrow_mut().executed.push(script);
             self.log.borrow_mut().keep_focus.push(target.is_some_and(|t| t.keep_focus));
@@ -130,6 +139,17 @@ impl Host for FakeHost {
     }
     fn label_anchor(&self, _: i32, _: i32) -> (i32, i32) {
         (960, 864)
+    }
+    fn panel_area(&self, _: i32, _: i32) -> Area {
+        Area { work: (0, 0, 1920, 1080), unit: 1., scale: 1. }
+    }
+    fn show_panel(&self, panel: &Panel) {
+        let mut l = self.log.borrow_mut();
+        l.panel = Some(panel.clone());
+        l.panel_draws += 1;
+    }
+    fn hide_panel(&self) {
+        self.log.borrow_mut().panel = None;
     }
     fn new_canvas(&self, _: &str, _: f64) -> Option<Box<dyn Canvas>> {
         Some(Box::new(FakeCanvas(self.log.clone())))
@@ -2390,4 +2410,234 @@ fn only_a_long_press_reachable_here_keeps_the_hold_from_the_system() {
     jitter_hold(&mut t);
     assert_eq!(t.executed(), ["chrome_long"]);
     assert_eq!(t.replays().len(), 1);
+}
+
+// ---------------------------------------------------------------- 手势列表面板（#210）
+
+/// 全局手势加一个「显示手势列表」（右键 →），Chrome 有一个专属手势。
+fn cheatsheet_config() -> Config {
+    let mut cfg = config(false);
+    let mut list = bind("list", vec![RIGHT, trace(&[0, 0, 50, 0])]);
+    list.action = Action::Preset { id: mousetroke_core::cheatsheet::PRESET_ID.into(), params: Default::default() };
+    cfg.scopes[0].bindings.push(list);
+    let mut app = cfg.scopes[0].clone();
+    app.id = "chrome".into();
+    app.name = "Chrome".into();
+    app.kind = ScopeKind::App;
+    app.app = Some(AppMatch::new("chrome.exe"));
+    app.bindings = vec![bind("app_up", vec![RIGHT, trace(&[0, 50, 0, 0])])];
+    cfg.scopes.push(app);
+    cfg
+}
+
+impl T {
+    /// 右键向右画，触发「显示手势列表」。
+    fn open_list(&mut self) {
+        self.to(960, 540);
+        self.down(B::Right);
+        self.drag(1160, 540);
+        self.up(B::Right);
+    }
+    fn panel(&self) -> Option<Panel> {
+        self.log.borrow().panel.clone()
+    }
+    /// 移到面板第 k 个可见行的中间。
+    fn hover_row(&mut self, k: usize) {
+        let p = self.panel().expect("面板已显示");
+        let (_, top) = p.rows()[k];
+        self.to(p.origin.0 + 160, p.origin.1 + (top + 16.) as i32);
+    }
+    fn click(&mut self, btn: B) -> (Verdict, Verdict) {
+        (self.down(btn), self.up(btn))
+    }
+}
+
+#[test]
+fn cheatsheet_opens_a_panel_and_runs_the_clicked_gesture_on_the_original_target() {
+    let mut t = T::with_config(cheatsheet_config());
+    t.open_list();
+    assert!(t.executed().is_empty(), "显示列表本身不交给平台执行");
+    let p = t.panel().expect("显示面板");
+    assert_eq!(p.title, "Chrome");
+    let names = |g: usize| p.sheet.groups[g].entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>();
+    assert_eq!((names(0), names(1)), (vec!["app_up"], vec!["down", "next_tab", "vol_up", "start"]));
+    assert_eq!(p.rows().len(), 1 + 1 + 4, "不超过名额：全部展开");
+    // 光标挪到别的窗口上方再点：动作仍作用在打开列表时的程序上
+    t.under("Notepad", Some(r"C:\Windows\notepad.exe"));
+    assert_eq!(p.selected, Some(Row::Entry(0)), "默认选中第一条");
+    let draws = t.log.borrow().panel_draws;
+    t.hover_row(1);
+    assert_eq!(t.panel().unwrap().selected, Some(Row::Header(1)));
+    assert_eq!(t.log.borrow().panel_draws, draws + 1, "悬停换行时重画");
+    t.hover_row(0);
+    assert_eq!(t.click(B::Left), (Verdict::Swallow, Verdict::Swallow));
+    assert_eq!(t.executed(), ["app_up"]);
+    assert_eq!(t.log.borrow().targets.last().unwrap().as_deref(), Some(r"C:\app\chrome.exe"));
+    assert!(t.panel().is_none(), "选中后关闭");
+}
+
+#[test]
+fn panel_header_toggles_and_the_wheel_scrolls_only_over_the_panel() {
+    let mut t = T::with_config(cheatsheet_config());
+    t.open_list();
+    t.hover_row(1);
+    assert_eq!(t.panel().unwrap().selected, Some(Row::Header(1)));
+    assert_eq!(t.click(B::Left), (Verdict::Swallow, Verdict::Swallow));
+    assert_eq!(t.panel().unwrap().rows().len(), 1 + 1, "点组标题收起整组");
+    t.click(B::Left);
+    assert_eq!(t.panel().unwrap().rows().len(), 1 + 1 + 4, "再点展开");
+    assert_eq!(t.wheel(1), Verdict::Swallow, "面板上的滚轮滚动面板");
+    t.to(100, 100);
+    assert_eq!(t.wheel(1), Verdict::Pass, "面板外的滚轮照常交给程序");
+    assert!(t.executed().is_empty() && t.panel().is_some());
+    // 按下和抬起不在同一行：不执行
+    t.hover_row(2);
+    assert_eq!(t.down(B::Left), Verdict::Swallow);
+    t.hover_row(3);
+    assert_eq!(t.up(B::Left), Verdict::Swallow);
+    assert!(t.executed().is_empty() && t.panel().is_some());
+}
+
+#[test]
+fn esc_or_a_click_outside_closes_the_panel() {
+    let mut t = T::with_config(cheatsheet_config());
+    t.open_list();
+    assert_eq!(t.tap(0x1B), (Verdict::Swallow, Verdict::Swallow), "Esc 关闭面板，不交给前台程序");
+    assert!(t.panel().is_none());
+    // 面板外点左键：关闭，点击照常交给程序
+    t.open_list();
+    t.to(100, 100);
+    assert_eq!(t.click(B::Left), (Verdict::Pass, Verdict::Pass));
+    assert!(t.panel().is_none());
+    // 面板外按右键：关闭，并照常开始画手势
+    t.open_list();
+    t.to(100, 100);
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    assert!(t.panel().is_none());
+    t.drag(100, 300);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["down"]);
+    assert_eq!(t.tap(0x1B), (Verdict::Pass, Verdict::Pass), "面板关闭后 Esc 照常放行");
+}
+
+#[test]
+fn cheatsheet_without_gestures_shows_a_toast_instead_of_a_panel() {
+    let mut cfg = cheatsheet_config();
+    cfg.scopes[0].bindings.retain(|b| b.name == "list");
+    cfg.scopes.truncate(1);
+    let mut t = T::with_config(cfg);
+    TOASTS.lock().unwrap().clear();
+    t.open_list();
+    assert!(t.panel().is_none() && t.log.borrow().panel_draws == 0);
+    t.e.toast_tick();
+    assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some(mousetroke_core::i18n::t("preset.cheatsheet.empty")));
+}
+
+/// 嵌在菜单里的「显示手势列表」：菜单原样交给平台，平台选中后请求引擎打开面板。
+#[test]
+fn cheatsheet_inside_a_menu_opens_when_the_platform_asks() {
+    let mut cfg = cheatsheet_config();
+    let list = cfg.scopes[0].bindings.iter_mut().find(|b| b.name == "list").unwrap();
+    let menu = Action::Menu { columns: 1, items: vec![mousetroke_core::schema::MenuItem { label: "x".into(), action: list.action.clone() }] };
+    list.action = menu.clone();
+    let mut t = T::with_config(cfg);
+    t.open_list();
+    assert_eq!(t.log.borrow().actions, [menu]);
+    assert!(t.panel().is_none());
+    let chrome = t.e.host.target_at(0, 0);
+    t.e.show_cheatsheet(Some(chrome), Vars::new(), (960, 540));
+    let p = t.panel().expect("显示面板");
+    assert_eq!((p.title.as_str(), p.sheet.own().len(), p.sheet.groups.len()), ("Chrome", 1, 2));
+    t.hover_row(0);
+    t.click(B::Left);
+    assert_eq!(t.executed(), ["app_up"]);
+}
+
+/// 没有专属手势的程序：标题用程序文件名，通用手势直接展开。
+#[test]
+fn panel_for_an_app_without_own_gestures_lists_shared_ones_open() {
+    let mut t = T::with_config(cheatsheet_config());
+    t.under("Notepad", Some(r"C:\Windows\notepad.exe"));
+    t.open_list();
+    let p = t.panel().unwrap();
+    assert_eq!(p.title, "notepad.exe");
+    assert!(!p.named, "没有程序设置：平台取到系统显示名时用它");
+    assert_eq!(p.app.as_deref(), Some(r"C:\Windows\notepad.exe"));
+    assert!(p.sheet.own().is_empty());
+    t.hover_row(2);
+    t.click(B::Left);
+    assert_eq!(t.executed(), ["next_tab"]);
+    assert_eq!(t.log.borrow().targets.last().unwrap().as_deref(), Some(r"C:\Windows\notepad.exe"));
+}
+
+/// 程序有自己的设置但没有可列出的手势：标题仍用用户起的名字。
+#[test]
+fn panel_title_uses_the_app_scope_name_even_without_own_gestures() {
+    let mut cfg = cheatsheet_config();
+    cfg.scopes[1].bindings.clear();
+    let mut t = T::with_config(cfg);
+    t.open_list();
+    let p = t.panel().unwrap();
+    assert_eq!((p.title.as_str(), p.named, p.app.as_deref()), ("Chrome", true, Some(r"C:\app\chrome.exe")));
+    assert!(p.sheet.own().is_empty());
+}
+
+const VK_N: u16 = 0x4E;
+const VK_X: u16 = 0x58;
+
+#[test]
+fn typing_filters_the_panel_and_enter_runs_the_selected_gesture() {
+    let mut t = T::with_config(cheatsheet_config());
+    t.open_list();
+    for vk in [VK_N, VK_E, VK_X] {
+        assert_eq!(t.tap(vk), (Verdict::Swallow, Verdict::Swallow), "面板打开时按键喂给搜索，前台程序收不到");
+    }
+    let p = t.panel().unwrap();
+    assert_eq!(p.query, "nex");
+    assert_eq!(p.rows().into_iter().map(|r| r.0).collect::<Vec<_>>(), [Row::Entry(2)]);
+    assert_eq!(p.entry(2).name, "next_tab");
+    assert_eq!(t.tap(0x0D), (Verdict::Swallow, Verdict::Swallow));
+    assert_eq!(t.executed(), ["next_tab"]);
+    assert!(t.panel().is_none());
+    assert_eq!(t.tap(VK_N), (Verdict::Pass, Verdict::Pass), "面板关闭后按键照常放行");
+}
+
+#[test]
+fn backspace_esc_and_arrows_edit_the_search_and_selection() {
+    let mut t = T::with_config(cheatsheet_config());
+    t.open_list();
+    t.tap(VK_Q);
+    assert_eq!(t.panel().unwrap().rows()[0].0, Row::Empty, "没有匹配");
+    assert_eq!(t.tap(0x08), (Verdict::Swallow, Verdict::Swallow));
+    assert_eq!(t.panel().unwrap().query, "");
+    // ↓ 从第一条走到“通用”标题，Enter 收起、再 Enter 展开
+    t.tap(0x28);
+    assert_eq!(t.panel().unwrap().selected, Some(Row::Header(1)));
+    t.tap(0x0D);
+    assert_eq!(t.panel().unwrap().visible(1), 0);
+    t.tap(0x0D);
+    assert_eq!(t.panel().unwrap().visible(1), 4);
+    assert!(t.executed().is_empty());
+    t.tap(0x28);
+    t.tap(0x28);
+    t.tap(0x26);
+    assert_eq!(t.panel().unwrap().selected, Some(Row::Entry(1)));
+    // Esc：有输入时先清空，再按才关闭
+    t.tap(VK_N);
+    assert_eq!(t.tap(0x1B), (Verdict::Swallow, Verdict::Swallow));
+    assert_eq!(t.panel().unwrap().query, "");
+    t.tap(0x1B);
+    assert!(t.panel().is_none() && t.executed().is_empty());
+}
+
+/// Ctrl、Alt、Cmd 组合键不是输入：交给前台程序，面板不变。Shift 不影响输入。
+#[test]
+fn modifier_chords_pass_through_the_search() {
+    let mut t = T::with_config(cheatsheet_config());
+    t.open_list();
+    *t.mods.borrow_mut() = vec![0x11];
+    assert_eq!(t.tap(VK_N), (Verdict::Pass, Verdict::Pass));
+    *t.mods.borrow_mut() = vec![0x10];
+    assert_eq!(t.tap(VK_N), (Verdict::Swallow, Verdict::Swallow));
+    assert_eq!(t.panel().unwrap().query, "n");
 }

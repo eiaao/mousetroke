@@ -27,6 +27,7 @@ pub mod keycapture;
 pub mod log;
 pub mod lua;
 pub mod overlay;
+mod panel;
 mod preset_actions;
 pub mod preset_datetime;
 pub mod preset_layout;

@@ -61,6 +61,23 @@ pub const CMD_SETTINGS_CANVAS: usize = 4;
 pub const CMD_KEYS_CAPTURE: usize = 5;
 /// 取一个录到的按键，返回 [`crate::keycapture`] 打包的值，没有返回 0。
 pub const CMD_KEYS_POLL: usize = 6;
+/// 打开 [`request_cheatsheet`] 记下的手势列表面板。
+const CMD_CHEATSHEET: usize = 7;
+
+/// 菜单里选中的「显示手势列表」：目标、变量、位置。
+type CheatsheetRequest = (Option<mousetroke_engine::Target>, mousetroke_core::vars::Vars, (i32, i32));
+/// 等引擎线程取走的 [`CheatsheetRequest`]。
+static CHEATSHEET: std::sync::Mutex<Option<CheatsheetRequest>> = std::sync::Mutex::new(None);
+
+/// 动作工作线程：请求引擎线程打开手势列表面板。
+pub fn request_cheatsheet(target: Option<mousetroke_engine::Target>, vars: mousetroke_core::vars::Vars, pos: (i32, i32)) {
+    if let Ok(mut slot) = CHEATSHEET.lock() {
+        *slot = Some((target, vars, pos));
+    }
+    if !post_engine_cmd(CMD_CHEATSHEET) {
+        crate::log!("引擎控制窗口不可用，无法打开手势列表");
+    }
+}
 
 /// 把屏幕矩形（左、上、右、下，物理像素）按 4 个 i16 打包进 LPARAM。
 pub fn pack_rect(rect: Option<(i32, i32, i32, i32)>) -> isize {
@@ -417,6 +434,12 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
             LRESULT(1)
         }
         WM_ENGINE_CMD if wparam.0 == CMD_KEYS_POLL => LRESULT(crate::keycapture::poll()),
+        WM_ENGINE_CMD if wparam.0 == CMD_CHEATSHEET => {
+            if let Some((target, vars, pos)) = CHEATSHEET.lock().ok().and_then(|mut slot| slot.take()) {
+                with_engine(|e| e.show_cheatsheet(target, vars, pos));
+            }
+            LRESULT(0)
+        }
         WM_ENGINE_CMD => {
             with_engine(|e| match wparam.0 {
                 CMD_TOGGLE_PAUSE => e.toggle_paused(),

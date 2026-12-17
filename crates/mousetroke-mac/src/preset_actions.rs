@@ -61,7 +61,7 @@ pub(crate) fn execute(
             Ok(())
         }),
         NativeAction::Settings => crate::settings::open_checked(),
-        // 引擎执行前已展开为菜单。
+        // 手势列表由动作队列交给引擎打开（见 actions::tick）；禁用当前程序由引擎处理。
         NativeAction::Cheatsheet | NativeAction::DisableHere => Ok(()),
         NativeAction::SetVolume(level) => set_volume(level),
         // 在鼠标所在的屏幕上播放（不用手势起点：动作可能来自弹出菜单）。

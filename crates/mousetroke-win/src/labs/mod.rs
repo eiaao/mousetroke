@@ -1,6 +1,6 @@
 //! The hook never calls UIA, resolves a layout, or waits on a window.
 mod focus;
-mod window;
+pub(crate) mod window;
 use mousetroke_core::schema::{Config, LabsSettings};
 use mousetroke_engine::InputEvent;
 pub(super) use mousetroke_labs::input::{gesture, request_move, toggle};

@@ -184,6 +184,27 @@ impl Host for SystemHost {
                 .unwrap_or(screen.center)
         })
     }
+    fn panel_area(&self, x: i32, y: i32) -> mousetroke_core::panel::Area {
+        SCREEN.with(|slot| {
+            let screen = slot.borrow();
+            let display = screen.displays.iter().find(|d| d.frame.contains(x as f64, y as f64)).or_else(|| screen.displays.first());
+            match display {
+                Some(d) => mousetroke_core::panel::Area {
+                    work: (d.visible.x as i32, d.visible.y as i32, d.visible.w as i32, d.visible.h as i32),
+                    unit: 1.,
+                    scale: d.scale as f32,
+                },
+                // 还没读到屏幕：按主屏中心推算
+                None => mousetroke_core::panel::Area { work: (0, 0, screen.center.0 * 2, screen.center.1 * 2), unit: 1., scale: 1. },
+            }
+        })
+    }
+    fn show_panel(&self, panel: &mousetroke_core::panel::Panel) {
+        crate::panel::show(panel);
+    }
+    fn hide_panel(&self) {
+        crate::panel::hide();
+    }
     fn new_canvas(&self, color: &str, width: f64) -> Option<Box<dyn Canvas>> {
         let overlay = Overlay::new(MainThreadMarker::new()?, color, width)?;
         Some(Box::new(crate::canvas::DeferredCanvas::new(Box::new(overlay))))
