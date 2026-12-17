@@ -564,6 +564,13 @@ async fn pick_file(window: WebviewWindow, kind: String, save: bool, title: Strin
     picked.and_then(|p| platform::picked_file(p.to_string_lossy().into_owned(), &kind))
 }
 
+/// 悬浮按钮预览（#215）：用和引擎相同的绘制代码画出按钮，返回 PNG data URL。`image` 为空或解不出时是默认图标。
+#[tauri::command]
+fn floater_preview(image: String, side: u32) -> String {
+    use mousetroke_labs::floater::{data_url, decode, render_pixmap};
+    render_pixmap(side.clamp(16, 256), decode(&image).as_ref(), false).and_then(|pm| data_url(&pm)).unwrap_or_default()
+}
+
 #[tauri::command]
 fn running_apps() -> Vec<RunningApp> {
     let mut apps = platform::running_apps();
@@ -1153,6 +1160,7 @@ pub fn run(config: Option<PathBuf>) {
         export_config,
         pick_file,
         pick_folder,
+        floater_preview,
         recover_config,
         running_apps,
         app_names,
@@ -1340,7 +1348,7 @@ mod tests {
     #[test]
     fn settings_catalog_exposes_future_action_presentation_and_expansion() {
         let catalog = serde_json::to_value(action_catalog()).unwrap();
-        assert_eq!(catalog["presets"].as_array().unwrap().len(), 101);
+        assert_eq!(catalog["presets"].as_array().unwrap().len(), 104);
         assert_eq!(catalog["presets"][0]["advanced_expansion"]["windows"], true);
         assert_eq!(catalog["presets"].as_array().unwrap().iter().find(|p| p["id"] == "window.snap_left").unwrap()["advanced_expansion"]["windows"], false);
         assert_eq!(catalog["unknownActionKey"], "preset.status.unknown");

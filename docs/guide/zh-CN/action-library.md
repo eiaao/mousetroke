@@ -178,6 +178,9 @@ order: 5.5
 | 打开设置<br>`mousetroke.settings` | 打开 Mousetroke 设置。 | — | ✓ | ✓ |
 | 显示手势列表<br>`mousetroke.cheatsheet` | 在光标处列出当前程序可用的手势，选中即执行。 | — | ✓ | ✓ |
 | 在当前程序中禁用手势<br>`mousetroke.disable_here` | 以后在鼠标下的这个程序里不再响应任何手势。要恢复，在设置里找到这个程序重新启用。 | — | ✓ | ✓ |
+| 显示/隐藏悬浮按钮<br>`mousetroke.floater_toggle` | 显示或隐藏实验性功能里的悬浮按钮。隐藏只是暂时的，重启后恢复显示。 | — | ✓ | 此动作仅支持 Windows。 |
+| 显示悬浮按钮<br>`mousetroke.floater_show` | 显示实验性功能里的悬浮按钮。 | — | ✓ | 此动作仅支持 Windows。 |
+| 隐藏悬浮按钮<br>`mousetroke.floater_hide` | 暂时隐藏实验性功能里的悬浮按钮，重启后恢复显示。 | — | ✓ | 此动作仅支持 Windows。 |
 
 <!-- action-library:generated:end -->
 

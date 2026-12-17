@@ -31,9 +31,12 @@ export function loadImage(file: File): Promise<{ img: HTMLImageElement; w: numbe
   });
 }
 
-/** 正方形取景框：拖动移动、滚轮或滑块缩放；确定后画成 ICON_OUT 见方的 PNG。 */
-export function IconCropper({ img, w, h, onDone, onRechoose, onCancel }: { img: HTMLImageElement; w: number; h: number; onDone: (dataUrl: string) => void; onRechoose: () => void; onCancel: () => void }) {
+/** 正方形取景框：拖动移动、滚轮或滑块缩放；确定后画成 `out` 见方的 PNG（默认 ICON_OUT）。
+ *  `previews` 为右侧预览的边长（分组图标是侧栏 28、16；悬浮按钮是三档大小）。
+ *  `roundable` 时多一个「圆形裁切」选项：勾上后取景框显示圆形，输出时圆外透明。 */
+export function IconCropper({ img, w, h, onDone, onRechoose, onCancel, out = ICON_OUT, previews = [28, 16], roundable = false }: { img: HTMLImageElement; w: number; h: number; onDone: (dataUrl: string) => void; onRechoose: () => void; onCancel: () => void; out?: number; previews?: number[]; roundable?: boolean }) {
   const [crop, setCrop] = useState<Crop>(() => initialCrop(w, h));
+  const [round, setRound] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const view = useRef<HTMLDivElement>(null);
   // 选图时原来的按钮被换掉，焦点会落到对话框外，Esc 就关不掉：每次换图把焦点放回来
@@ -60,10 +63,15 @@ export function IconCropper({ img, w, h, onDone, onRechoose, onCancel }: { img: 
   };
   const save = () => {
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = ICON_OUT;
+    canvas.width = canvas.height = out;
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingQuality = "high";
-    const r = outputRect(crop, w, h);
+    if (round) {
+      ctx.beginPath();
+      ctx.arc(out / 2, out / 2, out / 2, 0, Math.PI * 2);
+      ctx.clip();
+    }
+    const r = outputRect(crop, w, h, out);
     ctx.drawImage(img, r.x, r.y, r.w, r.h);
     onDone(canvas.toDataURL("image/png"));
   };
@@ -75,7 +83,7 @@ export function IconCropper({ img, w, h, onDone, onRechoose, onCancel }: { img: 
       <div className="icon-crop-main">
         <div
           ref={view}
-          className="icon-crop-view checker"
+          className={"icon-crop-view checker" + (round ? " round" : "")}
           style={{ width: CROP_VIEW, height: CROP_VIEW }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -93,8 +101,8 @@ export function IconCropper({ img, w, h, onDone, onRechoose, onCancel }: { img: 
           {imageAt(CROP_VIEW)}
         </div>
         <div className="icon-crop-previews" aria-hidden>
-          {[28, 16].map((size) => (
-            <span key={size} className="icon-crop-preview checker" style={{ width: size, height: size }}>{imageAt(size)}</span>
+          {previews.map((size) => (
+            <span key={size} className={"icon-crop-preview checker" + (round ? " round" : "")} style={{ width: size, height: size }}>{imageAt(size)}</span>
           ))}
         </div>
       </div>
@@ -103,6 +111,10 @@ export function IconCropper({ img, w, h, onDone, onRechoose, onCancel }: { img: 
         <input type="range" min={Math.log(min)} max={Math.log(max)} step={0.01} value={Math.log(crop.scale)}
           onChange={(e) => setCrop((c) => zoomCrop(c, w, h, Math.exp(Number(e.target.value)), CROP_VIEW / 2, CROP_VIEW / 2))} />
       </label>
+      {roundable && <label className="icon-crop-round">
+        <input type="checkbox" className="switch" checked={round} onChange={(e) => setRound(e.target.checked)} />
+        <span>{t("ui.groups.icon_crop_round")}</span>
+      </label>}
     </div>
     <footer className="modal-foot btn-row">
       <button ref={rechoose} type="button" className="btn" onClick={onRechoose}>{t("ui.groups.icon_rechoose")}</button>

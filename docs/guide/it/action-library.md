@@ -178,6 +178,9 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 87 voci. ✓
 | Apri impostazioni<br>`mousetroke.settings` | Apre le impostazioni di Mousetroke. | — | ✓ | ✓ |
 | Mostra elenco gesti<br>`mousetroke.cheatsheet` | Elenca i gesti dell’app attuale vicino al cursore; scegline uno per eseguirlo. | — | ✓ | ✓ |
 | Disattiva i gesti in questa app<br>`mousetroke.disable_here` | Interrompe tutti i gesti nell’app sotto il puntatore. Per annullare, trova l’app nelle impostazioni e riattiva i gesti. | — | ✓ | ✓ |
+| Mostra/nascondi pulsante flottante<br>`mousetroke.floater_toggle` | Mostra o nasconde il pulsante flottante delle funzioni sperimentali. Nasconderlo è temporaneo; riappare dopo il riavvio. | — | ✓ | Questa azione è supportata solo su Windows. |
+| Mostra pulsante flottante<br>`mousetroke.floater_show` | Mostra il pulsante flottante delle funzioni sperimentali. | — | ✓ | Questa azione è supportata solo su Windows. |
+| Nascondi pulsante flottante<br>`mousetroke.floater_hide` | Nasconde temporaneamente il pulsante flottante delle funzioni sperimentali; riappare dopo il riavvio. | — | ✓ | Questa azione è supportata solo su Windows. |
 
 <!-- action-library:generated:end -->
 

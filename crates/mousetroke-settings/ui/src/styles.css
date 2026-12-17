@@ -5346,6 +5346,27 @@ button.stats-bar:hover {
   flex: 1;
 }
 
+/* 圆形裁切（悬浮按钮）：取景框圆外压暗，预览直接是圆的 */
+.icon-crop-view.round::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
+
+.icon-crop-preview.round {
+  border-radius: 50%;
+}
+
+.icon-crop-round {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
 /* 侧栏拖动（#193） */
 .nav-drag-ghost {
   position: fixed;

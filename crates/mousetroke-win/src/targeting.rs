@@ -211,6 +211,25 @@ pub fn is_foreground_fullscreen() -> bool {
     is_fullscreen_window(unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() })
 }
 
+/// 前台窗口作为目标（悬浮按钮起笔时用，#215）；和光标下的目标一样取根窗口，桌面算桌面。
+pub fn foreground_target() -> Option<Target> {
+    unsafe {
+        let hwnd = windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+        let mut root = GetAncestor(hwnd, GA_ROOT);
+        if root.0.is_null() {
+            root = hwnd;
+        }
+        let class = class_name(root);
+        let is_desktop = root == GetDesktopWindow() || ["Progman", "WorkerW", "SHELLDLL_DefView"].contains(&class.as_str());
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(root, Some(&mut pid));
+        Some(Target { hwnd: root, pid, exe: if is_desktop { None } else { exe_of(pid) }, is_desktop, class, keep_focus: false })
+    }
+}
+
 /// 从同一个前台窗口读取全屏状态和程序身份。
 pub fn fullscreen_target() -> Option<Target> {
     let hwnd = unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() };

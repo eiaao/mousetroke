@@ -91,6 +91,9 @@ impl Host for SystemHost {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Target, 0);
         targeting::window_title(windows::Win32::Foundation::HWND(wid as *mut _))
     }
+    fn foreground_target(&self) -> Option<Target> {
+        targeting::foreground_target().map(Into::into)
+    }
     fn fullscreen_target(&self) -> Option<Target> {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Fullscreen, 0);
         targeting::fullscreen_target().map(Into::into)

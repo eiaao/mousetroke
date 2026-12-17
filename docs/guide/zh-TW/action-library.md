@@ -178,6 +178,9 @@ order: 5.5
 | 開啟設定<br>`mousetroke.settings` | 開啟 Mousetroke 設定。 | — | ✓ | ✓ |
 | 顯示手勢清單<br>`mousetroke.cheatsheet` | 在游標處列出目前程式可用的手勢，選取即執行。 | — | ✓ | ✓ |
 | 在目前程式中停用手勢<br>`mousetroke.disable_here` | 往後在滑鼠下的這個程式裡不再回應任何手勢。要恢復，請在設定裡找到這個程式重新啟用。 | — | ✓ | ✓ |
+| 顯示/隱藏懸浮按鈕<br>`mousetroke.floater_toggle` | 顯示或隱藏實驗性功能裡的懸浮按鈕。隱藏只是暫時的，重新啟動後會恢復顯示。 | — | ✓ | 此動作僅支援 Windows。 |
+| 顯示懸浮按鈕<br>`mousetroke.floater_show` | 顯示實驗性功能裡的懸浮按鈕。 | — | ✓ | 此動作僅支援 Windows。 |
+| 隱藏懸浮按鈕<br>`mousetroke.floater_hide` | 暫時隱藏實驗性功能裡的懸浮按鈕，重新啟動後會恢復顯示。 | — | ✓ | 此動作僅支援 Windows。 |
 
 <!-- action-library:generated:end -->
 

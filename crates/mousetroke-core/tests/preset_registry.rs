@@ -14,7 +14,7 @@ const PENDING: &[&str] = &[];
 
 #[test]
 fn registry_is_complete_localized_and_has_valid_defaults() {
-    assert_eq!(REGISTRY.len(), 101);
+    assert_eq!(REGISTRY.len(), 104);
     assert_eq!(REGISTRY.iter().map(|p| p.id).collect::<BTreeSet<_>>().len(), REGISTRY.len());
     let mut categories = BTreeMap::new();
     for preset in REGISTRY {
@@ -22,7 +22,7 @@ fn registry_is_complete_localized_and_has_valid_defaults() {
     }
     assert_eq!(categories, BTreeMap::from([
         ("browser".into(), 17), ("edit".into(), 18), ("text".into(), 6), ("window".into(), 14),
-        ("desktop".into(), 20), ("media".into(), 9), ("open".into(), 4), ("fun".into(), 9), ("mousetroke".into(), 4),
+        ("desktop".into(), 20), ("media".into(), 9), ("open".into(), 4), ("fun".into(), 9), ("mousetroke".into(), 7),
     ]));
     for (tag, lang) in LANGS {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../i18n").join(format!("{tag}.json"));
@@ -117,8 +117,12 @@ fn layout_excludes_both_shells_without_blocking_normal_app_windows() {
 #[test]
 fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
     for (platform, implemented, unsupported) in [
-        (Platform::Windows, 99, vec!["app.hide", "system.force_quit_dialog"]),
-        (Platform::Macos, 98, vec!["window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications"]),
+        (Platform::Windows, 102, vec!["app.hide", "system.force_quit_dialog"]),
+        (Platform::Macos, 98, vec![
+            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications",
+            // 悬浮按钮暂只支持 Windows（#215）
+            "mousetroke.floater_toggle", "mousetroke.floater_show", "mousetroke.floater_hide",
+        ]),
     ] {
         let mut count = 0;
         for preset in REGISTRY {

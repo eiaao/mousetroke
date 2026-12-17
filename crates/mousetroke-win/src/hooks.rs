@@ -103,6 +103,9 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
 
     install_hooks()?;
     crate::engine::with_engine(|e| crate::labs::configure(e.config(), crate::tray::cfg_path()));
+    if let Some(cfg) = crate::engine::with_engine(|e| e.config().clone()) {
+        crate::floater::configure(&cfg, crate::tray::cfg_path());
+    }
     crate::log!("引擎已启动：钩子/托盘/热键就绪（托盘菜单或 Ctrl+C 退出）");
     unsafe {
         let mut msg = MSG::default();
@@ -289,6 +292,10 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
         WM_MOUSEWHEEL => InputEvent::Wheel(-(hi as i16 as i32).signum()),
         _ => return CallNextHookEx(None, code, wparam, lparam),
     };
+    // 落在悬浮按钮上的左键、右键由按钮窗口自己处理，不交给引擎（#215）
+    if crate::floater::claims(&ev) {
+        return CallNextHookEx(None, code, wparam, lparam);
+    }
     if matches!(ev, InputEvent::MouseDown { .. }) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::SyncDisplay, 0);
         crate::engine::sync_display();

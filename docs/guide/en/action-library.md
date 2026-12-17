@@ -178,6 +178,9 @@ The tables below are generated from the registry and include all 87 entries. ✓
 | Open settings<br>`mousetroke.settings` | Opens Mousetroke settings. | — | ✓ | ✓ |
 | Show gesture list<br>`mousetroke.cheatsheet` | Lists the gestures for the current app at the cursor; pick one to run it. | — | ✓ | ✓ |
 | Disable gestures in this app<br>`mousetroke.disable_here` | Stops all gestures in the app under the pointer. To undo it, find the app in settings and turn gestures back on. | — | ✓ | ✓ |
+| Show/hide floating button<br>`mousetroke.floater_toggle` | Shows or hides the Labs floating button. Hiding is temporary; it comes back after a restart. | — | ✓ | This action is only supported on Windows. |
+| Show floating button<br>`mousetroke.floater_show` | Shows the Labs floating button. | — | ✓ | This action is only supported on Windows. |
+| Hide floating button<br>`mousetroke.floater_hide` | Temporarily hides the Labs floating button; it comes back after a restart. | — | ✓ | This action is only supported on Windows. |
 
 <!-- action-library:generated:end -->
 

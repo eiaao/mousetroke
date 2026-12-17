@@ -133,6 +133,8 @@ struct Capture {
     /// 按下触发键时已按住的修饰键（Ctrl/Shift/Alt，不分左右）：优先匹配“触发键 + 修饰键”开头的手势，
     /// 没有这样的手势时照旧按不带修饰键匹配（#72）。
     mods: Vec<PatternKey>,
+    /// 从悬浮按钮起笔（#215）：作用在前台程序；没画出手势时不补发点击，按住不动也不交还原生拖拽。
+    floater: bool,
 }
 
 type Steps = Vec<mousetroke_core::schema::Step>;
@@ -741,7 +743,7 @@ impl Engine {
         // 按住触发键不动超时 → 补发按下，此后放行（保留原生拖拽）。已开始移动则不再超时；
         // 这次按住已执行过滚轮等手势也不再超时：按住右键来回滚动调缩放时手一抖就失效（#199）
         // 当前程序有接得上的侧键长按也不交还：按住等长按时手一抖，长按就没了（#209）
-        if !cap.moved && !cap.consumed && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods && !awaiting_long {
+        if !cap.floater && !cap.moved && !cap.consumed && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods && !awaiting_long {
             let b = cap.button().unwrap();
             crate::log!("{b:?} 按住不动超过 {}ms，交还原生拖拽", drag_timeout.as_millis());
             cap.state = CaptureState::Passthrough;
@@ -1058,6 +1060,7 @@ impl Engine {
             consumed: false,
             as_button: None,
             mods,
+            floater: false,
         });
     }
 
@@ -1098,6 +1101,50 @@ impl Engine {
         self.capture = None;
         self.live_label = None;
         self.target = None;
+    }
+
+    /// 悬浮按钮起笔（#215）：按 `btn` 触发的手势开始捕获，作用在前台程序。
+    /// 已在捕获、暂停、全屏暂停、前台是本程序或禁用了手势的程序时不开始，返回 `false`。
+    pub fn floater_begin(&mut self, btn: MouseButton, x: i32, y: i32) -> bool {
+        if self.paused || self.capture.is_some() || self.fullscreen_paused() {
+            return false;
+        }
+        let Some(target) = self.host.foreground_target() else {
+            return false;
+        };
+        if self.host.ignore_target(&target) || matcher::gestures_off(&self.cfg, target.is_desktop, target.exe.as_deref()) {
+            return false;
+        }
+        crate::log!("悬浮按钮起笔 ({x},{y})，按 {btn:?} 手势捕获：{}", target.exe.as_deref().map(matcher::file_name).unwrap_or(&target.class));
+        self.start_capture_at(Trigger::Button(btn), x, y, target);
+        if let Some(cap) = &mut self.capture {
+            cap.floater = true;
+        }
+        true
+    }
+
+    /// 悬浮按钮起笔后的新点；捕获已被打断（暂停、显示器变化等）时返回 `false`。
+    pub fn floater_move(&mut self, x: i32, y: i32) -> bool {
+        if !self.capture.as_ref().is_some_and(|c| c.floater) {
+            return false;
+        }
+        self.on_mouse_move(x, y);
+        true
+    }
+
+    /// 悬浮按钮上起笔的手指抬起：识别并执行。
+    pub fn floater_end(&mut self) {
+        if let Some(Trigger::Button(btn)) = self.capture.as_ref().filter(|c| c.floater).map(|c| c.trigger) {
+            self.on_mouse_up(btn);
+        }
+    }
+
+    /// 悬浮按钮的这一笔被系统打断：不识别、不执行。
+    pub fn floater_cancel(&mut self) {
+        if self.capture.as_ref().is_some_and(|c| c.floater) {
+            crate::log!("悬浮按钮的笔画被打断，取消");
+            self.abort_capture();
+        }
     }
 
     /// 超长笔画立即清除；已吞下的按键仍等到释放，避免把孤立的抬起交给应用。
@@ -1400,6 +1447,9 @@ impl Engine {
             _ => {
                 if cap.consumed {
                     // 期间执行过动作（连续滚轮等）：静默结束
+                } else if cap.floater && cap.is_plain_click() {
+                    // 悬浮按钮上没画出笔画：没有可补发的点击
+                    self.end_visuals(false);
                 } else if cap.is_plain_click() {
                     // 纯点击 → 工作线程补发，保留右键菜单等正常语义
                     let b = cap.button().unwrap();
