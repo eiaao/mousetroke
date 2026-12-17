@@ -97,8 +97,10 @@ fn mic_volume(change: LevelChange) -> Result<(), String> {
     let current = match osascript("input volume of (get volume settings)").ok().and_then(|v| v.parse::<u8>().ok()) {
         Some(v) => v.min(100),
         None => {
+            // 没有录音设备：只给友好提示，不再当执行失败报出技术错误
+            crate::log!("麦克风音量：读不到输入音量");
             mousetroke_engine::push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
-            return Err("Read input volume failed".into());
+            return Ok(());
         }
     };
     let level = match change {

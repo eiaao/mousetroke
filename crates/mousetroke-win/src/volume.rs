@@ -62,8 +62,10 @@ pub(crate) fn mic(change: LevelChange) -> Result<(), String> {
             Ok(())
         }
         Err(e) => {
+            // 没有录音设备：只给友好提示，不再当执行失败报出技术错误
+            crate::log!("麦克风音量：{e}");
             push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
-            Err(format!("Microphone volume failed: {e}"))
+            Ok(())
         }
     }
 }
