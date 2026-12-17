@@ -26,6 +26,7 @@ use std::{
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
+pub(crate) use window::image;
 use window::{Displays, Window};
 
 static ESCAPE: AtomicBool = AtomicBool::new(false);

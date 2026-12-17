@@ -111,7 +111,8 @@ pub enum NativeAction {
     Sleep,
     TogglePause,
     Settings,
-    /// 引擎执行前已按当前目标展开为手势菜单（见 [`crate::cheatsheet`]），平台不会收到。
+    /// 引擎打开手势列表面板（见 [`crate::cheatsheet`]、[`crate::panel`]）；
+    /// 嵌在菜单里时平台选中后交回引擎打开。
     Cheatsheet,
     /// 引擎在执行前处理（改配置），平台只会在菜单里选中它时收到，忽略即可。
     DisableHere,

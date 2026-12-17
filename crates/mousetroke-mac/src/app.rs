@@ -531,6 +531,7 @@ fn run_main(mtm: MainThreadMarker, config_path: Option<std::path::PathBuf>) -> R
                     }
                 });
                 crate::actions::tick();
+                crate::panel::tick(mtm);
                 crate::lua::tick();
             })
         }))

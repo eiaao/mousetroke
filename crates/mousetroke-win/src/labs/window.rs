@@ -120,15 +120,16 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
     }
     DefWindowProcW(hwnd, msg, wp, lp)
 }
-struct Dib {
-    dc: HDC,
+/// 32 位 DIB 节；手势列表面板也用它画分层窗口。
+pub(crate) struct Dib {
+    pub(crate) dc: HDC,
     bmp: HBITMAP,
     old: HGDIOBJ,
     bits: *mut u32,
     len: usize,
 }
 impl Dib {
-    unsafe fn new(w: u32, h: u32) -> Option<Self> {
+    pub(crate) unsafe fn new(w: u32, h: u32) -> Option<Self> {
         let dc = CreateCompatibleDC(None);
         if dc.is_invalid() {
             return None;
@@ -159,7 +160,7 @@ impl Dib {
             len: (w * h) as usize,
         })
     }
-    fn px(&mut self) -> &mut [u32] {
+    pub(crate) fn px(&mut self) -> &mut [u32] {
         unsafe { std::slice::from_raw_parts_mut(self.bits, self.len) }
     }
 }

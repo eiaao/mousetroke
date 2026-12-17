@@ -6,5 +6,6 @@ pub mod keyviz;
 pub mod pet;
 pub mod poll;
 pub mod privacy;
+pub mod panel;
 pub mod render;
 pub mod runtime;
