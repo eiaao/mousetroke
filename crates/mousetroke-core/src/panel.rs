@@ -269,12 +269,22 @@ impl Panel {
         self.place();
     }
 
-    /// 滚动若干行（正 = 向下）；滚动了返回 `true`。
+    /// 滚动若干行（正 = 向下）；滚动了返回 `true`。选中行滚出可见范围时改选最近的可见行，
+    /// 免得 Enter 执行一个看不见的手势。
     pub fn scroll_by(&mut self, rows: i32) -> bool {
-        let total = self.body().len();
-        let max = total - self.shown(total);
-        let next = (self.scroll as i64 + rows as i64).clamp(0, max as i64) as usize;
-        std::mem::replace(&mut self.scroll, next) != next
+        let body = self.body();
+        let shown = self.shown(body.len());
+        let next = (self.scroll as i64 + rows as i64).clamp(0, (body.len() - shown) as i64) as usize;
+        if std::mem::replace(&mut self.scroll, next) == next {
+            return false;
+        }
+        let visible = next..next + shown;
+        if !self.selected.and_then(|s| body.iter().position(|r| *r == s)).is_some_and(|pos| visible.contains(&pos)) {
+            let selectable = |pos: &usize| body[*pos] != Row::Empty;
+            let pos = if rows > 0 { visible.clone().find(selectable) } else { visible.clone().rev().find(selectable) };
+            self.selected = pos.map(|pos| body[pos]);
+        }
+        true
     }
 
     /// 卡片左上角对准打开时的光标，超出工作区就往回挪。
@@ -439,6 +449,25 @@ mod tests {
         assert_eq!((p.scroll, rows(&p)), (0, vec![Row::Header(0)]));
         // 放得下时不滚动
         assert!(!panel(sheet(3, 0, 1)).scroll_by(1));
+    }
+
+    #[test]
+    fn scrolling_the_selection_out_of_view_selects_the_nearest_visible_row() {
+        let mut p = panel(sheet(40, 0, 0));
+        p.expand_group(0);
+        p.selected = Some(Row::Entry(0));
+        p.scroll = 0;
+        // 光标在标题或搜索框上滚动：选中的第 1 个滚出顶部，改选最上面的可见行
+        assert!(p.scroll_by(3));
+        assert_eq!(p.selected, Some(rows(&p)[0]));
+        // 还在可见范围内就不动
+        p.selected = Some(rows(&p)[2]);
+        assert!(p.scroll_by(1));
+        assert_eq!(p.selected, Some(rows(&p)[1]));
+        // 往上滚把选中行滚出底部：改选最下面的可见行
+        p.selected = Some(*rows(&p).last().unwrap());
+        assert!(p.scroll_by(-3));
+        assert_eq!(p.selected, Some(*rows(&p).last().unwrap()));
     }
 
     #[test]

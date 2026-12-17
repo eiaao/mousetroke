@@ -150,11 +150,16 @@ pub enum Glyph {
     Text(String),
 }
 
-/// 形状画第一个模板，轨迹画折线，其余显示模式文字；与设置界面的 `PatternGlyph` 一致。
+/// 形状画第一个画得出线的模板，轨迹画折线，其余显示模式文字；与设置界面的 `PatternGlyph` 一致。
 pub fn glyph(pattern: &[Step], size: f32, pad: f32) -> Glyph {
     for step in pattern {
         match step {
-            Step::Shape { templates } if !templates.is_empty() => return Glyph::Path(trace_path(&templates[0], size, pad, true)),
+            // 手改或导入的配置里，第一个样本可能是空的：取第一个画得出线的样本
+            Step::Shape { templates } => {
+                if let Some(t) = templates.iter().find(|t| t.len() >= 4) {
+                    return Glyph::Path(trace_path(t, size, pad, true));
+                }
+            }
             Step::Trace { points } if points.len() >= 4 => return Glyph::Path(trace_path(points, size, pad, false)),
             _ => {}
         }
@@ -432,6 +437,11 @@ mod tests {
         let shape = Step::Shape { templates: vec![vec![0, 0, 1000, 0, 0, 0], vec![5, 5]] };
         let Glyph::Path(points) = glyph(&[RIGHT, shape], 24., 4.) else { panic!() };
         assert_eq!(points, vec![(4., 12.), (20., 12.), (4., 12.)]);
+        // 第一个模板是空的或只有一个点：跳过它画下一个；都画不出线时显示模式文字
+        let shape = Step::Shape { templates: vec![vec![], vec![5, 5], vec![0, 0, 1000, 0, 0, 0]] };
+        let Glyph::Path(points) = glyph(&[RIGHT, shape], 24., 4.) else { panic!() };
+        assert_eq!(points, vec![(4., 12.), (20., 12.), (4., 12.)]);
+        assert!(matches!(glyph(&[RIGHT, Step::Shape { templates: vec![vec![]] }], 24., 4.), Glyph::Text(_)));
         // 按键、边角没有轨迹：显示模式文字
         assert_eq!(glyph(&[Step::Edge { edge: crate::edge::RIGHT_TOP }], 24., 4.), Glyph::Text(t("edge.3").into()));
         assert_eq!(glyph(&[RIGHT, Step::Press { key: PatternKey::Wheel(-1) }], 24., 4.), Glyph::Text(format!("{} {}", t("button.right"), t("key.wheel_up"))));
