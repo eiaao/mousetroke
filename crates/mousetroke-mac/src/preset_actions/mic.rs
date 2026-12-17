@@ -51,6 +51,13 @@ fn settable(id: u32, a: &Address) -> bool {
     unsafe { AudioObjectHasProperty(id, a) != 0 && AudioObjectIsPropertySettable(id, a, &mut yes) == 0 && yes != 0 }
 }
 
+/// 拿不到默认录音设备的原因：没有设备时只给友好提示，其他错误照常报失败。
+#[derive(Debug)]
+pub enum Missing {
+    NoDevice,
+    Other(String),
+}
+
 /// 默认录音设备。
 pub struct Mic {
     id: u32,
@@ -59,10 +66,10 @@ pub struct Mic {
 }
 
 impl Mic {
-    pub fn default_input() -> Result<Self, String> {
-        let id: u32 = get(SYSTEM, &address(DEFAULT_INPUT, GLOBAL, MAIN))?;
+    pub fn default_input() -> Result<Self, Missing> {
+        let id: u32 = get(SYSTEM, &address(DEFAULT_INPUT, GLOBAL, MAIN)).map_err(Missing::Other)?;
         if id == 0 {
-            return Err("No default input device".into());
+            return Err(Missing::NoDevice);
         }
         let channels = if settable(id, &address(VOLUME, INPUT, MAIN)) {
             vec![MAIN]
@@ -70,7 +77,7 @@ impl Mic {
             (1..=MAX_CHANNEL).filter(|&ch| settable(id, &address(VOLUME, INPUT, ch))).collect()
         };
         if channels.is_empty() {
-            return Err("Input volume is not adjustable".into());
+            return Err(Missing::Other("Input volume is not adjustable".into()));
         }
         Ok(Self { id, channels })
     }

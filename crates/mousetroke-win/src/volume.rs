@@ -42,8 +42,15 @@ pub(crate) fn set_master(level: u8) -> Result<(), String> {
     .map_err(|e| format!("Set volume failed: {e}"))
 }
 
+/// 读改写音量的动作一个接一个来：滚轮连发时每个动作各开一个线程，同时读到旧值会少调一格。
+static ADJUSTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// 找不到设备（HRESULT_FROM_WIN32(ERROR_NOT_FOUND)）：没有可用的录音设备。
+const NOT_FOUND: windows::core::HRESULT = windows::core::HRESULT(0x8007_0490_u32 as i32);
+
 /// 默认录音设备：增减、设定音量，或切换系统的麦克风静音（不改音量）。
 pub(crate) fn mic(change: LevelChange) -> Result<(), String> {
+    let _turn = ADJUSTING.lock().unwrap_or_else(|e| e.into_inner());
     let result = with_com(|| unsafe {
         let device = devices()?.GetDefaultAudioEndpoint(eCapture, eConsole)?;
         let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
@@ -61,12 +68,13 @@ pub(crate) fn mic(change: LevelChange) -> Result<(), String> {
             push_toast(msg, 900);
             Ok(())
         }
-        Err(e) => {
-            // 没有录音设备：只给友好提示，不再当执行失败报出技术错误
+        Err(e) if e.code() == NOT_FOUND => {
+            // 没有录音设备：只给友好提示，不当执行失败报出技术错误
             crate::log!("麦克风音量：{e}");
             push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
             Ok(())
         }
+        Err(e) => Err(format!("Microphone volume failed: {e}")),
     }
 }
 
@@ -82,6 +90,7 @@ pub(crate) fn app(app: Option<&str>, change: LevelChange, target: Option<&Target
         return Ok(());
     };
     let name = file_name(&exe);
+    let _turn = ADJUSTING.lock().unwrap_or_else(|e| e.into_inner());
     // COM 对象只在同一次初始化里用
     let msg = with_com(|| unsafe {
         let sessions = sessions_of(&name)?;
@@ -96,10 +105,14 @@ pub(crate) fn app(app: Option<&str>, change: LevelChange, target: Option<&Target
             }
             return Ok(Ok(tf(if mute { keys::OVERLAY_APP_MUTED } else { keys::OVERLAY_APP_UNMUTED }, &[("app", &label)])));
         }
-        let level = change.level_from(percent(first.GetMasterVolume()?));
+        // 增减按各会话自己的音量算（同一程序的会话可能各不相同），提示第一个的结果
+        let mut shown = None;
         for (_, v) in &sessions {
+            let level = change.level_from(percent(v.GetMasterVolume()?));
             v.SetMasterVolume(f32::from(level) / 100.0, std::ptr::null())?;
+            shown.get_or_insert(level);
         }
+        let level = shown.unwrap_or_default();
         Ok(Ok(tf(keys::OVERLAY_APP_VOLUME, &[("app", &label), ("value", &level.to_string())])))
     })
     .map_err(|e| format!("App volume failed: {e}"))?;

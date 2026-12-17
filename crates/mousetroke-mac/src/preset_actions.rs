@@ -85,8 +85,17 @@ static MIC_BEFORE_MUTE: std::sync::Mutex<Option<u8>> = std::sync::Mutex::new(Non
 /// 设备没有静音开关时才用音量 0 模拟。
 fn mic_volume(change: LevelChange) -> Result<(), String> {
     use mousetroke_core::i18n::{keys, t, tf};
+    let mic = match mic::Mic::default_input() {
+        Ok(mic) => mic,
+        Err(mic::Missing::NoDevice) => {
+            // 没有录音设备：只给友好提示，不当执行失败报出技术错误
+            crate::log!("麦克风音量：没有默认录音设备");
+            mousetroke_engine::push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
+            return Ok(());
+        }
+        Err(mic::Missing::Other(e)) => return Err(format!("Microphone volume failed: {e}")),
+    };
     let result = (|| -> Result<String, String> {
-        let mic = mic::Mic::default_input()?;
         let LevelChange::ToggleMute { restore } = change else {
             let level = change.level_from(mic.volume()?);
             mic.set_volume(level)?;
@@ -106,14 +115,8 @@ fn mic_volume(change: LevelChange) -> Result<(), String> {
         };
         Ok(t(if muted { keys::OVERLAY_MIC_MUTED } else { keys::OVERLAY_MIC_UNMUTED }).to_string())
     })();
-    match result {
-        Ok(msg) => mousetroke_engine::push_toast(msg, 900),
-        Err(e) => {
-            // 没有录音设备：只给友好提示，不当执行失败报出技术错误
-            crate::log!("麦克风音量：{e}");
-            mousetroke_engine::push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
-        }
-    }
+    let msg = result.map_err(|e| format!("Microphone volume failed: {e}"))?;
+    mousetroke_engine::push_toast(msg, 900);
     Ok(())
 }
 
