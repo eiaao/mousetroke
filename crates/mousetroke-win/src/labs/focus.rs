@@ -191,12 +191,16 @@ impl Guard {
         if s.excluded || s.fullscreen {
             return GATE.resolve(v, s);
         }
-        if focus.0.is_null() {
-            // Desktop and borderless surfaces can have no keyboard focus.
-            s.password = None;
-        } else if self.edit {
+        if self.edit {
             s.password =
                 Some(unsafe { GetWindowLongPtrW(focus, GWL_STYLE) } & ES_PASSWORD as isize != 0)
+        } else if self.desktop {
+            // The desktop has no password field; renaming an icon focuses an Edit, handled above.
+            // Its focus is often null or a list view that reports no IsPassword (#221).
+            s.password = Some(false);
+        } else if focus.0.is_null() {
+            // Borderless surfaces can have no keyboard focus.
+            s.password = None;
         } else if refresh || pending {
             let (reply, answer) = sync_channel(1);
             if self.tx.try_send((v, pid, reply)).is_ok() {
