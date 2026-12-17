@@ -148,6 +148,8 @@ struct PanelSession {
     pressed: Option<(MouseButton, Option<Row>)>,
     /// 最近的光标位置（滚轮事件不带坐标）。
     cursor: (i32, i32),
+    /// 打开时已被吞下、还按着的键（如打开列表的手势里的键）：其自动重复不当输入，抬起后才算新的按键。
+    held_before: Vec<u16>,
 }
 
 /// 按住左键超过这么久还没按下第一个匹配的键，本次按住不再拦截任何键（#163）。
@@ -351,6 +353,7 @@ impl Engine {
 
     /// 替换配置并重算派生状态。须在无捕获时调用。
     fn apply_config(&mut self, cfg: Config) {
+        self.close_panel();
         // 语言设置也随配置走：启动与热加载都在这里切换（托盘/屏幕提示 ≤1s 跟着换）
         let lang = mousetroke_core::i18n::resolve(&cfg.settings.language, &self.host.system_langs());
         let lang_changed = lang != mousetroke_core::i18n::lang();
@@ -429,6 +432,7 @@ impl Engine {
         }
         if self.paused {
             self.abort_capture();
+            self.close_panel();
         }
     }
 
@@ -454,6 +458,7 @@ impl Engine {
     /// 显示器布局变化（WM_DISPLAYCHANGE）：重建覆盖层以匹配新的虚拟屏。
     pub fn on_display_change(&mut self) {
         self.abort_capture();
+        self.close_panel();
         let s = &self.cfg.settings.trail;
         crate::log!("显示器布局变化，重建覆盖层");
         if let Some(o) = self.host.new_canvas(&s.color_normal, s.width) {
@@ -1621,6 +1626,13 @@ impl Engine {
         Some(action)
     }
 
+    /// 关闭面板（暂停、配置重新载入、显示器变化时：面板上的内容和位置都可能已失效）。
+    fn close_panel(&mut self) {
+        if self.panel.take().is_some() {
+            self.host.hide_panel();
+        }
+    }
+
     /// 打开「显示手势列表」面板，列出 `target` 可用的手势；选中的手势带着 `target`、`vars`、`pos` 执行。
     /// 没有可列出的手势时提示，不打开。嵌在菜单里的由平台选中后调用这里。
     pub fn show_cheatsheet(&mut self, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
@@ -1635,8 +1647,9 @@ impl Engine {
         // 标题：程序（或桌面）有自己的设置时用它的名称；否则用文件名，平台取到系统显示名时换成显示名
         let app = t_ref.filter(|t| !t.is_desktop).and_then(|t| t.exe.clone());
         let own_scope = scopes.first().filter(|s| matches!(s.kind, mousetroke_core::schema::ScopeKind::App | mousetroke_core::schema::ScopeKind::Special));
-        let (title, named) = match (own_scope, app.as_deref()) {
-            (Some(scope), _) => (display_name(&scope.name, &scope.name_key).to_string(), true),
+        let own_name = own_scope.map(|s| display_name(&s.name, &s.name_key)).filter(|n| !n.is_empty());
+        let (title, named) = match (own_name, app.as_deref()) {
+            (Some(name), _) => (name.to_string(), true),
             (None, Some(exe)) => (matcher::file_name(exe).to_string(), false),
             (None, None) => (t("preset.action.mousetroke.cheatsheet.name").to_string(), false),
         };
@@ -1647,7 +1660,7 @@ impl Engine {
         view.hover(cursor.0, cursor.1);
         crate::log!("显示手势列表：{} 组，每组 {:?} 个", view.sheet.groups.len(), view.sheet.groups.iter().map(|g| g.entries.len()).collect::<Vec<_>>());
         self.host.show_panel(&view);
-        self.panel = Some(PanelSession { view, target, vars, pos, pressed: None, cursor });
+        self.panel = Some(PanelSession { view, target, vars, pos, pressed: None, cursor, held_before: self.swallowed_keys.clone() });
     }
 
     /// 面板打开时先处理输入：面板上的点击、滚轮和 Esc 吞下，面板外的按下关闭面板后照常处理。
@@ -1687,10 +1700,17 @@ impl Engine {
                 }
                 (true, Some(Verdict::Swallow))
             }
+            InputEvent::KeyDown(vk) if s.held_before.contains(&vk) => (true, Some(Verdict::Swallow)),
+            // 按下 Ctrl、Alt、Win/Cmd，或按着它们按键：多半是切程序、回桌面等系统快捷键（Alt+Tab、Cmd+Tab、Win+D），
+            // 关闭面板，键照常交给系统；Shift 是输入的一部分，不关闭
+            InputEvent::KeyDown(vk)
+                if matches!(matcher::modifier_class(vk), Some(0x11 | 0x12 | 0x5B)) || self.host.held_modifiers().iter().any(|m| *m != 0x10) =>
+            {
+                (false, None)
+            }
             InputEvent::KeyDown(vk) => {
-                // Ctrl、Alt、Cmd 组合键不是输入，交给前台程序；Shift 不影响
-                let typed = mousetroke_core::panel::typed_char(vk).filter(|_| self.host.held_modifiers().iter().all(|m| *m == 0x10));
-                let keep = match (vk, typed) {
+                let mut picked = None;
+                let keep = match (vk, mousetroke_core::panel::typed_char(vk)) {
                     // Esc：有输入时先清空，再按才关闭
                     (0x1B, _) => s.view.clear_query(),
                     (0x08, _) => {
@@ -1703,12 +1723,8 @@ impl Engine {
                     }
                     (0x0D, _) => match s.view.selected {
                         Some(Row::Entry(i)) => {
-                            if !self.swallowed_keys.contains(&vk) {
-                                self.swallowed_keys.push(vk);
-                            }
-                            self.host.hide_panel();
-                            self.pick(s, i);
-                            return Some(Verdict::Swallow);
+                            picked = Some(i);
+                            false
                         }
                         Some(row) => {
                             Self::open_row(&mut s.view, row);
@@ -1729,10 +1745,19 @@ impl Engine {
                 if !self.swallowed_keys.contains(&vk) {
                     self.swallowed_keys.push(vk);
                 }
+                if let Some(i) = picked {
+                    self.host.hide_panel();
+                    self.pick(s, i);
+                    return Some(Verdict::Swallow);
+                }
                 if keep {
                     self.host.show_panel(&s.view);
                 }
                 (keep, Some(Verdict::Swallow))
+            }
+            InputEvent::KeyUp(vk) => {
+                s.held_before.retain(|k| *k != vk);
+                (true, None)
             }
             _ => (true, None),
         };

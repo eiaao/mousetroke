@@ -2635,9 +2635,75 @@ fn backspace_esc_and_arrows_edit_the_search_and_selection() {
 fn modifier_chords_pass_through_the_search() {
     let mut t = T::with_config(cheatsheet_config());
     t.open_list();
-    *t.mods.borrow_mut() = vec![0x11];
-    assert_eq!(t.tap(VK_N), (Verdict::Pass, Verdict::Pass));
     *t.mods.borrow_mut() = vec![0x10];
     assert_eq!(t.tap(VK_N), (Verdict::Swallow, Verdict::Swallow));
     assert_eq!(t.panel().unwrap().query, "n");
+    // 按着 Ctrl 等按键：交给前台程序，并关闭面板
+    *t.mods.borrow_mut() = vec![0x11];
+    assert_eq!(t.tap(VK_N), (Verdict::Pass, Verdict::Pass));
+    assert!(t.panel().is_none());
+}
+
+#[test]
+fn modifier_keys_close_the_panel_and_reach_the_system() {
+    // Cmd+Tab / Alt+Tab 切走、Win+D 回桌面：面板不能留着继续吃输入
+    for vk in [0x11u16, 0x12, 0x5B] {
+        let mut t = T::with_config(cheatsheet_config());
+        t.open_list();
+        assert!(t.panel().is_some());
+        assert_eq!(t.key(vk), Verdict::Pass, "{vk:#x}");
+        assert!(t.panel().is_none(), "{vk:#x}");
+        assert_eq!(t.key_up(vk), Verdict::Pass);
+        assert_eq!(t.key(0x44), Verdict::Pass, "关闭后的字母照常交给程序");
+    }
+    // Shift 不关闭：大写也是输入
+    let mut t = T::with_config(cheatsheet_config());
+    t.open_list();
+    assert_eq!(t.key(0x10), Verdict::Pass);
+    assert!(t.panel().is_some());
+}
+
+#[test]
+fn pausing_reloading_or_a_display_change_closes_the_panel() {
+    let mut t = T::with_config(cheatsheet_config());
+    t.open_list();
+    t.e.set_paused(true);
+    assert!(t.panel().is_none());
+    t.e.set_paused(false);
+    t.open_list();
+    t.e.apply_config(t.e.cfg.clone());
+    assert!(t.panel().is_none());
+    t.open_list();
+    t.e.on_display_change();
+    assert!(t.panel().is_none());
+    assert_eq!(t.key(0x41), Verdict::Pass, "面板关了，不再接住按键");
+}
+
+#[test]
+fn a_key_still_held_from_the_opening_gesture_is_not_typed() {
+    let mut cfg = cheatsheet_config();
+    let mut list = bind("list_g", vec![RIGHT, kb(0x47)]);
+    list.action = Action::Preset { id: mousetroke_core::cheatsheet::PRESET_ID.into(), params: Default::default() };
+    cfg.scopes[0].bindings.push(list);
+    let mut t = T::with_config(cfg);
+    t.down(B::Right);
+    t.key(0x47);
+    t.up(B::Right);
+    assert!(t.panel().is_some());
+    assert_eq!(t.key(0x47), Verdict::Swallow, "G 还按着：自动重复吞掉");
+    assert_eq!(t.panel().unwrap().query, "");
+    assert_eq!(t.key_up(0x47), Verdict::Swallow);
+    t.key(0x47);
+    assert_eq!(t.panel().unwrap().query, "g", "松开后再按才是输入");
+}
+
+#[test]
+fn an_unnamed_app_scope_titles_the_panel_with_the_file_name() {
+    let mut cfg = cheatsheet_config();
+    cfg.scopes[1].name = String::new();
+    let mut t = T::with_config(cfg);
+    t.under("", Some(r"C:\Program Files\chrome.exe"));
+    t.open_list();
+    let p = t.panel().unwrap();
+    assert_eq!((p.title.as_str(), p.named), ("chrome.exe", false));
 }
