@@ -18,7 +18,7 @@
   "labs.drawing_opacity": "Opacità durante il disegno",
   "labs.advanced_floater": "Pulsante e posizione",
   "labs.floater_button": "Equivale a tenere premuto",
-  "labs.floater_help": "Premi il pulsante e trascina verso l’esterno per continuare a disegnare ovunque sullo schermo; il gesto vale per il programma corrente. Tieni premuto per spostare il pulsante. Rilascia senza muoverti, o fai clic destro, per aprire il menu. Conta qualsiasi punto dentro il riquadro tratteggiato, comprese le parti trasparenti di un’immagine.",
+  "labs.floater_help": "Premi il pulsante e trascina verso l’esterno per continuare a disegnare ovunque sullo schermo; il gesto vale per il programma corrente. Tieni premuto per spostare il pulsante. Dopo averlo tenuto premuto, rilascia senza muoverti, o fai clic destro, per aprire il menu. Un tocco breve non fa nulla. Conta qualsiasi punto dentro il riquadro tratteggiato, comprese le parti trasparenti di un’immagine.",
   "labs.advanced_pet": "Layout tastiera e passaggio dei clic",
   "labs.advanced_keys": "Stile, durata e ripetizioni",
   "labs.hide_mouse": "Nascondi mouse",

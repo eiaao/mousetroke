@@ -18,7 +18,7 @@
   "labs.drawing_opacity": "Opacidade ao desenhar",
   "labs.advanced_floater": "Botão e posição",
   "labs.floater_button": "Equivale a segurar",
-  "labs.floater_help": "Pressione o botão e arraste para fora para continuar desenhando em qualquer lugar da tela; o gesto vale para o programa atual. Mantenha pressionado para mover o botão. Solte sem mover, ou clique com o botão direito, para abrir o menu. Qualquer ponto dentro da caixa tracejada conta, inclusive as partes transparentes de uma imagem.",
+  "labs.floater_help": "Pressione o botão e arraste para fora para continuar desenhando em qualquer lugar da tela; o gesto vale para o programa atual. Mantenha pressionado para mover o botão. Depois de manter pressionado, solte sem mover, ou clique com o botão direito, para abrir o menu. Um toque rápido não faz nada. Qualquer ponto dentro da caixa tracejada conta, inclusive as partes transparentes de uma imagem.",
   "labs.advanced_pet": "Layout do teclado e passagem de cliques",
   "labs.advanced_keys": "Estilo, duração e repetições",
   "labs.hide_mouse": "Ocultar mouse",

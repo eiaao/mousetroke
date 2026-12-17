@@ -18,7 +18,7 @@
   "labs.drawing_opacity": "Deckkraft beim Zeichnen",
   "labs.advanced_floater": "Taste und Position",
   "labs.floater_button": "Entspricht gedrückter",
-  "labs.floater_help": "Drücke die Schaltfläche und ziehe nach außen, um auf dem ganzen Bildschirm weiterzuzeichnen; die Geste gilt für das aktuelle Programm. Halte gedrückt, um die Schaltfläche zu verschieben. Ohne Bewegung loslassen oder mit der rechten Maustaste klicken öffnet das Menü. Der gesamte Bereich im gestrichelten Rahmen zählt, auch transparente Bildteile.",
+  "labs.floater_help": "Drücke die Schaltfläche und ziehe nach außen, um auf dem ganzen Bildschirm weiterzuzeichnen; die Geste gilt für das aktuelle Programm. Halte gedrückt, um die Schaltfläche zu verschieben. Nach dem Gedrückthalten ohne Bewegung loslassen oder mit der rechten Maustaste klicken öffnet das Menü. Kurzes Tippen bewirkt nichts. Der gesamte Bereich im gestrichelten Rahmen zählt, auch transparente Bildteile.",
   "labs.advanced_pet": "Tastaturlayout und Durchklicken",
   "labs.advanced_keys": "Stil, Dauer und Wiederholungen",
   "labs.hide_mouse": "Maus ausblenden",

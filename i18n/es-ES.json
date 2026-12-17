@@ -18,7 +18,7 @@
   "labs.drawing_opacity": "Opacidad al dibujar",
   "labs.advanced_floater": "Botón y posición",
   "labs.floater_button": "Equivale a mantener pulsado",
-  "labs.floater_help": "Pulsa el botón y arrastra hacia fuera para seguir dibujando en cualquier parte de la pantalla; el gesto se aplica al programa actual. Mantén pulsado para mover el botón. Suelta sin moverlo, o haz clic con el botón derecho, para abrir su menú. Cuenta cualquier punto dentro del recuadro de trazos, incluidas las partes transparentes de una imagen.",
+  "labs.floater_help": "Pulsa el botón y arrastra hacia fuera para seguir dibujando en cualquier parte de la pantalla; el gesto se aplica al programa actual. Mantén pulsado para mover el botón. Tras mantenerlo pulsado, suelta sin moverlo, o haz clic con el botón derecho, para abrir su menú. Un toque breve no hace nada. Cuenta cualquier punto dentro del recuadro de trazos, incluidas las partes transparentes de una imagen.",
   "labs.advanced_pet": "Distribución del teclado y paso de clics",
   "labs.advanced_keys": "Estilo, duración y repeticiones",
   "labs.hide_mouse": "Ocultar ratón",

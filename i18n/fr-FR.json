@@ -18,7 +18,7 @@
   "labs.drawing_opacity": "Opacité pendant le tracé",
   "labs.advanced_floater": "Bouton et position",
   "labs.floater_button": "Équivaut à maintenir",
-  "labs.floater_help": "Appuyez sur le bouton et faites glisser vers l’extérieur pour continuer à tracer n’importe où sur l’écran ; le geste s’applique au programme actif. Maintenez appuyé pour déplacer le bouton. Relâchez sans bouger, ou faites un clic droit, pour ouvrir son menu. Tout l’intérieur du cadre en pointillés compte, y compris les parties transparentes d’une image.",
+  "labs.floater_help": "Appuyez sur le bouton et faites glisser vers l’extérieur pour continuer à tracer n’importe où sur l’écran ; le geste s’applique au programme actif. Maintenez appuyé pour déplacer le bouton. Après un appui long, relâchez sans bouger, ou faites un clic droit, pour ouvrir son menu. Un appui bref ne fait rien. Tout l’intérieur du cadre en pointillés compte, y compris les parties transparentes d’une image.",
   "labs.advanced_pet": "Disposition du clavier et clics à travers",
   "labs.advanced_keys": "Style, durée et répétitions",
   "labs.hide_mouse": "Masquer la souris",

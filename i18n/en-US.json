@@ -18,7 +18,7 @@
   "labs.drawing_opacity": "Opacity while drawing",
   "labs.advanced_floater": "Button and position",
   "labs.floater_button": "Acts as holding",
-  "labs.floater_help": "Press the button and drag out to keep drawing anywhere on the screen; the gesture applies to the current app. Press and hold to move the button. Release without moving, or right-click, to open its menu. Anywhere inside the dashed box counts, including transparent parts of an image.",
+  "labs.floater_help": "Press the button and drag out to keep drawing anywhere on the screen; the gesture applies to the current app. Press and hold to move the button. After holding, release without moving, or right-click, to open its menu. A short tap does nothing. Anywhere inside the dashed box counts, including transparent parts of an image.",
   "labs.advanced_pet": "Keyboard layout and click-through",
   "labs.advanced_keys": "Style, duration and repeated keys",
   "labs.hide_mouse": "Hide mouse",

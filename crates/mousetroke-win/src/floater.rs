@@ -314,13 +314,19 @@ fn run(outs: Vec<Out>) {
                 .unwrap_or(MouseButton::Right);
                 redraw();
                 let (x, y) = points[0];
-                crate::engine::with_engine(|e| {
-                    if e.floater_begin(btn, x, y) {
+                let started = crate::engine::with_engine(|e| {
+                    let ok = e.floater_begin(btn, x, y);
+                    if ok {
                         for &(x, y) in &points[1..] {
                             e.floater_move(x, y);
                         }
                     }
+                    ok
                 });
+                if started != Some(true) {
+                    let fg = crate::targeting::foreground_target().map(|t| format!("{} {}", t.class, t.exe.as_deref().unwrap_or("")));
+                    crate::log!("悬浮按钮起笔没有开始手势（引擎 {started:?}），前台：{fg:?}");
+                }
             }
             Out::Draw(x, y) => {
                 crate::engine::with_engine(|e| e.floater_move(x, y));
@@ -432,6 +438,9 @@ unsafe fn menu() {
     let _ = DestroyMenu(menu);
     if !previous.is_invalid() {
         let _ = SetForegroundWindow(previous);
+        if GetForegroundWindow() != previous {
+            crate::log!("悬浮按钮：菜单关闭后没能把前台还给原来的程序");
+        }
     }
     match choice.0 as usize {
         MENU_HIDE => apply(FloaterOp::Hide),
@@ -519,7 +528,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             LRESULT(0)
         }
         WM_POINTERCAPTURECHANGED => {
-            if with(|s| s.pointer.is_some()) == Some(true) {
+            // 只管正在画的那根手指；同时碰到按钮的其他触点失去捕获不影响这一笔
+            let id = (wp.0 & 0xffff) as u32;
+            if with(|s| s.pointer) == Some(Some(id)) {
                 finish_pointer(hwnd);
                 run(with(|s| s.press.cancel().into_iter().collect()).unwrap_or_default());
             }
