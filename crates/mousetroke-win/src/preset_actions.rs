@@ -44,6 +44,12 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>) -> Result<(
         NativeAction::Floater(op) => crate::floater::request(op),
         // 在鼠标所在的显示器上播放（不用手势起点：动作可能来自弹出菜单）。
         NativeAction::SetVolume(level) => crate::volume::set_master(level),
+        NativeAction::AppVolume { ref app, change } => crate::volume::app(app.as_deref(), change, target),
+        NativeAction::MicVolume(change) => crate::volume::mic(change),
+        NativeAction::Contrast(delta) => {
+            crate::brightness::adjust_contrast(i32::from(delta));
+            Ok(())
+        }
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())

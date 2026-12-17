@@ -15,7 +15,7 @@ pub use datetime::local_now;
 pub(crate) use main_thread::on_main;
 pub use power::{display_off, sleep};
 
-use mousetroke_core::presets::native::{LayoutOp, NativeAction, TextMethod};
+use mousetroke_core::presets::native::{LayoutOp, LevelChange, NativeAction, TextMethod};
 use std::time::Duration;
 
 pub(crate) fn execute(
@@ -66,12 +66,55 @@ pub(crate) fn execute(
         // 悬浮按钮暂只支持 Windows（#215），动作在 Mac 上标为不支持
         NativeAction::Floater(_) => Err("The floating button is Windows-only".into()),
         NativeAction::SetVolume(level) => set_volume(level),
+        NativeAction::MicVolume(change) => mic_volume(change),
+        // 程序音量、对比度没有公开接口，动作在 Mac 上标为不支持
+        NativeAction::AppVolume { .. } | NativeAction::Contrast(_) => Err("This action is Windows-only".into()),
         // 在鼠标所在的屏幕上播放（不用手势起点：动作可能来自弹出菜单）。
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())
         }
     }
+}
+
+fn osascript(script: &str) -> Result<String, String> {
+    let out = std::process::Command::new("/usr/bin/osascript")
+        .args(["-e", script])
+        .output()
+        .map_err(|e| format!("Run osascript failed: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("osascript exited with {}", out.status));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+/// 静音前的输入音量（只在本次运行内记住）。
+static MIC_BEFORE_MUTE: std::sync::Mutex<Option<u8>> = std::sync::Mutex::new(None);
+
+/// 输入音量（AppleScript）。Mac 没有麦克风静音开关，静音切换用音量 0 模拟。
+fn mic_volume(change: LevelChange) -> Result<(), String> {
+    use mousetroke_core::i18n::{keys, t, tf};
+    let current = match osascript("input volume of (get volume settings)").ok().and_then(|v| v.parse::<u8>().ok()) {
+        Some(v) => v.min(100),
+        None => {
+            mousetroke_engine::push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
+            return Err("Read input volume failed".into());
+        }
+    };
+    let level = match change {
+        LevelChange::ToggleMute { restore } => {
+            let mut remembered = MIC_BEFORE_MUTE.lock().unwrap_or_else(|e| e.into_inner());
+            LevelChange::toggle_by_level(current, &mut remembered, restore)
+        }
+        _ => change.level_from(current),
+    };
+    osascript(&format!("set volume input volume {level}"))?;
+    let msg = match change {
+        LevelChange::ToggleMute { .. } => t(if level == 0 { keys::OVERLAY_MIC_MUTED } else { keys::OVERLAY_MIC_UNMUTED }).to_string(),
+        _ => tf(keys::OVERLAY_MIC_VOLUME, &[("value", &level.to_string())]),
+    };
+    mousetroke_engine::push_toast(msg, 900);
+    Ok(())
 }
 
 /// 系统输出音量百分比（AppleScript，不需要额外权限）。

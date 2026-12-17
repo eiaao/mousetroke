@@ -1,23 +1,144 @@
-//! 系统主音量（Core Audio）。
+//! 系统主音量、程序自己的音量（音量合成器）和麦克风音量（Core Audio）。
 
+use mousetroke_core::i18n::{keys, t, tf};
+use mousetroke_core::presets::native::LevelChange;
+use windows::core::Interface;
+use windows::Win32::Foundation::S_OK;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
-use windows::Win32::Media::Audio::{eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
+use windows::Win32::Media::Audio::{
+    eCapture, eConsole, eRender, AudioSessionStateExpired, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator,
+    ISimpleAudioVolume, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED};
 
-/// 把默认播放设备的主音量设为 `level`%（0..=100）。
-pub(crate) fn set_master(level: u8) -> Result<(), String> {
-    // 调用线程是动作的临时线程；本线程已按别的模型初始化过 COM 也照样能用
+use crate::engine::push_toast;
+use crate::targeting::Target;
+
+/// 在动作的临时线程上初始化 COM 后执行；本线程已按别的模型初始化过 COM 也照样能用。
+fn with_com<T>(f: impl FnOnce() -> windows::core::Result<T>) -> windows::core::Result<T> {
     let init = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
-    let result = unsafe {
-        (|| -> windows::core::Result<()> {
-            let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_INPROC_SERVER)?;
-            let device = devices.GetDefaultAudioEndpoint(eRender, eConsole)?;
-            let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
-            volume.SetMasterVolumeLevelScalar(f32::from(level.min(100)) / 100.0, std::ptr::null())
-        })()
-    };
+    let result = f();
     if init {
         unsafe { CoUninitialize() };
     }
-    result.map_err(|e| format!("Set volume failed: {e}"))
+    result
+}
+
+fn devices() -> windows::core::Result<IMMDeviceEnumerator> {
+    unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_INPROC_SERVER) }
+}
+
+fn percent(scalar: f32) -> u8 {
+    (scalar * 100.0).round().clamp(0.0, 100.0) as u8
+}
+
+/// 把默认播放设备的主音量设为 `level`%（0..=100）。
+pub(crate) fn set_master(level: u8) -> Result<(), String> {
+    with_com(|| unsafe {
+        let device = devices()?.GetDefaultAudioEndpoint(eRender, eConsole)?;
+        let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
+        volume.SetMasterVolumeLevelScalar(f32::from(level.min(100)) / 100.0, std::ptr::null())
+    })
+    .map_err(|e| format!("Set volume failed: {e}"))
+}
+
+/// 默认录音设备：增减、设定音量，或切换系统的麦克风静音（不改音量）。
+pub(crate) fn mic(change: LevelChange) -> Result<(), String> {
+    let result = with_com(|| unsafe {
+        let device = devices()?.GetDefaultAudioEndpoint(eCapture, eConsole)?;
+        let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
+        if let LevelChange::ToggleMute { .. } = change {
+            let mute = !volume.GetMute()?.as_bool();
+            volume.SetMute(mute, std::ptr::null())?;
+            return Ok(t(if mute { keys::OVERLAY_MIC_MUTED } else { keys::OVERLAY_MIC_UNMUTED }).to_string());
+        }
+        let level = change.level_from(percent(volume.GetMasterVolumeLevelScalar()?));
+        volume.SetMasterVolumeLevelScalar(f32::from(level) / 100.0, std::ptr::null())?;
+        Ok(tf(keys::OVERLAY_MIC_VOLUME, &[("value", &level.to_string())]))
+    });
+    match result {
+        Ok(msg) => {
+            push_toast(msg, 900);
+            Ok(())
+        }
+        Err(e) => {
+            push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
+            Err(format!("Microphone volume failed: {e}"))
+        }
+    }
+}
+
+fn file_name(path: &str) -> String {
+    path.rsplit(['\\', '/']).next().unwrap_or(path).to_lowercase()
+}
+
+/// 程序自己的音量：`app` 为空时调手势作用的程序。按 exe 文件名匹配所有播放设备上的会话
+/// （浏览器的声音常来自子进程，按进程号对不上）。
+pub(crate) fn app(app: Option<&str>, change: LevelChange, target: Option<&Target>) -> Result<(), String> {
+    let Some(exe) = app.map(str::to_string).or_else(|| target.filter(|t| !t.is_desktop).and_then(|t| t.exe.clone())) else {
+        push_toast(t(keys::OVERLAY_APP_MISSING).into(), 1500);
+        return Ok(());
+    };
+    let name = file_name(&exe);
+    // COM 对象只在同一次初始化里用
+    let msg = with_com(|| unsafe {
+        let sessions = sessions_of(&name)?;
+        let label = display_name(sessions.first().map(|(path, _)| path.as_str()).unwrap_or(&exe));
+        let Some((_, first)) = sessions.first() else {
+            return Ok(Err(tf(keys::OVERLAY_APP_SILENT, &[("app", &label)])));
+        };
+        if let LevelChange::ToggleMute { .. } = change {
+            let mute = !first.GetMute()?.as_bool();
+            for (_, v) in &sessions {
+                v.SetMute(mute, std::ptr::null())?;
+            }
+            return Ok(Ok(tf(if mute { keys::OVERLAY_APP_MUTED } else { keys::OVERLAY_APP_UNMUTED }, &[("app", &label)])));
+        }
+        let level = change.level_from(percent(first.GetMasterVolume()?));
+        for (_, v) in &sessions {
+            v.SetMasterVolume(f32::from(level) / 100.0, std::ptr::null())?;
+        }
+        Ok(Ok(tf(keys::OVERLAY_APP_VOLUME, &[("app", &label), ("value", &level.to_string())])))
+    })
+    .map_err(|e| format!("App volume failed: {e}"))?;
+    match msg {
+        Ok(msg) => push_toast(msg, 900),
+        Err(silent) => push_toast(silent, 1500),
+    }
+    Ok(())
+}
+
+/// 文件名为 `name`（小写）的程序在各播放设备上的会话：(exe 路径, 音量控制)。
+fn sessions_of(name: &str) -> windows::core::Result<Vec<(String, ISimpleAudioVolume)>> {
+    let mut found = Vec::new();
+    unsafe {
+        let list = devices()?.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
+        for i in 0..list.GetCount()? {
+            let manager: IAudioSessionManager2 = list.Item(i)?.Activate(CLSCTX_ALL, None)?;
+            let sessions = manager.GetSessionEnumerator()?;
+            for j in 0..sessions.GetCount()? {
+                let Ok(control) = sessions.GetSession(j).and_then(|c| c.cast::<IAudioSessionControl2>()) else { continue };
+                if control.IsSystemSoundsSession() == S_OK || control.GetState().is_ok_and(|s| s == AudioSessionStateExpired) {
+                    continue;
+                }
+                let Ok(pid) = control.GetProcessId() else { continue };
+                let Some(path) = crate::targeting::exe_of(pid) else { continue };
+                if file_name(&path) == name {
+                    if let Ok(volume) = control.cast::<ISimpleAudioVolume>() {
+                        found.push((path, volume));
+                    }
+                }
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// 程序名：版本信息里的文件说明（如“Google Chrome”），取不到用文件名。
+fn display_name(exe: &str) -> String {
+    let path: Vec<u16> = exe.encode_utf16().chain([0]).collect();
+    unsafe { crate::panel::file_description(&path) }.unwrap_or_else(|| {
+        let name = exe.rsplit(['\\', '/']).next().unwrap_or(exe);
+        name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(name).to_string()
+    })
 }

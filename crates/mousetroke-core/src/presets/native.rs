@@ -14,6 +14,28 @@ pub enum FloaterOp {
     Toggle,
 }
 
+/// 应用音量、麦克风音量的调法。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LevelOp {
+    Up,
+    Down,
+    Set,
+    Mute,
+}
+
+/// 执行时的音量变化。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LevelChange {
+    /// 增减百分点（负数为减小）。
+    By(i8),
+    /// 设为百分比（0..=100）。
+    To(u8),
+    /// 静音切换。`restore`：没有系统静音开关的平台（Mac 的麦克风）取消静音时，
+    /// 没记住上次的音量就恢复到这个百分比。
+    ToggleMute { restore: u8 },
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LayoutOp {
@@ -103,6 +125,12 @@ pub enum NativePreset {
     Effect(FunEffect),
     /// 把系统主音量设为指定百分比。
     SetVolume,
+    /// 鼠标所在显示器的对比度：`true` 调高。
+    Contrast(bool),
+    /// 某个程序自己的音量（音量合成器里的那一项）。
+    AppVolume(LevelOp),
+    /// 默认录音设备的音量。
+    MicVolume(LevelOp),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,12 +160,48 @@ pub enum NativeAction {
     Effect(FunEffect),
     /// 系统主音量百分比（0..=100）。
     SetVolume(u8),
+    /// 对比度增减百分点。
+    Contrast(i8),
+    /// `app`：程序路径或文件名；`None` 为手势作用的程序。
+    AppVolume { app: Option<String>, change: LevelChange },
+    MicVolume(LevelChange),
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum PreparedAction {
     Advanced(Action),
     Native(NativeAction),
+}
+
+impl LevelChange {
+    /// 从当前百分比算出新的百分比；静音切换不改音量，原样返回。
+    pub fn level_from(self, current: u8) -> u8 {
+        match self {
+            Self::By(d) => (i16::from(current) + i16::from(d)).clamp(0, 100) as u8,
+            Self::To(v) => v.min(100),
+            Self::ToggleMute { .. } => current,
+        }
+    }
+
+    /// 没有静音开关时用音量模拟静音切换：有声就记下音量并调到 0；
+    /// 已是 0 就恢复记下的音量，没记下就用 `restore`。返回新的音量。
+    pub fn toggle_by_level(current: u8, remembered: &mut Option<u8>, restore: u8) -> u8 {
+        if current > 0 {
+            *remembered = Some(current);
+            0
+        } else {
+            remembered.take().unwrap_or(restore).min(100)
+        }
+    }
+
+    fn preset_id(self, up: &'static str, down: &'static str, set: &'static str, mute: &'static str) -> &'static str {
+        match self {
+            Self::By(d) if d >= 0 => up,
+            Self::By(_) => down,
+            Self::To(_) => set,
+            Self::ToggleMute { .. } => mute,
+        }
+    }
 }
 
 impl NativeAction {
@@ -151,6 +215,10 @@ impl NativeAction {
             Self::Layout(LayoutOp::Maximize) => "window.maximize",
             Self::Layout(LayoutOp::Restore) => "window.restore",
             Self::SetVolume(_) => "media.set_volume",
+            Self::Contrast(d) if *d >= 0 => "display.contrast_up",
+            Self::Contrast(_) => "display.contrast_down",
+            Self::AppVolume { change, .. } => change.preset_id("media.app_volume_up", "media.app_volume_down", "media.app_set_volume", "media.app_mute"),
+            Self::MicVolume(change) => change.preset_id("media.mic_volume_up", "media.mic_volume_down", "media.mic_set_volume", "media.mic_mute"),
             Self::TypeText { .. } => "text.type",
             Self::DateTime { .. } => "text.datetime",
             Self::CopyPlain => "text.copy_plain",

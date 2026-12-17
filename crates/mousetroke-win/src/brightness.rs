@@ -8,8 +8,8 @@ use std::collections::HashMap;
 use std::sync::{Condvar, Mutex};
 
 use windows::Win32::Devices::Display::{
-    DestroyPhysicalMonitors, GetMonitorBrightness, GetNumberOfPhysicalMonitorsFromHMONITOR,
-    GetPhysicalMonitorsFromHMONITOR, SetMonitorBrightness, PHYSICAL_MONITOR,
+    DestroyPhysicalMonitors, GetMonitorBrightness, GetMonitorContrast, GetNumberOfPhysicalMonitorsFromHMONITOR,
+    GetPhysicalMonitorsFromHMONITOR, SetMonitorBrightness, SetMonitorContrast, PHYSICAL_MONITOR,
 };
 use windows::Win32::Foundation::POINT;
 use windows::Win32::Graphics::Gdi::{MonitorFromPoint, HMONITOR, MONITOR_DEFAULTTONEAREST};
@@ -86,6 +86,28 @@ fn batched(key: isize, delta: i32, apply: impl Fn(i32) -> Option<u32>) -> Option
     }
 }
 
+/// 鼠标所在显示器的对比度调整 `delta` 个百分点，并提示结果。只有 DDC/CI（外接显示器）支持。
+pub fn adjust_contrast(delta: i32) {
+    use mousetroke_core::i18n::{keys, t, tf};
+    let mut pt = POINT::default();
+    let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt) };
+    let mon = unsafe { MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST) };
+    // 和亮度共用批处理，键取反区分
+    match batched(!(mon.0 as isize), delta, |d| ddc_with(HMONITOR(mon.0), d, CONTRAST)) {
+        Some(v) => crate::engine::push_toast(tf(keys::OVERLAY_CONTRAST, &[("value", &v.to_string())]), 900),
+        None => crate::engine::push_toast(t(keys::OVERLAY_CONTRAST_UNSUPPORTED).into(), 1500),
+    }
+}
+
+/// DDC/CI 的一项设置：读（最小、当前、最大）和写。
+struct Vcp {
+    get: unsafe fn(windows::Win32::Foundation::HANDLE, *mut u32, *mut u32, *mut u32) -> i32,
+    set: unsafe fn(windows::Win32::Foundation::HANDLE, u32) -> i32,
+}
+
+const BRIGHTNESS: Vcp = Vcp { get: |h, a, b, c| unsafe { GetMonitorBrightness(h, a, b, c) }, set: |h, v| unsafe { SetMonitorBrightness(h, v) } };
+const CONTRAST: Vcp = Vcp { get: |h, a, b, c| unsafe { GetMonitorContrast(h, a, b, c) }, set: |h, v| unsafe { SetMonitorContrast(h, v) } };
+
 /// 实际调一次：按缓存的路径；首次先试 DDC 再试 WMI，并记住结果。
 fn apply(mon: HMONITOR, delta: i32) -> Option<u32> {
     match cached(mon) {
@@ -107,6 +129,10 @@ fn apply(mon: HMONITOR, delta: i32) -> Option<u32> {
 }
 
 fn ddc(mon: HMONITOR, delta: i32) -> Option<u32> {
+    ddc_with(mon, delta, BRIGHTNESS)
+}
+
+fn ddc_with(mon: HMONITOR, delta: i32, vcp: Vcp) -> Option<u32> {
     unsafe {
         let mut n = 0u32;
         GetNumberOfPhysicalMonitorsFromHMONITOR(mon, &mut n).ok()?;
@@ -118,7 +144,7 @@ fn ddc(mon: HMONITOR, delta: i32) -> Option<u32> {
         let mut result = None;
         for p in &phys {
             let (mut min, mut cur, mut max) = (0u32, 0u32, 0u32);
-            if GetMonitorBrightness(p.hPhysicalMonitor, &mut min, &mut cur, &mut max) == 0 || max <= min {
+            if (vcp.get)(p.hPhysicalMonitor, &mut min, &mut cur, &mut max) == 0 || max <= min {
                 continue;
             }
             // 按百分比换算到显示器自己的量程
@@ -127,7 +153,7 @@ fn ddc(mon: HMONITOR, delta: i32) -> Option<u32> {
             let target = (pct + delta).clamp(0, 100);
             if delta != 0 {
                 let raw = min + (target as f64 / 100.0 * range).round() as u32;
-                if SetMonitorBrightness(p.hPhysicalMonitor, raw) == 0 {
+                if (vcp.set)(p.hPhysicalMonitor, raw) == 0 {
                     continue;
                 }
             }
