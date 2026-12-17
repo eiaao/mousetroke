@@ -172,13 +172,10 @@ impl ScreenWindow {
         }
     }
 
+    /// 只清内容，窗口留到 [`Overlay::hide_idle`] 再收起。
     fn clear(&mut self) {
         clear_layers(&self.root, &self.trail, &self.pill);
         self.path = CGMutablePath::new();
-        if self.visible {
-            self.window.orderOut(None);
-            self.visible = false;
-        }
     }
 }
 
@@ -204,6 +201,9 @@ pub struct Overlay {
     dirty: bool,
     fade_pending: bool,
     fade_deadline: Option<Instant>,
+    /// 清过内容，本轮命令执行完后收起空窗口。不立即收起：命中时“清掉轨迹 → 重画手势名”
+    /// 在同一轮里，立即收起再弹出，名称会闪一下（#209）。
+    hide_pending: bool,
     label_font_size: f64,
 }
 
@@ -230,6 +230,7 @@ impl Overlay {
             dirty: false,
             fade_pending: false,
             fade_deadline: None,
+            hide_pending: false,
             label_font_size: 24.0,
         };
         overlay.set_color(color);
@@ -243,6 +244,7 @@ impl Overlay {
         self.dirty = false;
         self.fade_pending = false;
         self.fade_deadline = None;
+        self.hide_pending = true;
         for screen in &mut self.windows {
             screen.clear();
         }
@@ -253,8 +255,23 @@ impl Overlay {
         let active = self.previous.is_some()
             || self.dirty
             || self.fade_pending
-            || self.fade_deadline.is_some();
+            || self.fade_deadline.is_some()
+            || self.hide_pending;
         ACTIVE.with(|slot| slot.set(active));
+    }
+
+    /// 收起既没有轨迹、也没有标签的窗口；淡出中的等淡出结束。
+    fn hide_idle(&mut self) {
+        if !self.hide_pending || self.fade_pending || self.fade_deadline.is_some() {
+            return;
+        }
+        self.hide_pending = false;
+        for screen in &mut self.windows {
+            if screen.visible && self.segments == 0 && screen.pill.isHidden() {
+                screen.window.orderOut(None);
+                screen.visible = false;
+            }
+        }
     }
 }
 
@@ -347,7 +364,7 @@ impl Canvas for Overlay {
     }
 
     fn tick_fade(&mut self) {
-        if !self.dirty && !self.fade_pending && self.fade_deadline.is_none() {
+        if !self.dirty && !self.fade_pending && self.fade_deadline.is_none() && !self.hide_pending {
             return;
         }
         let _tx = Transaction::new();
@@ -383,6 +400,7 @@ impl Canvas for Overlay {
         {
             self.reset();
         }
+        self.hide_idle();
         self.note_activity();
     }
 
@@ -401,10 +419,7 @@ impl Canvas for Overlay {
         for screen in &mut self.windows {
             screen.pill.setHidden(true);
             if !screen.frame.contains(x as f64, y as f64) {
-                if self.segments == 0 && screen.visible {
-                    screen.window.orderOut(None);
-                    screen.visible = false;
-                }
+                self.hide_pending = true;
                 continue;
             }
             // 新 toast 可以在旧轨迹淡出后到来，先恢复不透明度，避免标签不可见。
@@ -438,11 +453,9 @@ impl Canvas for Overlay {
         let _tx = Transaction::new();
         for screen in &mut self.windows {
             screen.pill.setHidden(true);
-            if self.segments == 0 && screen.visible {
-                screen.window.orderOut(None);
-                screen.visible = false;
-            }
         }
+        self.hide_pending = true;
+        self.note_activity();
     }
 
     fn virtual_rect(&self) -> (i32, i32, i32, i32) {
@@ -489,6 +502,7 @@ mod tests {
                 dirty: true,
                 fade_pending: pending,
                 fade_deadline: Some(Instant::now() + FADE),
+                hide_pending: false,
             };
             canvas.start_session(10, 20);
             assert_eq!(canvas.previous, Some((10.0, 20.0)));

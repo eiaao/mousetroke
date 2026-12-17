@@ -2,7 +2,7 @@ import * as React from "react";
 import { useEffect, useRef, useState } from "react";
 import type { Binding, MouseButton, Step } from "../types";
 import { api, errText } from "../api";
-import { EDGE, arrows, buttonName, buttonPhrase, codeToVk, compose, decompose, isLeftKeyTag, isModifierVk, keyTagName, leadingMods, modChoices, vkName, withMods, type PatternItem, type PatternModel } from "../gesture";
+import { EDGE, arrows, buttonName, buttonPhrase, codeToVk, compose, decompose, isLeftKeyTag, isModifierVk, isSideButton, keyTagName, leadingMods, modChoices, vkName, withMods, type PatternItem, type PatternModel } from "../gesture";
 import { t } from "../i18n";
 import { EdgePicker } from "./EdgePicker";
 import { Recorder } from "./Recorder";
@@ -39,20 +39,38 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
   }, []);
   // 按住左键只能接键盘键和点击别的鼠标键（#163、#190）：不画轨迹、不滚滚轮
   const leftKeys = model.trigger.kind === "button" && model.trigger.button === "left";
-  const showRecorder = (model.trigger.kind === "button" && !leftKeys) || stroke != null || wantTrace;
   // 紧跟鼠标键的修饰键单独一行勾选，“然后”里只列其余步骤
   const mods = leadingMods(model);
   const toggleMod = (c: number) => set(withMods(model, mods.includes(c) ? mods.filter((m) => m !== c) : [...mods, c]));
+  // 侧键的按法（#209）：短按 = 只有侧键（和修饰键）；长按 = 末尾的 long_press；否则加步骤（组合键、手势）
+  const side = model.trigger.kind === "button" && isSideButton(model.trigger.button);
+  const [wantSteps, setWantSteps] = useState(false);
+  const pressMode = !side ? null : model.long ? "long" : model.items.length === mods.length && !wantSteps && !wantTrace ? "short" : "steps";
+  const setPressMode = (mode: "short" | "long" | "steps") => {
+    setWantSteps(mode === "steps");
+    if (mode === "steps") {
+      set({ ...model, long: false });
+      return;
+    }
+    setWantTrace(false);
+    setLastDrawing(null);
+    setError(null);
+    set({ ...model, items: model.items.slice(0, mods.length), long: mode === "long" });
+  };
+
+  const showRecorder = ((model.trigger.kind === "button" && !leftKeys) || stroke != null || wantTrace) && (pressMode === null || pressMode === "steps");
 
   const setTrigger = (id: string) => {
-    if (id === "edge") set({ ...model, trigger: { kind: "edge", edge: model.trigger.kind === "edge" ? model.trigger.edge : EDGE.leftBottom } });
+    // 换成侧键时先保持“加步骤”，不让正在画的手势一下子变成短按
+    setWantSteps(isSideButton(id as MouseButton));
+    if (id === "edge") set({ ...model, long: false, trigger: { kind: "edge", edge: model.trigger.kind === "edge" ? model.trigger.edge : EDGE.leftBottom } });
     else if (id === "left") {
       // 只保留键盘键和鼠标键，一次编辑，可撤销
       setWantTrace(false);
       setLastDrawing(null);
       setError(null);
       set({ trigger: { kind: "button", button: "left" }, items: model.items.filter((it) => it.kind === "key" && isLeftKeyTag(it.key)) });
-    } else set({ ...model, trigger: { kind: "button", button: id as MouseButton } });
+    } else set({ ...model, long: model.long && isSideButton(id as MouseButton), trigger: { kind: "button", button: id as MouseButton } });
   };
 
   const setStroke = (item: Extract<PatternItem, { kind: "trace" | "shape" }>) => {
@@ -131,6 +149,20 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
         {leftKeys && <p className="field-help">{t("ui.pattern.left_keys_help")}</p>}
       </div>
 
+      {pressMode && (
+        <div className="field">
+          <label className="field-label">{t("ui.pattern.mode_label")}</label>
+          <div className="segmented press-mode" role="radiogroup">
+            {(["steps", "short", "long"] as const).map((mode) => (
+              <button key={mode} type="button" role="radio" aria-checked={pressMode === mode} className={pressMode === mode ? "on" : ""} onClick={() => setPressMode(mode)}>
+                {t(`ui.pattern.mode_${mode}`)}
+              </button>
+            ))}
+          </div>
+          {pressMode !== "steps" && <p className="field-help">{t(`ui.pattern.mode_${pressMode}_help`)}</p>}
+        </div>
+      )}
+
       {model.trigger.kind === "button" && !leftKeys && (
         <div className="field">
           <label className="field-label">{t("ui.pattern.mods_label")}</label>
@@ -145,7 +177,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
         </div>
       )}
 
-      <div className="field">
+      {(pressMode === null || pressMode === "steps") && <div className="field">
         <label className="field-label">{t("ui.pattern.then_label")}</label>
         <div className="chips">
           {model.items.length === mods.length && <span className="muted chips-empty">{leftKeys ? t("ui.pattern.left_keys_empty") : model.trigger.kind === "button" ? t("ui.pattern.draw_below") : t("ui.pattern.none_execute")}</span>}
@@ -165,7 +197,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
             keysOnly={leftKeys}
           />
         </div>
-      </div>
+      </div>}
 
       {showRecorder && (
         <div className="field">

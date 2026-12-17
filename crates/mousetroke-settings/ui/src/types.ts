@@ -35,7 +35,9 @@ export type Step =
   | { type: "trace"; points: number[] }
   | { type: "shape"; templates: number[][] }
   | { type: "edge"; edge: number }
-  | { type: "wheel"; horizontal: boolean };
+  | { type: "wheel"; horizontal: boolean }
+  /** 侧键长按（#209）：只跟在侧键（可带修饰键）后面，作为最后一步。 */
+  | { type: "long_press" };
 
 export type SendMode = "down_up" | "mapping" | "toggle" | "down" | "up";
 export type IfRunning = "activate" | "send_keys" | "run_again";
@@ -221,6 +223,8 @@ export interface Settings {
   theme?: "system" | "light" | "dark";
   drag_timeout_ms: number;
   drag_timeout_hint: boolean;
+  /** 没写时引擎按 500ms（默认值不写出）。 */
+  long_press_ms?: number;
   min_stroke_px: number;
   pause_hotkey: string;
   pause_on_fullscreen?: boolean;

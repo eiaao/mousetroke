@@ -80,6 +80,7 @@ pub fn pattern_text(pattern: &[Step]) -> Option<String> {
             Step::Press { key: PatternKey::Wheel(_) } | Step::Wheel { .. } => t("key.wheel_down").to_string(),
             Step::Trace { points } => arrows(points),
             Step::Shape { .. } => return None,
+            Step::LongPress => t("key.long_press").to_string(),
         });
     }
     Some(parts.join(" "))

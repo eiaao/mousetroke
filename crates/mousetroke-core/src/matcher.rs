@@ -138,6 +138,7 @@ fn step_equal(pattern: &Step, built: &Step) -> bool {
         // 旧格式 Scroll 元素（垂直）视为任意方向的滚轮 press
         (Step::Wheel { horizontal: false }, Step::Press { key: PatternKey::Wheel(_) }) => true,
         (Step::Edge { edge: a }, Step::Edge { edge: b }) => a == b,
+        (Step::LongPress, Step::LongPress) => true,
         _ => false,
     }
 }
