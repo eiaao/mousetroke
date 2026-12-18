@@ -51,26 +51,31 @@ const NOT_FOUND: windows::core::HRESULT = windows::core::HRESULT(0x8007_0490_u32
 /// 默认录音设备：增减、设定音量，或切换系统的麦克风静音（不改音量）。
 pub(crate) fn mic(change: LevelChange) -> Result<(), String> {
     let _turn = ADJUSTING.lock().unwrap_or_else(|e| e.into_inner());
+    // 只有取默认录音设备时的“找不到”才算没有麦克风；之后的调用出错照常报失败
     let result = with_com(|| unsafe {
-        let device = devices()?.GetDefaultAudioEndpoint(eCapture, eConsole)?;
+        let device = match devices()?.GetDefaultAudioEndpoint(eCapture, eConsole) {
+            Ok(device) => device,
+            Err(e) if e.code() == NOT_FOUND => return Ok(None),
+            Err(e) => return Err(e),
+        };
         let volume: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
         if let LevelChange::ToggleMute { .. } = change {
             let mute = !volume.GetMute()?.as_bool();
             volume.SetMute(mute, std::ptr::null())?;
-            return Ok(t(if mute { keys::OVERLAY_MIC_MUTED } else { keys::OVERLAY_MIC_UNMUTED }).to_string());
+            return Ok(Some(t(if mute { keys::OVERLAY_MIC_MUTED } else { keys::OVERLAY_MIC_UNMUTED }).to_string()));
         }
         let level = change.level_from(percent(volume.GetMasterVolumeLevelScalar()?));
         volume.SetMasterVolumeLevelScalar(f32::from(level) / 100.0, std::ptr::null())?;
-        Ok(tf(keys::OVERLAY_MIC_VOLUME, &[("value", &level.to_string())]))
+        Ok(Some(tf(keys::OVERLAY_MIC_VOLUME, &[("value", &level.to_string())])))
     });
     match result {
-        Ok(msg) => {
+        Ok(Some(msg)) => {
             push_toast(msg, 900);
             Ok(())
         }
-        Err(e) if e.code() == NOT_FOUND => {
+        Ok(None) => {
             // 没有录音设备：只给友好提示，不当执行失败报出技术错误
-            crate::log!("麦克风音量：{e}");
+            crate::log!("麦克风音量：没有默认录音设备");
             push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
             Ok(())
         }
