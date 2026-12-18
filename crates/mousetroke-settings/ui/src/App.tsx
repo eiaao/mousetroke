@@ -37,6 +37,7 @@ import { TipLayer } from "./components/Tip";
 import { Guide, guideUnseen, permissionsReady } from "./components/Guide";
 import { About } from "./components/About";
 import { ignoreUpdateVersion, refreshUpdateHint, useUpdateHint } from "./updateHint";
+import { initPinyin } from "./pinyin";
 
 export function App() {
   const [init, setInit] = useState<InitState | null>(null);
@@ -51,6 +52,8 @@ export function App() {
         applyTheme(s.config.settings.theme);
         initLang({ setting: s.config.settings.language, systemLangs: s.systemLangs });
         setInit(s);
+        // 读音表约 450KB，不放进启动数据；拿不到时搜索只按文字匹配
+        api.pinyinTable().then(initPinyin, (e) => console.error("pinyin_table", e));
       },
       (e) => setFatal(errText(e)),
     );

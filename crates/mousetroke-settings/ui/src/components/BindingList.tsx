@@ -14,6 +14,7 @@ import { InfoTip } from "./Tip";
 import { RenameInput } from "./RenameInput";
 import { api } from "../api";
 import { LIST_SORTS, sortRows, usageTotals, type ListSort } from "../listOrder";
+import { matchText } from "../pinyin";
 
 const SORT_KEY = "mousetroke.list.sort";
 
@@ -189,10 +190,10 @@ export function BindingList({
       .filter(
         ({ b }) =>
           !q ||
-          displayName(b.name, b.name_key).toLowerCase().includes(q) ||
-          describePattern(b.pattern).toLowerCase().includes(q) ||
-          actionSummary(b.action).toLowerCase().includes(q) ||
-          (!b.secured && searchDetail(b).includes(q)),
+          matchText(displayName(b.name, b.name_key), q) ||
+          matchText(describePattern(b.pattern), q) ||
+          matchText(actionSummary(b.action), q) ||
+          (!b.secured && matchText(searchDetail(b), q)),
       );
     // lang：画法描述、动作摘要、内置名都随语言变化，切换语言后要重新匹配
   }, [scope.bindings, classes, tab, activeFilter, query, lang]);

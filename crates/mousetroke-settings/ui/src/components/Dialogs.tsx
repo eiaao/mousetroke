@@ -10,6 +10,7 @@ import { api, errText } from "../api";
 import { fileName, quoteJoin } from "../gesture";
 import { displayName, t } from "../i18n";
 import { mergeLibraries } from "../library";
+import { matchText } from "../pinyin";
 
 /** 通用模态框：Esc 关闭、点遮罩关闭、打开时聚焦第一个输入。 */
 export function Modal({ title, onClose, children, wide, onEscape }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; onEscape?: () => boolean }) {
@@ -93,16 +94,16 @@ export function AppPicker({
   };
   const k = q.trim().toLowerCase();
   const desktopScope = scopes.find((s) => s.kind === "special" && s.special === "desktop");
-  const showDesktop = !!onPickDesktop && !isMac() && (!k || t("scope.desktop").toLowerCase().includes(k) || "desktop".includes(k));
+  const showDesktop = !!onPickDesktop && !isMac() && (!k || matchText(t("scope.desktop"), k) || "desktop".includes(k));
   const desktopDone = disable ? !!desktopScope?.disabled : !!desktopScope;
-  const shown = useMemo(() => (apps ?? []).filter((a) => !k || a.exe.toLowerCase().includes(k) || a.title.toLowerCase().includes(k)), [apps, k]);
+  const shown = useMemo(() => (apps ?? []).filter((a) => !k || matchText(a.exe, k) || matchText(a.title, k)), [apps, k]);
   const scopeOf = (exe: string) => scopes.find((s) => s.kind === "app" && appIdentity(s.app?.exe ?? "").toLowerCase() === appIdentity(exe).toLowerCase());
   const inGroup = (exe: string) => !!memberOf?.members?.some((m) => appIdentity(m.exe).toLowerCase() === appIdentity(exe).toLowerCase());
   const taken = (exe: string) => (memberOf ? inGroup(exe) : !!scopeOf(exe));
   const isOff = (exe: string) => !!scopeOf(exe)?.disabled;
   // 建议清单：只列本机检测到的（#162）；搜索时一起过滤
   const suggestions = useMemo(
-    () => (presets ?? []).filter((p) => p.path && (!k || displayName(p.name, p.name_key).toLowerCase().includes(k) || p.exe.toLowerCase().includes(k))),
+    () => (presets ?? []).filter((p) => p.path && (!k || matchText(displayName(p.name, p.name_key), k) || matchText(p.exe, k))),
     [presets, k],
   );
   // 直接输入程序文件名（Windows，#162）：按文件名全匹配、不分大小写，装在哪里都算；
@@ -249,7 +250,7 @@ export function LaunchAppPicker({ onPick, onClose }: { onPick: (exe: string) => 
     api.installedApps().then(setInstalled, () => setInstalled([]));
   }, []);
   const k = q.trim().toLowerCase();
-  const match = (a: RunningApp) => !k || a.exe.toLowerCase().includes(k) || a.title.toLowerCase().includes(k);
+  const match = (a: RunningApp) => !k || matchText(a.exe, k) || matchText(a.title, k);
   const shownRunning = useMemo(() => (running ?? []).filter(match), [running, k]);
   // 已在上面列出的不重复（只按当前显示的运行项去重，搜索已安装名时仍能找到）
   const shownInstalled = useMemo(() => {

@@ -2,13 +2,14 @@ import type { Action, ActionCatalog, ActionPreset, AdvancedAction } from "./type
 import { isMac } from "./platform";
 import { isPresetAction } from "./types";
 import { currentLang, t, type MsgKey } from "./i18n";
+import { matchText } from "./pinyin";
 
 let catalog: ActionCatalog | undefined;
 let presets = new Map<string, ActionPreset>();
 let commonIds = new Set<string>();
 // 搜索索引随界面语言和平台变化（名称/说明/别名是词条，按键写法看当前平台），缓存键一并带上。
 let blobCacheKey = "";
-let blobs = new Map<string, string>();
+let blobs = new Map<string, string[]>();
 
 export function initActionCatalog(c?: ActionCatalog) {
   catalog = c;
@@ -187,8 +188,8 @@ export function pickerInitial(current?: Action, initialId?: string) {
   return { preset, category, active };
 }
 
-/** 文案检索串；快捷键单独按完整组合匹配，不混入子串索引。 */
-export function presetSearchBlob(p: ActionPreset): string {
+/** 文案检索串（名称、描述、别名各一段，拼音不跨段拼）；快捷键单独按完整组合匹配，不混入子串索引。 */
+export function presetSearchBlob(p: ActionPreset): string[] {
   const cacheKey = `${currentLang()}|${isMac() ? "mac" : "win"}`;
   if (blobCacheKey !== cacheKey) {
     blobCacheKey = cacheKey;
@@ -202,7 +203,7 @@ export function presetSearchBlob(p: ActionPreset): string {
     return !identity || identity.startsWith(":");
   }).join(" ");
   const parts = [t(p.name_key as MsgKey), t(p.description_key as MsgKey), aliases];
-  const blob = parts.join(" ").toLowerCase().replace(/\s+/g, "");
+  const blob = parts.map((part) => part.toLowerCase().replace(/\s+/g, ""));
   blobs.set(p.id, blob);
   return blob;
 }
@@ -212,7 +213,7 @@ export function matchPreset(p: ActionPreset, query: string): boolean {
   if (!q) return true;
   const keys = presetKeys(p);
   const shortcut = shortcutIdentity(q);
-  return presetSearchBlob(p).includes(q) || (!!shortcut && !!keys && shortcutIdentities(keys).includes(shortcut));
+  return presetSearchBlob(p).some((part) => matchText(part, q)) || (!!shortcut && !!keys && shortcutIdentities(keys).includes(shortcut));
 }
 
 // ---------------------------------------------------------------- 分类与参数
@@ -270,7 +271,7 @@ export const ADVANCED_PICKS: { type: AdvancedAction["type"]; nameKey: MsgKey; de
 
 export function matchAdvancedPick(nameKey: MsgKey, descKey: MsgKey, query: string): boolean {
   const q = normalizeQuery(query);
-  return !q || normalizeQuery(`${t(nameKey)} ${t(descKey)}`).includes(q);
+  return !q || [t(nameKey), t(descKey)].some((s) => matchText(normalizeQuery(s), q));
 }
 
 /** 参数初始值：注册表默认值（搜索引擎默认值跟界面语言，切换语言后目录会刷新）。 */
