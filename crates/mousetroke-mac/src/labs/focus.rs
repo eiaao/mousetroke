@@ -77,12 +77,17 @@ pub struct Focus {
     pub blocked: bool,
 }
 impl Focus {
-    pub fn check(&mut self) -> Option<i32> {
+    pub fn check(&mut self) -> Option<(i32, bool)> {
         self.blocked = true;
-        if secure() || locked() {
+        if locked() {
             return None;
         }
-        self.blocked = false;
+        // Secure Event Input alone does not identify a password field.
+        // Read only AX metadata, even when secure input is enabled.
+        self.blocked = secure();
+        if self.blocked && GATE.ticket().is_some() {
+            GATE.invalidate();
+        }
         unsafe {
             let system = Cf::owned(AXUIElementCreateSystemWide())?;
             if AXUIElementSetMessagingTimeout(system.raw(), 0.045) != 0 {
@@ -97,15 +102,11 @@ impl Focus {
                 return None;
             }
             let role = attr(&element, "AXRole").ok()??.string()?;
-            let sub = attr(&element, "AXSubrole").ok()?;
-            if role == "AXSecureTextField"
-                || sub
-                    .as_ref()
-                    .is_some_and(|a| a.string().is_none_or(|s| s == "AXSecureTextField"))
-            {
-                self.blocked = true;
-                return None;
-            }
+            let password = role == "AXSecureTextField"
+                || match attr(&element, "AXSubrole").ok()? {
+                    Some(sub) => sub.string()? == "AXSecureTextField",
+                    None => false,
+                };
             if self
                 .last
                 .as_ref()
@@ -114,7 +115,10 @@ impl Focus {
                 GATE.invalidate()
             }
             self.last = Some(element);
-            Some(pid)
+            // The session lock check above always returns before this point.
+            // A verified secure field permits only the non-interactive pose.
+            self.blocked &= !password;
+            Some((pid, password))
         }
     }
 }

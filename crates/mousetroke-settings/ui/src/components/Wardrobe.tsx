@@ -37,13 +37,13 @@ function keySample(pet: Pet) {
 }
 
 // Preview and swatches share the physical layout, base key groups and accent keys.
-function Keyboard({ board, pet, mini = false }: { board: Board; pet: Pet; mini?: boolean }) {
+function Keyboard({ board, pet, mini = false, covered = false }: { board: Board; pet: Pet; mini?: boolean; covered?: boolean }) {
   const layoutId = (pet.layout === "auto" ? "tkl" : pet.layout) + (pet.enter === "iso" ? "-iso" : "-ansi");
   const layout = keyboards.layouts[layoutId as keyof typeof keyboards.layouts] ?? keyboards.layouts["tkl-ansi"];
   const caps = (keyboards.keycaps[pet.legends as keyof typeof keyboards.keycaps] ?? keyboards.keycaps.us) as Record<string, string>;
   const [left, top, width, height] = layout.bounds;
   const dx = width / layout.units[0], dy = height / layout.units[1];
-  const pressed = mini ? [] : keySample(pet).keys;
+  const pressed = mini || covered ? [] : keySample(pet).keys;
   const capsLayer = <>
     <g transform={`translate(889 0) scale(${(width + 22) / 632} 1) translate(-889 0)`}>{image(board.layers[0])}</g>
     <g transform={`translate(${left} ${top})`}>
@@ -66,7 +66,7 @@ function Keyboard({ board, pet, mini = false }: { board: Board; pet: Pet; mini?:
 
 type Character = typeof parts.characters[number];
 
-const expressions = ["idle", "tap", "focus", "combo", "bonus", "sleep"] as const;
+const expressions = ["idle", "tap", "focus", "combo", "bonus", "sleep", "cover"] as const;
 type Mood = typeof expressions[number];
 
 function CompanionFace({ item, mood }: {item: Character; mood: Mood}) {
@@ -76,14 +76,41 @@ function CompanionFace({ item, mood }: {item: Character; mood: Mood}) {
   </svg>;
 }
 
+// Same eye anchors and raised paws as the desktop renderer. The last
+// cell of the companion face strip contains the closed eyelids.
+function RaisedPaws({ item }: { item: Character }) {
+  return <g data-cover-paws="" strokeLinecap="round">
+    {item.anchors.eyes?.map(([x, y], i) => {
+      const [sx, sy] = parts.anchors.shoulders[i];
+      const side = i === 0 ? -1 : 1;
+      const arm = `M${sx} ${sy} Q${sx + side * 32} 218 ${x} ${y}`;
+      return <g key={i}>
+        <path d={arm} fill="none" stroke="#1d2c53" strokeWidth={51}/>
+        <path d={arm} fill="none" stroke={item.shade} strokeWidth={40}/>
+        <path d={arm} fill="none" stroke={item.coat} strokeWidth={34} transform="translate(0 -3)"/>
+        <image href={src(item.layers[1])} x={-36} y={-30} width={72} height={60}
+          transform={`translate(${x} ${y}) rotate(${side * 150}) scale(1.22)`}/>
+      </g>;
+    })}
+  </g>;
+}
+
 function Portrait({ item, mini = false, mood = "idle" }: {item: Character; mini?: boolean; mood?: Mood}) {
   if (!item.tile) {
     if (!mini) return <CompanionFace item={item} mood={mood}/>;
     return <svg aria-hidden="true" viewBox="166 0 408 291" overflow="hidden">
       {image(item.layers[0])}<CompanionFace item={item} mood={mood}/>
+      {mood === "cover" && <RaisedPaws item={item}/>}
     </svg>;
   }
   const poses = item.moods;
+  if (mood === "cover") {
+    const height = parts.anchors.portraitBase[1];
+    return <svg {...(mini ? {} : {x: poses.centerX - 224, y: 0, width: 448, height})}
+      aria-hidden="true" viewBox={`0 0 448 ${height}`}>
+      <image href={src(poses.cover)} width={448} height={height} filter="url(#labs-portrait-matte)"/>
+    </svg>;
+  }
   const [x,y,w,h] = mood === "idle" ? item.tile : poses[mood];
   const [atlasW, atlasH] = item.atlasSize;
   const height = parts.anchors.portraitBase[1];
@@ -123,6 +150,7 @@ function Expressions({ body, mood }: {body: Character; mood: Mood}) {
 
 function Foreground({ body, mood }: {body: Character; mood: Mood}) {
   if (body.tile) return <Expressions body={body} mood={mood}/>;
+  if (mood === "cover") return <RaisedPaws item={body}/>;
   return <>
     {image(body.layers[3])}
     {parts.anchors.restPaws.map(([x,y]) =>
@@ -143,8 +171,8 @@ function PetPreview({ pet, mood }: { pet: Pet; mood: Mood }) {
     {!body.tile && <>{image(body.layers[0])}<Expressions body={body} mood={mood}/></>}
     {pet.show_pad !== false && image(layer("pad"))}
     {pet.show_mouse !== false && image(layer("mouse"))}
-    <Keyboard board={board} pet={pet}/>
-    {pet.show_keys && <g aria-label={tr("show_keys")}>
+    <Keyboard board={board} pet={pet} covered={mood === "cover"}/>
+    {pet.show_keys && mood !== "cover" && <g aria-label={tr("show_keys")}>
       <rect x={610} y={30} width={300} height={64} rx={32} fill="#057ebc" />
       <text textAnchor="middle" x={760} y={75} fontSize={36} fill="white">{keySample(pet).label}</text>
     </g>}

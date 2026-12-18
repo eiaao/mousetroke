@@ -28,11 +28,11 @@ Wähle Größe und Ecke. Ziehe die Figur zum Verschieben. Per Rechtsklick kannst
 
 Im Kontextmenü kannst du die Tastenblase unabhängig von Pfoten und Tastenanzeige umschalten. Blende die Figur im Infobereich oder der Menüleiste wieder ein. Nach dem Deaktivieren schaltest du sie unter „Experimentelle Funktionen“ wieder ein. Bei unklarem Eingabefokus bleibt die Figur auf dem Desktop oder in den Einstellungen still.
 
-In den Einstellungen oder per Rechtsklick auf das Haustier kannst du Maus und Mauspad getrennt ausblenden. Die gewählten Designs bleiben erhalten. Alle 27 Begleiter haben sechs Gesichtsausdrücke. Wenn du sehr schnell tippst, werden sie rot und kommen ins Schwitzen. Mit müdem Blick tippen sie weiter.
+In den Einstellungen oder per Rechtsklick auf das Haustier kannst du Maus und Mauspad getrennt ausblenden. Die gewählten Designs bleiben erhalten. Alle 27 Begleiter haben sieben Gesichtsausdrücke. Wenn du sehr schnell tippst, werden sie rot und kommen ins Schwitzen. Mit müdem Blick tippen sie weiter.
 
 ## Ausgeschlossene Apps
 
-Wähle eine laufende App oder gib den Namen ein. × entfernt den Ausschluss. Standardmäßig sind nur gängige Passwortmanager ausgeschlossen. Die Anzeige einzelner Tasten kann Passwörter verraten, auch wenn das Terminal die Eingabe verbirgt. Pausiere die Anzeige vor der Eingabe oder schließe das Terminal aus. Passwortfelder, Sperre, Vollbild und beide Pausenfunktionen leeren die Anzeige. Eingaben bleiben nur kurz im Arbeitsspeicher. Zurücksetzen stellt beide Funktionen und die Liste wieder her.
+Wähle eine laufende App oder gib den Namen ein. × entfernt den Ausschluss. Standardmäßig sind nur gängige Passwortmanager ausgeschlossen. Die Anzeige einzelner Tasten kann Passwörter verraten, auch wenn das Terminal die Eingabe verbirgt. Pausiere die Anzeige vor der Eingabe oder schließe das Terminal aus. Bei einem erkannten Passwortfeld hält sich das Tier die Augen zu und reagiert bis zum Fokuswechsel nicht auf Eingaben. Tastentexte, Sprechblasen und Hervorhebungen verschwinden sofort. Bei Sperre, Vollbild, ausgeschlossenen Apps oder einer Pause werden beide Anzeigen ausgeblendet. Eingaben bleiben nur kurz im Arbeitsspeicher. Zurücksetzen stellt beide Funktionen und die Liste wieder her.
 
 **Experimentelle Anzeigen pausieren / Anzeigen fortsetzen** · Bei Aufnahmen und Bildschirmfreigaben sind die Anzeigen sichtbar. Vor Passwörtern oder Bestätigungscodes bitte pausieren.
 

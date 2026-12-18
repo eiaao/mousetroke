@@ -20,6 +20,7 @@ pub(super) struct Poses {
     combo: [u32; 4],
     bonus: [u32; 4],
     sleep: [u32; 4],
+    cover: String,
 }
 
 struct Sleeve {
@@ -81,17 +82,17 @@ impl Sleeve {
 #[derive(Default)]
 pub(super) struct Expression {
     target: Mood,
-    from: [f32; 6],
+    from: [f32; 7],
     since: u64,
     duration: u64,
 }
 
 impl Expression {
-    fn weights(&mut self, now: u64) -> [f32; 6] {
+    fn weights(&mut self, now: u64) -> [f32; 7] {
         let elapsed = now.saturating_sub(self.since);
         if elapsed >= self.duration {
             self.duration = 0;
-            let mut w = [0.; 6];
+            let mut w = [0.; 7];
             w[self.target as usize] = 1.;
             return w;
         }
@@ -109,7 +110,7 @@ impl Expression {
         self.duration != 0 || self.target != target
     }
 
-    pub(super) fn update(&mut self, next: Mood, now: u64, reduced: bool) -> [f32; 6] {
+    pub(super) fn update(&mut self, next: Mood, now: u64, reduced: bool) -> [f32; 7] {
         if reduced {
             *self = Self {
                 target: next,
@@ -121,6 +122,7 @@ impl Expression {
             self.duration = match next {
                 Mood::Idle => 230,
                 Mood::Sleep => 320,
+                Mood::Cover => 220,
                 Mood::Tap => 160,
                 _ => 185,
             };
@@ -137,7 +139,7 @@ pub(super) struct TypingArt {
     center_x: f32,
     active_x: [f32; 4],
     scale: f32,
-    faces: [Pixmap; 6],
+    faces: [Pixmap; 7],
     active: Option<[Pixmap; 4]>,
     arms: [Sleeve; 2],
     upper: Sleeve,
@@ -169,15 +171,16 @@ impl TypingArt {
             );
             scaled
         };
+        let cover = Pixmap::decode_png(assets::layer(&poses.cover)).expect("covered eyes");
         let faces = [
-            item.tile.unwrap(),
-            poses.tap,
-            poses.focus,
-            poses.combo,
-            poses.bonus,
-            poses.sleep,
-        ]
-        .map(|r| cache(&sheet, r));
+            cache(&sheet, item.tile.unwrap()),
+            cache(&sheet, poses.tap),
+            cache(&sheet, poses.focus),
+            cache(&sheet, poses.combo),
+            cache(&sheet, poses.bonus),
+            cache(&sheet, poses.sleep),
+            cache(&cover, [0, 0, cover.width(), cover.height()]),
+        ];
         let active = reach.as_ref().map(|busts| {
             [[0, 0], [160, 0], [320, 0], [320, 160]].map(|[x, y]| cache(busts, [x, y, 160, 152]))
         });
@@ -241,7 +244,7 @@ impl TypingArt {
     }
 
     fn target(pet: &Pet, now: u64, reduced: bool) -> Mood {
-        match pet.typing.mood(now) {
+        match pet.mood(now) {
             Mood::Idle if !reduced && pet.click_until > now => Mood::Tap,
             mood => mood,
         }
@@ -251,7 +254,7 @@ impl TypingArt {
         self.expression.needs_frame(Self::target(pet, now, reduced))
     }
 
-    fn draw_face(&mut self, pm: &mut Pixmap, weights: [f32; 6], shift: f32, down: f32) {
+    fn draw_face(&mut self, pm: &mut Pixmap, weights: [f32; 7], shift: f32, down: f32) {
         let left =
             ((self.center_x + shift) * self.scale - self.blend.width() as f32 / 2.).round() as i32;
         if self.expression.duration != 0 {

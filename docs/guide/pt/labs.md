@@ -28,11 +28,11 @@ Escolha tamanho e posição. Arraste o pet para movê-lo. Clique com o botão di
 
 O menu de contexto também permite ocultar o balão sem alterar as patas nem a exibição de teclas. Restaure o pet oculto pela bandeja ou barra de menus. Se o desativar, reative-o nRecursos experimentais. Na área de trabalho ou nas configurações, o pet fica parado se o foco de entrada for desconhecido.
 
-Você pode ocultar o mouse e o mousepad separadamente nas configurações do mascote ou clicando nele com o botão direito. Os estilos escolhidos são mantidos. Cada um dos 27 mascotes tem seis expressões. Se você digitar muito rápido, eles ficam com o rosto vermelho e suam de cansaço, mas continuam digitando com a testa franzida.
+Você pode ocultar o mouse e o mousepad separadamente nas configurações do mascote ou clicando nele com o botão direito. Os estilos escolhidos são mantidos. Cada um dos 27 mascotes tem sete expressões. Se você digitar muito rápido, eles ficam com o rosto vermelho e suam de cansaço, mas continuam digitando com a testa franzida.
 
 ## Apps excluídos
 
-Escolha um app em execução ou digite o nome. × remove a exclusão. Por padrão, apenas os gerenciadores de senhas mais comuns são excluídos. Exibir cada tecla pode revelar a senha mesmo quando o terminal a oculta. Pause a exibição antes de digitar a senha ou adicione o terminal à lista de exclusões. Campos de senha, bloqueio, tela cheia e a pausa dos gestos ou dos recursos experimentais limpam a exibição. As entradas ficam brevemente na memória. Redefinir restaura os dois recursos e a lista.
+Escolha um app em execução ou digite o nome. × remove a exclusão. Por padrão, apenas os gerenciadores de senhas mais comuns são excluídos. Exibir cada tecla pode revelar a senha mesmo quando o terminal a oculta. Pause a exibição antes de digitar a senha ou adicione o terminal à lista de exclusões. Ao detectar um campo de senha, o mascote cobre os olhos e para de reagir até o foco sair do campo. Teclas, balões e destaques desaparecem imediatamente. O bloqueio, a tela cheia, os aplicativos excluídos e a pausa ocultam as duas janelas. As entradas ficam brevemente na memória. Redefinir restaura os dois recursos e a lista.
 
 **Pausar recursos experimentais / Retomar exibição** · O público vê o conteúdo nas gravações e nos compartilhamentos de tela. Pause antes de digitar senhas ou códigos de verificação.
 

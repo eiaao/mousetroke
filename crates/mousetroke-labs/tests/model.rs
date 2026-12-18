@@ -158,10 +158,10 @@ fn unknown_drops_and_stale_cannot_authorize() {
         assert!(g.decide(g.version(), ok));
         let old = g.ticket().unwrap();
         let presentation = g.resolve(old, stop);
-        if stop.state() == State::Unknown {
-            assert_eq!(presentation, Presentation::Idle(g.version()));
-        } else {
-            assert_eq!(presentation, Presentation::Hidden);
+        match stop.state() {
+            State::Unknown => assert_eq!(presentation, Presentation::Idle(g.version())),
+            State::Password => assert_eq!(presentation, Presentation::Covered(g.version())),
+            _ => assert_eq!(presentation, Presentation::Hidden),
         }
         assert!(!g.accepts(old));
         assert!(g.ticket().is_none());
@@ -756,6 +756,82 @@ fn old_settings_roundtrip() {
 }
 
 #[test]
+fn password_is_visible_only_when_no_stronger_privacy_rule_applies() {
+    let gate = Gate::new();
+    let password = Signals {
+        password: Some(true),
+        ..Signals::default()
+    };
+    for blocked in [
+        Signals {
+            locked: true,
+            ..password
+        },
+        Signals {
+            fullscreen: true,
+            ..password
+        },
+        Signals {
+            excluded: true,
+            ..password
+        },
+        Signals {
+            labs_paused: true,
+            ..password
+        },
+        Signals {
+            gestures_paused: true,
+            ..password
+        },
+    ] {
+        let Presentation::Covered(v) = gate.resolve(gate.version(), password) else {
+            panic!()
+        };
+        assert!(gate.covered(v) && gate.ticket().is_none());
+        assert_eq!(gate.resolve(v, password), Presentation::Covered(v));
+        assert_eq!(gate.resolve(v, blocked), Presentation::Hidden);
+        assert!(!gate.covered(v) && gate.ticket().is_none());
+        assert_eq!(gate.resolve(v, password), Presentation::Hidden);
+    }
+}
+
+#[test]
+fn every_pet_can_cover_its_eyes_and_return_to_rest_without_changing_the_keyboard() {
+    for (id, _, _) in mousetroke_labs::render::characters() {
+        let cfg = PetSettings {
+            character: id.into(),
+            ..Default::default()
+        };
+        let mut p = Pet::default();
+        let mut skin = Skin::new(&cfg, p.layout(&cfg), 322, &Caps::new(), false);
+        skin.draw(&p, 0, false, false, false);
+        let idle = skin.frame.px.clone();
+        p.covered = true;
+        skin.draw(&p, 20, false, false, false);
+        skin.draw(&p, 130, false, false, false);
+        let halfway = skin.frame.px.clone();
+        skin.draw(&p, 300, false, false, false);
+        let covered = skin.frame.px.clone();
+        assert!(
+            idle != halfway && halfway != covered && idle != covered,
+            "{id}"
+        );
+        assert_eq!(skin.frame.labels.len(), skin.frame.legends);
+        assert!(idle[117 * 322..] == covered[117 * 322..], "{id}");
+        skin.draw(&p, 30_000, true, false, false);
+        assert!(skin.frame.px == covered, "fell asleep or blinked: {id}");
+        p.covered = false;
+        p.typing.wake(30_000);
+        skin.draw(&p, 30_000, false, false, false);
+        skin.draw(&p, 30_300, false, false, false);
+        assert!(skin.frame.px == idle, "{id}");
+        p.covered = true;
+        skin.draw(&p, 30_400, false, true, false);
+        assert!(skin.frame.px == covered, "reduced motion: {id}");
+    }
+}
+
+#[test]
 fn delayed_focus_never_replays_or_resurrects_frames() {
     use mousetroke_core::schema::Config;
     use mousetroke_labs::{
@@ -816,11 +892,18 @@ fn delayed_focus_never_replays_or_resurrects_frames() {
             ..allowed
         }
     ));
+    rt.covered(1.);
+    assert!(rt.pet.covered && rt.pet_dirty && !rt.valid());
+    assert!(rt.pet.held.is_empty() && rt.pet.bubble.is_none() && rt.keyframe.is_none());
     input::send(press, false);
+    input::send(Kind::Wheel(120), false);
+    assert_eq!(input::queued(), 0);
+    rt.covered(1.);
+    assert!(!rt.pet_dirty);
     assert!(GATE.decide(GATE.version(), allowed));
     let resumed = GATE.ticket().unwrap();
     rt.tick(resumed, 1., 1., input::queued());
-    assert!(rt.valid() && rt.keyframe.is_none() && rt.pet.held.is_empty());
+    assert!(rt.valid() && !rt.pet.covered && rt.keyframe.is_none() && rt.pet.held.is_empty());
     rt.tick(resumed, 1., 1., 0);
     assert!(!rt.key_dirty && !rt.pet_dirty);
     rt.tick(resumed, 1.5, 1.5, 0);

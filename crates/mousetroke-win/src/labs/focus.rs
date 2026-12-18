@@ -219,6 +219,8 @@ impl Guard {
         } else {
             return if self.last_idle == Some(v) {
                 Presentation::Idle(v)
+            } else if GATE.covered(v) {
+                Presentation::Covered(v)
             } else if GATE.accepts(v) {
                 Presentation::Active(v)
             } else {

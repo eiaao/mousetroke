@@ -233,8 +233,9 @@ fn run(cfg: LabsSettings, path: Option<PathBuf>, updates: Receiver<LabsSettings>
             }
             rt.clear();
             last_generation = None;
-        } else if let Presentation::Idle(generation) | Presentation::Active(generation) =
-            presentation
+        } else if let Presentation::Idle(generation)
+        | Presentation::Covered(generation)
+        | Presentation::Active(generation) = presentation
         {
             if now < frame && last_generation == Some(generation) {
                 // An early window message need not delay the next animation frame.
@@ -284,6 +285,8 @@ fn run(cfg: LabsSettings, path: Option<PathBuf>, updates: Receiver<LabsSettings>
             let active = matches!(presentation, Presentation::Active(_));
             if active {
                 rt.tick(generation, ks.scale, ps.scale, checked);
+            } else if matches!(presentation, Presentation::Covered(_)) {
+                rt.covered(ps.scale);
             } else {
                 rt.idle(ps.scale);
             }

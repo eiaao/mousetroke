@@ -640,6 +640,26 @@ mod tests {
             );
             assert!(GATE.ticket().is_none());
         }
+        // A confirmed password keeps just the clean covered pet visible.
+        rt.reduced = true;
+        let Presentation::Covered(generation) = GATE.resolve(
+            GATE.version(),
+            Signals {
+                password: Some(true),
+                ..normal
+            },
+        ) else {
+            panic!("expected covered eyes")
+        };
+        rt.covered(1.);
+        let frame = &rt.skin.as_ref().unwrap().frame;
+        pet.as_mut()
+            .unwrap()
+            .show(frame, pos, rt.pet_dirty, generation);
+        assert!(visible(&pet) && !visible(&keys));
+        assert!(GATE.ticket().is_none() && rt.keyframe.is_none());
+        assert!(frame.px != resting_pixels && !frame.px.contains(&0xff18c8ff));
+        assert_eq!(frame.labels.len(), frame.legends);
         pet.as_mut().unwrap().hide();
         revoke_frame(&mut rt, &mut keys, &mut pet);
         assert!(!visible(&pet));

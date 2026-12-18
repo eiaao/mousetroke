@@ -28,11 +28,11 @@ Scegli dimensione e angolo. Trascina la mascotte per spostarla. Fai clic destro 
 
 Il menu contestuale consente anche di nascondere il fumetto senza modificare le zampe o la visualizzazione dei tasti. Ripristina la mascotte nascosta dall’area di notifica o dalla barra dei menu. Se la disattivi, riattivala in Funzioni sperimentali. Sul desktop o nelle impostazioni resta ferma se non è possibile determinare il campo attivo.
 
-Puoi nascondere il mouse e il tappetino separatamente nelle impostazioni del compagno o facendo clic con il tasto destro su di lui. Gli stili selezionati vengono mantenuti. Tutti e 27 i compagni hanno sei espressioni. Se digiti molto velocemente, arrossiscono e sudano per la fatica, ma continuano a digitare con la fronte corrugata.
+Puoi nascondere il mouse e il tappetino separatamente nelle impostazioni del compagno o facendo clic con il tasto destro su di lui. Gli stili selezionati vengono mantenuti. Tutti e 27 i compagni hanno sette espressioni. Se digiti molto velocemente, arrossiscono e sudano per la fatica, ma continuano a digitare con la fronte corrugata.
 
 ## App escluse
 
-Scegli un’app aperta o digita il nome. × elimina l’esclusione. Per impostazione predefinita sono esclusi solo i gestori di password più comuni. Mostrare i singoli tasti può rivelare una password anche se il terminale la nasconde. Sospendi la visualizzazione prima di digitarla o aggiungi il terminale alle esclusioni. Password, blocco, schermo intero e pausa dei gesti o delle funzioni sperimentali cancellano la vista. I dati restano brevemente in memoria. Il ripristino reimposta entrambe le funzioni e l’elenco.
+Scegli un’app aperta o digita il nome. × elimina l’esclusione. Per impostazione predefinita sono esclusi solo i gestori di password più comuni. Mostrare i singoli tasti può rivelare una password anche se il terminale la nasconde. Sospendi la visualizzazione prima di digitarla o aggiungi il terminale alle esclusioni. Quando viene rilevato un campo password, il cucciolo si copre gli occhi e smette di reagire fino all’uscita dal campo. I tasti visualizzati, i fumetti e le evidenziazioni spariscono subito. Il blocco, lo schermo intero, le app escluse e la pausa nascondono entrambe le finestre. I dati restano brevemente in memoria. Il ripristino reimposta entrambe le funzioni e l’elenco.
 
 **Sospendi funzioni sperimentali / Riprendi visualizzazione** · Le sovrimpressioni sono visibili nelle registrazioni e nelle condivisioni dello schermo. Sospendile prima di digitare password o codici di verifica.
 
