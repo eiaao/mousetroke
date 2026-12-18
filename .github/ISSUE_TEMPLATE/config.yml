@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions & ideas / 提问与想法
+    url: https://github.com/eiaao/mousetroke/discussions
+    about: Ask questions, share scripts and configs, or discuss ideas. / 使用答疑、分享脚本和配置、讨论想法。
   - name: Security vulnerability / 安全漏洞
     url: https://github.com/eiaao/mousetroke/security/advisories/new
     about: Report privately, please do not open a public issue. / 请私下报告，不要公开提 issue。
