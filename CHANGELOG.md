@@ -2,6 +2,32 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.7 — 2026-12-18
+
+### English
+
+- New **Media** actions for display contrast: **Contrast up** and **Contrast down** adjust the display under the mouse (Windows, external displays with DDC/CI).
+- New **Media** actions for one app's own volume, as in the volume mixer: **App volume up / down**, **Set app volume** and **Toggle app mute**. They don't touch the system volume. Choose the app the gesture acts on, or a specific app playing in the background (Windows).
+- New **Media** actions for the default recording device: **Microphone volume up / down**, **Set microphone volume** and **Toggle microphone mute**. On Mac, devices without a mute switch are muted by setting the input volume to 0 and restored afterwards. The new volume and contrast actions show the result on screen, such as "Google Chrome volume 40%" or "Microphone muted".
+- **Hold down the left button** gestures can use the scroll wheel: add one **Scroll up** or **Scroll down** step, then press the left button without moving and scroll. The action runs once per notch and repeats as you keep scrolling. If you drag first, for example to select text, the wheel scrolls as usual. The spot you pressed still receives a click when you release, so hold on an empty area or the desktop. Thanks to @et3399. (#217)
+- **Show gesture list** is a new panel: it shows each app's icon and name, groups the gestures, and filters as you type by name or, in Chinese, by pinyin. Thanks to @lora-Z. (#210)
+- New experimental **Floating button** (Windows, off by default) for touch screens: start a stroke on the button and drag out to draw a gesture anywhere on the screen; it applies to the app in front. This also works in apps where a long press can't start a gesture, such as Windows Settings. Long-press to move it, release a long press or right-click for its menu, and use your own picture (cropped, optionally round). New actions show, hide or toggle the button. Thanks to @ferguOCSO. (#215)
+- Desktop pet: while a password field has focus, the pet covers its eyes and stops reacting to keys; key text, bubbles and highlights are cleared until focus leaves.
+- The **Experimental features** page lists the features on the left and the selected feature's settings on the right.
+- Windows: Keystrokes now shows keys on the desktop. Thanks to @gbsix. (#221)
+
+### 中文
+
+- “媒体”分类新增对比度动作：“调高对比度”“调低对比度”，调鼠标所在显示器（Windows，支持 DDC/CI 的外接显示器）。
+- “媒体”分类新增应用音量动作：“应用音量增大 / 减小”“设定应用音量”“应用静音切换”，只调某个程序自己的音量（音量合成器里的那一项），不影响系统音量。可以调手势作用的程序，也可以指定一个在后台播放的程序（Windows）。
+- “媒体”分类新增麦克风动作：“麦克风音量增大 / 减小”“设定麦克风音量”“麦克风静音切换”，调默认录音设备。Mac 上没有静音开关的设备，静音时把输入音量调到 0，取消静音时恢复。新的音量和对比度动作执行后会在屏幕上显示结果，比如“Google Chrome 音量 40%”“麦克风已静音”。
+- “按住左键”手势可以接滚轮：加一步“滚轮向上”或“滚轮向下”，按下左键后不移动、直接滚动，每滚一格执行一次，可以连续滚。先拖动过（比如拖选文字）时，滚轮照常滚动。松开时按下的位置仍会收到一次单击，建议在空白处或桌面上按住。感谢 @et3399。（#217）
+- “显示手势列表”改为新的面板：显示程序图标和名称，手势分组显示，可以打字按名称或拼音筛选。感谢 @lora-Z。（#210）
+- 实验性功能新增“悬浮按钮”（Windows，默认关闭），给触屏用：在按钮上按下、划出去，就能在整个屏幕上画手势，作用于前台程序。在系统设置这类长按画不出手势的程序里也能用。长按可拖动按钮，长按后松开或右键打开菜单，可以换成自己的图片（可裁剪，可选圆形）。新增显示、隐藏、切换悬浮按钮的动作。感谢 @ferguOCSO。（#215）
+- 桌宠：焦点在密码框里时会捂住眼睛，不再响应按键，按键文字、气泡和高亮立即清空，焦点离开后恢复。
+- “实验性功能”页面改为左边功能列表、右边选中功能的设置。
+- Windows：按键显示在桌面上也能显示了。感谢 @gbsix。（#221）
+
 ## 0.4.6 — 2026-12-16
 
 ### English
