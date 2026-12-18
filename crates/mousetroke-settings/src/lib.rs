@@ -141,6 +141,12 @@ fn action_catalog() -> ActionCatalog {
     }
 }
 
+/// 搜索框按拼音匹配用的汉字读音表；界面启动后取一次。
+#[tauri::command]
+fn pinyin_table() -> std::collections::HashMap<String, Vec<&'static str>> {
+    mousetroke_core::cheatsheet::pinyin_table().into_iter().map(|(c, readings)| (c.to_string(), readings)).collect()
+}
+
 #[tauri::command]
 fn expand_preset(id: String, params: Params, ui_lang: String) -> MsgResult<Action> {
     let lang = mousetroke_core::i18n::Lang::from_tag(&ui_lang).unwrap_or_else(mousetroke_core::i18n::lang);
@@ -1174,6 +1180,7 @@ pub fn run(config: Option<PathBuf>) {
         init_state,
         reload_if_changed,
         action_catalog,
+        pinyin_table,
         expand_preset,
         validate_preset,
         preview_effect,

@@ -141,6 +141,16 @@ fn consume(label: &[char], query: &[char], li: usize, qi: usize, failed: &mut [b
     hit
 }
 
+/// 汉字的不带声调读音（多音字列出全部读音），给设置界面的搜索框按 [`rank`] 同样的规则匹配拼音。
+/// 只取基本区、扩展 A 和兼容区：界面文字、程序名用不到更生僻的字。
+pub fn pinyin_table() -> Vec<(char, Vec<&'static str>)> {
+    ['\u{3400}'..='\u{4DBF}', '\u{4E00}'..='\u{9FFF}', '\u{F900}'..='\u{FAFF}']
+        .into_iter()
+        .flatten()
+        .filter_map(|c| pinyin::ToPinyinMulti::to_pinyin_multi(&c).map(|m| (c, m.into_iter().map(|p| p.plain()).collect())))
+        .collect()
+}
+
 /// 行首的手势缩略图。
 #[derive(Debug, Clone, PartialEq)]
 pub enum Glyph {
@@ -468,5 +478,15 @@ mod tests {
         assert_eq!(rank("Close tab", "tab"), Some(Rank::Substring));
         assert_eq!(rank("Close tab", "close tab"), Some(Rank::Prefix));
         assert_eq!(rank("Close tab", ""), Some(Rank::Prefix));
+    }
+
+    #[test]
+    fn pinyin_table_lists_every_reading() {
+        let table: std::collections::HashMap<_, _> = pinyin_table().into_iter().collect();
+        assert!(["zhong", "chong"].iter().all(|r| table[&'重'].contains(r)));
+        assert_eq!(table[&'关'], ["guan"]);
+        assert!(!table.contains_key(&'a'));
+        // 读音表要整张发给界面：记下规模，防止范围被无意放大
+        assert!((20_000..40_000).contains(&table.len()), "{}", table.len());
     }
 }

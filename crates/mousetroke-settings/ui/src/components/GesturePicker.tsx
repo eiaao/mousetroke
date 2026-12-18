@@ -6,6 +6,7 @@ import { canAdopt, categoryOf, deepEqual, gestureUses, gesturesOf, type BindingR
 import { Modal } from "./Dialogs";
 import { GestureGlyph, gestureMatches } from "./GestureLibrary";
 import { scopeTitle } from "./Sidebar";
+import { matchText } from "../pinyin";
 
 /**
  * 为一条绑定选择手势：手势库（同分类在前，本程序已用的画法置灰并提示冲突）+
@@ -44,7 +45,7 @@ export function GesturePicker({
     s.bindings.forEach((b, bi) => {
       if (b.gesture || !canAdopt(b) || seen.some((p) => deepEqual(p, b.pattern))) return;
       seen.push(b.pattern);
-      if (q && ![describePattern(b.pattern), scopeTitle(s), displayName(b.name, b.name_key)].some((x) => x.toLowerCase().includes(q))) return;
+      if (q && ![describePattern(b.pattern), scopeTitle(s), displayName(b.name, b.name_key)].some((x) => matchText(x, q))) return;
       others.push({ scope: si, binding: bi });
     });
   });

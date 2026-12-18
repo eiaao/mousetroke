@@ -11,6 +11,7 @@ import { Modal } from "./Dialogs";
 import { ActionPicker } from "./ActionPicker";
 import { Caps } from "./KeysInput";
 import { actionKeys } from "../actions";
+import { matchText } from "../pinyin";
 
 export type LibraryTab = "gesture" | "edge";
 /** 筛选："all" | "unused" | `btn:<键>` | `edge:<位标志>` */
@@ -217,7 +218,7 @@ export function gestureMatches(config: Config, g: Gesture, q: string): boolean {
     const b = s.bindings[r.binding];
     return [scopeTitle(s), displayName(b.name, b.name_key)];
   });
-  return [gestureName(g), describePattern(g.pattern), ...uses].some((s) => s.toLowerCase().includes(q));
+  return [gestureName(g), describePattern(g.pattern), ...uses].some((s) => matchText(s, q));
 }
 
 export function GestureDetail({

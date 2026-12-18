@@ -158,6 +158,22 @@ test("search matches names, aliases and shortcut spellings on the current platfo
   }
 });
 
+test("action search matches Chinese names by pinyin, but not across name and description", async () => {
+  setup();
+  const { initPinyin } = await server.ssrLoadModule("/src/pinyin.ts");
+  initPinyin({ 关: ["guan"], 闭: ["bi"], 标: ["biao"], 签: ["qian"], 页: ["ye"], 浏: ["liu"], 览: ["lan"], 运: ["yun"], 行: ["xing", "hang"], 命: ["ming"], 令: ["ling"] });
+  try {
+    const close = actions.findPreset("browser.close_tab");
+    for (const q of ["gbbqy", "guanbi", "bqy"]) assert.ok(actions.matchPreset(close, q), q);
+    assert.deepEqual(actions.visiblePresets("common", "gbbqy").map((p) => p.id), ["browser.close_tab"]);
+    // 名称“…页”和描述“浏览器…”是两段，拼音不能跨段拼
+    assert.ok(!actions.matchPreset(close, "yeliulan"));
+    assert.ok(actions.matchAdvancedPick("action.shell", "ui.actpick.adv_shell", "yxml"));
+  } finally {
+    initPinyin({});
+  }
+});
+
 test("category filter shows common and registry categories, search ignores category", () => {
   setup();
   assert.deepEqual(actions.visiblePresets("common", "").map((p) => p.id), ["browser.close_tab", "text.type", "open.website", "desktop.clipboard_history"]);
@@ -826,6 +842,7 @@ for (const recovery of ["defaults", "import"]) test(`unreadable config blocks al
   Object.assign(api, {
     initState: async () => ({ platform: "windows", config, loadError: "line 2 column 14", configPath: "config.json", engine: { running: true, autostart: false, exeFound: true }, systemLangs: ["zh-CN"], actionCatalog: fixture }),
     actionCatalog: async () => fixture,
+    pinyinTable: async () => ({}),
     setUiLang: async () => {},
     appIcons: async () => ({}),
     saveConfig: async (config) => saved.push(config),
@@ -894,6 +911,7 @@ test("离开新建后没改过的手势就丢掉，改过名字的留下（#193�
   Object.assign(api, {
     initState: async () => ({ platform: "windows", config, loadError: null, configPath: "config.json", engine: { running: true, autostart: false, exeFound: true }, systemLangs: ["zh-CN"], actionCatalog: fixture }),
     actionCatalog: async () => fixture,
+    pinyinTable: async () => ({}),
     setUiLang: async () => {},
     appIcons: async () => ({}),
   });
@@ -947,6 +965,7 @@ for (const togglePath of ["row", "editor"]) for (const selectAction of [false, t
   Object.assign(api, {
     initState: async () => ({ platform: "windows", config, loadError: null, configPath: "config.json", engine: { running: true, autostart: false, exeFound: true }, systemLangs: ["zh-CN"], actionCatalog: fixture }),
     actionCatalog: async () => fixture,
+    pinyinTable: async () => ({}),
     setUiLang: async () => {},
     appIcons: async () => ({}),
   });
