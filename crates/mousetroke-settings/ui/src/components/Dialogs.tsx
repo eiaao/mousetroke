@@ -103,7 +103,7 @@ export function AppPicker({
   const isOff = (exe: string) => !!scopeOf(exe)?.disabled;
   // 建议清单：只列本机检测到的（#162）；搜索时一起过滤
   const suggestions = useMemo(
-    () => (presets ?? []).filter((p) => p.path && (!k || displayName(p.name, p.name_key).toLowerCase().includes(k) || p.exe.toLowerCase().includes(k))),
+    () => (presets ?? []).filter((p) => p.path && (!k || matchText(displayName(p.name, p.name_key), k) || matchText(p.exe, k))),
     [presets, k],
   );
   // 直接输入程序文件名（Windows，#162）：按文件名全匹配、不分大小写，装在哪里都算；

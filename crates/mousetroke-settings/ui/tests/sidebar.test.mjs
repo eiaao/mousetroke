@@ -78,3 +78,18 @@ test("搜索折叠组里的独立程序、成员和显示名，不改原树", ()
   assert.deepEqual(search("Notepad"), [{ type: "scope", index: 0 }]);
   assert.equal(search(" "), nodes);
 });
+
+test("侧栏搜索也能按拼音找程序和分组", async () => {
+  const { initPinyin } = await server.ssrLoadModule("/src/pinyin.ts");
+  initPinyin({ 记: ["ji"], 事: ["shi"], 本: ["ben"], 浏: ["liu"], 览: ["lan"], 器: ["qi"] });
+  try {
+    const c = config();
+    const zh = (s) => ({ Notepad: "记事本", Browsers: "浏览器" })[s.name] ?? s.name;
+    const nodes = tree.sidebarTree(c, zh, "en");
+    const search = (q) => tree.filterTree(nodes, c.scopes, zh, q, () => undefined);
+    assert.deepEqual(search("jsb"), [{ type: "scope", index: 0 }]);
+    assert.equal(search("liulanqi")[0].children.length, 3);
+  } finally {
+    initPinyin({});
+  }
+});

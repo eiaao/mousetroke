@@ -4,6 +4,7 @@ import type { Config, Scope } from "./types";
 import { groupIndexOf, identityKey, isGroup } from "./groups";
 import { appIdentity, isMac } from "./platform";
 import { fileName } from "./gesture";
+import { matchText } from "./pinyin";
 
 /** 分组下的一行：有单独设置的程序（作用域），或只是分组成员（没有独立手势）。 */
 export type NavChild =
@@ -83,7 +84,7 @@ export function groupOfSelection(c: Pick<Config, "scopes">, sel: { index?: numbe
 export function filterTree(nodes: NavNode[], scopes: Scope[], title: (s: Scope) => string, query: string, appName: (exe: string) => string | undefined): NavNode[] {
   const q = query.trim().toLowerCase();
   if (!q) return nodes;
-  const matches = (...labels: (string | undefined)[]) => labels.some((s) => s?.toLowerCase().includes(q));
+  const matches = (...labels: (string | undefined)[]) => labels.some((s) => !!s && matchText(s, q));
   const matchScope = (i: number) => matches(title(scopes[i]), scopes[i].app?.exe);
   return nodes.flatMap((node): NavNode[] => {
     if (matchScope(node.index)) return [node];
