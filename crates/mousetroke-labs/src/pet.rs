@@ -113,7 +113,8 @@ pub fn label(code: &str, cap: &str) -> String {
         _ => cap.into(),
     }
 }
-/// Order shared with the original six-pose illustration sheet.
+/// The first six poses follow the original illustration sheet. Cover is
+/// driven exclusively by the focus probe, never by typing speed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mood {
     #[default]
@@ -123,6 +124,7 @@ pub enum Mood {
     Combo,
     Bonus,
     Sleep,
+    Cover,
 }
 
 /// Only the nine most recent press times can affect a threshold. No text
@@ -195,6 +197,7 @@ pub struct Bubble {
 #[derive(Default)]
 pub struct Pet {
     pub typing: Typing,
+    pub covered: bool,
     pub num: bool,
     pub iso: bool,
     pub held: Vec<Press>,
@@ -218,6 +221,14 @@ impl Press {
     }
 }
 impl Pet {
+    pub(crate) fn mood(&self, now: u64) -> Mood {
+        if self.covered {
+            Mood::Cover
+        } else {
+            self.typing.mood(now)
+        }
+    }
+
     pub(crate) fn is_pressed(&self, code: &str) -> bool {
         self.held.iter().any(|p| p.down && p.code == code)
     }

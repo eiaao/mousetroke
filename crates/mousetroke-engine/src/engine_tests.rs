@@ -2790,3 +2790,86 @@ fn interrupted_floater_strokes_run_nothing() {
     t.e.floater_end();
     assert!(t.executed().is_empty());
 }
+
+// ---------------------------------------------------------------- 按住左键 + 滚轮（#217）
+
+fn left_wheel_config(both: bool) -> Config {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("vol_up", vec![LEFT, press(PatternKey::Wheel(-1))]));
+    if both {
+        cfg.scopes[0].bindings.push(bind("vol_down", vec![LEFT, press(PatternKey::Wheel(1))]));
+    }
+    cfg
+}
+
+#[test]
+fn left_wheel_runs_every_notch_while_held_and_leaves_the_click_alone() {
+    let mut t = T::with_config(left_wheel_config(true));
+    assert_eq!(t.down(B::Left), Verdict::Pass, "左键按下照常交给程序");
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    assert_eq!(t.wheel(1), Verdict::Swallow);
+    assert_eq!(t.executed(), ["vol_up", "vol_up", "vol_down"], "每格立即执行，不等松开");
+    assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some("vol_down"));
+    assert_eq!(t.up(B::Left), Verdict::Pass, "松开照常交给程序");
+    assert!(t.releases().is_empty() && t.replays().is_empty());
+    assert!(t.log.borrow().finishes + t.log.borrow().fades > 0, "松开后结束这次显示，手势名按停留时长淡出");
+    assert_eq!(t.wheel(-1), Verdict::Pass, "没按左键时正常滚动");
+    assert_eq!(t.executed().len(), 3);
+}
+
+#[test]
+fn left_wheel_leaves_scrolling_alone_once_the_pointer_moved() {
+    let mut t = T::with_config(left_wheel_config(true));
+    t.down(B::Left);
+    t.drag(1100, 600); // 拖选文字时滚动翻页、扩大选区
+    assert_eq!(t.wheel(-1), Verdict::Pass);
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert!(t.executed().is_empty());
+}
+
+#[test]
+fn left_wheel_stops_intercepting_after_one_notch_reached_the_app() {
+    let mut t = T::with_config(left_wheel_config(false));
+    t.down(B::Left);
+    assert_eq!(t.wheel(1), Verdict::Pass, "这个方向没有绑定，交给程序");
+    assert_eq!(t.wheel(-1), Verdict::Pass, "同一次按住里不再一半翻页、一半执行");
+    t.up(B::Left);
+    t.down(B::Left);
+    assert_eq!(t.wheel(-1), Verdict::Swallow, "下一次按住重新开始");
+    assert_eq!(t.executed(), ["vol_up"]);
+}
+
+#[test]
+fn left_wheel_follows_the_scope_under_the_pointer() {
+    let mut cfg = config(false);
+    let mut scope = cfg.scopes[0].clone();
+    scope.bindings = vec![bind("vol_up", vec![LEFT, press(PatternKey::Wheel(-1))])];
+    scope.kind = ScopeKind::App;
+    scope.app = Some(mousetroke_core::schema::AppMatch { exe: "chrome.exe".into(), win_class: None, win_title: None, regex: false, order: None });
+    cfg.scopes.push(scope);
+    let mut t = T::with_config(cfg);
+    t.under("", Some("discord.exe"));
+    t.down(B::Left);
+    assert_eq!(t.wheel(-1), Verdict::Pass);
+    t.up(B::Left);
+    t.under("Chrome_WidgetWin_1", Some(r"C:\app\chrome.exe"));
+    t.down(B::Left);
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    assert_eq!(t.executed(), ["vol_up"]);
+}
+
+#[test]
+fn keys_after_a_left_wheel_action_pass_through() {
+    let mut cfg = left_config();
+    cfg.scopes[0].bindings.push(bind("vol_up", vec![LEFT, press(PatternKey::Wheel(-1))]));
+    cfg.scopes[0].bindings.push(bind("middle", vec![LEFT, press(PatternKey::Mouse(B::Middle))]));
+    let mut t = T::with_config(cfg);
+    t.down(B::Left);
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    assert_eq!(t.tap(VK_B), (Verdict::Pass, Verdict::Pass), "这次按住已经用来滚轮");
+    assert_eq!(t.down(B::Middle), Verdict::Pass);
+    assert_eq!(t.up(B::Middle), Verdict::Pass);
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert_eq!(t.executed(), ["vol_up"]);
+}

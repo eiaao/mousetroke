@@ -8,13 +8,15 @@ pub enum State {
     Unknown,
     Allowed,
     Paused,
+    Password,
 }
 
-/// Only Active grants access to input. Idle permits a clean pet at rest.
+/// Only Active grants access to input. Both other visible poses are input-free.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Presentation {
     Hidden,
     Idle(u64),
+    Covered(u64),
     Active(u64),
 }
 
@@ -34,9 +36,10 @@ impl Signals {
             || self.fullscreen
             || self.gestures_paused
             || self.labs_paused
-            || self.password == Some(true)
         {
             State::Paused
+        } else if self.password == Some(true) {
+            State::Password
         } else if self.password == Some(false) {
             State::Allowed
         } else {
@@ -59,10 +62,14 @@ impl Gate {
     }
     pub fn ticket(&self) -> Option<u64> {
         let v = self.version();
-        (v & 3 == 1).then_some(v)
+        (v & 3 == State::Allowed as u64).then_some(v)
     }
     pub fn accepts(&self, version: u64) -> bool {
         self.ticket() == Some(version)
+    }
+    /// A cached password probe permits only the covered pose, never input.
+    pub fn covered(&self, version: u64) -> bool {
+        version & 3 == State::Password as u64 && self.version() == version
     }
     pub fn invalidate(&self) {
         let _ = self
@@ -87,6 +94,7 @@ impl Gate {
             Ok(_) => match state {
                 State::Allowed => Presentation::Active(next),
                 State::Unknown => Presentation::Idle(next),
+                State::Password => Presentation::Covered(next),
                 State::Paused => Presentation::Hidden,
             },
         }

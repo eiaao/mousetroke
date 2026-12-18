@@ -338,6 +338,10 @@ pub fn is_modifier_vk(vk: u16) -> bool {
 /// “按住左键 + 键”手势：左键开头，后面至少一步，每步是非修饰键的键盘键（#163）或左键以外的鼠标键（#190）。
 /// 左键不拦截，所以只有这种形状能触发；其他以左键开头的模式不生效。
 pub fn is_left_keys_pattern(pattern: &[Step]) -> bool {
+    if let [Step::Press { key: PatternKey::Mouse(MouseButton::Left) }, Step::Press { key: PatternKey::Wheel(_) }] = pattern {
+        // 按住左键滚滚轮（#217）：只能单独一步，不和别的键连用
+        return true;
+    }
     matches!(pattern.first(), Some(Step::Press { key: PatternKey::Mouse(MouseButton::Left) }))
         && pattern.len() >= 2
         && pattern[1..].iter().all(|s| match s {
@@ -687,6 +691,10 @@ mod tests {
         assert!(is_left_keys_pattern(&[left.clone(), RIGHT]), "按住左键点右键");
         assert!(is_left_keys_pattern(&[left.clone(), RIGHT, kb(0x42)]));
         assert!(!is_left_keys_pattern(&[left.clone(), left.clone()]), "左键不能接左键");
+        let wheel = Step::Press { key: PatternKey::Wheel(-1) };
+        assert!(is_left_keys_pattern(&[left.clone(), wheel.clone()]), "按住左键滚滚轮（#217）");
+        assert!(!is_left_keys_pattern(&[left.clone(), wheel.clone(), kb(0x42)]), "滚轮只能单独一步");
+        assert!(!is_left_keys_pattern(&[left.clone(), wheel.clone(), wheel]));
 
         let mut off = binding("off", vec![left.clone(), kb(0x42)]);
         off.disabled = true;

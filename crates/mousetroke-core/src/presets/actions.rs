@@ -1,5 +1,5 @@
 //! 动作库：稳定 ID、选择器元数据与平台展开共用此表。
-use super::native::{FloaterOp, FunEffect, LayoutOp, NativeAction, NativePreset, PreparedAction, TextMethod};
+use super::native::{FloaterOp, FunEffect, LayoutOp, LevelChange, LevelOp, NativeAction, NativePreset, PreparedAction, TextMethod};
 use crate::caps::Platform;
 use crate::i18n::Lang;
 use crate::schema::{Action, IfRunning, SendMode, WindowOpKind};
@@ -118,14 +118,17 @@ pub struct PlatformNotes {
 }
 
 const fn platform_notes(id: &str) -> PlatformNotes {
-    // 窗口原生能力的权限说明只出现在 Mac；Windows 无额外备注。
+    // 窗口原生能力的权限说明只出现在 Mac；麦克风静音两边做法不同，各有说明。
     let macos = if matches!(id.as_bytes(), b"window.snap_left" | b"window.snap_right" | b"window.center" | b"window.next_monitor" | b"window.prev_monitor" | b"window.maximize" | b"window.restore" | b"window.minimize" | b"window.toggle_maximize" | b"window.close") {
         Some("preset.note.accessibility")
     } else if matches!(id.as_bytes(), b"fun.bomb" | b"fun.black_hole") {
         // Mac 不截屏（免屏幕录制权限），这两个特效退化为不动桌面的版本。
         Some("preset.note.fun_no_capture")
+    } else if matches!(id.as_bytes(), b"media.mic_mute") {
+        Some("preset.note.mic_mute_mac")
     } else { None };
-    PlatformNotes { windows: None, macos }
+    let windows = if matches!(id.as_bytes(), b"media.mic_mute") { Some("preset.note.mic_mute_windows") } else { None };
+    PlatformNotes { windows, macos }
 }
 
 impl Preset {
@@ -178,6 +181,18 @@ const TRANSLATE_PARAMS: &[Param] = &[
 const VOLUME_PARAMS: &[Param] = &[Param { name: "step", label_key: "preset.param.step", kind: ParamKind::Number { min: 1, max: 50, step: 1 }, default: ParamDefault::Literal("2"), visible_when: None }];
 const SET_VOLUME_PARAMS: &[Param] = &[Param { name: "level", label_key: "preset.param.volume_level", kind: ParamKind::Number { min: 0, max: 100, step: 1 }, default: ParamDefault::Literal("50"), visible_when: None }];
 const BRIGHTNESS_PARAMS: &[Param] = &[Param { name: "step", label_key: "preset.param.step", kind: ParamKind::Number { min: 1, max: 50, step: 1 }, default: ParamDefault::Literal("10"), visible_when: None }];
+const CONTRAST_PARAMS: &[Param] = BRIGHTNESS_PARAMS;
+/// 应用音量：调手势作用的程序，或指定的程序。
+const APP_TARGET: Param = Param { name: "target", label_key: "preset.param.audio_target", kind: ParamKind::Choice { choices: choices!["current_app", "chosen_app"] }, default: ParamDefault::Literal("current_app"), visible_when: None };
+const APP_CHOSEN: Param = Param { name: "app", label_key: "preset.param.app", kind: ParamKind::App, default: ParamDefault::Literal(""), visible_when: Some(ParamCondition { param: "target", equals: "chosen_app" }) };
+const LEVEL_STEP: Param = Param { name: "step", label_key: "preset.param.step", kind: ParamKind::Number { min: 1, max: 50, step: 1 }, default: ParamDefault::Literal("10"), visible_when: None };
+const LEVEL_SET: Param = Param { name: "level", label_key: "preset.param.volume_level", kind: ParamKind::Number { min: 0, max: 100, step: 1 }, default: ParamDefault::Literal("50"), visible_when: None };
+const APP_STEP_PARAMS: &[Param] = &[APP_TARGET, APP_CHOSEN, LEVEL_STEP];
+const APP_SET_PARAMS: &[Param] = &[APP_TARGET, APP_CHOSEN, LEVEL_SET];
+const APP_MUTE_PARAMS: &[Param] = &[APP_TARGET, APP_CHOSEN];
+const MIC_STEP_PARAMS: &[Param] = &[LEVEL_STEP];
+const MIC_SET_PARAMS: &[Param] = &[LEVEL_SET];
+const MIC_MUTE_PARAMS: &[Param] = &[Param { name: "restore", label_key: "preset.param.mic_restore", kind: ParamKind::Number { min: 1, max: 100, step: 1 }, default: ParamDefault::Literal("50"), visible_when: None }];
 const WEBSITE_PARAMS: &[Param] = &[Param { name: "url", label_key: "preset.param.url", kind: ParamKind::Url, default: ParamDefault::Literal("https://mousetroke.com/"), visible_when: None }];
 const FOLDER_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Literal(""), visible_when: None }];
 const FILE_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::File }, default: ParamDefault::Literal(""), visible_when: None }];
@@ -299,6 +314,16 @@ pub static REGISTRY: &[Preset] = &[
     preset!("media.set_volume", Media, native(NativePreset::SetVolume), native(NativePreset::SetVolume), SET_VOLUME_PARAMS),
     preset!("display.brightness_up", Media, system("BRIGHTNESS_UP"), system("BRIGHTNESS_UP"), BRIGHTNESS_PARAMS),
     preset!("display.brightness_down", Media, system("BRIGHTNESS_DOWN"), system("BRIGHTNESS_DOWN"), BRIGHTNESS_PARAMS),
+    preset!("display.contrast_up", Media, native(NativePreset::Contrast(true)), WINDOWS_ONLY, CONTRAST_PARAMS),
+    preset!("display.contrast_down", Media, native(NativePreset::Contrast(false)), WINDOWS_ONLY, CONTRAST_PARAMS),
+    preset!("media.app_volume_up", Media, native(NativePreset::AppVolume(LevelOp::Up)), WINDOWS_ONLY, APP_STEP_PARAMS),
+    preset!("media.app_volume_down", Media, native(NativePreset::AppVolume(LevelOp::Down)), WINDOWS_ONLY, APP_STEP_PARAMS),
+    preset!("media.app_set_volume", Media, native(NativePreset::AppVolume(LevelOp::Set)), WINDOWS_ONLY, APP_SET_PARAMS),
+    preset!("media.app_mute", Media, native(NativePreset::AppVolume(LevelOp::Mute)), WINDOWS_ONLY, APP_MUTE_PARAMS),
+    preset!("media.mic_volume_up", Media, native(NativePreset::MicVolume(LevelOp::Up)), native(NativePreset::MicVolume(LevelOp::Up)), MIC_STEP_PARAMS),
+    preset!("media.mic_volume_down", Media, native(NativePreset::MicVolume(LevelOp::Down)), native(NativePreset::MicVolume(LevelOp::Down)), MIC_STEP_PARAMS),
+    preset!("media.mic_set_volume", Media, native(NativePreset::MicVolume(LevelOp::Set)), native(NativePreset::MicVolume(LevelOp::Set)), MIC_SET_PARAMS),
+    preset!("media.mic_mute", Media, native(NativePreset::MicVolume(LevelOp::Mute)), native(NativePreset::MicVolume(LevelOp::Mute)), MIC_MUTE_PARAMS),
     preset!("open.website", Open, implemented(Expansion::Website), implemented(Expansion::Website), WEBSITE_PARAMS),
     preset!("open.folder", Open, implemented(Expansion::OpenPath), implemented(Expansion::OpenPath), FOLDER_PARAMS),
     preset!("open.file", Open, implemented(Expansion::OpenPath), implemented(Expansion::OpenPath), FILE_PARAMS),
@@ -363,6 +388,21 @@ pub fn validate_params(preset: &Preset, params: &Params) -> Result<(), PresetErr
 
 fn required<'a>(params: &'a Params, name: &'static str) -> Result<&'a str, PresetError> {
     params.get(name).and_then(Value::as_str).filter(|s| !s.trim().is_empty() && !s.contains('\0')).ok_or_else(|| invalid(name))
+}
+
+/// `min..=100` 的百分比参数。
+fn percent(params: &Params, name: &'static str, min: u8) -> Result<u8, PresetError> {
+    required(params, name)?.trim().parse::<u8>().ok().filter(|v| (min..=100).contains(v)).ok_or_else(|| invalid(name))
+}
+
+fn level_change(op: LevelOp, values: &Params) -> Result<LevelChange, PresetError> {
+    Ok(match op {
+        LevelOp::Up => LevelChange::By(percent(values, "step", 1)?.min(50) as i8),
+        LevelOp::Down => LevelChange::By(-(percent(values, "step", 1)?.min(50) as i8)),
+        LevelOp::Set => LevelChange::To(percent(values, "level", 0)?),
+        // Windows 不用恢复值；旧配置或手写配置缺这一项时按默认 50
+        LevelOp::Mute => LevelChange::ToggleMute { restore: if values.contains_key("restore") { percent(values, "restore", 1)? } else { 50 } },
+    })
 }
 
 fn launch_action(exe: &str, args: Option<String>) -> Action {
@@ -507,8 +547,19 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
         NativePreset::DisableHere => NativeAction::DisableHere,
         NativePreset::Floater(op) => NativeAction::Floater(op),
         NativePreset::Effect(effect) => NativeAction::Effect(effect),
-        NativePreset::SetVolume => NativeAction::SetVolume(
-            required(values, "level")?.trim().parse::<u8>().ok().filter(|v| *v <= 100).ok_or_else(|| invalid("level"))?,
-        ),
+        NativePreset::SetVolume => NativeAction::SetVolume(percent(values, "level", 0)?),
+        NativePreset::Contrast(up) => {
+            let step = percent(values, "step", 1)?.min(50) as i8;
+            NativeAction::Contrast(if up { step } else { -step })
+        }
+        NativePreset::AppVolume(op) => {
+            let app = match required(values, "target")? {
+                "current_app" => None,
+                "chosen_app" => Some(required(values, "app")?.trim().to_string()),
+                _ => return Err(invalid("target")),
+            };
+            NativeAction::AppVolume { app, change: level_change(op, values)? }
+        }
+        NativePreset::MicVolume(op) => NativeAction::MicVolume(level_change(op, values)?),
     })
 }

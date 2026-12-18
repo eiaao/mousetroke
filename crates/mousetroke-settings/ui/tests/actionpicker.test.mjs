@@ -1449,6 +1449,36 @@ test("hold-left trigger keeps keys and mouse clicks, offers no trace or wheel (#
   assert.equal(keys.hasConflictPattern([{ type: "press", key: "mouse:left" }, { type: "press", key: "mouse:left" }]), false, "左键不能接左键");
 });
 
+test("hold-left can be followed by a single wheel step and nothing else (#217)", async () => {
+  setup();
+  const L = { type: "press", key: "mouse:left" };
+  const base = { ...keys.newBinding(), disabled: false, draft: undefined, actionUnselected: undefined, action: { type: "key_sequence", keys: "^c" } };
+  let view = await mountGestureEditor({ ...base, pattern: [L] }, true);
+  await click(view.el.querySelector(".chip-add"));
+  const wheelUp = [...view.el.querySelectorAll(".add-step [role=menuitem]")].find((b) => b.textContent === t("ui.pattern.wheel_up"));
+  assert.ok(wheelUp, "还没加步骤时可以选滚轮");
+  await click(wheelUp);
+  assert.deepEqual(view.binding.pattern, [L, { type: "press", key: "wheel:-1" }]);
+  assert.equal(view.el.querySelector(".chip-add"), null, "滚轮只能单独一步，不能再加");
+  await view.close();
+
+  // 已有键时不再提供滚轮
+  view = await mountGestureEditor({ ...base, pattern: [L, { type: "press", key: "kb:66" }] }, true);
+  await click(view.el.querySelector(".chip-add"));
+  assert.ok(![...view.el.querySelectorAll(".add-step [role=menuitem]")].some((b) => b.textContent === t("ui.pattern.wheel_up")));
+  await view.close();
+
+  // 右键 + 滚轮切到左键：保留滚轮
+  view = await mountGestureEditor({ ...base, pattern: [{ type: "press", key: "mouse:right" }, { type: "press", key: "wheel:1" }] }, true);
+  await click([...view.el.querySelectorAll(".pattern-editor .segmented button")].find((b) => b.textContent === keys.buttonPhrase("left", "hold")));
+  assert.deepEqual(view.binding.pattern, [L, { type: "press", key: "wheel:1" }]);
+  await view.close();
+
+  assert.equal(keys.hasConflictPattern([L, { type: "press", key: "wheel:-1" }]), true);
+  assert.equal(keys.hasConflictPattern([L, { type: "press", key: "wheel:-1" }, { type: "press", key: "kb:66" }]), false);
+  assert.equal(keys.hasConflictPattern([L, { type: "press", key: "kb:66" }, { type: "press", key: "wheel:1" }]), false);
+});
+
 test("a new gesture's picker reopens on the last category clicked; an existing action still opens its own (#198)", async (t_) => {
   setup();
   // 其他用例依赖“没有 localStorage”的环境，只在这里临时提供

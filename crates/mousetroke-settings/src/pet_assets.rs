@@ -40,7 +40,9 @@ mod tests {
             serde_json::from_slice(mousetroke_labs::assets::MANIFEST).unwrap();
         for category in ["characters", "board", "mouse", "pad"] {
             for part in catalog[category].as_array().unwrap() {
-                for file in part["layers"].as_array().unwrap() {
+                let layers = part["layers"].as_array().unwrap();
+                let cover = part["moods"].get("cover");
+                for file in layers.iter().chain(cover) {
                     let file = file.as_str().unwrap();
                     if file.ends_with("/head.svg") || file.ends_with("/front.svg") {
                         continue;

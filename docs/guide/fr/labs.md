@@ -28,11 +28,11 @@ Choisissez la taille et le coin. Faites glisser la mascotte pour la déplacer. U
 
 Le menu contextuel permet aussi de masquer la bulle sans modifier les mouvements des pattes ni l’affichage des touches. Rétablissez la mascotte masquée dans la zone de notification ou la barre des menus. Si vous la désactivez, réactivez-la dans « Fonctions expérimentales ». Sur le bureau ou dans les réglages, elle reste immobile si le champ actif est inconnu.
 
-Vous pouvez masquer séparément la souris et le tapis de souris dans les réglages du compagnon ou par un clic droit sur celui-ci. Les styles choisis sont conservés. Les 27 compagnons ont chacun six expressions. Si vous tapez très vite, ils rougissent et transpirent de fatigue, mais continuent à taper en fronçant les sourcils.
+Vous pouvez masquer séparément la souris et le tapis de souris dans les réglages du compagnon ou par un clic droit sur celui-ci. Les styles choisis sont conservés. Les 27 compagnons ont chacun sept expressions. Si vous tapez très vite, ils rougissent et transpirent de fatigue, mais continuent à taper en fronçant les sourcils.
 
 ## Applications exclues
 
-Sélectionnez une application ouverte ou saisissez son nom. × retire une exclusion. Par défaut, seuls les gestionnaires de mots de passe courants sont exclus. Afficher chaque touche peut révéler un mot de passe même si le terminal le masque. Suspendez l’affichage avant la saisie ou ajoutez le terminal aux exclusions. Les champs de mot de passe, le verrouillage, le plein écran et les deux commandes de pause effacent l’affichage. Les frappes restent brièvement en mémoire. La réinitialisation restaure les deux fonctions et la liste.
+Sélectionnez une application ouverte ou saisissez son nom. × retire une exclusion. Par défaut, seuls les gestionnaires de mots de passe courants sont exclus. Afficher chaque touche peut révéler un mot de passe même si le terminal le masque. Suspendez l’affichage avant la saisie ou ajoutez le terminal aux exclusions. Lorsqu’un champ de mot de passe est détecté, le compagnon se couvre les yeux et cesse de réagir jusqu’à la sortie du champ. Les frappes, les bulles et les surbrillances disparaissent aussitôt. Le verrouillage, le plein écran, les applications exclues et la pause masquent les deux affichages. Les frappes restent brièvement en mémoire. La réinitialisation restaure les deux fonctions et la liste.
 
 **Suspendre les fonctions expérimentales / Reprendre l’affichage** · Ces éléments sont visibles lors des enregistrements ou partages d’écran. Faites une pause avant de saisir un mot de passe ou un code de vérification.
 

@@ -37,8 +37,9 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  // 按住左键只能接键盘键和点击别的鼠标键（#163、#190）：不画轨迹、不滚滚轮
+  // 按住左键只能接键盘键和点击别的鼠标键（#163、#190），或单独一步滚轮（#217）：不画轨迹
   const leftKeys = model.trigger.kind === "button" && model.trigger.button === "left";
+  const leftWheel = leftKeys && model.items.some((it) => it.kind === "key" && it.key.startsWith("wheel:"));
   // 紧跟鼠标键的修饰键单独一行勾选，“然后”里只列其余步骤
   const mods = leadingMods(model);
   const toggleMod = (c: number) => set(withMods(model, mods.includes(c) ? mods.filter((m) => m !== c) : [...mods, c]));
@@ -65,11 +66,12 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
     setWantSteps(isSideButton(id as MouseButton));
     if (id === "edge") set({ ...model, long: false, trigger: { kind: "edge", edge: model.trigger.kind === "edge" ? model.trigger.edge : EDGE.leftBottom } });
     else if (id === "left") {
-      // 只保留键盘键和鼠标键，一次编辑，可撤销
+      // 只保留键盘键和鼠标键；只有一步滚轮时保留滚轮（#217）。一次编辑，可撤销
       setWantTrace(false);
       setLastDrawing(null);
       setError(null);
-      set({ trigger: { kind: "button", button: "left" }, items: model.items.filter((it) => it.kind === "key" && isLeftKeyTag(it.key)) });
+      const wheelOnly = model.items.length === 1 && model.items[0].kind === "key" && model.items[0].key.startsWith("wheel:");
+      set({ trigger: { kind: "button", button: "left" }, items: wheelOnly ? model.items : model.items.filter((it) => it.kind === "key" && isLeftKeyTag(it.key)) });
     } else set({ ...model, long: model.long && isSideButton(id as MouseButton), trigger: { kind: "button", button: id as MouseButton } });
   };
 
@@ -182,7 +184,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
         <div className="chips">
           {model.items.length === mods.length && <span className="muted chips-empty">{leftKeys ? t("ui.pattern.left_keys_empty") : model.trigger.kind === "button" ? t("ui.pattern.draw_below") : t("ui.pattern.none_execute")}</span>}
           {model.items.map((it, i) => i >= mods.length && <Chip key={i} item={it} onRemove={() => removeItem(i)} />)}
-          <AddStepMenu
+          {!leftWheel && <AddStepMenu
             hasTrace={trace !== null}
             hasShape={stroke?.kind === "shape"}
             onTrace={() => {
@@ -195,7 +197,8 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
             onKey={addKey}
             exclude={model.trigger.kind === "button" ? model.trigger.button : null}
             keysOnly={leftKeys}
-          />
+            wheel={!leftKeys || model.items.length === 0}
+          />}
         </div>
       </div>}
 
@@ -256,7 +259,7 @@ function Chip({ item, onRemove }: { item: PatternItem; onRemove: () => void }) {
 }
 
 /** "添加一步"弹出菜单。键盘键通过"按下任意键"捕获。 */
-function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, keysOnly }: { hasTrace: boolean; hasShape: boolean; onTrace: () => void; onShape: () => void; onKey: (k: string) => void; exclude: MouseButton | null; keysOnly: boolean }) {
+function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, keysOnly, wheel }: { hasTrace: boolean; hasShape: boolean; onTrace: () => void; onShape: () => void; onKey: (k: string) => void; exclude: MouseButton | null; keysOnly: boolean; wheel: boolean }) {
   const [open, setOpen] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -315,7 +318,7 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, key
                 </button>
               ))}
           </div>
-          {!keysOnly && <>
+          {wheel && <>
           <div className="popover-group">{t("ui.pattern.scroll_wheel")}</div>
           <div className="popover-row">
             <button role="menuitem" onClick={() => pick("wheel:-1")}>

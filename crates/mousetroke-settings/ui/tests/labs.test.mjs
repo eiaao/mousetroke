@@ -184,7 +184,7 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
     for (const id of ["chatgpt", "claude"]) {
       await selectItem(".labs-parts", id);
       assert.equal(saved.pet.character, id);
-      assert.equal(moods().length, 6);
+      assert.equal(moods().length, 7);
       assert.equal(moods()[0].getAttribute("aria-pressed"), "true");
       const beforePreview = JSON.stringify(saved);
       const poses = new Set();
@@ -192,15 +192,17 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
         await click(button);
         assert.equal(button.getAttribute("aria-pressed"),"true");
         const art = host.querySelector('.wardrobe-expressions [data-active=true] image[filter]');
-        assert.ok(art.getAttribute("href").includes(id + "-moods.png"));
+        const cover = button === moods()[6];
+        assert.ok(art.getAttribute("href").includes(id + (cover ? "-cover.png" : "-moods.png")));
+        if (cover) assert.equal(host.querySelector('svg[role="img"] [fill="#18c8ff"]'), null);
         poses.add(art.parentElement.getAttribute("viewBox"));
       }
-      assert.equal(poses.size, 6);
+      assert.equal(poses.size, 7);
       assert.equal(JSON.stringify(saved), beforePreview);
     }
     await click(host.querySelectorAll(".wardrobe-stage button")[0]);
     assert.equal(saved.pet.character, "mistral");
-    assert.equal(moods().length, 6);
+    assert.equal(moods().length, 7);
     assert.equal(moods()[0].getAttribute("aria-pressed"), "true");
     await selectItem(".labs-parts","doubao");
     assert.equal(saved.pet.character,"doubao");
@@ -214,7 +216,7 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
     assert.equal(options().length, 3);
     await click(options()[0]);
     assert.equal(saved.pet.character, "mugi-shiba");
-    assert.equal(moods().length, 6);
+    assert.equal(moods().length, 7);
     assert.equal(moods()[0].getAttribute("aria-pressed"), "true");
     const faces = new Set();
     for (const button of moods()) {
@@ -222,7 +224,13 @@ test("Labs prompts, independent switches, swaps and reset", async () => {
       const face = host.querySelector(".wardrobe-expressions [data-active=true] svg");
       faces.add(face.getAttribute("viewBox"));
     }
-    assert.equal(faces.size, 6);
+    assert.equal(faces.size, 7);
+    assert.equal(host.querySelectorAll('svg[role="img"] [data-cover-paws] image').length, 2);
+    await click(toggle("show_keys"));
+    assert.equal(bubble(), null);
+    await click(moods()[0]);
+    assert.ok(bubble());
+    await click(toggle("show_keys"));
     await filter("cats");
     assert.equal(options().length, 3);
     await filter("friends");

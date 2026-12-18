@@ -81,6 +81,8 @@ struct Part {
 struct PartAnchors {
     #[serde(default)]
     tip: [f32; 2],
+    #[serde(default)]
+    eyes: [[f32; 2]; 2],
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -259,8 +261,10 @@ impl Faces {
         }
     }
 
-    fn draw(&mut self, pm: &mut Pixmap, pet: &Pet, now: u64, blink: bool, reduced: bool) {
-        let weights = self.expression.update(pet.typing.mood(now), now, reduced);
+    // The blink cell closes the eyes while the original paws travel to them.
+    fn draw(&mut self, pm: &mut Pixmap, pet: &Pet, now: u64, blink: bool, reduced: bool) -> f32 {
+        let weights = self.expression.update(pet.mood(now), now, reduced);
+        let cover = weights[pet::Mood::Cover as usize];
         let (x, y) = self.origin;
         let paint = sk::PixmapPaint::default();
         if let Some(i) = weights.iter().position(|&a| a >= 1.) {
@@ -273,7 +277,7 @@ impl Faces {
                 Transform::identity(),
                 None,
             );
-            return;
+            return cover;
         }
         self.blend.fill(Color::TRANSPARENT);
         for (face, opacity) in self.images.iter().zip(weights) {
@@ -295,6 +299,7 @@ impl Faces {
             Transform::identity(),
             None,
         );
+        cover
     }
 }
 
@@ -339,7 +344,7 @@ impl Skin {
     pub(crate) fn mood_needs_frame(&self, pet: &Pet, now: u64, reduced: bool) -> bool {
         match &self.foreground {
             Foreground::Typing(art) => art.needs_frame(pet, now, reduced),
-            Foreground::Paws(_, faces) => faces.expression.needs_frame(pet.typing.mood(now)),
+            Foreground::Paws(_, faces) => faces.expression.needs_frame(pet.mood(now)),
         }
     }
     pub fn matches(&self, layout: &Layout, width: u32) -> bool {
@@ -450,9 +455,10 @@ impl Skin {
         // Both typed expressions and paw motion can change in the same frame.
         pm.data_mut().copy_from_slice(self.base.data());
         let ch = self.character;
-        if let Foreground::Paws(_, faces) = &mut self.foreground {
-            faces.draw(pm, pet, now, blink, reduced);
-        }
+        let cover = match &mut self.foreground {
+            Foreground::Paws(_, faces) => faces.draw(pm, pet, now, blink, reduced),
+            Foreground::Typing(_) => 0.,
+        };
         for k in &self.layout.keys {
             if pet.held.iter().any(|p| p.code == k.0 && p.up > now) {
                 cap(pm, self.layout, k, 0x18c8ff, tr)
@@ -467,7 +473,14 @@ impl Skin {
                 Foreground::Typing(_) => break,
                 Foreground::Paws(paw, _) => {
                     let [sx, sy] = anchors.shoulders[side];
-                    let [x, y] = pet.paw(self.layout, side, now, anchors.rest_paws[side], reduced);
+                    let [px, py] =
+                        pet.paw(self.layout, side, now, anchors.rest_paws[side], reduced);
+                    let [ex, ey] = ch.anchors.eyes[side];
+                    let dir = if side == 0 { -1. } else { 1. };
+                    let x = px + (ex - px) * cover;
+                    let y = py + (ey - py) * cover;
+                    let elbow = sx + (x - sx) * 0.58;
+                    let elbow = elbow + (sx + dir * 32. - elbow) * cover;
                     for (c, w, dy) in [
                         (0x1d2c53, 51., 0.),
                         (color(&ch.shade), 40., 0.),
@@ -475,15 +488,35 @@ impl Skin {
                     ] {
                         let mut p = PathBuilder::new();
                         p.move_to(sx, sy + dy);
-                        p.quad_to(sx + (x - sx) * 0.58, 274. + dy, x, y + dy);
+                        p.quad_to(elbow, 274. + dy - 56. * cover, x, y + dy);
                         path(pm, p, c, w, tr)
                     }
+                    // Turn the toes inward about the paw centre as it rises.
+                    let tr = if cover > 0. {
+                        let k = 1. + 0.22 * cover;
+                        let (sin, cos) = (dir * 150_f32.to_radians() * cover).sin_cos();
+                        let (a, b) = (k * cos, k * sin);
+                        let (cx, cy) = (paw.width() as f32 / 2., paw.height() as f32 / 2.);
+                        Transform::from_row(
+                            a,
+                            b,
+                            -b,
+                            a,
+                            x * s - a * cx + b * cy,
+                            y * s - b * cx - a * cy,
+                        )
+                    } else {
+                        Transform::from_translate(((x - 36.) * s).trunc(), ((y - 30.) * s).trunc())
+                    };
                     pm.draw_pixmap(
-                        ((x - 36.) * s) as i32,
-                        ((y - 30.) * s) as i32,
+                        0,
+                        0,
                         paw.as_ref(),
-                        &sk::PixmapPaint::default(),
-                        Transform::identity(),
+                        &sk::PixmapPaint {
+                            quality: sk::FilterQuality::Bilinear,
+                            ..Default::default()
+                        },
+                        tr,
                         None,
                     );
                 }

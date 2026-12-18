@@ -135,7 +135,7 @@ fn app_info(exe: &str, size: u32) -> AppInfo {
     })
 }
 
-unsafe fn file_description(path: &[u16]) -> Option<String> {
+pub(crate) unsafe fn file_description(path: &[u16]) -> Option<String> {
     let path = PCWSTR(path.as_ptr());
     let len = GetFileVersionInfoSizeW(path, None);
     if len == 0 {

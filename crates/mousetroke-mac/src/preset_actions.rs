@@ -10,12 +10,13 @@ pub use mousetroke_core::action_geometry::Monitor;
 
 mod datetime;
 mod main_thread;
+mod mic;
 mod power;
 pub use datetime::local_now;
 pub(crate) use main_thread::on_main;
 pub use power::{display_off, sleep};
 
-use mousetroke_core::presets::native::{LayoutOp, NativeAction, TextMethod};
+use mousetroke_core::presets::native::{LayoutOp, LevelChange, NativeAction, TextMethod};
 use std::time::Duration;
 
 pub(crate) fn execute(
@@ -66,12 +67,57 @@ pub(crate) fn execute(
         // 悬浮按钮暂只支持 Windows（#215），动作在 Mac 上标为不支持
         NativeAction::Floater(_) => Err("The floating button is Windows-only".into()),
         NativeAction::SetVolume(level) => set_volume(level),
+        NativeAction::MicVolume(change) => mic_volume(change),
+        // 程序音量、对比度没有公开接口，动作在 Mac 上标为不支持
+        NativeAction::AppVolume { .. } | NativeAction::Contrast(_) => Err("This action is Windows-only".into()),
         // 在鼠标所在的屏幕上播放（不用手势起点：动作可能来自弹出菜单）。
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())
         }
     }
+}
+
+/// 静音前的输入音量（只在本次运行内记住）：给没有静音开关、用音量 0 模拟静音的设备用。
+static MIC_BEFORE_MUTE: std::sync::Mutex<Option<u8>> = std::sync::Mutex::new(None);
+
+/// 默认录音设备的音量和静音。调音量不碰设备的静音；静音切换用设备自己的开关，不改音量，
+/// 设备没有静音开关时才用音量 0 模拟。
+fn mic_volume(change: LevelChange) -> Result<(), String> {
+    use mousetroke_core::i18n::{keys, t, tf};
+    let mic = match mic::Mic::default_input() {
+        Ok(mic) => mic,
+        Err(mic::Missing::NoDevice) => {
+            // 没有录音设备：只给友好提示，不当执行失败报出技术错误
+            crate::log!("麦克风音量：没有默认录音设备");
+            mousetroke_engine::push_toast(t(keys::OVERLAY_MIC_UNAVAILABLE).into(), 1500);
+            return Ok(());
+        }
+        Err(mic::Missing::Other(e)) => return Err(format!("Microphone volume failed: {e}")),
+    };
+    let result = (|| -> Result<String, String> {
+        let LevelChange::ToggleMute { restore } = change else {
+            let level = change.level_from(mic.volume()?);
+            mic.set_volume(level)?;
+            return Ok(tf(keys::OVERLAY_MIC_VOLUME, &[("value", &level.to_string())]));
+        };
+        let muted = match mic.muted()? {
+            Some(muted) => {
+                mic.set_muted(!muted)?;
+                !muted
+            }
+            None => {
+                let mut remembered = MIC_BEFORE_MUTE.lock().unwrap_or_else(|e| e.into_inner());
+                let level = LevelChange::toggle_by_level(mic.volume()?, &mut remembered, restore);
+                mic.set_volume(level)?;
+                level == 0
+            }
+        };
+        Ok(t(if muted { keys::OVERLAY_MIC_MUTED } else { keys::OVERLAY_MIC_UNMUTED }).to_string())
+    })();
+    let msg = result.map_err(|e| format!("Microphone volume failed: {e}"))?;
+    mousetroke_engine::push_toast(msg, 900);
+    Ok(())
 }
 
 /// 系统输出音量百分比（AppleScript，不需要额外权限）。

@@ -183,8 +183,8 @@
 .wardrobe-moods {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  width: min(100%, 296px);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  width: min(100%, 332px);
   gap: 5px;
 }
 .wardrobe-moods button {

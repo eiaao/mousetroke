@@ -28,11 +28,11 @@ Pick a size and corner. Drag the pet to move it. Right-click to change character
 
 The right-click menu also toggles the key bubble independently of paw movements and the separate key display. Restore a hidden pet from the tray or menu bar. If turned off, re-enable it in Experimental features. On the desktop or in settings, the pet can stay still when input focus is unknown.
 
-You can hide the mouse and mouse pad independently in the pet settings or by right-clicking the pet. Each keeps its selected style when hidden. All 27 pets have six expressions. During a burst of fast typing, they get flushed and sweaty but keep typing with a tired frown.
+You can hide the mouse and mouse pad independently in the pet settings or by right-clicking the pet. Each keeps its selected style when hidden. All 27 pets have seven expressions. During a burst of fast typing, they get flushed and sweaty but keep typing with a tired frown.
 
 ## Excluded apps
 
-Choose a running app or enter its name. Remove an exclusion with ×. Only common password managers are excluded by default. Showing individual keys can reveal a password even when the terminal hides it. Pause before typing a password or add the terminal to the exclusion list. Password fields, lock, fullscreen and either pause command clear the display. Input stays briefly in memory only. Reset restores both features and the exclusion list.
+Choose a running app or enter its name. Remove an exclusion with ×. Only common password managers are excluded by default. Showing individual keys can reveal a password even when the terminal hides it. Pause before typing a password or add the terminal to the exclusion list. When a password field is detected, the pet covers its eyes and stops reacting to input. Keystrokes, bubbles and highlights clear immediately. Normal behavior resumes when focus leaves the field. Locking the screen, going full screen, switching to an excluded app or pausing hides both overlays. Input stays briefly in memory only. Reset restores both features and the exclusion list.
 
 **Pause experimental overlays / Resume overlays** · Viewers can see these overlays in recordings and screen shares. Pause before entering passwords or verification codes.
 

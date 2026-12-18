@@ -208,7 +208,7 @@ fn run(poll: Arc<Poll>) {
         poll.begin();
         // Inputs arriving after this snapshot must wait for a fresh AX probe.
         let checked = input::queued();
-        let pid = focus.check();
+        let field = focus.check();
         let blocked = focus.blocked;
         let version = GATE.version();
         let pending = poll.clone();
@@ -219,7 +219,7 @@ fn run(poll: Arc<Poll>) {
                 if let Some(mtm) = MainThreadMarker::new() {
                     STATE.with_borrow_mut(|state| {
                         if let Some(s) = state {
-                            s.update(mtm, pid, blocked, version, start, checked);
+                            s.update(mtm, field, blocked, version, start, checked);
                             delay = s.rt.next_poll();
                         }
                     });
@@ -245,7 +245,7 @@ impl State {
     fn update(
         &mut self,
         mtm: MainThreadMarker,
-        pid: Option<i32>,
+        field: Option<(i32, bool)>,
         blocked: bool,
         version: u64,
         at: Instant,
@@ -253,10 +253,13 @@ impl State {
     ) {
         let workspace = NSWorkspace::sharedWorkspace();
         let app = workspace.frontmostApplication();
-        let known = app
-            .as_ref()
-            .is_some_and(|app| Some(app.processIdentifier()) == pid)
-            && at.elapsed() < Duration::from_millis(100);
+        let password = field
+            .filter(|(pid, _)| {
+                app.as_ref()
+                    .is_some_and(|app| app.processIdentifier() == *pid)
+                    && at.elapsed() < Duration::from_millis(100)
+            })
+            .map(|(_, password)| password);
         let deny = app.is_none_or(|app| {
             let ids = [
                 app.bundleIdentifier(),
@@ -272,14 +275,14 @@ impl State {
         let signals = Signals {
             labs_paused: paused(),
             gestures_paused: mousetroke_engine::PAUSED.load(Acquire),
-            locked: blocked || focus::secure(),
+            locked: blocked || (focus::secure() && password != Some(true)),
             excluded: deny,
             fullscreen: crate::targeting::fullscreen_target().is_some(),
-            password: known.then_some(false),
+            password,
         };
-        let (generation, allowed) = match GATE.resolve(version, signals) {
-            Presentation::Active(v) => (v, true),
-            Presentation::Idle(v) => (v, false),
+        let presentation = GATE.resolve(version, signals);
+        let generation = match presentation {
+            Presentation::Active(v) | Presentation::Idle(v) | Presentation::Covered(v) => v,
             Presentation::Hidden => {
                 self.hide();
                 return;
@@ -313,14 +316,18 @@ impl State {
         } else {
             0
         }];
+        let allowed = matches!(presentation, Presentation::Active(_));
+        let covered = matches!(presentation, Presentation::Covered(_));
         if allowed {
             rt.tick(generation, ks.scale, ps.scale, checked);
+        } else if covered {
+            rt.covered(ps.scale);
         } else {
             rt.idle(ps.scale);
         }
         if GATE.version() != generation
             || allowed && !rt.valid()
-            || focus::secure()
+            || !covered && focus::secure()
             || paused()
             || mousetroke_engine::PAUSED.load(Acquire)
         {

@@ -1,6 +1,6 @@
 use mousetroke_core::{caps::{self, Platform}, i18n::Lang, keyseq, presets::actions::*, schema::Action};
 use serde_json::{json, Value};
-use mousetroke_core::presets::native::{NativeAction, PreparedAction, TextMethod};
+use mousetroke_core::presets::native::{LevelChange, NativeAction, PreparedAction, TextMethod};
 use std::collections::{BTreeMap, BTreeSet};
 
 const LANGS: &[(&str, Lang)] = &[
@@ -14,7 +14,7 @@ const PENDING: &[&str] = &[];
 
 #[test]
 fn registry_is_complete_localized_and_has_valid_defaults() {
-    assert_eq!(REGISTRY.len(), 104);
+    assert_eq!(REGISTRY.len(), 114);
     assert_eq!(REGISTRY.iter().map(|p| p.id).collect::<BTreeSet<_>>().len(), REGISTRY.len());
     let mut categories = BTreeMap::new();
     for preset in REGISTRY {
@@ -22,7 +22,7 @@ fn registry_is_complete_localized_and_has_valid_defaults() {
     }
     assert_eq!(categories, BTreeMap::from([
         ("browser".into(), 17), ("edit".into(), 18), ("text".into(), 6), ("window".into(), 14),
-        ("desktop".into(), 20), ("media".into(), 9), ("open".into(), 4), ("fun".into(), 9), ("mousetroke".into(), 7),
+        ("desktop".into(), 20), ("media".into(), 19), ("open".into(), 4), ("fun".into(), 9), ("mousetroke".into(), 7),
     ]));
     for (tag, lang) in LANGS {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../i18n").join(format!("{tag}.json"));
@@ -117,11 +117,14 @@ fn layout_excludes_both_shells_without_blocking_normal_app_windows() {
 #[test]
 fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
     for (platform, implemented, unsupported) in [
-        (Platform::Windows, 102, vec!["app.hide", "system.force_quit_dialog"]),
-        (Platform::Macos, 98, vec![
+        (Platform::Windows, 112, vec!["app.hide", "system.force_quit_dialog"]),
+        (Platform::Macos, 102, vec![
             "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications",
             // 悬浮按钮暂只支持 Windows（#215）
             "mousetroke.floater_toggle", "mousetroke.floater_show", "mousetroke.floater_hide",
+            // 程序音量、显示器对比度没有公开接口
+            "display.contrast_up", "display.contrast_down",
+            "media.app_volume_up", "media.app_volume_down", "media.app_set_volume", "media.app_mute",
         ]),
     ] {
         let mut count = 0;
@@ -325,4 +328,46 @@ fn set_volume_takes_a_level_from_0_to_100() {
     assert_eq!(level("0"), Ok(PreparedAction::Native(NativeAction::SetVolume(0))));
     assert!(level("101").is_err());
     assert!(level("-1").is_err());
+}
+
+#[test]
+fn audio_and_contrast_actions_resolve_their_params() {
+    let native = |id: &str, pairs: &[(&str, &str)]| {
+        let mut params = find(id).unwrap().default_params(Lang::EnUs);
+        for (k, v) in pairs {
+            params.insert((*k).into(), json!(v));
+        }
+        resolve(id, Platform::Windows, &params, Lang::EnUs)
+    };
+    let ok = |action| Ok(PreparedAction::Native(action));
+    assert_eq!(native("display.contrast_down", &[]), ok(NativeAction::Contrast(-10)));
+    assert_eq!(native("media.app_volume_up", &[]), ok(NativeAction::AppVolume { app: None, change: LevelChange::By(10) }));
+    assert_eq!(
+        native("media.app_set_volume", &[("target", "chosen_app"), ("app", r"C:\Music\player.exe"), ("level", "30")]),
+        ok(NativeAction::AppVolume { app: Some(r"C:\Music\player.exe".into()), change: LevelChange::To(30) })
+    );
+    // 选了“指定的程序”就必须选程序
+    assert!(native("media.app_mute", &[("target", "chosen_app")]).is_err());
+    assert_eq!(native("media.mic_volume_down", &[("step", "5")]), ok(NativeAction::MicVolume(LevelChange::By(-5))));
+    assert_eq!(native("media.mic_mute", &[("restore", "70")]), ok(NativeAction::MicVolume(LevelChange::ToggleMute { restore: 70 })));
+    assert!(native("media.mic_mute", &[("restore", "0")]).is_err());
+    for id in ["display.contrast_up", "media.app_volume_down", "media.app_mute", "media.mic_set_volume"] {
+        let Ok(PreparedAction::Native(action)) = native(id, &[]) else { panic!("{id}") };
+        assert_eq!(action.id(), id);
+    }
+}
+
+#[test]
+fn level_changes_clamp_and_mute_by_level_restores_the_remembered_volume() {
+    assert_eq!(LevelChange::By(10).level_from(95), 100);
+    assert_eq!(LevelChange::By(-10).level_from(4), 0);
+    assert_eq!(LevelChange::To(30).level_from(80), 30);
+    let mut remembered = None;
+    assert_eq!(LevelChange::toggle_by_level(70, &mut remembered, 50), 0);
+    assert_eq!(LevelChange::toggle_by_level(0, &mut remembered, 50), 70);
+    // 没记住（比如重启过）就用设置的恢复值
+    assert_eq!(LevelChange::toggle_by_level(0, &mut remembered, 50), 50);
+    // 静音期间手动调高了：再按一次是静音并记下新值
+    assert_eq!(LevelChange::toggle_by_level(40, &mut remembered, 50), 0);
+    assert_eq!(remembered, Some(40));
 }

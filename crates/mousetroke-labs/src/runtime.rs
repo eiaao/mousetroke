@@ -137,6 +137,15 @@ impl Runtime {
     /// window reachable even when a full idle interval would skip it.
     pub fn next_poll(&self) -> Duration {
         if self.version == 0 && !self.drag {
+            if self.cfg.pet.enabled
+                && !controls::hidden()
+                && self
+                    .skin
+                    .as_ref()
+                    .is_some_and(|s| s.mood_needs_frame(&self.pet, 0, self.reduced))
+            {
+                return FRAME_INTERVAL;
+            }
             return IDLE_INTERVAL;
         }
         let now = self.start.elapsed().as_millis() as u64;
@@ -165,6 +174,7 @@ impl Runtime {
     pub fn clear(&mut self) {
         self.model = Keyviz::default();
         self.keyframe = None;
+        self.pet.covered = false;
         if self.version != 0 {
             self.clear_pet();
         }
@@ -182,12 +192,27 @@ impl Runtime {
         self.idle_dirty = true;
     }
     /// A known, non-excluded app can have no focused control. Render only
-    /// the resting pose, without granting an input ticket or consuming events.
+    /// the resting pose, without granting an input ticket or processing input.
     pub fn idle(&mut self, scale: f32) {
+        self.passive(scale, false);
+    }
+    /// No input ticket is issued in a password field. Animate only from
+    /// the clean resting pose, never from a screenshot of the last key.
+    pub fn covered(&mut self, scale: f32) {
+        self.passive(scale, true);
+    }
+    fn passive(&mut self, scale: f32, covered: bool) {
         self.clear();
+        // Discard stale work from the preceding focus without inspecting it.
+        for _ in 0..input::queued() {
+            input::pop();
+        }
         self.pet_dirty = false;
         if self.cfg.pet.enabled && !controls::hidden() {
-            self.draw_pet(0, scale, self.idle_dirty);
+            let now = self.start.elapsed().as_millis() as u64;
+            self.pet.covered = covered;
+            self.pet.typing.wake(now);
+            self.draw_pet(now, scale, self.idle_dirty);
             self.idle_dirty = false;
         }
     }
@@ -345,8 +370,10 @@ impl Runtime {
         self.draw_pet(now, pet_scale, resumed || change);
     }
     fn draw_pet(&mut self, now: u64, pet_scale: f32, change: bool) {
-        let blink =
-            !self.reduced && now % 5200 >= 5080 && self.skin.as_ref().is_some_and(Skin::blinks);
+        let blink = self.version != 0
+            && !self.reduced
+            && now % 5200 >= 5080
+            && self.skin.as_ref().is_some_and(Skin::blinks);
         let mood_needs_frame = self
             .skin
             .as_ref()
