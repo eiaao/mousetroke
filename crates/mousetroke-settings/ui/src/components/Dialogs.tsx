@@ -2,10 +2,11 @@ import { appIdentity, isMac } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
-import type { Config, PresetApp, RunningApp, Scope, Settings, SpPlan } from "../types";
+import type { Config, ConfigImportPreview, PresetApp, RunningApp, Scope, Settings, SpPlan } from "../types";
 import { DEFAULT_WEBDAV, WebDavSettings } from "./Prefs";
 import type { DownloadSent } from "../sync";
 import { SpImportPage } from "./SpImportPage";
+import { ConfigImportPage } from "./ConfigImportPage";
 import { api, errText } from "../api";
 import { fileName, quoteJoin } from "../gesture";
 import { displayName, t } from "../i18n";
@@ -372,6 +373,31 @@ export function DataPage({
       setPreview(null);
     });
 
+  /** Mousetroke 配置文件：先分析，预览勾选后合并（别人分享的配置）。 */
+  const [configPreview, setConfigPreview] = useState<{ preview: ConfigImportPreview; filename: string } | null>(null);
+  const pickConfigImport = () =>
+    run(async () => {
+      const p = await api.pickFile("json", false, t("ui.data.pick_import"));
+      if (p) setConfigPreview({ preview: await api.configImportAnalyze(p, config), filename: fileName(p) });
+    });
+  const applyConfigImport = ({ incoming, plan }: ConfigImportPreview, selected: string[], includeSettings: boolean) =>
+    run(async () => {
+      const next = await api.configImportApply(config, incoming, selected, includeSettings);
+      const ids = new Set(selected);
+      const count = plan.scopes.reduce((n, s) => n + s.bindings.filter((b) => ids.has(b.id)).length + (s.disable_id && ids.has(s.disable_id) ? 1 : 0), 0);
+      await onReplace(next, count > 0 ? t("ui.cimport.imported", { count }) : t("ui.cimport.imported_settings"));
+      setConfigPreview(null);
+    });
+  /** 从备份恢复：整份替换，但同步账号是这台电脑自己的（导出时已清掉），保留本机的。 */
+  const [confirmRestore, setConfirmRestore] = useState(false);
+  const restoreBackup = () =>
+    run(async () => {
+      const p = await api.pickFile("json", false, t("ui.data.pick_import"));
+      if (!p) return;
+      const c = await api.loadConfigFile(p);
+      await onReplace({ ...c, settings: { ...c.settings, webdav: config.settings.webdav ?? c.settings.webdav } }, t("ui.data.config_imported"));
+    });
+
   /** 导入旧格式（gestures.json + 同目录可选的 prefs.json）。 */
   const pickLegacy = (mode: "replace" | "merge") =>
     run(async () => {
@@ -383,6 +409,14 @@ export function DataPage({
       if (mode === "replace") await onReplace(incoming, t("ui.data.imported", { count: n }));
       else await onReplace(mergeConfigs(config, incoming), t("ui.data.merged", { count: n }));
     });
+
+  if (configPreview) {
+    return (
+      <ConfigImportPage {...configPreview} config={config} busy={busy}
+        onApply={(selected, includeSettings) => applyConfigImport(configPreview.preview, selected, includeSettings)}
+        onClose={() => setConfigPreview(null)} />
+    );
+  }
 
   if (preview) {
     return (
@@ -415,20 +449,11 @@ export function DataPage({
           >
             {t("ui.data.export")}
           </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                const p = await api.pickFile("json", false, t("ui.data.pick_import"));
-                if (!p) return;
-                const c = await api.loadConfigFile(p);
-                await onReplace(c, t("ui.data.config_imported"));
-              })
-            }
-          >
-            {t("ui.data.import_file")}
+          <button type="button" className="btn" disabled={busy} onClick={pickConfigImport}>
+            {t("ui.data.import_config")}
+          </button>
+          <button type="button" className="btn" disabled={busy} onClick={() => setConfirmRestore(true)}>
+            {t("ui.data.restore_backup")}
           </button>
           <button type="button" className="btn subtle" onClick={() => api.revealConfig()}>
             {t("ui.data.reveal")}
@@ -468,6 +493,21 @@ export function DataPage({
           {!syncReady && <p className="field-help">{t("ui.sync.not_configured")}</p>}
         </>}
       </div>
+
+      {confirmRestore && createPortal(
+        <Modal title={t("ui.data.restore_backup")} onClose={() => setConfirmRestore(false)}>
+          <p>{t("ui.data.restore_warn")}</p>
+          <footer className="modal-foot">
+            <button type="button" className="btn" onClick={() => setConfirmRestore(false)}>
+              {t("common.cancel")}
+            </button>
+            <button type="button" className="btn primary" onClick={() => { setConfirmRestore(false); restoreBackup(); }}>
+              {t("ui.data.restore_backup")}
+            </button>
+          </footer>
+        </Modal>,
+        document.body,
+      )}
 
       {confirmSync && sync && createPortal(
         <Modal title={t("ui.sync.download")} onClose={() => setConfirmSync(false)}>

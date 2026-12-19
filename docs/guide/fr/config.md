@@ -42,7 +42,11 @@ Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `ed
 
 ## Exporter, importer et restaurer
 
-Sous **Importer et exporter → Fichier de configuration Mousetroke**, cliquez sur **Exporter…** et enregistrez une sauvegarde JSON. **Importer depuis un fichier…** lit un JSON de configuration Mousetroke et remplace la configuration actuelle, préférences comprises. Il ne fusionne pas ce fichier avec vos liaisons actuelles. Il n’y a pas d’option de fusion de configuration native dans ce flux. Vous pouvez annuler l’import avec Ctrl+Z sous Windows ou ⌘+Z sur Mac tant que les paramètres sont ouverts.
+Sous **Importer et exporter → Fichier de configuration Mousetroke**, cliquez sur **Exporter…** et enregistrez une sauvegarde JSON.
+
+**Importer…** sert aux configurations partagées par d’autres personnes. Il ouvre un aperçu qui liste les gestes du fichier par application ; ceux que vous cochez sont fusionnés avec votre configuration actuelle, et rien de ce que vous avez déjà n’est remplacé. Les gestes qui exécutent des commandes ou des scripts, ou ouvrent des programmes, sont importés désactivés, avec « (à vérifier) » après le nom, pour que vous puissiez les vérifier avant de les activer. Les gestes ayant le même tracé qu’un geste déjà configuré au même endroit ne sont pas importés par défaut ; en cocher un remplace le geste existant. Les préférences ne sont importées que si vous cochez cette option, et même alors cet ordinateur conserve son compte de synchronisation et sa langue.
+
+**Restaurer depuis une sauvegarde…** remplace toute la configuration actuelle, préférences comprises, par une sauvegarde que vous avez exportée. Le compte de synchronisation de cet ordinateur est conservé. Vous pouvez annuler un import ou une restauration avec Ctrl+Z sous Windows ou ⌘+Z sur Mac tant que les paramètres sont ouverts.
 
 Avant de modifier le JSON à la main, exportez une sauvegarde. Pour une restauration directe, quittez le moteur et fermez les paramètres, remplacez `config.json` par la sauvegarde, puis rouvrez Mousetroke. Garder les paramètres fermés évite que son enregistrement automatique n’écrase le fichier restauré.
 
