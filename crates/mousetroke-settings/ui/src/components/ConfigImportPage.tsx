@@ -24,6 +24,9 @@ const reviewKinds: Record<string, MsgKey> = {
 
 const statusOf = (b: ConfigImportBinding): Tab => (b.conflicts?.length ? "conflict" : b.review?.length ? "review" : "ready");
 
+/** 网页地址：交给系统打开时只会打开浏览器（与 core 的 is_web 一致）。 */
+const isWeb = (url: string) => /^https?:\/\//i.test(url.trim());
+
 /** 需确认的动作要能看到完整内容：命令、脚本、程序路径，菜单里的逐项列出。 */
 export function actionSource(a: Action, prefix = ""): string[] {
   const raw = a as unknown as Record<string, unknown>;
@@ -38,11 +41,19 @@ export function actionSource(a: Action, prefix = ""): string[] {
       return (raw.items as { label: string; action: Action }[]).flatMap((i) => actionSource(i.action, `${prefix}${i.label} → `));
     case "preset":
       if (raw.id === "open.app" || raw.id === "open.file") return [prefix + Object.values((raw.params ?? {}) as Record<string, unknown>).join(" ")];
+      if (raw.id === "open.folder") return [prefix + Object.values((raw.params ?? {}) as Record<string, unknown>).join(" ")];
       // 这个版本不认识的预置动作：显示原始内容
-      return findPreset(String(raw.id)) ? [] : [prefix + JSON.stringify(a)];
-    case "open_url":
-      // 指定了浏览器时，浏览器当程序运行、网址当参数
-      return raw.browser ? [prefix + `${raw.browser} ${raw.url_template ?? ""}`] : [];
+      if (!findPreset(String(raw.id))) return [prefix + JSON.stringify(a)];
+      {
+        const url = (raw.params as Record<string, unknown> | undefined)?.url;
+        return typeof url === "string" && !isWeb(url) ? [prefix + url] : [];
+      }
+    case "open_url": {
+      // 指定了浏览器时，浏览器当程序运行、网址当参数；不是网页地址时显示网址本身
+      const browser = String(raw.browser ?? "").trim();
+      const url = String(raw.url_template ?? "");
+      return browser ? [prefix + `${browser} ${url}`] : isWeb(url) ? [] : [prefix + url];
+    }
     case "key_sequence":
     case "window_op":
     case "system_key":

@@ -58,6 +58,7 @@ fn scopes_match_by_rule_kind_and_members() {
         Scope { app: Some(regex.clone()), ..scope("code", ScopeKind::App, Vec::new()) },
         Scope { special: Some(SpecialArea::Taskbar), ..scope("taskbar", ScopeKind::Special, Vec::new()) },
         group("browsers", &["firefox.exe", "msedge.exe"]),
+        group("two-paths", &["C:\\A\\firefox.exe", "D:\\B\\firefox.exe"]),
     ]);
     let mut other_regex = AppMatch::new("^code-insiders\\.exe$");
     other_regex.regex = true;
@@ -70,11 +71,13 @@ fn scopes_match_by_rule_kind_and_members() {
         Scope { special: Some(SpecialArea::Desktop), ..scope("d", ScopeKind::Special, Vec::new()) },
         group("g", &["MSEDGE.exe", "firefox.exe"]),
         group("g2", &["firefox.exe"]),
+        group("g3", &["firefox.exe", "other.exe"]),
         app("other-chrome", "D:\\Portable\\chrome.exe", Vec::new()),
     ]);
     let targets: Vec<Option<usize>> = analyze(&base, &incoming).scopes.iter().map(|s| s.target).collect();
     // 两边都是完整路径时按完整路径比，和运行时匹配一致
-    assert_eq!(targets, [Some(0), Some(1), Some(2), None, Some(3), None, Some(4), None, None]);
+    // 分组成员要双向配得上：本机两条同名完整路径不能都配上导入的 firefox.exe 而漏掉 other.exe
+    assert_eq!(targets, [Some(0), Some(1), Some(2), None, Some(3), None, Some(4), None, None, None]);
 }
 
 #[test]
@@ -87,13 +90,17 @@ fn risky_actions_need_review_even_inside_menus() {
         binding("open", wheel(4), Action::Preset { id: "open.app".into(), params: Default::default() }),
         binding("site", wheel(5), Action::Preset { id: "open.website".into(), params: Default::default() }),
         binding("browser", wheel(6), Action::OpenUrl { url_template: "/c calc.exe".into(), browser: Some("C:\\Windows\\System32\\cmd.exe".into()) }),
-        binding("url", wheel(7), Action::OpenUrl { url_template: "https://example.com".into(), browser: None }),
+        binding("url", wheel(7), Action::OpenUrl { url_template: "https://example.com".into(), browser: Some(" ".into()) }),
+        binding("local", wheel(8), Action::OpenUrl { url_template: "C:\\Windows\\System32\\calc.exe".into(), browser: None }),
+        binding("folder", wheel(9), Action::Preset { id: "open.folder".into(), params: Default::default() }),
+        binding("site-exe", wheel(10), Action::Preset { id: "open.website".into(), params: serde_json::json!({ "url": "calc.exe" }).as_object().unwrap().clone() }),
     ])]);
     let plan = analyze(&Config::default(), &incoming);
     let review: Vec<Vec<String>> = plan.scopes[0].bindings.iter().map(|b| b.review.clone()).collect();
-    assert_eq!(review, [vec![], vec!["shell".to_string()], vec!["lua".to_string()], vec!["open".to_string()], vec![], vec!["launch_app".to_string()], vec![]]);
+    let open = || vec!["open".to_string()];
+    assert_eq!(review, [vec![], vec!["shell".to_string()], vec!["lua".to_string()], open(), vec![], vec!["launch_app".to_string()], vec![], open(), open(), open()]);
     // 需确认的也默认勾选，导入后停用并加后缀
-    assert_eq!(plan.default_selected.len(), 7);
+    assert_eq!(plan.default_selected.len(), 10);
     let out = apply(&config(vec![scope("global", ScopeKind::Global, Vec::new())]), &incoming, &plan.default_selected, false, " (review)", 7);
     let shell = &out.scopes[0].bindings[1];
     assert!(shell.disabled);

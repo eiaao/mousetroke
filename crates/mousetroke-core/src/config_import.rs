@@ -41,7 +41,8 @@ pub struct BindingPlan {
     pub id: String,
     /// 在导入作用域 `bindings` 里的位置。
     pub index: usize,
-    /// 需要检查的动作种类（`shell`、`lua`、`launch_app`（含指定浏览器的打开网址）、`open`、`unknown`）；非空则导入后停用。
+    /// 需要检查的动作种类（`shell`、`lua`、`launch_app`（含指定浏览器的打开网址）、`open`（含不是网页地址的网址）、`unknown`）；
+    /// 非空则导入后停用。
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub review: Vec<String>,
     /// 目标作用域里画法相同、启用中的本机手势（在目标作用域 `bindings` 里的位置）。勾选即取代它们。
@@ -155,9 +156,13 @@ fn review_kinds(action: &Action) -> Vec<String> {
         let kind = match a {
             Action::Shell { .. } => "shell",
             Action::Lua { .. } => "lua",
+            Action::LaunchApp { .. } => "launch_app",
             // 指定了浏览器的打开网址：浏览器当程序运行、网址当参数，和打开程序一样
-            Action::LaunchApp { .. } | Action::OpenUrl { browser: Some(_), .. } => "launch_app",
-            Action::Preset { id, .. } if id == "open.app" || id == "open.file" => "open",
+            Action::OpenUrl { browser: Some(b), .. } if !b.trim().is_empty() => "launch_app",
+            // 网址交给系统“打开”：不是网页地址时（如本机程序路径）和打开文件一样
+            Action::OpenUrl { url_template, .. } if !is_web(url_template) => "open",
+            Action::Preset { id, .. } if matches!(id.as_str(), "open.app" | "open.file" | "open.folder") => "open",
+            Action::Preset { params, .. } if params.get("url").and_then(|u| u.as_str()).is_some_and(|u| !is_web(u)) => "open",
             Action::Unknown(_) => "unknown",
             _ => return,
         };
@@ -168,6 +173,12 @@ fn review_kinds(action: &Action) -> Vec<String> {
     kinds
 }
 
+/// 网页地址：交给系统打开时只会打开浏览器。
+fn is_web(url: &str) -> bool {
+    let url = url.trim().to_ascii_lowercase();
+    url.starts_with("http://") || url.starts_with("https://")
+}
+
 /// 本机作用域和导入的是不是同一个：程序按同一条匹配规则，分组按成员相同，特殊区域按类型。
 fn same_scope(a: &Scope, b: &Scope) -> bool {
     a.kind == b.kind
@@ -175,7 +186,11 @@ fn same_scope(a: &Scope, b: &Scope) -> bool {
             ScopeKind::Global => true,
             ScopeKind::Special => a.special == b.special,
             ScopeKind::App => matches!((&a.app, &b.app), (Some(x), Some(y)) if same_rule(x, y)),
-            ScopeKind::Group => a.members.len() == b.members.len() && a.members.iter().all(|m| b.members.iter().any(|n| same_rule(m, n))),
+            // 双向都要找得到：两条完整路径同名的成员不能都配上对方的同一个文件名
+            ScopeKind::Group => {
+                let covers = |x: &[AppMatch], y: &[AppMatch]| x.iter().all(|m| y.iter().any(|n| same_rule(m, n)));
+                a.members.len() == b.members.len() && covers(&a.members, &b.members) && covers(&b.members, &a.members)
+            }
         }
 }
 
