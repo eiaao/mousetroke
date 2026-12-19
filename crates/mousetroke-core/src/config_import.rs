@@ -41,7 +41,7 @@ pub struct BindingPlan {
     pub id: String,
     /// 在导入作用域 `bindings` 里的位置。
     pub index: usize,
-    /// 需要检查的动作种类（`shell`、`lua`、`launch_app`、`open`、`unknown`）；非空则导入后停用。
+    /// 需要检查的动作种类（`shell`、`lua`、`launch_app`（含指定浏览器的打开网址）、`open`、`unknown`）；非空则导入后停用。
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub review: Vec<String>,
     /// 目标作用域里画法相同、启用中的本机手势（在目标作用域 `bindings` 里的位置）。勾选即取代它们。
@@ -55,7 +55,7 @@ pub struct BindingPlan {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Plan {
     pub scopes: Vec<ScopePlan>,
-    /// 默认勾选：没有冲突、没有停用的手势。禁用程序不默认勾选。
+    /// 默认勾选：没有冲突、没有停用、所在程序没有禁用手势的手势。禁用程序不默认勾选。
     pub default_selected: Vec<String>,
 }
 
@@ -85,7 +85,8 @@ pub fn analyze(base: &Config, incoming: &Config) -> Plan {
                         conflicts,
                         new_gesture: b.gesture.is_some() && !base.gestures.iter().any(|g| g.pattern == b.pattern),
                     };
-                    if plan.conflicts.is_empty() && !b.disabled {
+                    // 所在程序禁用了手势的，原来不会运行，也不默认勾选
+                    if plan.conflicts.is_empty() && !b.disabled && !scope.disabled {
                         default_selected.push(plan.id.clone());
                     }
                     plan
@@ -154,7 +155,8 @@ fn review_kinds(action: &Action) -> Vec<String> {
         let kind = match a {
             Action::Shell { .. } => "shell",
             Action::Lua { .. } => "lua",
-            Action::LaunchApp { .. } => "launch_app",
+            // 指定了浏览器的打开网址：浏览器当程序运行、网址当参数，和打开程序一样
+            Action::LaunchApp { .. } | Action::OpenUrl { browser: Some(_), .. } => "launch_app",
             Action::Preset { id, .. } if id == "open.app" || id == "open.file" => "open",
             Action::Unknown(_) => "unknown",
             _ => return,
@@ -177,12 +179,20 @@ fn same_scope(a: &Scope, b: &Scope) -> bool {
         }
 }
 
-/// 同一条程序匹配规则：普通规则按文件名比（写了完整路径也算），正则按原文比；窗口条件要相同。
+/// 同一条程序匹配规则：正则按原文比；两边都写了完整路径按完整路径比（运行时也这样匹配），
+/// 否则按文件名比；窗口条件要相同。
 fn same_rule(a: &AppMatch, b: &AppMatch) -> bool {
+    let path = |m: &AppMatch| m.exe.contains(['\\', '/']);
     a.regex == b.regex
         && a.win_class == b.win_class
         && a.win_title == b.win_title
-        && if a.regex { a.exe == b.exe } else { file_name(&a.exe).eq_ignore_ascii_case(file_name(&b.exe)) }
+        && if a.regex {
+            a.exe == b.exe
+        } else if path(a) && path(b) {
+            a.exe.eq_ignore_ascii_case(&b.exe)
+        } else {
+            file_name(&a.exe).eq_ignore_ascii_case(file_name(&b.exe))
+        }
 }
 
 /// 冲突检查：左右修饰键按同一个键算，与引擎匹配一致。

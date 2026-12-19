@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Action, Binding, Config, ConfigImportBinding, ConfigImportPreview, ConfigImportScope } from "../types";
 import { actionDetail, actionSummary, describePattern } from "../gesture";
+import { findPreset } from "../actions";
 import { displayName, t, type MsgKey } from "../i18n";
 import { PatternGlyph } from "./Glyph";
 import { NavIcon, ScopeIcon } from "./Icons";
@@ -37,9 +38,12 @@ export function actionSource(a: Action, prefix = ""): string[] {
       return (raw.items as { label: string; action: Action }[]).flatMap((i) => actionSource(i.action, `${prefix}${i.label} → `));
     case "preset":
       if (raw.id === "open.app" || raw.id === "open.file") return [prefix + Object.values((raw.params ?? {}) as Record<string, unknown>).join(" ")];
-      return [];
-    case "key_sequence":
+      // 这个版本不认识的预置动作：显示原始内容
+      return findPreset(String(raw.id)) ? [] : [prefix + JSON.stringify(a)];
     case "open_url":
+      // 指定了浏览器时，浏览器当程序运行、网址当参数
+      return raw.browser ? [prefix + `${raw.browser} ${raw.url_template ?? ""}`] : [];
+    case "key_sequence":
     case "window_op":
     case "system_key":
       return [];

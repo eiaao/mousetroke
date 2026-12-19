@@ -457,7 +457,10 @@ test("StrokesPlus import page: per-tab select all/none, restore suggestions, usa
 });
 
 test("Mousetroke config import page: tabs by status, conflicts unchecked, full content for review, settings opt-in", async () => {
-  const { ConfigImportPage } = await server.ssrLoadModule("/src/components/ConfigImportPage.tsx");
+  const { ConfigImportPage, actionSource } = await server.ssrLoadModule("/src/components/ConfigImportPage.tsx");
+  assert.deepEqual(actionSource({ type: "open_url", url_template: "/c calc.exe", browser: "cmd.exe" }), ["cmd.exe /c calc.exe"]);
+  assert.deepEqual(actionSource({ type: "open_url", url_template: "https://example.com" }), []);
+  assert.ok(actionSource({ type: "preset", id: "future.thing", params: { x: 1 } })[0].includes("future.thing"), "不认识的预置动作显示原始内容");
   const shell = { ...bind("Run", UP), id: "R", action: { type: "shell", script: "del /q C:\\temp" } };
   const incoming = {
     gestures: [], settings: {},

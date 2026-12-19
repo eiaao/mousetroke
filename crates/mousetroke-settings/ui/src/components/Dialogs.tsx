@@ -395,7 +395,7 @@ export function DataPage({
       const p = await api.pickFile("json", false, t("ui.data.pick_import"));
       if (!p) return;
       const c = await api.loadConfigFile(p);
-      await onReplace({ ...c, settings: { ...c.settings, webdav: config.settings.webdav ?? c.settings.webdav } }, t("ui.data.config_imported"));
+      await onReplace({ ...c, settings: { ...c.settings, webdav: config.settings.webdav } }, t("ui.data.config_imported"));
     });
 
   /** 导入旧格式（gestures.json + 同目录可选的 prefs.json）。 */

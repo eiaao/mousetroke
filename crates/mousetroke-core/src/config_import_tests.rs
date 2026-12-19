@@ -70,9 +70,11 @@ fn scopes_match_by_rule_kind_and_members() {
         Scope { special: Some(SpecialArea::Desktop), ..scope("d", ScopeKind::Special, Vec::new()) },
         group("g", &["MSEDGE.exe", "firefox.exe"]),
         group("g2", &["firefox.exe"]),
+        app("other-chrome", "D:\\Portable\\chrome.exe", Vec::new()),
     ]);
     let targets: Vec<Option<usize>> = analyze(&base, &incoming).scopes.iter().map(|s| s.target).collect();
-    assert_eq!(targets, [Some(0), Some(1), Some(2), None, Some(3), None, Some(4), None]);
+    // 两边都是完整路径时按完整路径比，和运行时匹配一致
+    assert_eq!(targets, [Some(0), Some(1), Some(2), None, Some(3), None, Some(4), None, None]);
 }
 
 #[test]
@@ -84,12 +86,14 @@ fn risky_actions_need_review_even_inside_menus() {
         binding("menu", wheel(3), menu),
         binding("open", wheel(4), Action::Preset { id: "open.app".into(), params: Default::default() }),
         binding("site", wheel(5), Action::Preset { id: "open.website".into(), params: Default::default() }),
+        binding("browser", wheel(6), Action::OpenUrl { url_template: "/c calc.exe".into(), browser: Some("C:\\Windows\\System32\\cmd.exe".into()) }),
+        binding("url", wheel(7), Action::OpenUrl { url_template: "https://example.com".into(), browser: None }),
     ])]);
     let plan = analyze(&Config::default(), &incoming);
     let review: Vec<Vec<String>> = plan.scopes[0].bindings.iter().map(|b| b.review.clone()).collect();
-    assert_eq!(review, [vec![], vec!["shell".to_string()], vec!["lua".to_string()], vec!["open".to_string()], vec![]]);
+    assert_eq!(review, [vec![], vec!["shell".to_string()], vec!["lua".to_string()], vec!["open".to_string()], vec![], vec!["launch_app".to_string()], vec![]]);
     // 需确认的也默认勾选，导入后停用并加后缀
-    assert_eq!(plan.default_selected.len(), 5);
+    assert_eq!(plan.default_selected.len(), 7);
     let out = apply(&config(vec![scope("global", ScopeKind::Global, Vec::new())]), &incoming, &plan.default_selected, false, " (review)", 7);
     let shell = &out.scopes[0].bindings[1];
     assert!(shell.disabled);
@@ -140,11 +144,13 @@ fn new_scopes_keep_their_settings_and_groups_take_members() {
 #[test]
 fn unpicked_scopes_are_not_created_and_disabled_apps_are_opt_in() {
     let base = config(vec![scope("global", ScopeKind::Global, Vec::new())]);
-    let mut game = app("game", "game.exe", Vec::new());
+    let mut game = app("game", "game.exe", vec![binding("in-game", wheel(2), close())]);
     game.disabled = true;
     let incoming = config(vec![app("x", "x.exe", vec![binding("b", wheel(1), close())]), game]);
     let plan = analyze(&base, &incoming);
     assert_eq!(plan.scopes[1].disable_id.as_deref(), Some("disable:1"));
+    // 禁用了手势的程序里的手势原来不会运行，不默认勾选
+    assert_eq!(plan.default_selected, ["b"]);
     assert_eq!(apply(&base, &incoming, &[], false, "", 0).scopes.len(), 1);
     let out = apply(&base, &incoming, &["disable:1".into()], false, "", 0);
     assert_eq!(out.scopes.len(), 2);
