@@ -18,6 +18,7 @@
 //! - [`matcher`]：捕获会话 → 步骤序列 → 作用域选择与绑定匹配
 //! - [`recognizer`]：轨迹量化与折线匹配
 //! - [`shape`]：曲线轨迹归一化与形状模板匹配
+//! - [`snip`]：自定义截图的选区、工具条布局和标注模型（平台层负责抓屏与绘制）
 //! - [`vars`]：`%MS_*%` 变量系统（含旧格式占位符转换）
 
 pub mod action_datetime;
@@ -39,6 +40,7 @@ pub mod presets;
 pub mod recognizer;
 pub mod schema;
 pub mod shape;
+pub mod snip;
 pub mod stats;
 pub mod strokesplus;
 pub mod vars;

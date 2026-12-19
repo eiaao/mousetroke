@@ -38,7 +38,12 @@ pub enum ParamKind {
 
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum ParamDefault { Literal(&'static str), SearchEngine }
+pub enum ParamDefault {
+    Literal(&'static str),
+    SearchEngine,
+    /// 默认留空，但不是必填（界面不拦，动作自己用内置默认值）。
+    Optional,
+}
 
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct Param {
@@ -141,6 +146,7 @@ impl Preset {
             let value = match p.default {
                 ParamDefault::Literal(value) => value,
                 ParamDefault::SearchEngine => if ui_lang == Lang::ZhCn { "baidu" } else { "google" },
+                ParamDefault::Optional => "",
             };
             (p.name.into(), Value::String(value.into()))
         }).collect()
@@ -195,6 +201,7 @@ const MIC_SET_PARAMS: &[Param] = &[LEVEL_SET];
 const MIC_MUTE_PARAMS: &[Param] = &[Param { name: "restore", label_key: "preset.param.mic_restore", kind: ParamKind::Number { min: 1, max: 100, step: 1 }, default: ParamDefault::Literal("50"), visible_when: None }];
 const WEBSITE_PARAMS: &[Param] = &[Param { name: "url", label_key: "preset.param.url", kind: ParamKind::Url, default: ParamDefault::Literal("https://mousetroke.com/"), visible_when: None }];
 const FOLDER_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Literal(""), visible_when: None }];
+const SNIP_PARAMS: &[Param] = &[Param { name: "folder", label_key: "preset.param.snip_folder", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Optional, visible_when: None }];
 const FILE_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::File }, default: ParamDefault::Literal(""), visible_when: None }];
 const APP_PARAMS: &[Param] = &[
     Param { name: "app", label_key: "preset.param.app", kind: ParamKind::App, default: ParamDefault::Literal(""), visible_when: None },
@@ -295,6 +302,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("capture.region", Desktop, keys("#+s"), keys("#+4")),
     preset!("capture.screen", Desktop, keys("#{PRTSC}"), keys("#+3")),
     preset!("capture.tool", Desktop, launch(r"%SystemRoot%\System32\SnippingTool.exe"), keys("#+5")),
+    preset!("capture.snip", Desktop, native(NativePreset::Snip), WINDOWS_ONLY, SNIP_PARAMS),
     preset!("desktop.clipboard_history", Desktop, keys("#v"), WINDOWS_ONLY),
     preset!("desktop.emoji", Desktop, keys("#."), keys("^#{SPACE}")),
     preset!("desktop.notifications", Desktop, keys("#n"), WINDOWS_ONLY),
@@ -561,5 +569,8 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
             NativeAction::AppVolume { app, change: level_change(op, values)? }
         }
         NativePreset::MicVolume(op) => NativeAction::MicVolume(level_change(op, values)?),
+        NativePreset::Snip => NativeAction::Snip {
+            folder: values.get("folder").and_then(Value::as_str).map(str::trim).filter(|f| !f.is_empty()).map(Into::into),
+        },
     })
 }

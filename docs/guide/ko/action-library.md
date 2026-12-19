@@ -122,6 +122,7 @@ order: 5.5
 | 캡처<br>`capture.region` | 시스템 기능. 일부 동작은 시스템 단축키 설정에 따름. | — | ✓ | ✓ |
 | 전체 화면 캡처 후 저장<br>`capture.screen` | 시스템 기능. 일부 동작은 시스템 단축키 설정에 따름. | — | ✓ | ✓ |
 | 스크린샷 및 녹화 도구<br>`capture.tool` | 시스템 기능. 일부 동작은 시스템 단축키 설정에 따름. | — | ✓ | ✓ |
+| 사용자 지정 스크린샷<br>`capture.snip` | 영역을 선택하거나 창을 클릭한 뒤 주석을 달거나 색을 추출하고, 복사하거나 PNG로 저장합니다. | 빠른 저장 위치 (Ctrl+Shift+S, 비워 두면 '사진\Mousetroke') (`folder`): 선택 | ✓ | 이 동작은 Windows에서만 지원됩니다. |
 | 클립보드 기록<br>`desktop.clipboard_history` | 클립보드 기록을 엽니다. | — | ✓ | 이 동작은 Windows에서만 지원됩니다. |
 | 이모티콘 및 기호<br>`desktop.emoji` | 시스템 기능. 일부 동작은 시스템 단축키 설정에 따름. | — | ✓ | ✓ |
 | 알림 센터<br>`desktop.notifications` | 알림 센터를 엽니다. | — | ✓ | 이 동작은 Windows에서만 지원됩니다. |

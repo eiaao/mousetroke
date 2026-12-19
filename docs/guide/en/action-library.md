@@ -122,6 +122,7 @@ The tables below are generated from the registry and include all 87 entries. ✓
 | Snip<br>`capture.region` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Capture and save screen<br>`capture.screen` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Screenshot and recording tools<br>`capture.tool` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
+| Custom screenshot<br>`capture.snip` | Select a region or click a window, annotate it or pick colors, then copy it or save it as PNG. | Quick save folder (Ctrl+Shift+S; empty = Pictures\Mousetroke) (`folder`): optional | ✓ | This action is only supported on Windows. |
 | Clipboard history<br>`desktop.clipboard_history` | Open system clipboard history. | — | ✓ | This action is only supported on Windows. |
 | Emoji and symbols<br>`desktop.emoji` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Notification center<br>`desktop.notifications` | Open Notification Center. | — | ✓ | This action is only supported on Windows. |

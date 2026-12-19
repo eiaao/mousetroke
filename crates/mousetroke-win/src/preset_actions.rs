@@ -50,6 +50,7 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>) -> Result<(
             crate::brightness::adjust_contrast(i32::from(delta));
             Ok(())
         }
+        NativeAction::Snip { folder } => crate::snip::start(folder),
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())

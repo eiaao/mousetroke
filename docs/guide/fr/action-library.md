@@ -122,6 +122,7 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Capture<br>`capture.region` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
 | Capturer et enregistrer l’écran<br>`capture.screen` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
 | Outils de capture et d’enregistrement<br>`capture.tool` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
+| Capture d’écran personnalisée<br>`capture.snip` | Sélectionnez une zone ou cliquez sur une fenêtre, annotez-la ou prélevez des couleurs, puis copiez-la ou enregistrez-la en PNG. | Dossier d’enregistrement rapide (Ctrl+Shift+S ; vide = « Images\Mousetroke ») (`folder`): facultatif | ✓ | Cette action est uniquement disponible sur Windows. |
 | Historique du presse-papiers<br>`desktop.clipboard_history` | Ouvrir l’historique du presse-papiers. | — | ✓ | Cette action est uniquement disponible sur Windows. |
 | Emoji et symboles<br>`desktop.emoji` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
 | Centre de notifications<br>`desktop.notifications` | Ouvrir le centre de notifications. | — | ✓ | Cette action est uniquement disponible sur Windows. |
