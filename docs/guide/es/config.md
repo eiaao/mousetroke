@@ -42,7 +42,11 @@ Cuando `mousetroke.ini` está junto a `mousetroke.exe` y contiene `edition=porta
 
 ## Exportar, importar y restaurar
 
-En **Importar y exportar → Archivo de configuración de Mousetroke**, haz clic en **Exportar…** y guarda una copia de seguridad JSON. **Importar desde un archivo…** lee un JSON de configuración de Mousetroke y sustituye la configuración actual, incluidas las preferencias. No combina ese archivo con tus asignaciones actuales. No hay ninguna opción de combinación de configuración nativa en este flujo. Puedes deshacer la importación con Ctrl+Z en Windows o ⌘+Z en Mac mientras la configuración esté abierta.
+En **Importar y exportar → Archivo de configuración de Mousetroke**, haz clic en **Exportar…** y guarda una copia de seguridad JSON.
+
+**Importar…** sirve para configuraciones que comparten otras personas. Abre una vista previa que lista los gestos del archivo por aplicación; los que marques se combinan con tu configuración actual y no se sustituye nada de lo que ya tienes. Los gestos que ejecutan comandos o scripts, o abren programas, se importan desactivados, con «(revisar)» detrás del nombre, para que los revises antes de activarlos. Los gestos con el mismo trazo que uno ya configurado en el mismo sitio no se importan por defecto; si marcas uno, sustituye al gesto existente. Las preferencias no se importan salvo que marques esa opción, y aun así este equipo conserva su cuenta de sincronización y su idioma.
+
+**Restaurar desde una copia de seguridad…** sustituye toda la configuración actual, incluidas las preferencias, por una copia de seguridad que exportaste. Se conserva la cuenta de sincronización de este equipo. Puedes deshacer una importación o una restauración con Ctrl+Z en Windows o ⌘+Z en Mac mientras la configuración esté abierta.
 
 Antes de editar el JSON a mano, exporta una copia de seguridad. Para una restauración directa, cierra el motor y la ventana de configuración, sustituye `config.json` por la copia de seguridad y vuelve a abrir Mousetroke. Mantener la configuración cerrada evita que su autoguardado sobrescriba el archivo restaurado.
 

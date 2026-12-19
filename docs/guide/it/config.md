@@ -42,7 +42,11 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 
 ## Esportare, importare e ripristinare
 
-Sotto **Importa ed esporta → File di configurazione di Mousetroke**, clicca **Esporta…** e salva un backup JSON. **Importa da file…** legge un JSON di configurazione di Mousetroke e sostituisce la configurazione attuale, preferenze incluse. Non unisce quel file nelle associazioni attuali. In questo flusso non esiste un'opzione di unione della configurazione nativa. Puoi annullare l'importazione con Ctrl+Z su Windows o ⌘+Z su Mac mentre le impostazioni sono aperte.
+Sotto **Importa ed esporta → File di configurazione di Mousetroke**, clicca **Esporta…** e salva un backup JSON.
+
+**Importa…** serve per le configurazioni condivise da altre persone. Apre un’anteprima che elenca i gesti del file per app; quelli che selezioni vengono uniti alla tua configurazione attuale e nulla di ciò che hai già viene sostituito. I gesti che eseguono comandi o script, o aprono programmi, vengono importati disattivati, con «(da verificare)» dopo il nome, così puoi controllarli prima di attivarli. I gesti con lo stesso disegno di uno già impostato nello stesso punto non vengono importati per impostazione predefinita; se ne selezioni uno, sostituisce il gesto esistente. Le preferenze non vengono importate a meno che tu non selezioni quell’opzione, e anche in quel caso questo computer mantiene il proprio account di sincronizzazione e la lingua.
+
+**Ripristina da backup…** sostituisce l’intera configurazione attuale, preferenze comprese, con un backup che hai esportato. L’account di sincronizzazione di questo computer viene mantenuto. Puoi annullare un’importazione o un ripristino con Ctrl+Z su Windows o ⌘+Z su Mac mentre le impostazioni sono aperte.
 
 Prima di modificare il JSON a mano, esporta un backup. Per un ripristino diretto, chiudi il motore e le impostazioni, sostituisci `config.json` con il backup, poi riapri Mousetroke. Tenere le impostazioni chiuse evita che il salvataggio automatico sovrascriva il file ripristinato.
 

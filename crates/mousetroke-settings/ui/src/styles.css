@@ -5133,6 +5133,7 @@ button.stats-bar:hover {
 .sp-library .sp-expand { font-size: 13px; }
 .sp-warning { margin-top: 10px; font-size: 12.5px; }
 .sp-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 17px; }
+.sp-footer .sp-settings { margin-right: auto; font-size: 13px; }
 .sp-footer select {
   padding: 7px 10px;
   font-size: 13px;

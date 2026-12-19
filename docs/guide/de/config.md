@@ -42,7 +42,11 @@ Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, w
 
 ## Exportieren, Importieren und Wiederherstellen
 
-Klicken Sie unter **Import und Export → Mousetroke-Konfigurationsdatei** auf **Exportieren…** und speichern Sie ein JSON-Backup. **Aus Datei importieren…** liest eine Mousetroke-Konfigurations-JSON und ersetzt die aktuelle Konfiguration, einschließlich der Einstellungen. Sie führt diese Datei nicht mit Ihren aktuellen Bindungen zusammen. Eine Zusammenführungsoption für die native Konfiguration gibt es in diesem Ablauf nicht. Sie können den Import mit Strg+Z unter Windows oder ⌘+Z auf dem Mac rückgängig machen, solange die Einstellungen geöffnet sind.
+Klicken Sie unter **Import und Export → Mousetroke-Konfigurationsdatei** auf **Exportieren…** und speichern Sie ein JSON-Backup.
+
+**Importieren…** ist für Konfigurationen, die andere Personen teilen. Es öffnet eine Vorschau, die die Gesten der Datei nach App auflistet; die angehakten werden mit Ihrer aktuellen Konfiguration zusammengeführt, und nichts, was Sie bereits haben, wird ersetzt. Gesten, die Befehle oder Skripte ausführen oder Programme öffnen, werden ausgeschaltet importiert, mit „(prüfen)“ hinter dem Namen, damit Sie sie prüfen können, bevor Sie sie einschalten. Gesten mit derselben Zeichnung wie eine bereits an derselben Stelle eingerichtete werden standardmäßig nicht importiert; wenn Sie eine anhaken, ersetzt sie die vorhandene Geste. Einstellungen werden nur importiert, wenn Sie diese Option anhaken, und auch dann behält dieser Computer sein Sync-Konto und seine Sprache.
+
+**Aus Backup wiederherstellen…** ersetzt die gesamte aktuelle Konfiguration, einschließlich der Einstellungen, durch ein von Ihnen exportiertes Backup. Das Sync-Konto dieses Computers bleibt erhalten. Sie können einen Import oder eine Wiederherstellung mit Strg+Z unter Windows oder ⌘+Z auf dem Mac rückgängig machen, solange die Einstellungen geöffnet sind.
 
 Sichern Sie vor der manuellen JSON-Bearbeitung ein Backup. Für eine direkte Wiederherstellung beenden Sie die Engine und schließen die Einstellungen, ersetzen `config.json` durch das Backup und öffnen Mousetroke anschließend erneut. Geschlossene Einstellungen verhindern, dass ihr automatisches Speichern die wiederhergestellte Datei überschreibt.
 

@@ -390,3 +390,26 @@ export interface SpPlan {
   /** 预览里默认勾选的条目 id（由 core 按规则算好）。 */
   default_selected: string[];
 }
+
+/** 导入 Mousetroke 配置文件的计划（core 的 config_import）。位置都指向导入文件或本机配置的 scopes / bindings。 */
+export interface ConfigImportBinding {
+  id: string;
+  index: number;
+  /** 需要检查的动作种类：shell、lua、launch_app、open、unknown。 */
+  review?: string[];
+  /** 目标作用域里画法相同的本机手势位置；勾选即取代。 */
+  conflicts?: number[];
+  new_gesture?: boolean;
+}
+export interface ConfigImportScope {
+  index: number;
+  /** 合并进本机的哪个作用域；没有则新建。 */
+  target?: number;
+  moves?: { from: number; apps: string[] }[];
+  disable_id?: string;
+  bindings: ConfigImportBinding[];
+}
+export interface ConfigImportPreview {
+  incoming: Config;
+  plan: { scopes: ConfigImportScope[]; default_selected: string[] };
+}
