@@ -42,7 +42,11 @@ Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=p
 
 ## Exportar, importar e restaurar
 
-Em **Importar e exportar → Arquivo de configuração do Mousetroke**, clique em **Exportar…** e salve um backup JSON. **Importar de um arquivo…** lê um JSON de configuração do Mousetroke e substitui a configuração atual, incluindo as preferências. Ele não mescla aquele arquivo com os seus vínculos atuais. Não há opção de mesclagem da configuração nativa neste fluxo. Você pode desfazer a importação com Ctrl+Z no Windows ou ⌘+Z no Mac enquanto as configurações estiverem abertas.
+Em **Importar e exportar → Arquivo de configuração do Mousetroke**, clique em **Exportar…** e salve um backup JSON.
+
+**Importar…** serve para configurações que outras pessoas compartilham. Ele abre uma prévia que lista os gestos do arquivo por aplicativo; os que você marcar são mesclados com a sua configuração atual, e nada do que você já tem é substituído. Gestos que executam comandos ou scripts, ou abrem programas, são importados desativados, com “(revisar)” depois do nome, para que você os confira antes de ativá-los. Gestos com o mesmo desenho de um já configurado no mesmo lugar não são importados por padrão; se você marcar um, ele substitui o gesto existente. As preferências só são importadas se você marcar essa opção, e mesmo assim este computador mantém a própria conta de sincronização e o idioma.
+
+**Restaurar de um backup…** substitui toda a configuração atual, incluindo as preferências, por um backup que você exportou. A conta de sincronização deste computador é mantida. Você pode desfazer uma importação ou restauração com Ctrl+Z no Windows ou ⌘+Z no Mac enquanto as configurações estiverem abertas.
 
 Antes de editar o JSON manualmente, exporte um backup. Para uma restauração direta, encerre o motor e feche as configurações, substitua `config.json` pelo backup e reabra o Mousetroke. Manter as configurações fechadas evita que o salvamento automático delas sobrescreva o arquivo restaurado.
 

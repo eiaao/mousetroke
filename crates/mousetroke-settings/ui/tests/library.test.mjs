@@ -455,3 +455,40 @@ test("StrokesPlus import page: per-tab select all/none, restore suggestions, usa
   assert.deepEqual([...applied].sort(), ["A", "B"]);
   await v.close();
 });
+
+test("Mousetroke config import page: tabs by status, conflicts unchecked, full content for review, settings opt-in", async () => {
+  const { ConfigImportPage, actionSource } = await server.ssrLoadModule("/src/components/ConfigImportPage.tsx");
+  assert.deepEqual(actionSource({ type: "open_url", url_template: "/c calc.exe", browser: "cmd.exe" }), ["cmd.exe /c calc.exe"]);
+  assert.deepEqual(actionSource({ type: "open_url", url_template: "https://example.com", browser: "" }), []);
+  assert.deepEqual(actionSource({ type: "open_url", url_template: "C:\\calc.exe" }), ["C:\\calc.exe"]);
+  assert.ok(actionSource({ type: "preset", id: "future.thing", params: { x: 1 } })[0].includes("future.thing"), "不认识的预置动作显示原始内容");
+  const shell = { ...bind("Run", UP), id: "R", action: { type: "shell", script: "del /q C:\\temp" } };
+  const incoming = {
+    gestures: [], settings: {},
+    scopes: [{ id: "global", name: "All", kind: "global", bindings: [{ ...bind("New", LEFT), id: "N" }, shell, { ...bind("Clash", DOWN), id: "C" }] }],
+  };
+  const config = { gestures: [], settings: {}, scopes: [{ id: "global", name: "All", kind: "global", bindings: [bind("Mine", DOWN)] }] };
+  const plan = {
+    default_selected: ["N", "R"],
+    scopes: [{ index: 0, target: 0, bindings: [{ id: "N", index: 0 }, { id: "R", index: 1, review: ["shell"] }, { id: "C", index: 2, conflicts: [0] }] }],
+  };
+  let applied = null;
+  const v = await mount(createElement(ConfigImportPage, { config, filename: "shared.json", preview: { incoming, plan }, busy: false, onApply: (sel, settings) => (applied = { sel, settings }), onClose: () => {} }));
+  const box = (name) => v.el.querySelector(`input[aria-label="${name}"]`);
+  const tab = (key) => [...v.el.querySelectorAll(".sp-tab")].find((b) => b.textContent.startsWith(t(key)));
+  assert.deepEqual([...v.el.querySelectorAll(".sp-tab span")].map((e) => e.textContent), ["1", "1", "1"]);
+  assert.ok(v.el.textContent.includes(t("ui.cimport.merge_scope")));
+  await click(tab("ui.cimport.status_review"));
+  assert.ok(v.el.textContent.includes(t("ui.cimport.review_note", { kinds: t("ui.cimport.kind_shell") })));
+  await click(v.el.querySelector(".sp-row .sp-expand"));
+  assert.ok(v.el.querySelector(".sp-detail pre").textContent.includes("del /q"), "需确认的动作展开后显示完整命令");
+  await click(tab("ui.cimport.status_conflict"));
+  assert.equal(box("Clash").checked, false);
+  assert.ok(v.el.textContent.includes(t("ui.cimport.conflict", { names: "Mine" })));
+  await click(box("Clash"));
+  await click(v.el.querySelector(".sp-settings input"));
+  await click(v.el.querySelector(".sp-footer .btn.primary"));
+  assert.deepEqual([...applied.sel].sort(), ["C", "N", "R"]);
+  assert.equal(applied.settings, true);
+  await v.close();
+});

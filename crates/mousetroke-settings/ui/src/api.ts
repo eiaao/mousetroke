@@ -1,6 +1,6 @@
 import { persistedConfig } from "./store";
 import { invoke } from "@tauri-apps/api/core";
-import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, SpPlan, WebDav } from "./types";
+import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, SpPlan, WebDav, ConfigImportPreview } from "./types";
 import type { UsageStats } from "./stats";
 import { t, type MsgKey } from "./i18n";
 import type { KeyLike } from "./gesture";
@@ -44,6 +44,9 @@ export const api = {
   spApply: (config: Config, plan: SpPlan, selected: string[], mode: "merge" | "replace") =>
     invoke<Config>("sp_apply", { config: persistedConfig(config), plan, selected, mode }),
   loadConfigFile: (path: string) => invoke<Config>("load_config_file", { path }),
+  configImportAnalyze: (path: string, config: Config) => invoke<ConfigImportPreview>("config_import_analyze", { path, config: persistedConfig(config) }),
+  configImportApply: (config: Config, incoming: Config, selected: string[], includeSettings: boolean) =>
+    invoke<Config>("config_import_apply", { config: persistedConfig(config), incoming, selected, includeSettings }),
   exportConfig: (path: string, config: Config) => invoke<void>("export_config", { path, config: persistedConfig(config) }),
   pickFile: (kind: "json" | "exe" | "any", save: boolean, title: string) =>
     invoke<string | null>("pick_file", { kind, save, title }),

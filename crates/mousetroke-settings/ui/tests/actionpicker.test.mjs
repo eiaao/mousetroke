@@ -869,7 +869,8 @@ for (const recovery of ["defaults", "import"]) test(`unreadable config blocks al
     if (recovery === "defaults") await click(button(view.el, t("ui.app.recover_defaults")));
     else {
       await click([...view.el.querySelectorAll('.nav-item')].find((b) => b.textContent === t("ui.sidebar.data")));
-      await click(button(view.el, t("ui.data.import_file")));
+      await click(button(view.el, t("ui.data.restore_backup")));
+      await click(button(document.querySelector('.modal-foot'), t("ui.data.restore_backup")));
       assert.equal(JSON.parse(readFileSync(diskPath, "utf8")).scopes[0].bindings[0].name, "Imported binding");
       assert.ok(!button(view.el.querySelector('.toast'), t("common.undo")), "恢复导入不提供撤销通知");
     }

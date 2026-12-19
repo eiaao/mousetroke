@@ -10,6 +10,7 @@
 //! - [`schema`]：原生配置 schema（我们自己的 snake_case JSON 格式）
 //! - [`edge`]：屏幕边/角编码（与旧格式 RectEdge/RectCorner 一致）与命中判定
 //! - [`legacy`]：旧格式 gestures/prefs.json → 原生配置的导入器（迁移用）
+//! - [`config_import`]：导入 Mousetroke 配置文件（预览后勾选合并）
 //! - [`library`]：手势库（共享手势的引用维护、内置建库、整理导入分析）
 //! - [`cheatsheet`]：「显示手势列表」列出的手势（当前目标可用的，分专属和通用）
 //! - [`panel`]：「显示手势列表」面板的布局、命中测试、折叠和滚动
@@ -26,6 +27,7 @@ pub mod edge;
 pub mod i18n;
 pub mod caps;
 pub mod cheatsheet;
+pub mod config_import;
 pub mod keymap;
 pub mod legacy;
 pub mod library;

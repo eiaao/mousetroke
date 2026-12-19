@@ -562,6 +562,27 @@ fn sp_apply(config: Config, plan: mousetroke_core::strokesplus::Plan, selected: 
     mousetroke_core::strokesplus::apply(&config, &plan, &selected, mode, suffix)
 }
 
+/// 要导入的 Mousetroke 配置文件和导入计划（只读，不改配置）。
+#[derive(serde::Serialize)]
+struct ConfigImportPreview {
+    incoming: Config,
+    plan: mousetroke_core::config_import::Plan,
+}
+
+#[tauri::command]
+fn config_import_analyze(path: String, config: Config) -> MsgResult<ConfigImportPreview> {
+    let incoming = load_config_file(path)?;
+    let plan = mousetroke_core::config_import::analyze(&config, &incoming);
+    Ok(ConfigImportPreview { incoming, plan })
+}
+
+/// 按勾选把导入的配置合并进现有配置，返回新配置（由界面保存，可撤销）。
+#[tauri::command]
+fn config_import_apply(config: Config, incoming: Config, selected: Vec<String>, include_settings: bool) -> Config {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    mousetroke_core::config_import::apply(&config, &incoming, &selected, include_settings, t(keys::IMPORT_REVIEW_SUFFIX), now)
+}
+
 #[tauri::command]
 fn load_config_file(path: String) -> MsgResult<Config> {
     Config::load(Path::new(&path))
@@ -1200,6 +1221,8 @@ pub fn run(config: Option<PathBuf>) {
         import_legacy,
         sp_analyze,
         sp_apply,
+        config_import_analyze,
+        config_import_apply,
         load_config_file,
         export_config,
         pick_file,
