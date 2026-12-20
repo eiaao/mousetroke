@@ -151,6 +151,7 @@
           { id: "chat", name: "聊天", name_key: "builtin.group.chat", icon: "chat", members: [{ exe: "WeChat.exe", installed: true }] },
         ];
         case "apps_installed": return Object.fromEntries(args.exes.map((e) => [e, !/firefox|idea/i.test(e)]));
+        case "pinyin_table": return {};
         case "pick_window": return { exe: "C:\\Program Files\\Mozilla Firefox\\firefox.exe", title: "Firefox" };
         default: return null;
       }
