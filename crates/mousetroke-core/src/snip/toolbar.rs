@@ -15,6 +15,13 @@ pub enum Tool {
     Text,
 }
 
+impl Tool {
+    /// 画完还能选中再编辑（移动、改大小）。
+    pub fn editable(self) -> bool {
+        matches!(self, Tool::Rect | Tool::Ellipse | Tool::Arrow)
+    }
+}
+
 /// 工具条上的按钮，从左到右；`None` 是分隔线。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Button {
@@ -92,42 +99,33 @@ pub fn toolbar_layout(sel: &Rect, screen: &Rect, scale: f64) -> Toolbar {
     Toolbar { rect: Rect::new(x, y, width, height), buttons, separators, above }
 }
 
-/// 标注的粗细档位。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Size {
-    Small,
-    #[default]
-    Medium,
-    Large,
-}
+/// 标注的粗细档位：0 细、1 中、2 粗。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Size(pub usize);
 
 impl Size {
-    pub const ALL: [Size; 3] = [Size::Small, Size::Medium, Size::Large];
+    pub const ALL: [Size; 3] = [Size(0), Size(1), Size(2)];
+    pub const MEDIUM: Size = Size(1);
 
     /// 鼠标滚轮调粗细：向上（`up`）变粗。
     pub fn step(self, up: bool) -> Size {
-        match (self, up) {
-            (Size::Small, true) | (Size::Large, false) => Size::Medium,
-            (Size::Medium, true) | (Size::Large, true) => Size::Large,
-            (Size::Medium, false) | (Size::Small, false) => Size::Small,
-        }
+        Size(if up { (self.0 + 1).min(2) } else { self.0.saturating_sub(1) })
     }
 
     /// 线宽（逻辑像素）。记号笔、马赛克是粗笔，另有一套。
     pub fn width(self, tool: Tool) -> f64 {
-        let i = Size::ALL.iter().position(|s| *s == self).unwrap_or(1);
-        match tool {
-            Tool::Marker => [12.0, 18.0, 26.0][i],
-            Tool::Mosaic => [16.0, 26.0, 40.0][i],
-            Tool::Blur => [6.0, 10.0, 16.0][i],
-            _ => [2.0, 4.0, 7.0][i],
-        }
+        let widths = match tool {
+            Tool::Marker => [12.0, 18.0, 26.0],
+            Tool::Mosaic => [16.0, 26.0, 40.0],
+            Tool::Blur => [6.0, 10.0, 16.0],
+            _ => [2.0, 4.0, 7.0],
+        };
+        widths[self.0]
     }
 
     /// 文字字号（逻辑像素）。
     pub fn font(self) -> f64 {
-        let i = Size::ALL.iter().position(|s| *s == self).unwrap_or(1);
-        [14.0, 20.0, 28.0][i]
+        [14.0, 20.0, 28.0][self.0]
     }
 }
 
@@ -153,19 +151,8 @@ pub fn style_layout(toolbar: &Toolbar, screen: &Rect, scale: f64, with_colors: b
     let below = toolbar.rect.bottom() + gap;
     let above = toolbar.rect.y - gap - height;
     let y = if toolbar.above { if above >= screen.y { above } else { below } } else if below + height <= screen.bottom() { below } else { above };
-    let mut cx = x + pad;
-    let mut sizes = Vec::new();
-    for s in Size::ALL {
-        sizes.push((s, Rect::new(cx, y + pad, cell, cell)));
-        cx += cell;
-    }
-    let mut colors = Vec::new();
-    if with_colors {
-        cx += px(SEPARATOR);
-        for c in COLORS {
-            colors.push((c, Rect::new(cx, y + pad, cell, cell)));
-            cx += cell;
-        }
-    }
+    let cells = |from: i32, n: usize| (0..n as i32).map(move |i| Rect::new(from + i * cell, y + pad, cell, cell));
+    let sizes = Size::ALL.into_iter().zip(cells(x + pad, 3)).collect();
+    let colors = COLORS.into_iter().zip(cells(x + pad + 3 * cell + px(SEPARATOR), COLORS.len())).filter(|_| with_colors).collect();
     StylePanel { rect: Rect::new(x, y, width, height), sizes, colors }
 }

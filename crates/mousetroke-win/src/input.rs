@@ -606,7 +606,7 @@ unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
 }
 
 /// 展开用户与预置路径中的环境变量；未知变量按 Windows 语义原样保留。
-fn expand_environment(s: &str) -> String {
+pub(crate) fn expand_environment(s: &str) -> String {
     use windows::{core::PCWSTR, Win32::System::Environment::ExpandEnvironmentStringsW};
     let source: Vec<u16> = s.encode_utf16().chain([0]).collect();
     let mut required = unsafe { ExpandEnvironmentStringsW(PCWSTR(source.as_ptr()), None) };
@@ -1112,7 +1112,7 @@ pub fn parse_dropfiles(data: &[u8]) -> Option<Vec<String>> {
     Some(units.split(|u| *u == 0).take_while(|s| !s.is_empty()).map(String::from_utf16_lossy).collect())
 }
 
-fn clipboard_format(name: &str) -> u32 {
+pub(crate) fn clipboard_format(name: &str) -> u32 {
     let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
     unsafe { windows::Win32::System::DataExchange::RegisterClipboardFormatW(windows::core::PCWSTR(wide.as_ptr())) }
 }
@@ -1137,20 +1137,36 @@ fn get_clipboard_bytes(format: u32) -> Option<Vec<u8>> {
 }
 
 fn set_clipboard_bytes(format: u32, data: &[u8]) -> bool {
+    set_clipboard_formats(&[(format, data)])
+}
+
+/// 清空剪贴板，同时放入几种格式的数据；全部放好才算成功。
+/// 别的程序正占着剪贴板时稍等重试。
+pub(crate) fn set_clipboard_formats(items: &[(u32, &[u8])]) -> bool {
     unsafe {
-        if OpenClipboard(None).is_err() {
+        let opened = (0..20).any(|_| {
+            let ok = OpenClipboard(None).is_ok();
+            if !ok {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            ok
+        });
+        if !opened {
             return false;
         }
         let _ = EmptyClipboard();
-        let mut ok = false;
-        if let Ok(hglobal) = GlobalAlloc(GMEM_MOVEABLE, data.len()) {
+        let put = |&(format, data): &(u32, &[u8])| {
+            let Ok(hglobal) = GlobalAlloc(GMEM_MOVEABLE, data.len()) else { return false };
             let dst = GlobalLock(hglobal) as *mut u8;
-            if !dst.is_null() {
-                std::ptr::copy_nonoverlapping(data.as_ptr(), dst, data.len());
-                let _ = GlobalUnlock(hglobal);
-                ok = SetClipboardData(format, Some(HANDLE(hglobal.0))).is_ok();
+            if dst.is_null() {
+                return false;
             }
-        }
+            std::ptr::copy_nonoverlapping(data.as_ptr(), dst, data.len());
+            let _ = GlobalUnlock(hglobal);
+            // 成功后系统接管这块内存
+            SetClipboardData(format, Some(HANDLE(hglobal.0))).is_ok()
+        };
+        let ok = items.iter().all(put);
         let _ = CloseClipboard();
         ok
     }

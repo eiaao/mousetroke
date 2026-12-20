@@ -59,87 +59,94 @@ impl Rect {
         Rect::new(self.x - d, self.y - d, self.w + 2 * d, self.h + 2 * d)
     }
 
+    /// 以 `(x, y)` 为中心、向外 `k` 像素的小方块。
+    pub fn around((x, y): (i32, i32), k: i32) -> Rect {
+        Rect::new(x, y, 1, 1).inflate(k)
+    }
+
+    /// 四条边各 `t` 像素宽的细条（上、下、左、右）。
+    pub fn edges(&self, t: i32) -> [Rect; 4] {
+        [Rect::new(self.x, self.y, self.w, t), Rect::new(self.x, self.bottom() - t, self.w, t), Rect::new(self.x, self.y, t, self.h), Rect::new(self.right() - t, self.y, t, self.h)]
+    }
+
+    /// 把点挪到矩形里最近的像素。
+    pub fn clamp_point(&self, p: (i32, i32)) -> (i32, i32) {
+        (p.0.clamp(self.x, self.right() - 1), p.1.clamp(self.y, self.bottom() - 1))
+    }
+
     /// 整个挪进 `bounds`（比 `bounds` 大时贴住左上角）。
     pub fn clamp_into(&self, bounds: &Rect) -> Rect {
         let x = self.x.min(bounds.right() - self.w).max(bounds.x);
         let y = self.y.min(bounds.bottom() - self.h).max(bounds.y);
         Rect::new(x, y, self.w, self.h)
     }
+
+    /// 减掉和 `o` 重叠的部分，剩下最多四块（上、下整条，中间左、右两段）。
+    pub fn subtract(&self, o: &Rect) -> Vec<Rect> {
+        let Some(i) = self.intersect(o) else { return if self.is_empty() { Vec::new() } else { vec![*self] } };
+        [
+            Rect::new(self.x, self.y, self.w, i.y - self.y),
+            Rect::new(self.x, i.bottom(), self.w, self.bottom() - i.bottom()),
+            Rect::new(self.x, i.y, i.x - self.x, i.h),
+            Rect::new(i.right(), i.y, self.right() - i.right(), i.h),
+        ]
+        .into_iter()
+        .filter(|r| !r.is_empty())
+        .collect()
+    }
+
+    /// 从 `a` 变成 `b` 时状态变了的部分：只在其中一个里的区域（重叠处和两者之外都不变）。
+    pub fn changed(a: &Rect, b: &Rect) -> Vec<Rect> {
+        let mut out = a.subtract(b);
+        out.extend(b.subtract(a));
+        out
+    }
 }
 
 // ---------------------------------------------------------------- 选区
 
-/// 选区上能拖的部位：整体移动或某条边、某个角。
+/// 选区上能拖的部位：横、竖各取 -1、0、1，表示动左（上）边、不动、动右（下）边；都是 0 是整体移动。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Handle {
-    Move,
-    N,
-    S,
-    E,
-    W,
-    NE,
-    NW,
-    SE,
-    SW,
-}
+pub struct Handle(pub i8, pub i8);
 
 impl Handle {
-    /// (动左边, 动上边, 动右边, 动下边)
-    fn edges(self) -> (bool, bool, bool, bool) {
-        match self {
-            Handle::Move => (true, true, true, true),
-            Handle::N => (false, true, false, false),
-            Handle::S => (false, false, false, true),
-            Handle::E => (false, false, true, false),
-            Handle::W => (true, false, false, false),
-            Handle::NE => (false, true, true, false),
-            Handle::NW => (true, true, false, false),
-            Handle::SE => (false, false, true, true),
-            Handle::SW => (true, false, false, true),
-        }
+    pub const MOVE: Handle = Handle(0, 0);
+
+    /// 八个边角手柄和它们在 `r` 上的位置。
+    pub fn around(r: &Rect) -> [(Handle, (i32, i32)); 8] {
+        let at = |v: i8, lo: i32, hi: i32| [lo, (lo + hi) / 2, hi][(v + 1) as usize];
+        [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)].map(|(x, y)| (Handle(x, y), (at(x, r.x, r.right() - 1), at(y, r.y, r.bottom() - 1))))
     }
 }
 
-/// 鼠标在选区的哪个部位：边框附近 `grip` 像素内算边或角，里面算移动。
+/// 鼠标在选区的哪个部位：边框附近 `grip` 像素内算边或角（选区太小时取离得近的那边），里面算移动。
 pub fn hit_handle(sel: &Rect, (x, y): (i32, i32), grip: i32) -> Option<Handle> {
-    if !sel.inflate(grip).contains((x, y)) {
-        return None;
-    }
-    let near = |v: i32, edge: i32| (v - edge).abs() <= grip;
-    let (l, r) = (near(x, sel.x), near(x, sel.right() - 1));
-    let (t, b) = (near(y, sel.y), near(y, sel.bottom() - 1));
-    // 选区太小时左右（上下）都“靠近”：取离得更近的那边
-    let horiz = if l && r { Some((x - sel.x).abs() <= (sel.right() - 1 - x).abs()) } else if l { Some(true) } else if r { Some(false) } else { None };
-    let vert = if t && b { Some((y - sel.y).abs() <= (sel.bottom() - 1 - y).abs()) } else if t { Some(true) } else if b { Some(false) } else { None };
-    Some(match (horiz, vert) {
-        (Some(true), Some(true)) => Handle::NW,
-        (Some(false), Some(true)) => Handle::NE,
-        (Some(true), Some(false)) => Handle::SW,
-        (Some(false), Some(false)) => Handle::SE,
-        (Some(true), None) => Handle::W,
-        (Some(false), None) => Handle::E,
-        (None, Some(true)) => Handle::N,
-        (None, Some(false)) => Handle::S,
-        (None, None) => Handle::Move,
-    })
+    let side = |v: i32, lo: i32, hi: i32| {
+        let (dl, dh) = ((v - lo).abs(), (hi - v).abs());
+        if dl.min(dh) > grip { 0 } else if dl <= dh { -1 } else { 1 }
+    };
+    sel.inflate(grip).contains((x, y)).then(|| Handle(side(x, sel.x, sel.right() - 1), side(y, sel.y, sel.bottom() - 1)))
 }
 
 /// 从 `start` 拖到 `now`：移动时整体挪动并留在 `bounds` 里；拖边或角时可以拖过对边（自动翻转）。
 pub fn drag(sel: &Rect, handle: Handle, start: (i32, i32), now: (i32, i32), bounds: &Rect) -> Rect {
     let (dx, dy) = (now.0 - start.0, now.1 - start.1);
-    if handle == Handle::Move {
+    if handle == Handle::MOVE {
         return Rect::new(sel.x + dx, sel.y + dy, sel.w, sel.h).clamp_into(bounds);
     }
-    let (ml, mt, mr, mb) = handle.edges();
     // 按两端像素算，翻转后两端都还包含在内
-    let mut a = (sel.x, sel.y);
-    let mut b = (sel.right() - 1, sel.bottom() - 1);
-    if ml { a.0 += dx; }
-    if mt { a.1 += dy; }
-    if mr { b.0 += dx; }
-    if mb { b.1 += dy; }
-    let clamp = |p: (i32, i32)| (p.0.clamp(bounds.x, bounds.right() - 1), p.1.clamp(bounds.y, bounds.bottom() - 1));
-    Rect::from_points(clamp(a), clamp(b))
+    let (mut a, mut b) = ((sel.x, sel.y), (sel.right() - 1, sel.bottom() - 1));
+    match handle.0 {
+        -1 => a.0 += dx,
+        1 => b.0 += dx,
+        _ => {}
+    }
+    match handle.1 {
+        -1 => a.1 += dy,
+        1 => b.1 += dy,
+        _ => {}
+    }
+    Rect::from_points(bounds.clamp_point(a), bounds.clamp_point(b))
 }
 
 /// 键盘微调：方向键移动，Ctrl 加方向键把那条边往外扩，Shift 加方向键把那条边往里收。
@@ -150,26 +157,15 @@ pub enum Nudge {
     Shrink,
 }
 
-/// `dir` 为 (-1,0)、(1,0)、(0,-1)、(0,1) 之一。
+/// `dir` 为 (-1,0)、(1,0)、(0,-1)、(0,1) 之一。扩、收的是 `dir` 指向的那条边；至少留 1 像素，不出 `bounds`。
 pub fn nudge(sel: &Rect, kind: Nudge, dir: (i32, i32), bounds: &Rect) -> Rect {
-    let (dx, dy) = dir;
-    let r = match kind {
-        Nudge::Move => return Rect::new(sel.x + dx, sel.y + dy, sel.w, sel.h).clamp_into(bounds),
-        Nudge::Grow => match dir {
-            (-1, 0) => Rect::new(sel.x - 1, sel.y, sel.w + 1, sel.h),
-            (1, 0) => Rect::new(sel.x, sel.y, sel.w + 1, sel.h),
-            (0, -1) => Rect::new(sel.x, sel.y - 1, sel.w, sel.h + 1),
-            _ => Rect::new(sel.x, sel.y, sel.w, sel.h + 1),
-        },
-        Nudge::Shrink => match dir {
-            (-1, 0) if sel.w > 1 => Rect::new(sel.x + 1, sel.y, sel.w - 1, sel.h),
-            (1, 0) if sel.w > 1 => Rect::new(sel.x, sel.y, sel.w - 1, sel.h),
-            (0, -1) if sel.h > 1 => Rect::new(sel.x, sel.y + 1, sel.w, sel.h - 1),
-            (0, 1) if sel.h > 1 => Rect::new(sel.x, sel.y, sel.w, sel.h - 1),
-            _ => *sel,
-        },
-    };
-    r.intersect(bounds).unwrap_or(*sel)
+    let edge = Handle(dir.0 as i8, dir.1 as i8);
+    match kind {
+        Nudge::Move => drag(sel, Handle::MOVE, (0, 0), dir, bounds),
+        Nudge::Grow => drag(sel, edge, (0, 0), dir, bounds),
+        Nudge::Shrink if (dir.0 != 0 && sel.w > 1) || (dir.1 != 0 && sel.h > 1) => drag(sel, edge, dir, (0, 0), bounds),
+        Nudge::Shrink => *sel,
+    }
 }
 
 /// 鼠标下的窗口：`windows` 按从前到后的顺序排列，取第一个包含光标的，裁到 `bounds` 里。

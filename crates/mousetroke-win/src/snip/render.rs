@@ -2,36 +2,62 @@
 
 use super::*;
 
-/// 浮层：每一帧按状态重新算出来；位置用来确定重画范围。
+/// 浮层：每一帧按状态重新算出来。带上影响外观的全部状态，和上一帧比较就知道哪些变了。
+#[derive(Debug, Clone, PartialEq)]
 pub(super) enum Overlay {
     Frame(Rect),
-    Handles(Rect),
-    /// 选中图形的手柄小方块。
-    ShapeHandles(Vec<Rect>),
+    /// 选区或选中图形的手柄小方块。
+    Handles(Vec<Rect>),
     Label(Rect, String),
-    Toolbar(model::Toolbar),
-    Style(model::StylePanel, Tool),
-    Magnifier(Rect, (i32, i32)),
-    /// 正在输入的文字框和末尾光标（屏幕坐标：框、光标顶点、光标高度）。
+    Toolbar(model::Toolbar, BarState),
+    Style(model::StylePanel, Tool, Size, u32),
+    /// 位置、对准的像素、颜色值是否用十六进制。
+    Magnifier(Rect, (i32, i32), bool),
+    /// 正在输入的文字框和光标（屏幕坐标：框、光标顶点、光标高度）。
     TextBox(Rect, (i32, i32), i32),
 }
 
 impl Overlay {
-    pub(super) fn bounds(&self, s: &Session) -> Rect {
+    /// 实际画到的几块区域。边框、手柄只算线和小方块，不算中间，免得一动就整块重画。
+    pub(super) fn parts(&self, s: &Session) -> Vec<Rect> {
         match self {
-            Overlay::Frame(r) => r.inflate(s.px_at(r.x, r.y, 2.0) + 1),
-            Overlay::Handles(r) => r.inflate(s.px_at(r.x, r.y, 5.0) + 1),
-            Overlay::ShapeHandles(hs) => hs.iter().fold(Rect::default(), |a, h| a.union(&h.inflate(1))),
-            Overlay::Label(r, _) | Overlay::Magnifier(r, _) => *r,
-            Overlay::TextBox(r, (x, y), h) => r.inflate(1).union(&Rect::new(*x - 2, *y, 4, *h)),
-            Overlay::Toolbar(tb) => tb.rect,
-            Overlay::Style(p, _) => p.rect,
+            Overlay::Frame(r) => {
+                let t = s.px_at(r.x, r.y, 1.0).max(1);
+                r.inflate(t).edges(t).to_vec()
+            }
+            Overlay::Handles(hs) => hs.clone(),
+            Overlay::Label(r, _) | Overlay::Magnifier(r, ..) => vec![*r],
+            Overlay::TextBox(r, (x, y), h) => [r.edges(1).as_slice(), &[Rect::new(*x, *y, s.px_at(*x, *y, 1.5).max(1), *h)]].concat(),
+            Overlay::Toolbar(tb, _) => vec![tb.rect],
+            Overlay::Style(p, ..) => vec![p.rect],
         }
     }
 }
 
+/// 屏幕缓冲（u32 像素）按字节看。
+fn bytes(px: &mut [u32]) -> &mut [u8] {
+    // SAFETY: 同一块内存，长度乘 4；u8 的对齐要求更低
+    unsafe { std::slice::from_raw_parts_mut(px.as_mut_ptr().cast::<u8>(), px.len() * 4) }
+}
+
 impl Session {
-    /// 当前要显示的浮层。
+    /// 文字标签：`place` 按标签宽高、间距和所在显示器给出左上角，最后收进这块显示器。
+    fn label(&mut self, text: String, at: (i32, i32), place: impl FnOnce(i32, i32, i32, &Rect) -> (i32, i32)) -> Overlay {
+        let (screen, s) = self.monitor_at(at);
+        let (w, h) = self.text_size(&text, s);
+        let pad = (6.0 * s) as i32;
+        let (w, h) = (w + 2 * pad, h + pad);
+        let (x, y) = place(w, h, (4.0 * s) as i32, &screen);
+        Overlay::Label(Rect::new(x, y, w, h).clamp_into(&screen), text)
+    }
+
+    /// 屏幕上某个像素的颜色（RGB）；虚拟屏外是黑色。
+    pub(super) fn pixel(&self, (x, y): (i32, i32)) -> u32 {
+        let vr = self.vr;
+        if vr.contains((x, y)) { self.shot[((y - vr.y) * vr.w + x - vr.x) as usize] & 0xFF_FFFF } else { 0 }
+    }
+
+    /// 当前要显示的浮层（画的顺序从下到上）。
     pub(super) fn layout(&mut self) -> Vec<Overlay> {
         let mut out = Vec::new();
         let lit = match self.mode {
@@ -40,40 +66,30 @@ impl Session {
         };
         if let Some(r) = lit {
             out.push(Overlay::Frame(r));
-            let s = self.scale_at(r.x, r.y);
-            let text = format!("{} × {}", r.w, r.h);
-            let size = self.text_size(&text, s);
-            let pad = (6.0 * s) as i32;
-            let (w, h) = (size.0 + 2 * pad, size.1 + pad);
-            let (screen, _) = self.monitor_at((r.x, r.y));
-            let y = if r.y - h - (4.0 * s) as i32 >= screen.y { r.y - h - (4.0 * s) as i32 } else { r.y + (4.0 * s) as i32 };
-            let label = Rect::new(r.x.max(screen.x), y, w, h).clamp_into(&screen);
-            out.push(Overlay::Label(label, text));
+            out.push(self.label(format!("{} × {}", r.w, r.h), (r.x, r.y), |_, h, gap, screen| (r.x.max(screen.x), if r.y - h - gap >= screen.y { r.y - h - gap } else { r.y + gap })));
         }
         if self.mode == Mode::Selected && self.tool.is_none() && self.marks.items.is_empty() {
             if let Some(r) = self.sel {
-                out.push(Overlay::Handles(r));
+                let k = self.px_at(r.x, r.y, 3.0).max(2);
+                out.push(Overlay::Handles(Handle::around(&r).map(|(_, p)| Rect::around(p, k)).to_vec()));
             }
         }
         let bar = self.bar();
         if let Some(bar) = &bar {
-            if let Some((panel, tool)) = self.style(bar) {
-                out.push(Overlay::Style(panel, tool));
+            let panel = self.style(bar);
+            if let Some((panel, tool)) = &panel {
+                out.push(Overlay::Style(panel.clone(), *tool, self.size, self.color));
             }
             if let Some(b) = self.bar_hover {
                 if let Some((_, r)) = bar.buttons.iter().find(|(x, _)| *x == b) {
-                    let text = button_tip(b);
-                    let s = self.scale_at(r.x, r.y);
-                    let size = self.text_size(&text, s);
-                    let pad = (6.0 * s) as i32;
-                    let (w, h) = (size.0 + 2 * pad, size.1 + pad);
-                    let (screen, _) = self.monitor_at((r.x, r.y));
-                    let y = if bar.above { bar.rect.y - h - (4.0 * s) as i32 } else { bar.rect.bottom() + (4.0 * s) as i32 };
-                    let y = if self.tool.is_some() && !bar.above { y + (44.0 * s) as i32 } else if self.tool.is_some() { y - (44.0 * s) as i32 } else { y };
-                    out.push(Overlay::Label(Rect::new(r.x + r.w / 2 - w / 2, y, w, h).clamp_into(&screen), text));
+                    // 放在工具条外侧，有粗细颜色面板时放在面板外面
+                    let outer = panel.as_ref().map_or(bar.rect, |(p, _)| bar.rect.union(&p.rect));
+                    let r = *r;
+                    out.push(self.label(button_tip(b), (r.x, r.y), |w, h, gap, _| (r.x + r.w / 2 - w / 2, if bar.above { outer.y - h - gap } else { outer.bottom() + gap })));
                 }
             }
-            out.push(Overlay::Toolbar(bar.clone()));
+            let st = BarState { tool: self.tool, hover: self.bar_hover, can_undo: self.marks.can_undo(), can_redo: self.marks.can_redo() };
+            out.push(Overlay::Toolbar(bar.clone(), st));
         }
         if self.magnifier_visible(bar.as_ref()) {
             let (screen, s) = self.monitor_at(self.cursor);
@@ -88,11 +104,11 @@ impl Session {
             if y + h > screen.bottom() {
                 y = self.cursor.1 - off - h;
             }
-            out.push(Overlay::Magnifier(Rect::new(x, y, w, h).clamp_into(&screen), self.cursor));
+            out.push(Overlay::Magnifier(Rect::new(x, y, w, h).clamp_into(&screen), self.cursor, self.hex));
         }
-        let handles = self.shape_handle_rects();
+        let handles = self.grip_rects();
         if !handles.is_empty() {
-            out.push(Overlay::ShapeHandles(handles));
+            out.push(Overlay::Handles(handles));
         }
         if let Some(caret) = self.text_box() {
             out.push(caret);
@@ -100,53 +116,102 @@ impl Session {
         out
     }
 
-    /// 重画：`content` 是底图有变化的范围；浮层新旧位置都一起重画。
+    /// 重画：`content` 是底图有变化的范围。
     pub(super) fn refresh(&mut self, content: Option<Rect>) {
-        let overlays = self.layout();
-        let mut dirty: Vec<Rect> = std::mem::take(&mut self.overlays);
-        let now: Vec<Rect> = overlays.iter().map(|o| o.bounds(self)).collect();
-        dirty.extend(now.iter().copied());
-        if let Some(c) = content {
-            dirty.push(c);
+        self.refresh_rects(content.into_iter().collect());
+    }
+
+    /// 选区或悬停的窗口从 `old` 变成 `new`：只有两者不重叠的部分明暗变了。
+    pub(super) fn refresh_changed(&mut self, old: Rect, new: Rect) {
+        self.refresh_rects(Rect::changed(&old, &new));
+    }
+
+    /// 底图在 `dirty` 里有变化。浮层和上一帧比，变了的新旧位置也算进来；
+    /// 和要重画的区域有重叠的浮层整个重画，它占的地方也一起重铺底图，保证上下层顺序不乱。
+    /// 什么都没变就直接返回。
+    fn refresh_rects(&mut self, mut dirty: Vec<Rect>) {
+        let now = self.layout();
+        let before = std::mem::take(&mut self.overlays);
+        for o in before.iter().filter(|o| !now.contains(o)).chain(now.iter().filter(|o| !before.contains(o))) {
+            dirty.extend(o.parts(self));
+        }
+        let vr = self.vr;
+        let mut dirty: Vec<Rect> = dirty.iter().filter_map(|r| r.intersect(&vr)).collect();
+        let parts: Vec<Vec<Rect>> = now.iter().map(|o| o.parts(self)).collect();
+        let mut redraw = vec![false; now.len()];
+        loop {
+            let mut grew = false;
+            for (i, ps) in parts.iter().enumerate() {
+                if !redraw[i] && ps.iter().any(|p| dirty.iter().any(|d| d.intersect(p).is_some())) {
+                    redraw[i] = true;
+                    dirty.extend(ps.iter().filter_map(|r| r.intersect(&vr)));
+                    grew = true;
+                }
+            }
+            if !grew {
+                break;
+            }
         }
         self.overlays = now;
-        let dirty: Vec<Rect> = dirty.iter().filter_map(|r| r.intersect(&self.vr)).collect();
+        if dirty.is_empty() {
+            return;
+        }
         for r in &dirty {
             self.compose(*r);
         }
-        for o in &overlays {
+        let overlays = std::mem::take(&mut self.overlays);
+        for (o, _) in overlays.iter().zip(&redraw).filter(|(_, r)| **r) {
             unsafe { self.draw_overlay(o) };
         }
+        self.overlays = overlays;
         for r in &dirty {
-            let rc = RECT { left: r.x - self.vr.x, top: r.y - self.vr.y, right: r.right() - self.vr.x, bottom: r.bottom() - self.vr.y };
+            let rc = RECT { left: r.x - vr.x, top: r.y - vr.y, right: r.right() - vr.x, bottom: r.bottom() - vr.y };
             unsafe {
                 let _ = InvalidateRect(Some(self.hwnd), Some(&rc), false);
             }
         }
     }
 
-    /// 底图：选区（或悬停的窗口）里是原样或标注后的画面，外面压暗。
+    /// 屏幕缓冲当成 tiny-skia 画布用（BGRA 字节顺序，见 `draw`）。
+    pub(super) fn screen(&mut self) -> Option<sk::PixmapMut<'_>> {
+        let (w, h) = (self.vr.w as u32, self.vr.h as u32);
+        sk::PixmapMut::from_bytes(bytes(self.back.px()), w, h)
+    }
+
+    /// 底图：选区（或悬停的窗口）里是原样或标注后的画面，外面压暗。按行分段处理：
+    /// 亮区左右两段压暗，亮区整段复制，有标注的部分用画布上的像素。
     pub(super) fn compose(&mut self, r: Rect) {
         let lit = match self.mode {
             Mode::Idle | Mode::Pending { .. } => self.hover,
             _ => self.sel,
         };
-        let marked = self.sel.filter(|_| !self.shown.is_empty());
+        let marked = self.sel.zip(self.canvas.as_ref().map(|c| c.work.data()));
         let (vw, vx, vy) = (self.vr.w, self.vr.x, self.vr.y);
+        let (x0, x1) = (r.x, r.right());
         let px = self.back.px();
+        let span = |a: i32, b: i32, row: usize| row + (a - vx) as usize..row + (b - vx) as usize;
         for y in r.y..r.bottom() {
             let row = ((y - vy) * vw) as usize;
-            for x in r.x..r.right() {
-                let i = row + (x - vx) as usize;
-                let p = self.shot[i];
-                px[i] = if lit.is_some_and(|l| l.contains((x, y))) {
-                    match marked {
-                        Some(m) if m.contains((x, y)) => self.shown[((y - m.y) * m.w + (x - m.x)) as usize],
-                        _ => p,
+            let (lx0, lx1) = match lit {
+                Some(l) if y >= l.y && y < l.bottom() => (l.x.clamp(x0, x1), l.right().clamp(x0, x1)),
+                _ => (x1, x1),
+            };
+            for (a, b) in [(x0, lx0), (lx1, x1)] {
+                if a < b {
+                    for (d, s) in px[span(a, b, row)].iter_mut().zip(&self.shot[span(a, b, row)]) {
+                        *d = 0xFF00_0000 | (s >> 1) & 0x007F_7F7F;
                     }
-                } else {
-                    0xFF00_0000 | (p >> 1) & 0x007F_7F7F
-                };
+                }
+            }
+            if lx0 < lx1 {
+                px[span(lx0, lx1, row)].copy_from_slice(&self.shot[span(lx0, lx1, row)]);
+                if let Some((m, work)) = marked.filter(|(m, _)| y >= m.y && y < m.bottom()) {
+                    let (mx0, mx1) = (m.x.max(lx0), m.right().min(lx1));
+                    if mx0 < mx1 {
+                        let k = (((y - m.y) * m.w + mx0 - m.x) * 4) as usize;
+                        bytes(&mut px[span(mx0, mx1, row)]).copy_from_slice(&work[k..k + (mx1 - mx0) as usize * 4]);
+                    }
+                }
             }
         }
     }
@@ -186,6 +251,13 @@ impl Session {
         }
     }
 
+    fn paint_svg(&mut self, r: Rect, svg: &str) {
+        let at = (r.x - self.vr.x, r.y - self.vr.y);
+        if let Some(mut pm) = self.screen() {
+            draw::svg(&mut pm, at, svg);
+        }
+    }
+
     pub(super) fn fill(&mut self, r: Rect, rgb: u32) {
         let Some(r) = r.intersect(&self.vr) else { return };
         let (vw, vx, vy) = (self.vr.w, self.vr.x, self.vr.y);
@@ -197,10 +269,9 @@ impl Session {
     }
 
     pub(super) fn frame(&mut self, r: Rect, t: i32, rgb: u32) {
-        self.fill(Rect::new(r.x, r.y, r.w, t), rgb);
-        self.fill(Rect::new(r.x, r.bottom() - t, r.w, t), rgb);
-        self.fill(Rect::new(r.x, r.y, t, r.h), rgb);
-        self.fill(Rect::new(r.right() - t, r.y, t, r.h), rgb);
+        for e in r.edges(t) {
+            self.fill(e, rgb);
+        }
     }
 
     pub(super) unsafe fn draw_overlay(&mut self, o: &Overlay) {
@@ -210,19 +281,10 @@ impl Session {
                 let t = self.px_at(r.x, r.y, 1.0).max(1);
                 self.frame(r.inflate(t), t, ACCENT);
             }
-            Overlay::ShapeHandles(hs) => {
+            Overlay::Handles(hs) => {
                 for h in hs {
                     self.fill(*h, 0xFFFFFF);
                     self.frame(*h, 1, ACCENT);
-                }
-            }
-            Overlay::Handles(r) => {
-                let k = self.px_at(r.x, r.y, 3.0).max(2);
-                let (cx, cy) = (r.x + r.w / 2, r.y + r.h / 2);
-                for (x, y) in [(r.x, r.y), (cx, r.y), (r.right() - 1, r.y), (r.x, cy), (r.right() - 1, cy), (r.x, r.bottom() - 1), (cx, r.bottom() - 1), (r.right() - 1, r.bottom() - 1)] {
-                    let h = Rect::new(x - k, y - k, 2 * k + 1, 2 * k + 1);
-                    self.fill(h, 0xFFFFFF);
-                    self.frame(h, 1, ACCENT);
                 }
             }
             Overlay::Label(r, text) => {
@@ -231,22 +293,15 @@ impl Session {
                 let pad = (6.0 * s) as i32;
                 self.text(text, (r.x + pad, r.y + pad / 2), s, 0xFFFFFF);
             }
-            Overlay::Toolbar(bar) => {
-                let st = BarState { tool: self.tool, hover: self.bar_hover, can_undo: self.marks.can_undo(), can_redo: self.marks.can_redo() };
-                let scale = self.scale_at(bar.rect.x, bar.rect.y);
-                if let Some(layer) = draw::toolbar(bar, &st, scale) {
-                    let at = (bar.rect.x - self.vr.x, bar.rect.y - self.vr.y);
-                    draw::blend(self.back.px(), self.vr.w, self.vr.h, &layer, at);
-                }
+            Overlay::Toolbar(bar, st) => {
+                let svg = draw::toolbar(bar, st, self.scale_at(bar.rect.x, bar.rect.y));
+                self.paint_svg(bar.rect, &svg);
             }
-            Overlay::Style(panel, tool) => {
-                let scale = self.scale_at(panel.rect.x, panel.rect.y);
-                if let Some(layer) = draw::style_panel(panel, self.size, self.color, *tool, scale) {
-                    let at = (panel.rect.x - self.vr.x, panel.rect.y - self.vr.y);
-                    draw::blend(self.back.px(), self.vr.w, self.vr.h, &layer, at);
-                }
+            Overlay::Style(panel, tool, size, color) => {
+                let svg = draw::style_panel(panel, *size, *color, *tool, self.scale_at(panel.rect.x, panel.rect.y));
+                self.paint_svg(panel.rect, &svg);
             }
-            Overlay::Magnifier(r, at) => self.draw_magnifier(*r, *at),
+            Overlay::Magnifier(r, at, _) => self.draw_magnifier(*r, *at),
             Overlay::TextBox(r, (x, y), h) => {
                 self.frame(*r, 1, 0x9E9E9E);
                 let w = self.px_at(*x, *y, 1.5).max(1);
@@ -260,18 +315,16 @@ impl Session {
         let zoom = (8.0 * s).round() as i32;
         let (cols, rows) = (15, 11);
         self.fill(r, 0x2B2B2B);
-        let (vw, vx, vy) = (self.vr.w, self.vr.x, self.vr.y);
         for j in 0..rows {
             for i in 0..cols {
-                let (sx, sy) = (at.0 + i - cols / 2, at.1 + j - rows / 2);
-                let rgb = if self.vr.contains((sx, sy)) { self.shot[((sy - vy) * vw + sx - vx) as usize] & 0xFF_FFFF } else { 0 };
+                let rgb = self.pixel((at.0 + i - cols / 2, at.1 + j - rows / 2));
                 self.fill(Rect::new(r.x + 1 + i * zoom, r.y + 1 + j * zoom, zoom, zoom), rgb);
             }
         }
         // 十字准线：中间一行、一列淡蓝，中心格描边
         let center = Rect::new(r.x + 1 + cols / 2 * zoom, r.y + 1 + rows / 2 * zoom, zoom, zoom);
         self.frame(center.inflate(1), 1, 0x4FC3F7);
-        let rgb = if self.vr.contains(at) { self.shot[((at.1 - vy) * vw + at.0 - vx) as usize] & 0xFF_FFFF } else { 0 };
+        let rgb = self.pixel(at);
         let line = (18.0 * s) as i32;
         let top = r.y + 2 + rows * zoom + (4.0 * s) as i32;
         let pad = (8.0 * s) as i32;

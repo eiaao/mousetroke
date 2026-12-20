@@ -5,13 +5,11 @@
 
 mod geometry;
 mod marks;
-mod shape_edit;
 mod text;
 mod toolbar;
 
 pub use geometry::*;
 pub use marks::*;
-pub use shape_edit::*;
 pub use text::*;
 pub use toolbar::*;
 

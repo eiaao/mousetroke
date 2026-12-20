@@ -1,267 +1,6 @@
-//! 文字工具：GDI 排版画字、输入法位置、输入中的编辑。
+//! 文字工具的排版与输入法：GDI 量字、画字遮罩，输入法窗口跟着光标。输入与编辑在 `edit`。
 
 use super::*;
-use mousetroke_core::snip::{Caret, CaretMove};
-
-impl Session {
-    /// 正在输入或拖动的文字（屏幕坐标的左上角、内容、字号）。
-    fn text_parts(&self) -> Option<((i32, i32), &str, Size)> {
-        match &self.drawing {
-            Some(Mark { shape: Shape::Text { at, text }, size, .. }) => Some((*at, text.as_str(), *size)),
-            _ => None,
-        }
-    }
-
-    fn layout_of(&self, text: &str, size: Size) -> Option<TextLayout> {
-        text_layout(text, text_px(size, self.sel_scale()))
-    }
-
-    /// 已有文字的范围（屏幕坐标），从上往下找点中的那段。
-    pub(super) fn text_hit(&self, p: (i32, i32)) -> Option<usize> {
-        let scale = self.sel_scale();
-        self.marks.items.iter().enumerate().rev().find_map(|(i, m)| {
-            (matches!(m.shape, Shape::Text { .. }) && Some(i) != self.editing && draw::mark_bounds(m, (0, 0), scale).contains(p)).then_some(i)
-        })
-    }
-
-    /// 正在输入的文字框（屏幕坐标）。
-    pub(super) fn typing_rect(&self) -> Option<Rect> {
-        let (at, text, size) = self.text_parts()?;
-        let l = self.layout_of(text, size)?;
-        Some(Rect::new(at.0, at.1, l.w, l.h).inflate(2))
-    }
-
-    /// 在 `p` 新建一段文字。
-    pub(super) fn begin_text(&mut self, p: (i32, i32)) {
-        if !self.ensure_canvas() {
-            return;
-        }
-        self.drawing = Some(Mark { shape: Shape::start(Tool::Text, p), color: self.color, size: self.size });
-        self.caret = Caret::default();
-        self.editing = None;
-        self.drawn = Rect::default();
-        self.start_typing();
-        self.redraw_stroke();
-        self.place_ime();
-    }
-
-    /// 编辑第 `index` 段已有文字：拿出来放进输入框（原来那段先藏起来），光标放在点中的位置。
-    pub(super) fn edit_text(&mut self, index: usize, p: (i32, i32)) {
-        let Some(m) = self.marks.items.get(index).cloned() else { return };
-        self.color = m.color;
-        self.size = m.size;
-        self.drawing = Some(m);
-        self.editing = Some(index);
-        self.start_typing();
-        self.caret_to(p);
-        self.rerender();
-        self.place_ime();
-    }
-
-    fn start_typing(&mut self) {
-        self.mode = Mode::Typing;
-        self.surrogate = None;
-        ime_enable(self.hwnd, true);
-    }
-
-    /// 光标放到点中的字之间。
-    pub(super) fn caret_to(&mut self, p: (i32, i32)) {
-        let Some((at, text, size)) = self.text_parts() else { return };
-        let Some(l) = self.layout_of(text, size) else { return };
-        let pos = l.hit((p.0 - at.0, p.1 - at.1));
-        let text = text.to_string();
-        self.caret.set(&text, pos);
-    }
-
-    /// 输入的字符（WM_CHAR，UTF-16 单元）。Esc 定下文字。
-    pub(super) fn on_char(&mut self, unit: u16) {
-        if self.mode != Mode::Typing {
-            return;
-        }
-        // 表情等增补字符分两个 UTF-16 单元来
-        let ch = match (self.surrogate.take(), unit) {
-            (None, 0xD800..=0xDBFF) => {
-                self.surrogate = Some(unit);
-                return;
-            }
-            (Some(hi), 0xDC00..=0xDFFF) => char::decode_utf16([hi, unit]).next().and_then(Result::ok),
-            (_, u) => char::from_u32(u as u32),
-        };
-        let Some(ch) = ch else { return };
-        if ch == '\u{1b}' {
-            self.commit_text();
-            return;
-        }
-        if self.edit(|caret, text| caret.type_char(text, ch)) {
-            self.redraw_stroke();
-        }
-        self.place_ime();
-    }
-
-    /// 输入中的按键：方向键、Home、End、Delete、Ctrl+V。其余快捷键暂停（字符走 WM_CHAR）。
-    pub(super) fn on_text_key(&mut self, vk: u16, ctrl: bool) {
-        let mv = match vk {
-            0x25 => Some(CaretMove::Left),
-            0x27 => Some(CaretMove::Right),
-            0x24 => Some(CaretMove::Home),
-            0x23 => Some(CaretMove::End),
-            _ => None,
-        };
-        let changed = match vk {
-            0x2E => self.edit(|caret, text| caret.delete(text)),
-            0x56 if ctrl => {
-                let Some(clip) = crate::input::get_clipboard_text() else { return };
-                self.edit(|caret, text| caret.paste(text, &clip))
-            }
-            0x26 | 0x28 => {
-                let Some((_, text, size)) = self.text_parts() else { return };
-                let Some(l) = self.layout_of(text, size) else { return };
-                let pos = l.vertical(self.caret.0, if vk == 0x26 { -1 } else { 1 });
-                let text = text.to_string();
-                self.caret.set(&text, pos);
-                false
-            }
-            _ => {
-                let Some(mv) = mv else { return };
-                let Some((_, text, _)) = self.text_parts() else { return };
-                let text = text.to_string();
-                self.caret.step(&text, mv);
-                false
-            }
-        };
-        if changed {
-            self.redraw_stroke();
-        } else {
-            self.refresh(None);
-        }
-        self.place_ime();
-    }
-
-    /// 改正在输入的文字；返回是否变了。
-    fn edit(&mut self, f: impl FnOnce(&mut Caret, &mut String) -> bool) -> bool {
-        match self.drawing.as_mut().map(|m| &mut m.shape) {
-            Some(Shape::Text { text, .. }) => f(&mut self.caret, text),
-            _ => false,
-        }
-    }
-
-    /// 定下正在输入的文字。新文字空的不留；编辑已有文字时，改了算一次修改，清空算删掉，都能撤销。
-    pub(super) fn commit_text(&mut self) {
-        if !matches!(self.mode, Mode::Typing | Mode::MoveText { .. }) {
-            return;
-        }
-        self.mode = Mode::Selected;
-        self.surrogate = None;
-        ime_enable(self.hwnd, false);
-        let editing = self.editing.take();
-        if let Some(m) = self.drawing.take() {
-            match (editing, m.shape.is_visible()) {
-                (Some(i), true) => self.marks.replace(i, m),
-                (Some(i), false) => self.marks.remove(i),
-                (None, true) => self.marks.push(m),
-                (None, false) => {}
-            }
-        }
-        self.rerender();
-    }
-
-    /// 放弃这次输入（右键）：新文字丢掉，编辑中的已有文字恢复原样。
-    pub(super) fn cancel_text(&mut self) {
-        self.drawing = None;
-        self.editing = None;
-        self.mode = Mode::Selected;
-        self.surrogate = None;
-        ime_enable(self.hwnd, false);
-        self.rerender();
-    }
-
-    /// 输入中改了粗细或颜色：套到这段文字上。
-    pub(super) fn restyle_text(&mut self) {
-        if let Some(m) = self.drawing.as_mut() {
-            m.color = self.color;
-            m.size = self.size;
-        }
-        self.redraw_stroke();
-        self.place_ime();
-    }
-
-    /// 按住文字开始拖：`index` 是已有文字，`None` 是正在输入的这段。
-    pub(super) fn press_text(&mut self, index: Option<usize>, p: (i32, i32)) {
-        let at = match index {
-            Some(i) => match self.marks.items.get(i).map(|m| &m.shape) {
-                Some(Shape::Text { at, .. }) => *at,
-                _ => return,
-            },
-            None => match self.text_parts() {
-                Some((at, ..)) => at,
-                None => return,
-            },
-        };
-        self.mode = Mode::MoveText { index, start: p, from: at, moved: false };
-    }
-
-    /// 拖动文字；超过一点距离才算拖，免得单击时手抖。
-    pub(super) fn drag_text(&mut self, p: (i32, i32)) {
-        let Mode::MoveText { index, start, from, moved } = self.mode else { return };
-        if !moved {
-            if (p.0 - start.0).abs().max((p.1 - start.1).abs()) < self.px_at(p.0, p.1, 3.0) {
-                return;
-            }
-            self.mode = Mode::MoveText { index, start, from, moved: true };
-            if let Some(i) = index {
-                // 拿出已有文字来拖，原来那段先藏起来
-                self.drawing = self.marks.items.get(i).cloned();
-                self.editing = Some(i);
-                self.rerender();
-            }
-        }
-        let Some(sel) = self.sel else { return };
-        let to = ((from.0 + p.0 - start.0).clamp(sel.x, sel.right() - 1), (from.1 + p.1 - start.1).clamp(sel.y, sel.bottom() - 1));
-        if let Some(Mark { shape: Shape::Text { at, .. }, .. }) = self.drawing.as_mut() {
-            *at = to;
-        }
-        self.redraw_stroke();
-    }
-
-    /// 松开：拖过就定下新位置；没拖就是单击，进入编辑并把光标放在点中的位置。
-    pub(super) fn release_text(&mut self, p: (i32, i32)) {
-        let Mode::MoveText { index, moved, .. } = self.mode else { return };
-        match (index, moved) {
-            (None, _) => {
-                self.start_typing();
-                if !moved {
-                    self.caret_to(p);
-                }
-                self.refresh(None);
-                self.place_ime();
-            }
-            (Some(_), true) => {
-                // 拖动已有文字：只是挪位置，直接定下
-                self.mode = Mode::Typing;
-                self.commit_text();
-            }
-            (Some(i), false) => self.edit_text(i, p),
-        }
-    }
-
-    /// 输入框和光标的浮层（屏幕坐标）。拖动时只有框。
-    pub(super) fn text_box(&self) -> Option<Overlay> {
-        if !matches!(self.mode, Mode::Typing | Mode::MoveText { .. }) {
-            return None;
-        }
-        let (at, text, size) = self.text_parts()?;
-        let l = self.layout_of(text, size)?;
-        let (cx, cy) = l.caret_xy(self.caret.0);
-        let h = if self.mode == Mode::Typing { l.line_h } else { 0 };
-        Some(Overlay::TextBox(Rect::new(at.0, at.1, l.w, l.h).inflate(2), (at.0 + cx, at.1 + cy), h))
-    }
-
-    /// 让输入法的组字和候选窗口跟着光标。
-    pub(super) fn place_ime(&self) {
-        let Some(Overlay::TextBox(_, (x, y), h)) = self.text_box() else { return };
-        ime_place(self.hwnd, (x - self.vr.x, y - self.vr.y), h.max(1));
-    }
-}
 
 pub(super) fn ime_enable(hwnd: HWND, on: bool) {
     use windows::Win32::UI::Input::Ime::{ImmAssociateContextEx, IACE_DEFAULT};
@@ -334,9 +73,34 @@ pub(super) fn text_px(size: Size, scale: f64) -> i32 {
     (size.font() * scale).round().max(8.0) as i32
 }
 
+thread_local! {
+    /// 最近排过的文字。输入、移动鼠标、撤销时同样的文字会反复用到；截图线程结束就释放。
+    static LAYOUTS: std::cell::RefCell<Vec<(String, i32, std::rc::Rc<TextLayout>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// 排版文字（带缓存）。
+pub(super) fn text_layout(text: &str, px: i32) -> Option<std::rc::Rc<TextLayout>> {
+    const KEEP: usize = 32;
+    LAYOUTS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(i) = cache.iter().position(|(t, p, _)| *p == px && t == text) {
+            let hit = cache.remove(i);
+            let layout = hit.2.clone();
+            cache.push(hit);
+            return Some(layout);
+        }
+        let layout = std::rc::Rc::new(render_text(text, px)?);
+        if cache.len() >= KEEP {
+            cache.remove(0);
+        }
+        cache.push((text.to_string(), px, layout.clone()));
+        Some(layout)
+    })
+}
+
 /// 用 GDI 排版并画出文字遮罩：白字画在黑底上，取亮度当不透明度。用灰度抗锯齿，
 /// 不用 ClearType（彩色边缘叠到截图上会发花）。字体跟界面语言走。
-pub(super) fn text_layout(text: &str, px: i32) -> Option<TextLayout> {
+fn render_text(text: &str, px: i32) -> Option<TextLayout> {
     use crate::labs::window::Dib;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{COLORREF, SIZE};
@@ -362,15 +126,25 @@ pub(super) fn text_layout(text: &str, px: i32) -> Option<TextLayout> {
             let mut tm = TEXTMETRICW::default();
             let _ = GetTextMetricsW(probe.dc, &mut tm);
             let line_h = tm.tmHeight.max(1);
-            let width = |s: &str| {
-                let wide: Vec<u16> = s.encode_utf16().collect();
-                let mut size = SIZE::default();
-                let _ = GetTextExtentPoint32W(probe.dc, &wide, &mut size);
-                size.cx
-            };
+            // 一次量出一行里每个 UTF-16 单元结束处的横坐标，再换算到各字的边界
             let stops: Vec<Vec<(usize, i32)>> = lines
                 .iter()
-                .map(|(start, l)| l.char_indices().map(|(i, _)| i).chain([l.len()]).map(|i| (start + i, pad + width(&l[..i]))).collect())
+                .map(|(start, l)| {
+                    let wide: Vec<u16> = l.encode_utf16().collect();
+                    let mut ends = vec![0i32; wide.len()];
+                    let mut size = SIZE::default();
+                    if !wide.is_empty() {
+                        let _ = GetTextExtentExPointW(probe.dc, PCWSTR(wide.as_ptr()), wide.len() as i32, 0, None, Some(ends.as_mut_ptr()), &mut size);
+                    }
+                    let mut unit = 0;
+                    let mut out = Vec::with_capacity(l.len() + 1);
+                    for (i, c) in l.char_indices() {
+                        out.push((start + i, pad + if unit == 0 { 0 } else { ends[unit - 1] }));
+                        unit += c.len_utf16();
+                    }
+                    out.push((start + l.len(), pad + if unit == 0 { 0 } else { ends[unit - 1] }));
+                    out
+                })
                 .collect();
             SelectObject(probe.dc, old);
             let w = stops.iter().filter_map(|l| l.last().map(|s| s.1)).max().unwrap_or(pad) + pad;
@@ -395,15 +169,12 @@ pub(super) fn text_layout(text: &str, px: i32) -> Option<TextLayout> {
 }
 
 pub(super) fn draw_text(pm: &mut sk::Pixmap, layout: &TextLayout, at: (i32, i32), rgb: u32) {
-    let (r, g, b) = ((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
-    let mut data = Vec::with_capacity(layout.mask.len() * 4);
-    for &a in &layout.mask {
-        let a = a as u32;
-        data.extend_from_slice(&[(r * a / 255) as u8, (g * a / 255) as u8, (b * a / 255) as u8, a as u8]);
+    // 画布是 BGRA 字节顺序：蓝在前
+    let bgr = [rgb & 255, (rgb >> 8) & 255, (rgb >> 16) & 255];
+    let data = layout.mask.iter().flat_map(|&a| [bgr[0], bgr[1], bgr[2], 255].map(|v| (v * a as u32 / 255) as u8)).collect();
+    if let Some(src) = sk::IntSize::from_wh(layout.w as u32, layout.h as u32).and_then(|size| sk::Pixmap::from_vec(data, size)) {
+        pm.draw_pixmap(at.0, at.1, src.as_ref(), &sk::PixmapPaint::default(), sk::Transform::identity(), None);
     }
-    let Some(size) = sk::IntSize::from_wh(layout.w as u32, layout.h as u32) else { return };
-    let Some(src) = sk::Pixmap::from_vec(data, size) else { return };
-    pm.draw_pixmap(at.0, at.1, src.as_ref(), &sk::PixmapPaint::default(), sk::Transform::identity(), None);
 }
 
 

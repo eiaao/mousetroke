@@ -15,27 +15,27 @@ fn rect_from_points_includes_both_ends_in_any_direction() {
 #[test]
 fn handles_are_found_on_edges_corners_and_inside() {
     let sel = Rect::new(100, 100, 200, 100);
-    assert_eq!(hit_handle(&sel, (100, 100), 5), Some(Handle::NW));
-    assert_eq!(hit_handle(&sel, (299, 199), 5), Some(Handle::SE));
-    assert_eq!(hit_handle(&sel, (200, 97), 5), Some(Handle::N));
-    assert_eq!(hit_handle(&sel, (303, 150), 5), Some(Handle::E));
-    assert_eq!(hit_handle(&sel, (200, 150), 5), Some(Handle::Move));
+    assert_eq!(hit_handle(&sel, (100, 100), 5), Some(Handle(-1, -1)));
+    assert_eq!(hit_handle(&sel, (299, 199), 5), Some(Handle(1, 1)));
+    assert_eq!(hit_handle(&sel, (200, 97), 5), Some(Handle(0, -1)));
+    assert_eq!(hit_handle(&sel, (303, 150), 5), Some(Handle(1, 0)));
+    assert_eq!(hit_handle(&sel, (200, 150), 5), Some(Handle::MOVE));
     assert_eq!(hit_handle(&sel, (50, 50), 5), None);
     // 很窄的选区：取离得近的那边
     let thin = Rect::new(100, 100, 4, 100);
-    assert_eq!(hit_handle(&thin, (100, 150), 5), Some(Handle::W));
-    assert_eq!(hit_handle(&thin, (103, 150), 5), Some(Handle::E));
+    assert_eq!(hit_handle(&thin, (100, 150), 5), Some(Handle(-1, 0)));
+    assert_eq!(hit_handle(&thin, (103, 150), 5), Some(Handle(1, 0)));
 }
 
 #[test]
 fn dragging_moves_within_bounds_and_edges_can_flip() {
     let sel = Rect::new(100, 100, 200, 100);
-    assert_eq!(drag(&sel, Handle::Move, (150, 150), (160, 140), &SCREEN), Rect::new(110, 90, 200, 100));
-    assert_eq!(drag(&sel, Handle::Move, (150, 150), (-500, 150), &SCREEN), Rect::new(0, 100, 200, 100), "移动不出屏幕");
-    assert_eq!(drag(&sel, Handle::SE, (299, 199), (309, 219), &SCREEN), Rect::new(100, 100, 210, 120));
+    assert_eq!(drag(&sel, Handle::MOVE, (150, 150), (160, 140), &SCREEN), Rect::new(110, 90, 200, 100));
+    assert_eq!(drag(&sel, Handle::MOVE, (150, 150), (-500, 150), &SCREEN), Rect::new(0, 100, 200, 100), "移动不出屏幕");
+    assert_eq!(drag(&sel, Handle(1, 1), (299, 199), (309, 219), &SCREEN), Rect::new(100, 100, 210, 120));
     // 右边拖过左边：翻转，原来的左边成了右边
-    assert_eq!(drag(&sel, Handle::E, (299, 150), (49, 150), &SCREEN), Rect::new(49, 100, 52, 100));
-    assert_eq!(drag(&sel, Handle::N, (200, 100), (200, -50), &SCREEN), Rect::new(100, 0, 200, 200), "边拖不出屏幕");
+    assert_eq!(drag(&sel, Handle(1, 0), (299, 150), (49, 150), &SCREEN), Rect::new(49, 100, 52, 100));
+    assert_eq!(drag(&sel, Handle(0, -1), (200, 100), (200, -50), &SCREEN), Rect::new(100, 0, 200, 200), "边拖不出屏幕");
 }
 
 #[test]
@@ -102,26 +102,27 @@ fn style_panel_goes_on_the_outer_side_of_the_toolbar() {
 
 #[test]
 fn shapes_follow_the_mouse_and_shift_constrains() {
-    let mut r = Shape::start(Tool::Rect, (10, 10));
+    let new = |tool, p| Mark::new(tool, p, COLORS[0], Size::MEDIUM);
+    let mut r = new(Tool::Rect, (10, 10));
     r.update((40, 20), true);
-    assert_eq!(r, Shape::Rect { a: (10, 10), b: (40, 40) });
-    let mut a = Shape::start(Tool::Arrow, (0, 0));
+    assert_eq!(r.pts, vec![(10, 10), (40, 40)]);
+    let mut a = new(Tool::Arrow, (0, 0));
     a.update((100, 8), true);
-    assert_eq!(a, Shape::Arrow { a: (0, 0), b: (100, 0) });
+    assert_eq!(a.pts, vec![(0, 0), (100, 0)]);
     a.update((70, 75), true);
-    assert_eq!(a, Shape::Arrow { a: (0, 0), b: (73, 73) });
-    let mut p = Shape::start(Tool::Pen, (1, 1));
+    assert_eq!(a.pts, vec![(0, 0), (73, 73)]);
+    let mut p = new(Tool::Pen, (1, 1));
     p.update((1, 1), false);
     p.update((3, 4), false);
-    assert_eq!(p, Shape::Pen(vec![(1, 1), (3, 4)]));
+    assert_eq!(p.pts, vec![(1, 1), (3, 4)]);
     assert_eq!(p.bounds(), Rect::new(1, 1, 3, 4));
-    assert!(!Shape::start(Tool::Rect, (5, 5)).is_visible(), "单击不留下空矩形");
-    assert!(Shape::start(Tool::Pen, (5, 5)).is_visible(), "画笔单击留一个点");
+    assert!(!new(Tool::Rect, (5, 5)).is_visible(), "单击不留下空矩形");
+    assert!(new(Tool::Pen, (5, 5)).is_visible(), "画笔单击留一个点");
 }
 
 #[test]
 fn undo_and_redo_and_new_marks_drop_the_redo_stack() {
-    let mark = |x| Mark { shape: Shape::Pen(vec![(x, x)]), color: COLORS[0], size: Size::Medium };
+    let mark = |x| Mark::new(Tool::Pen, (x, x), COLORS[0], Size::MEDIUM);
     let mut m = Marks::default();
     assert!(!m.undo());
     m.push(mark(1));
@@ -134,16 +135,16 @@ fn undo_and_redo_and_new_marks_drop_the_redo_stack() {
     m.undo();
     m.push(mark(3));
     assert!(!m.can_redo(), "新画一笔后不能再重做");
-    assert_eq!(m.items.last().map(|x| &x.shape), Some(&Shape::Pen(vec![(3, 3)])));
+    assert_eq!(m.items.last().map(|x| x.pts.clone()), Some(vec![(3, 3)]));
 }
 
 #[test]
 fn sizes_step_with_the_wheel_and_colors_and_names_format() {
-    assert_eq!(Size::Small.step(true), Size::Medium);
-    assert_eq!(Size::Large.step(true), Size::Large);
-    assert_eq!(Size::Medium.step(false), Size::Small);
-    assert_eq!(Size::Small.step(false), Size::Small);
-    assert!(Size::Large.width(Tool::Marker) > Size::Large.width(Tool::Pen));
+    assert_eq!(Size(0).step(true), Size::MEDIUM);
+    assert_eq!(Size(2).step(true), Size(2));
+    assert_eq!(Size::MEDIUM.step(false), Size(0));
+    assert_eq!(Size(0).step(false), Size(0));
+    assert!(Size(2).width(Tool::Marker) > Size(2).width(Tool::Pen));
     assert_eq!(color_text(0x1E90FF, true), "#1E90FF");
     assert_eq!(color_text(0x1E90FF, false), "RGB(30, 144, 255)");
     let now = crate::action_datetime::LocalDateTime { year: 2026, month: 12, day: 9, hour: 7, minute: 5, second: 3 };
@@ -152,16 +153,15 @@ fn sizes_step_with_the_wheel_and_colors_and_names_format() {
 
 #[test]
 fn text_typing_and_visibility() {
-    let mut s = Shape::start(Tool::Text, (10, 20));
-    let Shape::Text { text, .. } = &mut s else { panic!() };
-    let mut caret = Caret::end_of(text);
+    let mut s = Mark::new(Tool::Text, (10, 20), COLORS[0], Size::MEDIUM);
+    let mut caret = Caret::end_of(&s.text);
     for c in "截图\r ok\u{8}\u{1b}\t".chars() {
-        caret.type_char(text, c);
+        caret.type_char(&mut s.text, c);
     }
-    assert_eq!(text, "截图\n o");
+    assert_eq!(s.text, "截图\n o");
     assert!(!Caret(0).backspace(&mut String::new()));
     assert!(s.is_visible());
-    assert!(!Shape::Text { at: (0, 0), text: " \n ".into() }.is_visible());
+    assert!(!Mark { text: " \n ".into(), ..s.clone() }.is_visible());
     s.update((99, 99), true);
     assert_eq!(s.bounds(), Rect::new(10, 20, 1, 1));
 }
@@ -196,7 +196,7 @@ fn caret_moves_edits_in_the_middle_and_pastes() {
 
 #[test]
 fn replacing_and_removing_marks_can_be_undone_in_order() {
-    let mark = |s: &str| Mark { shape: Shape::Text { at: (0, 0), text: s.into() }, color: COLORS[0], size: Size::Medium };
+    let mark = |s: &str| Mark { text: s.into(), ..Mark::new(Tool::Text, (0, 0), COLORS[0], Size::MEDIUM) };
     let mut m = Marks::default();
     m.push(mark("a"));
     m.push(mark("b"));
@@ -216,35 +216,57 @@ fn replacing_and_removing_marks_can_be_undone_in_order() {
 
 #[test]
 fn shapes_are_hit_on_their_outline_only() {
-    let rect = Shape::Rect { a: (100, 100), b: (200, 160) };
-    assert!(hit_shape(&rect, (100, 130), 4.0));
-    assert!(hit_shape(&rect, (203, 130), 4.0));
-    assert!(!hit_shape(&rect, (150, 130), 4.0), "框里面空白处不算，可以在里面再画");
-    let ellipse = Shape::Ellipse { a: (100, 100), b: (200, 160) };
-    assert!(hit_shape(&ellipse, (100, 130), 4.0));
-    assert!(hit_shape(&ellipse, (150, 101), 4.0));
-    assert!(!hit_shape(&ellipse, (150, 130), 4.0));
-    assert!(!hit_shape(&ellipse, (102, 102), 4.0), "外框角上不在椭圆线上");
-    let arrow = Shape::Arrow { a: (0, 0), b: (100, 100) };
-    assert!(hit_shape(&arrow, (52, 48), 4.0));
-    assert!(!hit_shape(&arrow, (60, 40), 4.0));
-    assert!(!hit_shape(&arrow, (110, 110), 4.0), "线段外的延长线不算");
-    assert!(!is_editable(&Shape::Pen(vec![(0, 0)])) && is_editable(&arrow));
+    let shape = |tool, a, b| Mark { pts: vec![a, b], ..Mark::new(tool, a, COLORS[0], Size::MEDIUM) };
+    let rect = shape(Tool::Rect, (100, 100), (200, 160));
+    assert!(rect.hit((100, 130), 4.0));
+    assert!(rect.hit((203, 130), 4.0));
+    assert!(!rect.hit((150, 130), 4.0), "框里面空白处不算，可以在里面再画");
+    let ellipse = shape(Tool::Ellipse, (100, 100), (200, 160));
+    assert!(ellipse.hit((100, 130), 4.0));
+    assert!(ellipse.hit((150, 101), 4.0));
+    assert!(!ellipse.hit((150, 130), 4.0));
+    assert!(!ellipse.hit((102, 102), 4.0), "外框角上不在椭圆线上");
+    let arrow = shape(Tool::Arrow, (0, 0), (100, 100));
+    assert!(arrow.hit((52, 48), 4.0));
+    assert!(!arrow.hit((60, 40), 4.0));
+    assert!(!arrow.hit((110, 110), 4.0), "线段外的延长线不算");
+    assert!(!Tool::Pen.editable() && Tool::Arrow.editable());
 }
 
 #[test]
 fn shapes_move_resize_and_keep_inside_the_selection() {
+    let shape = |tool, a, b| Mark { pts: vec![a, b], ..Mark::new(tool, a, COLORS[0], Size::MEDIUM) };
     let bounds = Rect::new(0, 0, 300, 200);
-    let rect = Shape::Rect { a: (100, 100), b: (200, 160) };
-    assert_eq!(hit_shape_handle(&rect, (201, 159), 3), Some(ShapeHandle::Box(Handle::SE)));
-    assert_eq!(hit_shape_handle(&rect, (150, 130), 3), None);
-    assert_eq!(edit_shape(&rect, None, (100, 100), (400, 110), false, &bounds), Shape::Rect { a: (199, 110), b: (299, 170) }, "整体挪到右边为止");
-    assert_eq!(edit_shape(&rect, Some(ShapeHandle::Box(Handle::E)), (200, 130), (50, 130), false, &bounds), Shape::Rect { a: (50, 100), b: (100, 160) }, "拖过对边自动翻转");
-    let ellipse = Shape::Ellipse { a: (10, 10), b: (20, 20) };
-    assert!(matches!(edit_shape(&ellipse, Some(ShapeHandle::Box(Handle::SE)), (20, 20), (30, 25), false, &bounds), Shape::Ellipse { b: (30, 25), .. }));
-    let arrow = Shape::Arrow { a: (10, 10), b: (50, 50) };
-    assert_eq!(hit_shape_handle(&arrow, (49, 51), 3), Some(ShapeHandle::End));
-    assert_eq!(edit_shape(&arrow, Some(ShapeHandle::End), (50, 50), (90, 14), true, &bounds), Shape::Arrow { a: (10, 10), b: (90, 10) }, "Shift 吸附到水平");
-    assert_eq!(edit_shape(&arrow, Some(ShapeHandle::Start), (10, 10), (-20, 5), false, &bounds), Shape::Arrow { a: (0, 5), b: (50, 50) });
-    assert_eq!(edit_shape(&arrow, None, (30, 30), (0, 0), false, &bounds), Shape::Arrow { a: (0, 0), b: (40, 40) });
+    let rect = shape(Tool::Rect, (100, 100), (200, 160));
+    assert_eq!(rect.grip_at((201, 159), 3), Some(Grip::Box(Handle(1, 1))));
+    assert_eq!(rect.grip_at((150, 130), 3), None);
+    assert_eq!(rect.edited(None, (100, 100), (400, 110), false, &bounds).pts, vec![(199, 110), (299, 170)], "整体挪到右边为止");
+    assert_eq!(rect.edited(Some(Grip::Box(Handle(1, 0))), (200, 130), (50, 130), false, &bounds).pts, vec![(50, 100), (100, 160)], "拖过对边自动翻转");
+    let ellipse = shape(Tool::Ellipse, (10, 10), (20, 20));
+    assert_eq!(ellipse.edited(Some(Grip::Box(Handle(1, 1))), (20, 20), (30, 25), false, &bounds).pts[1], (30, 25));
+    let arrow = shape(Tool::Arrow, (10, 10), (50, 50));
+    assert_eq!(arrow.grip_at((49, 51), 3), Some(Grip::Point(1)));
+    assert_eq!(arrow.edited(Some(Grip::Point(1)), (50, 50), (90, 14), true, &bounds).pts, vec![(10, 10), (90, 10)], "Shift 吸附到水平");
+    assert_eq!(arrow.edited(Some(Grip::Point(0)), (10, 10), (-20, 5), false, &bounds).pts, vec![(0, 5), (50, 50)]);
+    assert_eq!(arrow.edited(None, (30, 30), (0, 0), false, &bounds).pts, vec![(0, 0), (40, 40)]);
+    // 文字只有一个点：整体移动时留在范围里
+    let text = Mark::new(Tool::Text, (10, 10), COLORS[0], Size::MEDIUM);
+    assert_eq!(text.edited(None, (10, 10), (500, 20), false, &bounds).pts, vec![(299, 20)]);
+}
+
+#[test]
+fn subtract_and_changed_cover_exactly_the_difference() {
+    let area = |rs: &[Rect]| rs.iter().map(|r| r.w * r.h).sum::<i32>();
+    let a = Rect::new(0, 0, 100, 80);
+    let b = Rect::new(10, 20, 100, 80);
+    let left = a.subtract(&b);
+    assert_eq!(area(&left), 100 * 80 - 90 * 60);
+    assert!(left.iter().all(|r| r.intersect(&b).is_none()));
+    assert_eq!(a.subtract(&Rect::new(500, 500, 5, 5)), vec![a]);
+    assert!(a.subtract(&Rect::new(-5, -5, 200, 200)).is_empty());
+    assert_eq!(a.subtract(&Rect::new(40, 30, 10, 10)).len(), 4, "挖掉中间一块剩四块");
+    // 选区往右下拖一点：只有两条 L 形边带要重画
+    let changed = Rect::changed(&a, &b);
+    assert_eq!(area(&changed), 2 * (100 * 80 - 90 * 60));
+    assert!(Rect::changed(&a, &a).is_empty());
 }

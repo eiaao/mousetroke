@@ -339,8 +339,8 @@ pub fn close_app_windows(exe_name: &str) -> usize {
     n
 }
 
-/// 全部顶层窗口（含隐藏）。
-fn all_top_windows() -> Vec<HWND> {
+/// 全部顶层窗口（含隐藏），从前到后。
+pub(crate) fn all_top_windows() -> Vec<HWND> {
     unsafe extern "system" fn proc(hwnd: HWND, lparam: windows::Win32::Foundation::LPARAM) -> windows::core::BOOL {
         let out = &mut *(lparam.0 as *mut Vec<HWND>);
         out.push(hwnd);

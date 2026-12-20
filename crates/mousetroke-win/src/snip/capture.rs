@@ -16,87 +16,55 @@ pub(super) unsafe fn monitors() -> Vec<(Rect, f64)> {
     list
 }
 
-/// 可见的顶层窗口（从前到后），取实际可见的边界；跳过最小化、隐藏、点击穿透的窗口和本程序自己的窗口。
-pub(super) unsafe fn visible_windows() -> Vec<Rect> {
-    unsafe extern "system" fn visit(hwnd: HWND, data: LPARAM) -> windows::core::BOOL {
-        let list = &mut *(data.0 as *mut Vec<Rect>);
-        if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
-            return true.into();
-        }
-        let mut pid = 0;
-        GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        if pid == std::process::id() || GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TRANSPARENT.0 as isize != 0 {
-            return true.into();
-        }
-        let mut cloaked = 0u32;
-        let _ = DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, (&mut cloaked as *mut u32).cast(), 4);
-        if cloaked != 0 {
-            return true.into();
-        }
-        let mut r = RECT::default();
-        if DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, (&mut r as *mut RECT).cast(), size_of::<RECT>() as u32).is_err() {
-            let _ = GetWindowRect(hwnd, &mut r);
-        }
-        let rect = Rect::new(r.left, r.top, r.right - r.left, r.bottom - r.top);
-        if !rect.is_empty() {
-            list.push(rect);
-        }
-        true.into()
-    }
-    let mut list = Vec::new();
-    let _ = EnumWindows(Some(visit), LPARAM(&mut list as *mut _ as isize));
-    list
+unsafe fn own(hwnd: HWND) -> bool {
+    let mut pid = 0;
+    GetWindowThreadProcessId(hwnd, Some(&mut pid));
+    pid == std::process::id()
 }
 
-/// 本程序点击穿透的窗口（轨迹、手势名、提示）：刚触发时可能还在屏幕上，抓屏时排除。
-/// 只在抓屏这一下排除，录屏软件平时照常能录到轨迹。系统不支持排除（Windows 10 2004 之前）就等它们淡出。
-pub(super) unsafe fn exclude_own_overlays(exclude: bool, windows: &mut Vec<HWND>) -> bool {
-    unsafe extern "system" fn visit(hwnd: HWND, data: LPARAM) -> windows::core::BOOL {
-        let list = &mut *(data.0 as *mut Vec<HWND>);
-        let mut pid = 0;
-        GetWindowThreadProcessId(hwnd, Some(&mut pid));
-        let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-        if pid == std::process::id() && IsWindowVisible(hwnd).as_bool() && ex & WS_EX_TRANSPARENT.0 as isize != 0 {
-            list.push(hwnd);
+unsafe fn click_through(hwnd: HWND) -> bool {
+    GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TRANSPARENT.0 as isize != 0
+}
+
+/// 可见的顶层窗口（从前到后），取实际可见的边界；跳过最小化、隐藏、点击穿透的窗口和本程序自己的窗口。
+pub(super) unsafe fn visible_windows() -> Vec<Rect> {
+    let shown = |h: HWND| {
+        let mut cloaked = 0u32;
+        let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, (&mut cloaked as *mut u32).cast(), 4);
+        IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() && !own(h) && !click_through(h) && cloaked == 0
+    };
+    let bounds = |h: HWND| {
+        let mut r = RECT::default();
+        if DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, (&mut r as *mut RECT).cast(), size_of::<RECT>() as u32).is_err() {
+            let _ = GetWindowRect(h, &mut r);
         }
-        true.into()
-    }
-    if exclude {
-        let _ = EnumWindows(Some(visit), LPARAM(windows as *mut _ as isize));
-    }
-    let affinity = if exclude { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
-    let mut ok = true;
-    for &hwnd in windows.iter() {
-        if let Err(e) = SetWindowDisplayAffinity(hwnd, affinity) {
-            ok = false;
-            crate::log!("自定义截图：设置窗口抓屏排除失败：{e}");
-        }
-    }
-    ok
+        Rect::new(r.left, r.top, r.right - r.left, r.bottom - r.top)
+    };
+    crate::targeting::all_top_windows().into_iter().filter(|&h| shown(h)).map(bounds).filter(|r| !r.is_empty()).collect()
 }
 
 /// 整个虚拟屏截成 BGRA（带 CAPTUREBLT：分层窗口、半透明窗口也截进来）。
+///
+/// 本程序点击穿透的窗口（轨迹、手势名、提示）刚触发时可能还在屏幕上，抓屏这一下排除它们，
+/// 录屏软件平时照常能录到轨迹。系统不支持排除（Windows 10 2004 之前）就等它们淡出。
 pub(super) unsafe fn capture(vr: Rect) -> Result<Vec<u32>, String> {
-    let mut own = Vec::new();
-    if exclude_own_overlays(true, &mut own) {
-        if !own.is_empty() {
-            // 等合成器按新设置出一帧
-            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
-            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
-        }
-    } else {
+    let overlays: Vec<HWND> = crate::targeting::all_top_windows().into_iter().filter(|&h| own(h) && IsWindowVisible(h).as_bool() && click_through(h)).collect();
+    let exclude = |affinity| {
+        let failed = overlays.iter().filter(|&&h| SetWindowDisplayAffinity(h, affinity).inspect_err(|e| crate::log!("自定义截图：设置窗口抓屏排除失败：{e}")).is_err());
+        failed.count() == 0
+    };
+    if !exclude(WDA_EXCLUDEFROMCAPTURE) {
         std::thread::sleep(std::time::Duration::from_millis(200));
+    } else if !overlays.is_empty() {
+        // 等合成器按新设置出一帧
+        let _ = DwmFlush();
+        let _ = DwmFlush();
     }
-    let result = capture_screen(vr);
-    exclude_own_overlays(false, &mut own);
-    result
-}
-
-pub(super) unsafe fn capture_screen(vr: Rect) -> Result<Vec<u32>, String> {
     let mut dib = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create capture buffer")?;
     let screen = GetDC(None);
     let ok = BitBlt(dib.dc, 0, 0, vr.w, vr.h, Some(screen), vr.x, vr.y, ROP_CODE(SRCCOPY.0 | CAPTUREBLT.0));
     ReleaseDC(None, screen);
+    exclude(WDA_NONE);
     ok.map_err(|e| format!("Capture screen: {e}"))?;
     let _ = GdiFlush();
     Ok(dib.px().iter().map(|p| p | 0xFF00_0000).collect())
