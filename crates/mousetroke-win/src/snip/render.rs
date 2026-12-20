@@ -6,6 +6,8 @@ use super::*;
 pub(super) enum Overlay {
     Frame(Rect),
     Handles(Rect),
+    /// 选中图形的手柄小方块。
+    ShapeHandles(Vec<Rect>),
     Label(Rect, String),
     Toolbar(model::Toolbar),
     Style(model::StylePanel, Tool),
@@ -19,6 +21,7 @@ impl Overlay {
         match self {
             Overlay::Frame(r) => r.inflate(s.px_at(r.x, r.y, 2.0) + 1),
             Overlay::Handles(r) => r.inflate(s.px_at(r.x, r.y, 5.0) + 1),
+            Overlay::ShapeHandles(hs) => hs.iter().fold(Rect::default(), |a, h| a.union(&h.inflate(1))),
             Overlay::Label(r, _) | Overlay::Magnifier(r, _) => *r,
             Overlay::TextBox(r, (x, y), h) => r.inflate(1).union(&Rect::new(*x - 2, *y, 4, *h)),
             Overlay::Toolbar(tb) => tb.rect,
@@ -86,6 +89,10 @@ impl Session {
                 y = self.cursor.1 - off - h;
             }
             out.push(Overlay::Magnifier(Rect::new(x, y, w, h).clamp_into(&screen), self.cursor));
+        }
+        let handles = self.shape_handle_rects();
+        if !handles.is_empty() {
+            out.push(Overlay::ShapeHandles(handles));
         }
         if let Some(caret) = self.text_box() {
             out.push(caret);
@@ -202,6 +209,12 @@ impl Session {
             Overlay::Frame(r) => {
                 let t = self.px_at(r.x, r.y, 1.0).max(1);
                 self.frame(r.inflate(t), t, ACCENT);
+            }
+            Overlay::ShapeHandles(hs) => {
+                for h in hs {
+                    self.fill(*h, 0xFFFFFF);
+                    self.frame(*h, 1, ACCENT);
+                }
             }
             Overlay::Handles(r) => {
                 let k = self.px_at(r.x, r.y, 3.0).max(2);

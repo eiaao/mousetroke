@@ -17,6 +17,8 @@ pub(super) enum Mode {
     Typing,
     /// 按住文字（`index` 是已有文字，`None` 是正在输入的这段）：拖动是挪位置，原地松开是编辑。
     MoveText { index: Option<usize>, start: (i32, i32), from: (i32, i32), moved: bool },
+    /// 按住选中的矩形、椭圆或箭头：`handle` 为 `None` 是移动，否则改大小。
+    EditShape { index: usize, handle: Option<model::ShapeHandle>, start: (i32, i32), moved: bool },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -64,6 +66,8 @@ pub(super) struct Session {
     pub(super) caret: model::Caret,
     /// 正在编辑或拖动的已有文字（在 `marks.items` 里的位置）；编辑期间不画原来那段。
     pub(super) editing: Option<usize>,
+    /// 选中的矩形、椭圆或箭头（在 `marks.items` 里的位置），显示手柄。
+    pub(super) selected: Option<usize>,
     pub(super) overlays: Vec<Rect>,
     pub(super) folder: Option<String>,
     pub(super) finish: Option<Finish>,
@@ -106,6 +110,7 @@ impl Session {
         let old = self.sel.unwrap_or_default();
         self.sel = r;
         // 选区变了，标注画布按新选区重建
+        self.selected = None;
         self.base = None;
         self.committed = None;
         self.work = None;
@@ -115,7 +120,7 @@ impl Session {
 
     pub(super) fn bar(&self) -> Option<model::Toolbar> {
         let sel = self.sel?;
-        if matches!(self.mode, Mode::Selected | Mode::Drawing | Mode::Typing | Mode::MoveText { .. }) {
+        if matches!(self.mode, Mode::Selected | Mode::Drawing | Mode::Typing | Mode::MoveText { .. } | Mode::EditShape { .. }) {
             let (screen, scale) = self.monitor_at((sel.x + sel.w / 2, sel.bottom() - 1));
             Some(model::toolbar_layout(&sel, &screen, scale))
         } else {
@@ -124,7 +129,8 @@ impl Session {
     }
 
     pub(super) fn style(&self, bar: &model::Toolbar) -> Option<(model::StylePanel, Tool)> {
-        let tool = self.tool?;
+        // 没选工具但选中了图形：面板用来改这个图形
+        let tool = self.tool.or_else(|| self.selected.and_then(|i| self.marks.items.get(i)).map(draw::mark_tool))?;
         let (screen, scale) = self.monitor_at((bar.rect.x, bar.rect.y));
         Some((model::style_layout(bar, &screen, scale, !matches!(tool, Tool::Mosaic | Tool::Blur)), tool))
     }
@@ -134,7 +140,7 @@ impl Session {
         let busy = match self.mode {
             Mode::Idle | Mode::Pending { .. } | Mode::Selecting { .. } => true,
             Mode::Adjust { handle, .. } => handle != Handle::Move,
-            Mode::Selected | Mode::Drawing | Mode::Typing | Mode::MoveText { .. } => false,
+            Mode::Selected | Mode::Drawing | Mode::Typing | Mode::MoveText { .. } | Mode::EditShape { .. } => false,
         };
         !over_bar && (busy || self.magnifier)
     }
@@ -224,6 +230,7 @@ impl Session {
         let shift = key_down(VK_SHIFT.0);
         match self.mode {
             Mode::MoveText { .. } => return self.drag_text(p),
+            Mode::EditShape { .. } => return self.drag_shape(p, shift),
             Mode::Idle => {
                 let hover = self.pick(p);
                 if hover != self.hover {
@@ -311,11 +318,13 @@ impl Session {
             if let Some((panel, _)) = self.style(&bar) {
                 if let Some((s, _)) = panel.sizes.iter().find(|(_, r)| r.contains(p)) {
                     self.size = *s;
+                    self.restyle_shape();
                     self.refresh(None);
                     return;
                 }
                 if let Some((c, _)) = panel.colors.iter().find(|(_, r)| r.contains(p)) {
                     self.color = *c;
+                    self.restyle_shape();
                     self.refresh(None);
                     return;
                 }
@@ -334,6 +343,9 @@ impl Session {
             Mode::Idle => self.mode = Mode::Pending { start: p },
             Mode::Selected => {
                 let Some(sel) = self.sel else { return };
+                if self.press_shape(p) {
+                    return;
+                }
                 if self.tool == Some(Tool::Text) {
                     match self.text_hit(p) {
                         Some(i) => self.press_text(Some(i), p),
@@ -389,10 +401,13 @@ impl Session {
                 if let Some(m) = self.drawing.take() {
                     if m.shape.is_visible() {
                         self.marks.push(m);
+                        // 新画的矩形、椭圆、箭头直接选中，马上能调
+                        self.selected = Some(self.marks.items.len() - 1).filter(|i| model::is_editable(&self.marks.items[*i].shape));
                     }
                 }
                 self.rerender();
             }
+            Mode::EditShape { .. } => self.release_shape(),
             _ => {}
         }
     }
@@ -406,6 +421,8 @@ impl Session {
                 self.mode = Mode::Selected;
                 self.rerender();
             }
+            Mode::EditShape { .. } => self.cancel_shape_drag(),
+            Mode::Selected if self.selected.is_some() => self.select_shape(None),
             Mode::Selected if self.tool.is_some() => {
                 self.tool = None;
                 self.refresh(None);
@@ -426,18 +443,10 @@ impl Session {
         match b {
             Button::Tool(t) => {
                 self.tool = if self.tool == Some(t) { None } else { Some(t) };
-                self.refresh(None);
+                self.select_shape(None);
             }
-            Button::Undo => {
-                if self.marks.undo() {
-                    self.rerender();
-                }
-            }
-            Button::Redo => {
-                if self.marks.redo() {
-                    self.rerender();
-                }
-            }
+            Button::Undo => self.undo(false),
+            Button::Redo => self.undo(true),
             Button::Close => self.finish = Some(Finish::Cancel),
             Button::Save => self.finish = Some(if key_down(VK_SHIFT.0) { Finish::QuickSave } else { Finish::SaveAs }),
             Button::Copy => self.finish = Some(Finish::Copy),
@@ -449,7 +458,7 @@ impl Session {
         // 输入文字时单键快捷键暂停：字符、Esc、回车、退格走 WM_CHAR，光标键等在这里
         match self.mode {
             Mode::Typing => return self.on_text_key(vk, ctrl),
-            Mode::MoveText { .. } => return,
+            Mode::MoveText { .. } | Mode::EditShape { .. } => return,
             _ => {}
         }
         let shift = key_down(VK_SHIFT.0);
@@ -457,6 +466,9 @@ impl Session {
         let bar = self.bar();
         let mag = self.magnifier_visible(bar.as_ref());
         match vk {
+            // 选中图形时 Esc 先取消选中，Delete 删掉它
+            0x1B if self.selected.is_some() => self.select_shape(None),
+            0x2E if self.selected.is_some() => self.delete_shape(),
             0x1B => self.finish = Some(Finish::Cancel),
             0x0D if has_sel => self.finish = Some(Finish::Copy),
             0x43 if ctrl && has_sel => self.finish = Some(Finish::Copy),
@@ -485,8 +497,8 @@ impl Session {
                     self.set_sel(Some(last));
                 }
             }
-            0x5A if ctrl && self.marks.undo() => self.rerender(),
-            0x59 if ctrl && self.marks.redo() => self.rerender(),
+            0x5A if ctrl => self.undo(false),
+            0x59 if ctrl => self.undo(true),
             // WASD：光标移动 1 像素
             0x57 | 0x41 | 0x53 | 0x44 if !ctrl => {
                 let (dx, dy) = match vk {
@@ -519,18 +531,30 @@ impl Session {
         }
     }
 
+    /// 撤销或重做（`redo`）。下标会变，先取消选中。
+    fn undo(&mut self, redo: bool) {
+        self.selected = None;
+        if if redo { self.marks.redo() } else { self.marks.undo() } {
+            self.rerender();
+        } else {
+            self.refresh(None);
+        }
+    }
+
     pub(super) fn reset_marks(&mut self) {
+        self.selected = None;
         self.marks = Marks::default();
         self.drawing = None;
         self.tool = None;
     }
 
     pub(super) fn on_wheel(&mut self, up: bool) {
-        if self.tool.is_some() {
+        if self.tool.is_some() || self.selected.is_some() {
             self.size = self.size.step(up);
             if self.mode == Mode::Typing {
                 self.restyle_text();
             } else {
+                self.restyle_shape();
                 self.refresh(None);
             }
         }
@@ -542,8 +566,11 @@ impl Session {
                 return IDC_ARROW;
             }
         }
+        if let Some(c) = self.shape_cursor(p) {
+            return c;
+        }
         match (self.mode, self.sel) {
-            (Mode::MoveText { moved: true, .. }, _) => IDC_SIZEALL,
+            (Mode::MoveText { moved: true, .. } | Mode::EditShape { handle: None, moved: true, .. }, _) => IDC_SIZEALL,
             (Mode::Selected | Mode::Typing, Some(_)) if self.tool == Some(Tool::Text) && self.text_hit(p).is_some() => IDC_SIZEALL,
             (Mode::Selected | Mode::Typing, Some(sel)) if self.tool == Some(Tool::Text) && sel.contains(p) => IDC_IBEAM,
             (Mode::Selected, Some(sel)) if self.tool.is_none() && self.marks.items.is_empty() => {

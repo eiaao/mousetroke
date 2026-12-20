@@ -78,9 +78,9 @@ fn polyline(pts: &[(f32, f32)]) -> Option<sk::Path> {
     pb.finish()
 }
 
-/// 一笔标注画多粗（物理像素）。
-pub(super) fn mark_width(m: &Mark, scale: f64) -> f32 {
-    let tool = match m.shape {
+/// 画这一笔用的工具。
+pub(super) fn mark_tool(m: &Mark) -> Tool {
+    match m.shape {
         Shape::Rect { .. } => Tool::Rect,
         Shape::Ellipse { .. } => Tool::Ellipse,
         Shape::Arrow { .. } => Tool::Arrow,
@@ -89,8 +89,12 @@ pub(super) fn mark_width(m: &Mark, scale: f64) -> f32 {
         Shape::Mosaic(_) => Tool::Mosaic,
         Shape::Blur { .. } => Tool::Blur,
         Shape::Text { .. } => Tool::Text,
-    };
-    (m.size.width(tool) * scale) as f32
+    }
+}
+
+/// 一笔标注画多粗（物理像素）。
+pub(super) fn mark_width(m: &Mark, scale: f64) -> f32 {
+    (m.size.width(mark_tool(m)) * scale) as f32
 }
 
 /// 画这一笔会改动的范围（画布坐标），含线宽和箭头。

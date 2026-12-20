@@ -73,7 +73,7 @@ fn square(a: (i32, i32), p: (i32, i32)) -> (i32, i32) {
     (a.0 + d * dx.signum(), a.1 + d * dy.signum())
 }
 
-fn snap45(a: (i32, i32), p: (i32, i32)) -> (i32, i32) {
+pub(super) fn snap45(a: (i32, i32), p: (i32, i32)) -> (i32, i32) {
     let (dx, dy) = ((p.0 - a.0) as f64, (p.1 - a.1) as f64);
     let len = dx.hypot(dy);
     let step = std::f64::consts::FRAC_PI_4;

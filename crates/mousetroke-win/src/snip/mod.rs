@@ -14,6 +14,7 @@ mod draw;
 mod output;
 mod render;
 mod session;
+mod shape;
 mod text;
 
 use capture::*;
@@ -139,6 +140,7 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
         surrogate: None,
         caret: model::Caret::default(),
         editing: None,
+        selected: None,
         overlays: Vec::new(),
         folder,
         finish: None,
@@ -266,7 +268,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         WM_LBUTTONDBLCLK => with(|s| {
             let p = abs(s, lp);
-            if s.mode == Mode::Selected && s.tool.is_none() && s.sel.is_some_and(|r| r.contains(p)) {
+            if s.mode == Mode::Selected && s.tool.is_none() && s.selected.is_none() && s.sel.is_some_and(|r| r.contains(p)) {
                 s.finish = Some(Finish::Copy);
             } else {
                 s.on_down(p);

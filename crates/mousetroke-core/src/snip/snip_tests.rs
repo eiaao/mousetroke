@@ -213,3 +213,38 @@ fn replacing_and_removing_marks_can_be_undone_in_order() {
     while m.undo() {}
     assert!(m.items.is_empty() && !m.can_undo() && m.can_redo());
 }
+
+#[test]
+fn shapes_are_hit_on_their_outline_only() {
+    let rect = Shape::Rect { a: (100, 100), b: (200, 160) };
+    assert!(hit_shape(&rect, (100, 130), 4.0));
+    assert!(hit_shape(&rect, (203, 130), 4.0));
+    assert!(!hit_shape(&rect, (150, 130), 4.0), "框里面空白处不算，可以在里面再画");
+    let ellipse = Shape::Ellipse { a: (100, 100), b: (200, 160) };
+    assert!(hit_shape(&ellipse, (100, 130), 4.0));
+    assert!(hit_shape(&ellipse, (150, 101), 4.0));
+    assert!(!hit_shape(&ellipse, (150, 130), 4.0));
+    assert!(!hit_shape(&ellipse, (102, 102), 4.0), "外框角上不在椭圆线上");
+    let arrow = Shape::Arrow { a: (0, 0), b: (100, 100) };
+    assert!(hit_shape(&arrow, (52, 48), 4.0));
+    assert!(!hit_shape(&arrow, (60, 40), 4.0));
+    assert!(!hit_shape(&arrow, (110, 110), 4.0), "线段外的延长线不算");
+    assert!(!is_editable(&Shape::Pen(vec![(0, 0)])) && is_editable(&arrow));
+}
+
+#[test]
+fn shapes_move_resize_and_keep_inside_the_selection() {
+    let bounds = Rect::new(0, 0, 300, 200);
+    let rect = Shape::Rect { a: (100, 100), b: (200, 160) };
+    assert_eq!(hit_shape_handle(&rect, (201, 159), 3), Some(ShapeHandle::Box(Handle::SE)));
+    assert_eq!(hit_shape_handle(&rect, (150, 130), 3), None);
+    assert_eq!(edit_shape(&rect, None, (100, 100), (400, 110), false, &bounds), Shape::Rect { a: (199, 110), b: (299, 170) }, "整体挪到右边为止");
+    assert_eq!(edit_shape(&rect, Some(ShapeHandle::Box(Handle::E)), (200, 130), (50, 130), false, &bounds), Shape::Rect { a: (50, 100), b: (100, 160) }, "拖过对边自动翻转");
+    let ellipse = Shape::Ellipse { a: (10, 10), b: (20, 20) };
+    assert!(matches!(edit_shape(&ellipse, Some(ShapeHandle::Box(Handle::SE)), (20, 20), (30, 25), false, &bounds), Shape::Ellipse { b: (30, 25), .. }));
+    let arrow = Shape::Arrow { a: (10, 10), b: (50, 50) };
+    assert_eq!(hit_shape_handle(&arrow, (49, 51), 3), Some(ShapeHandle::End));
+    assert_eq!(edit_shape(&arrow, Some(ShapeHandle::End), (50, 50), (90, 14), true, &bounds), Shape::Arrow { a: (10, 10), b: (90, 10) }, "Shift 吸附到水平");
+    assert_eq!(edit_shape(&arrow, Some(ShapeHandle::Start), (10, 10), (-20, 5), false, &bounds), Shape::Arrow { a: (0, 5), b: (50, 50) });
+    assert_eq!(edit_shape(&arrow, None, (30, 30), (0, 0), false, &bounds), Shape::Arrow { a: (0, 0), b: (40, 40) });
+}
