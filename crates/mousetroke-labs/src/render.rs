@@ -175,7 +175,7 @@ fn pill(pm: &mut Pixmap, r: [f32; 4], color: u32, a: u8) {
     }
 }
 fn raster(pm: &mut Pixmap, file: &str, tr: Transform) {
-    if let Ok(tree) = usvg::Tree::from_data(assets::layer(file), &usvg::Options::default()) {
+    if let Ok(tree) = usvg::Tree::from_data(assets::layer(file), &usvg::Options::default(), &usvg::Resolvers::default()) {
         resvg::render(&tree, tr, &mut pm.as_mut())
     }
 }
