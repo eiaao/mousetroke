@@ -26,7 +26,7 @@ pub(super) fn hex(rgb: u32) -> String {
 /// 把一段 SVG 画到 `pm` 上，`at` 是它的左上角。
 pub(super) fn svg(pm: &mut sk::PixmapMut, at: (i32, i32), body: &str) {
     let doc = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}">{body}</svg>"#, pm.width(), pm.height());
-    if let Ok(tree) = usvg::Tree::from_str(&doc, &usvg::Options::default()) {
+    if let Ok(tree) = usvg::Tree::from_str(&doc, &usvg::Options::default(), &usvg::Resolvers::default()) {
         resvg::render(&tree, sk::Transform::from_translate(at.0 as f32, at.1 as f32), pm);
     }
 }

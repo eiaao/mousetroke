@@ -626,7 +626,7 @@ fn every_skin_has_usable_layers_and_menu_entries() {
                     assert!(w > 0 && h > 0 && x + w <= image.width() && y + h <= image.height());
                 } else {
                     assert!(
-                        resvg::usvg::Tree::from_data(assets::layer(path), &Default::default())
+                        resvg::usvg::Tree::from_data(assets::layer(path), &Default::default(), &Default::default())
                             .is_ok(),
                         "{path}"
                     );
