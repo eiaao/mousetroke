@@ -1738,6 +1738,7 @@
   "snip.tool_arrow": "矢印",
   "snip.tool_pen": "ペン",
   "snip.tool_marker": "蛍光ペン",
+  "snip.tool_text": "テキスト",
   "snip.tool_mosaic": "モザイク",
   "snip.tool_blur": "ぼかし",
   "snip.undo": "取り消す (Ctrl+Z)",

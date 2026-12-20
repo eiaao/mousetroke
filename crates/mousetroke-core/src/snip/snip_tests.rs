@@ -69,7 +69,7 @@ fn toolbar_sits_below_then_above_then_inside_and_stays_on_screen() {
     assert!(!below.above);
     assert_eq!(below.rect.y, 406);
     assert_eq!(below.rect.right(), 1100, "与选区右边对齐");
-    assert_eq!(below.buttons.len(), 12);
+    assert_eq!(below.buttons.len(), 13);
     assert_eq!(below.separators.len(), 2);
     assert_eq!(below.buttons.last().map(|b| b.0), Some(Button::Copy));
 
@@ -148,4 +148,68 @@ fn sizes_step_with_the_wheel_and_colors_and_names_format() {
     assert_eq!(color_text(0x1E90FF, false), "RGB(30, 144, 255)");
     let now = crate::action_datetime::LocalDateTime { year: 2026, month: 12, day: 9, hour: 7, minute: 5, second: 3 };
     assert_eq!(file_name(now), "Mousetroke_2026-12-09_07-05-03.png");
+}
+
+#[test]
+fn text_typing_and_visibility() {
+    let mut s = Shape::start(Tool::Text, (10, 20));
+    let Shape::Text { text, .. } = &mut s else { panic!() };
+    let mut caret = Caret::end_of(text);
+    for c in "截图\r ok\u{8}\u{1b}\t".chars() {
+        caret.type_char(text, c);
+    }
+    assert_eq!(text, "截图\n o");
+    assert!(!Caret(0).backspace(&mut String::new()));
+    assert!(s.is_visible());
+    assert!(!Shape::Text { at: (0, 0), text: " \n ".into() }.is_visible());
+    s.update((99, 99), true);
+    assert_eq!(s.bounds(), Rect::new(10, 20, 1, 1));
+}
+
+#[test]
+fn caret_moves_edits_in_the_middle_and_pastes() {
+    let mut text = String::from("截图\nab");
+    let mut c = Caret::end_of(&text);
+    assert_eq!(c.line(&text), 1);
+    assert!(c.step(&text, CaretMove::Home));
+    assert_eq!(c.0, "截图\n".len());
+    assert!(c.step(&text, CaretMove::Left));
+    assert!(c.step(&text, CaretMove::Left));
+    assert_eq!(c.0, "截".len(), "左移按整个字走");
+    c.type_char(&mut text, 'X');
+    assert_eq!(text, "截X图\nab");
+    assert!(c.delete(&mut text));
+    assert_eq!(text, "截X\nab");
+    assert!(!c.step(&text, CaretMove::End), "已在行尾");
+    assert!(c.paste(&mut text, "1\r\n2\t3\u{7}"));
+    assert_eq!(text, "截X1\n2    3\nab");
+    assert_eq!(c.line(&text), 1);
+    let mut end = Caret::end_of(&text);
+    assert!(!end.step(&text, CaretMove::Right));
+    assert!(!end.delete(&mut text));
+    end.set(&text, 2);
+    assert_eq!(end.0, 0, "不在字符边界时退到前一个边界");
+    assert_eq!(&text[line_range(&text, 1)], "2    3");
+    assert_eq!(&text[line_range(&text, 9)], "ab");
+    assert_eq!(line_range("", 0), 0..0);
+}
+
+#[test]
+fn replacing_and_removing_marks_can_be_undone_in_order() {
+    let mark = |s: &str| Mark { shape: Shape::Text { at: (0, 0), text: s.into() }, color: COLORS[0], size: Size::Medium };
+    let mut m = Marks::default();
+    m.push(mark("a"));
+    m.push(mark("b"));
+    m.replace(0, mark("a2"));
+    m.replace(0, mark("a2"));
+    m.remove(1);
+    assert_eq!(m.items, vec![mark("a2")]);
+    assert!(m.undo());
+    assert_eq!(m.items, vec![mark("a2"), mark("b")]);
+    assert!(m.undo());
+    assert_eq!(m.items, vec![mark("a"), mark("b")], "没变化的修改不记，一次撤销就回到原文");
+    assert!(m.redo() && m.redo());
+    assert_eq!(m.items, vec![mark("a2")]);
+    while m.undo() {}
+    assert!(m.items.is_empty() && !m.can_undo() && m.can_redo());
 }

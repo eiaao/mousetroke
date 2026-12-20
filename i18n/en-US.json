@@ -1767,6 +1767,7 @@
   "snip.tool_arrow": "Arrow",
   "snip.tool_pen": "Pen",
   "snip.tool_marker": "Highlighter",
+  "snip.tool_text": "Text",
   "snip.tool_mosaic": "Mosaic",
   "snip.tool_blur": "Blur",
   "snip.undo": "Undo (Ctrl+Z)",

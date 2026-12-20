@@ -1767,6 +1767,7 @@
   "snip.tool_arrow": "Flecha",
   "snip.tool_pen": "Lápiz",
   "snip.tool_marker": "Resaltador",
+  "snip.tool_text": "Texto",
   "snip.tool_mosaic": "Mosaico",
   "snip.tool_blur": "Desenfoque",
   "snip.undo": "Deshacer (Ctrl+Z)",

@@ -4,8 +4,10 @@
 use mousetroke_core::snip::{Button, Mark, Rect, Shape, Size, StylePanel, Tool, Toolbar};
 use resvg::tiny_skia as sk;
 
+use super::text::{draw_text, text_layout, text_px};
+
 /// 选区里的屏幕像素（BGRA）→ tiny-skia 画布。`stride`：整屏宽度；`r` 相对整屏左上角。
-pub(crate) fn crop(screen: &[u32], stride: i32, r: Rect) -> Option<sk::Pixmap> {
+pub(super) fn crop(screen: &[u32], stride: i32, r: Rect) -> Option<sk::Pixmap> {
     let mut pm = sk::Pixmap::new(r.w as u32, r.h as u32)?;
     let data = pm.data_mut();
     for y in 0..r.h {
@@ -23,7 +25,7 @@ pub(crate) fn crop(screen: &[u32], stride: i32, r: Rect) -> Option<sk::Pixmap> {
 }
 
 /// 画布 `region`（画布坐标）里的像素转成 BGRA 写进 `out`（与画布同尺寸）。截图内容不透明。
-pub(crate) fn to_bgra(pm: &sk::Pixmap, region: Rect, out: &mut [u32]) {
+pub(super) fn to_bgra(pm: &sk::Pixmap, region: Rect, out: &mut [u32]) {
     let w = pm.width() as i32;
     let Some(r) = region.intersect(&Rect::new(0, 0, w, pm.height() as i32)) else { return };
     let data = pm.data();
@@ -37,7 +39,7 @@ pub(crate) fn to_bgra(pm: &sk::Pixmap, region: Rect, out: &mut [u32]) {
 }
 
 /// 把 `from` 的 `region` 拷到 `to`（同尺寸画布）。
-pub(crate) fn copy_region(from: &sk::Pixmap, to: &mut sk::Pixmap, region: Rect) {
+pub(super) fn copy_region(from: &sk::Pixmap, to: &mut sk::Pixmap, region: Rect) {
     let w = from.width() as i32;
     let Some(r) = region.intersect(&Rect::new(0, 0, w, from.height() as i32)) else { return };
     let (src, dst) = (from.data(), to.data_mut());
@@ -77,7 +79,7 @@ fn polyline(pts: &[(f32, f32)]) -> Option<sk::Path> {
 }
 
 /// 一笔标注画多粗（物理像素）。
-pub(crate) fn mark_width(m: &Mark, scale: f64) -> f32 {
+pub(super) fn mark_width(m: &Mark, scale: f64) -> f32 {
     let tool = match m.shape {
         Shape::Rect { .. } => Tool::Rect,
         Shape::Ellipse { .. } => Tool::Ellipse,
@@ -86,12 +88,17 @@ pub(crate) fn mark_width(m: &Mark, scale: f64) -> f32 {
         Shape::Marker(_) => Tool::Marker,
         Shape::Mosaic(_) => Tool::Mosaic,
         Shape::Blur { .. } => Tool::Blur,
+        Shape::Text { .. } => Tool::Text,
     };
     (m.size.width(tool) * scale) as f32
 }
 
 /// 画这一笔会改动的范围（画布坐标），含线宽和箭头。
-pub(crate) fn mark_bounds(m: &Mark, origin: (i32, i32), scale: f64) -> Rect {
+pub(super) fn mark_bounds(m: &Mark, origin: (i32, i32), scale: f64) -> Rect {
+    if let Shape::Text { at, text } = &m.shape {
+        let (w, h) = text_layout(text, text_px(m.size, scale)).map_or((1, 1), |l| (l.w, l.h));
+        return Rect::new(at.0 - origin.0, at.1 - origin.1, w, h).inflate(2);
+    }
     let b = m.shape.bounds();
     let pad = match m.shape {
         Shape::Arrow { .. } => (mark_width(m, scale) * 5.0) as i32 + 2,
@@ -102,7 +109,7 @@ pub(crate) fn mark_bounds(m: &Mark, origin: (i32, i32), scale: f64) -> Rect {
 }
 
 /// 把一笔标注画进画布。`origin`：画布左上角在屏幕上的位置。
-pub(crate) fn draw_mark(pm: &mut sk::Pixmap, m: &Mark, origin: (i32, i32), scale: f64) {
+pub(super) fn draw_mark(pm: &mut sk::Pixmap, m: &Mark, origin: (i32, i32), scale: f64) {
     let w = mark_width(m, scale);
     let local = |p: &(i32, i32)| ((p.0 - origin.0) as f32 + 0.5, (p.1 - origin.1) as f32 + 0.5);
     let id = sk::Transform::identity();
@@ -144,6 +151,11 @@ pub(crate) fn draw_mark(pm: &mut sk::Pixmap, m: &Mark, origin: (i32, i32), scale
         Shape::Blur { a, b } => {
             let r = Rect::from_points(*a, *b);
             blur(pm, Rect::new(r.x - origin.0, r.y - origin.1, r.w, r.h), ((w as f64) * 1.0).round().max(2.0) as i32);
+        }
+        Shape::Text { at, text } => {
+            if let Some(layout) = text_layout(text, text_px(m.size, scale)) {
+                draw_text(pm, &layout, (at.0 - origin.0, at.1 - origin.1), m.color);
+            }
         }
     }
 }
@@ -287,7 +299,7 @@ const ACCENT: u32 = 0x1E88E5;
 const DISABLED: u32 = 0xB8B8B8;
 
 /// 工具条的状态：当前工具、鼠标悬停的按钮、撤销重做能否用。
-pub(crate) struct BarState {
+pub(super) struct BarState {
     pub tool: Option<Tool>,
     pub hover: Option<Button>,
     pub can_undo: bool,
@@ -322,7 +334,7 @@ fn panel_bg(pm: &mut sk::Pixmap, scale: f32) {
 }
 
 /// 工具条画成一块图层（预乘 RGBA），位置是 `bar.rect`。
-pub(crate) fn toolbar(bar: &Toolbar, st: &BarState, scale: f64) -> Option<sk::Pixmap> {
+pub(super) fn toolbar(bar: &Toolbar, st: &BarState, scale: f64) -> Option<sk::Pixmap> {
     let s = scale as f32;
     let mut pm = sk::Pixmap::new(bar.rect.w as u32, bar.rect.h as u32)?;
     panel_bg(&mut pm, s);
@@ -390,6 +402,11 @@ fn icon(pm: &mut sk::Pixmap, b: Button, t: sk::Transform, ink: u32, s: f32) {
             fill(pm, sk::Rect::from_xywh(3.0, 11.0, 14.0, 5.0).map(sk::PathBuilder::from_rect), 110);
             line(pm, &[(7.0, 11.0), (12.0, 4.0), (15.0, 6.0), (11.0, 11.0)]);
         }
+        Button::Tool(Tool::Text) => {
+            line(pm, &[(4.5, 4.5), (15.5, 4.5)]);
+            line(pm, &[(10.0, 4.5), (10.0, 16.0)]);
+            line(pm, &[(7.5, 16.0), (12.5, 16.0)]);
+        }
         Button::Tool(Tool::Mosaic) => {
             for (i, (x, y)) in [(4.0, 4.0), (10.0, 4.0), (4.0, 10.0), (10.0, 10.0)].into_iter().enumerate() {
                 fill(pm, sk::Rect::from_xywh(x, y, 6.0, 6.0).map(sk::PathBuilder::from_rect), if i == 0 || i == 3 { 255 } else { 90 });
@@ -428,7 +445,7 @@ fn icon(pm: &mut sk::Pixmap, b: Button, t: sk::Transform, ink: u32, s: f32) {
 }
 
 /// 粗细和颜色面板画成一块图层，位置是 `panel.rect`。
-pub(crate) fn style_panel(panel: &StylePanel, size: Size, rgb: u32, tool: Tool, scale: f64) -> Option<sk::Pixmap> {
+pub(super) fn style_panel(panel: &StylePanel, size: Size, rgb: u32, tool: Tool, scale: f64) -> Option<sk::Pixmap> {
     let s = scale as f32;
     let mut pm = sk::Pixmap::new(panel.rect.w as u32, panel.rect.h as u32)?;
     panel_bg(&mut pm, s);
@@ -465,7 +482,7 @@ pub(crate) fn style_panel(panel: &StylePanel, size: Size, rgb: u32, tool: Tool, 
 }
 
 /// 预乘 RGBA 图层叠到不透明的 BGRA 屏幕缓冲上（`at` 为屏幕坐标，`stride`/`origin` 描述缓冲）。
-pub(crate) fn blend(dst: &mut [u32], stride: i32, rows: i32, layer: &sk::Pixmap, at: (i32, i32)) {
+pub(super) fn blend(dst: &mut [u32], stride: i32, rows: i32, layer: &sk::Pixmap, at: (i32, i32)) {
     let (w, h) = (layer.width() as i32, layer.height() as i32);
     let data = layer.data();
     for y in 0..h {
@@ -490,3 +507,4 @@ pub(crate) fn blend(dst: &mut [u32], stride: i32, rows: i32, layer: &sk::Pixmap,
         }
     }
 }
+

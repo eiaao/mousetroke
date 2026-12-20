@@ -1738,6 +1738,7 @@
   "snip.tool_arrow": "화살표",
   "snip.tool_pen": "펜",
   "snip.tool_marker": "형광펜",
+  "snip.tool_text": "텍스트",
   "snip.tool_mosaic": "모자이크",
   "snip.tool_blur": "흐림",
   "snip.undo": "실행 취소 (Ctrl+Z)",

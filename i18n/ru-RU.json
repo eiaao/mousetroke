@@ -1825,6 +1825,7 @@
   "snip.tool_arrow": "Стрелка",
   "snip.tool_pen": "Перо",
   "snip.tool_marker": "Маркер",
+  "snip.tool_text": "Текст",
   "snip.tool_mosaic": "Мозаика",
   "snip.tool_blur": "Размытие",
   "snip.undo": "Отменить (Ctrl+Z)",

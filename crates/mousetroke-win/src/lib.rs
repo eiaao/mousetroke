@@ -35,7 +35,6 @@ pub mod preset_layout;
 pub mod preset_power;
 pub mod preset_text;
 mod snip;
-mod snip_draw;
 pub mod targeting;
 mod toast;
 pub mod tray;

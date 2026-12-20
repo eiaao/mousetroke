@@ -1767,6 +1767,7 @@
   "snip.tool_arrow": "箭头",
   "snip.tool_pen": "画笔",
   "snip.tool_marker": "记号笔",
+  "snip.tool_text": "文字",
   "snip.tool_mosaic": "马赛克",
   "snip.tool_blur": "模糊",
   "snip.undo": "撤销 (Ctrl+Z)",

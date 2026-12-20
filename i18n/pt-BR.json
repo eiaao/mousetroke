@@ -1767,6 +1767,7 @@
   "snip.tool_arrow": "Seta",
   "snip.tool_pen": "Caneta",
   "snip.tool_marker": "Marca-texto",
+  "snip.tool_text": "Texto",
   "snip.tool_mosaic": "Mosaico",
   "snip.tool_blur": "Desfoque",
   "snip.undo": "Desfazer (Ctrl+Z)",
