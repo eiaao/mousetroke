@@ -9,5 +9,5 @@ repository.workspace = true
 mousetroke-core = { path = "../mousetroke-core" }
 serde.workspace = true
 serde_json.workspace = true
-resvg = { version = "0.47", default-features = false }
+resvg = { version = "0.51", default-features = false }
 crossbeam-queue = "0.3"
