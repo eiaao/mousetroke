@@ -69,7 +69,7 @@ fn toolbar_sits_below_then_above_then_inside_and_stays_on_screen() {
     assert!(!below.above);
     assert_eq!(below.rect.y, 406);
     assert_eq!(below.rect.right(), 1100, "与选区右边对齐");
-    assert_eq!(below.buttons.len(), 13);
+    assert_eq!(below.buttons.len(), 15);
     assert_eq!(below.separators.len(), 2);
     assert_eq!(below.buttons.last().map(|b| b.0), Some(Button::Copy));
 

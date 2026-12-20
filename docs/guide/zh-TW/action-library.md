@@ -123,6 +123,7 @@ order: 5.5
 | 擷取全螢幕並儲存<br>`capture.screen` | 系統功能；部分行為取決於系統快速鍵設定。 | — | ✓ | ✓ |
 | 截圖與螢幕錄影工具<br>`capture.tool` | 系統功能；部分行為取決於系統快速鍵設定。 | — | ✓ | ✓ |
 | 自訂截圖<br>`capture.snip` | 框選區域或點選視窗，可以標註、取色，然後複製或儲存為 PNG。 | 初始選取範圍 (`selection`): 自己框選 (`snip_manual`) / 用手勢畫的範圍（可再調整） (`snip_gesture`) / 按手勢畫的範圍直接複製 (`snip_gesture_copy`); 預設 自己框選<br>快速儲存位置（Ctrl+Shift+S，留空為「圖片\Mousetroke」） (`folder`): 選填 | ✓ | 此動作僅支援 Windows。 |
+| 辨識文字<br>`capture.ocr` | 辨識螢幕上一塊區域裡的文字並複製。可以直接辨識手勢畫的範圍，也可以自己框選。 | 初始選取範圍 (`selection`): 按手勢畫的範圍直接辨識 (`ocr_gesture`) / 用手勢畫的範圍（可再調整） (`snip_gesture`) / 自己框選 (`snip_manual`); 預設 按手勢畫的範圍直接辨識<br>辨識引擎 (`engine`): 自動（微信可用時使用微信） (`ocr_auto`) / Windows 內建 (`ocr_system`) / 微信（呼叫本機微信的辨識元件） (`ocr_wechat`); 預設 自動（微信可用時使用微信） | ✓ | 此動作僅支援 Windows。 |
 | 剪貼簿歷史<br>`desktop.clipboard_history` | 開啟系統剪貼簿歷史。 | — | ✓ | 此動作僅支援 Windows。 |
 | 表情與符號面板<br>`desktop.emoji` | 系統功能；部分行為取決於系統快速鍵設定。 | — | ✓ | ✓ |
 | 通知中心<br>`desktop.notifications` | 開啟通知中心。 | — | ✓ | 此動作僅支援 Windows。 |

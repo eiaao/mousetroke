@@ -219,6 +219,10 @@ const fn shell(value: &'static str) -> Implementation { Implementation::Implemen
 const fn implemented(value: Expansion) -> Implementation { Implementation::Implemented(value) }
 const fn native(value: NativePreset) -> Implementation { implemented(Expansion::Native(value)) }
 const fn fun(effect: FunEffect) -> Implementation { native(NativePreset::Effect(effect)) }
+const OCR_PARAMS: &[Param] = &[
+    Param { name: "selection", label_key: "preset.param.snip_selection", kind: ParamKind::Choice { choices: choices!["ocr_gesture", "snip_gesture", "snip_manual"] }, default: ParamDefault::Literal("ocr_gesture"), visible_when: None },
+    Param { name: "engine", label_key: "preset.param.ocr_engine", kind: ParamKind::Choice { choices: choices!["ocr_auto", "ocr_system", "ocr_wechat"] }, default: ParamDefault::Literal("ocr_auto"), visible_when: None },
+];
 const WINDOWS_ONLY: Implementation = Implementation::Unsupported { reason_key: "preset.status.windows_only" };
 const MAC_ONLY: Implementation = Implementation::Unsupported { reason_key: "preset.status.mac_only" };
 
@@ -306,6 +310,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("capture.screen", Desktop, keys("#{PRTSC}"), keys("#+3")),
     preset!("capture.tool", Desktop, launch(r"%SystemRoot%\System32\SnippingTool.exe"), keys("#+5")),
     preset!("capture.snip", Desktop, native(NativePreset::Snip), WINDOWS_ONLY, SNIP_PARAMS),
+    preset!("capture.ocr", Desktop, native(NativePreset::Ocr), WINDOWS_ONLY, OCR_PARAMS),
     preset!("desktop.clipboard_history", Desktop, keys("#v"), WINDOWS_ONLY),
     preset!("desktop.emoji", Desktop, keys("#."), keys("^#{SPACE}")),
     preset!("desktop.notifications", Desktop, keys("#n"), WINDOWS_ONLY),
@@ -579,6 +584,15 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
                 "snip_manual" => SnipSelection::Manual,
                 "snip_gesture" => SnipSelection::Gesture,
                 "snip_gesture_copy" => SnipSelection::GestureCopy,
+                _ => return Err(invalid("selection")),
+            },
+        },
+        NativePreset::Ocr => NativeAction::Ocr {
+            engine: crate::ocr::OcrEngine::from_param(values.get("engine").and_then(Value::as_str).unwrap_or("ocr_auto")),
+            selection: match values.get("selection").and_then(Value::as_str).unwrap_or("ocr_gesture") {
+                "ocr_gesture" => SnipSelection::GestureCopy,
+                "snip_gesture" => SnipSelection::Gesture,
+                "snip_manual" => SnipSelection::Manual,
                 _ => return Err(invalid("selection")),
             },
         },

@@ -4,12 +4,13 @@
 //! 在独立线程里跑自己的消息循环，不占用引擎线程；同一时间只有一个截图会话。
 //! 选区、工具条布局和标注模型在 [`mousetroke_core::snip`]，本目录按职责分文件：
 //! `session` 状态与鼠标键盘，`edit` 标注画布与编辑，`render` 屏幕浮层，`draw` 用 SVG 画标注和工具条，
-//! `text` 文字排版与输入法，`capture` 抓屏，`output` 剪贴板与保存。
+//! `text` 文字排版与输入法，`capture` 抓屏，`output` 剪贴板、保存与识别文字，`pin` 钉图。
 
 mod capture;
 mod draw;
 mod edit;
 mod output;
+mod pin;
 mod render;
 mod session;
 mod text;
@@ -24,6 +25,7 @@ use text::*;
 
 use crate::labs::window::Dib;
 use mousetroke_core::i18n::{keys, t, tf};
+use mousetroke_core::ocr::OcrEngine;
 use mousetroke_core::presets::native::SnipSelection;
 use mousetroke_core::snip::{self as model, Button, Caret, CaretMove, Grip, Handle, Mark, Marks, Nudge, Rect, Size, Tool, COLORS};
 use resvg::tiny_skia as sk;
@@ -47,14 +49,15 @@ static LAST: Mutex<Option<Rect>> = Mutex::new(None);
 const MIN_STROKE_SELECTION: i32 = 10;
 
 /// 开始一次截图；已有截图会话时忽略。`stroke`：触发手势轨迹的外框。
-pub(crate) fn start(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>) -> Result<(), String> {
+/// `ocr`：识别文字动作，复制改为用这个引擎识别文字。
+pub(crate) fn start(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, ocr: Option<OcrEngine>) -> Result<(), String> {
     if ACTIVE.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
     std::thread::Builder::new()
         .name("snip".into())
         .spawn(move || {
-            if let Err(e) = unsafe { run(folder, selection, stroke) } {
+            if let Err(e) = unsafe { run(folder, selection, stroke, ocr) } {
                 crate::log!("自定义截图失败：{e}");
                 mousetroke_engine::push_toast(tf(keys::SNIP_FAILED, &[("error", &e)]), 2400);
             }
@@ -73,7 +76,7 @@ fn remember(sel: Rect) {
     }
 }
 
-unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>) -> Result<(), String> {
+unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, ocr: Option<OcrEngine>) -> Result<(), String> {
     let vr = Rect::new(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
     if vr.is_empty() {
         return Err("Virtual screen is empty".into());
@@ -86,16 +89,19 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
     }
     if let (SnipSelection::GestureCopy, Some(sel)) = (selection, initial) {
         if let Some(image) = draw::crop(&shot, vr.w, Rect::new(sel.x - vr.x, sel.y - vr.y, sel.w, sel.h)) {
-            output(&image, None);
+            match ocr {
+                Some(engine) => output_text(&image, engine),
+                None => output(&image, None),
+            }
             remember(sel);
         }
-        crate::log!("自定义截图：按手势范围直接复制 {}×{}", sel.w, sel.h);
+        crate::log!("自定义截图：按手势范围直接{} {}×{}", if ocr.is_some() { "识别" } else { "复制" }, sel.w, sel.h);
         return Ok(());
     }
     let hwnd = create_window(vr)?;
     let back = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create screen buffer")?;
     crate::log!("自定义截图：{}×{}，{} 个显示器，{} 个窗口，抓屏 {} ms", vr.w, vr.h, monitors.len(), windows.len(), started.elapsed().as_millis());
-    SESSION.with(|s| *s.borrow_mut() = Some(Session::new(hwnd, vr, monitors, windows, shot, back, initial, folder)));
+    SESSION.with(|s| *s.borrow_mut() = Some(Session::new(hwnd, vr, monitors, windows, shot, back, initial, folder, ocr)));
     with(|s| {
         if s.sel.is_none() {
             s.hover = s.pick(s.cursor);
@@ -117,6 +123,22 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
         }
         // 另存为对话框在借用之外弹出：它自己的消息循环还会给本窗口发消息
         let _ = ShowWindow(hwnd, SW_HIDE);
+        if finish == Finish::Pin {
+            // 钉的是标注后的画面，放在选区原来的位置
+            if let Some(((image, original), sel)) = with(|s| s.image().zip(s.original()).zip(s.sel)).flatten() {
+                pin::pin(image, original, (sel.x, sel.y));
+                remember(sel);
+            }
+            break;
+        }
+        if finish == Finish::Ocr {
+            // 识别原图，不含标注
+            if let Some((image, sel)) = with(|s| s.original().zip(s.sel)).flatten() {
+                output_text(&image, with(|s| s.ocr).flatten().unwrap_or_default());
+                remember(sel);
+            }
+            break;
+        }
         let (image, dir) = with(|s| (s.image(), s.save_dir())).unwrap_or_default();
         let name = model::file_name(crate::preset_datetime::local_now());
         let path = match finish {

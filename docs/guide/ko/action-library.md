@@ -123,6 +123,7 @@ order: 5.5
 | 전체 화면 캡처 후 저장<br>`capture.screen` | 시스템 기능. 일부 동작은 시스템 단축키 설정에 따름. | — | ✓ | ✓ |
 | 스크린샷 및 녹화 도구<br>`capture.tool` | 시스템 기능. 일부 동작은 시스템 단축키 설정에 따름. | — | ✓ | ✓ |
 | 사용자 지정 스크린샷<br>`capture.snip` | 영역을 선택하거나 창을 클릭한 뒤 주석을 달거나 색을 추출하고, 복사하거나 PNG로 저장합니다. | 처음 선택 영역 (`selection`): 직접 영역 선택 (`snip_manual`) / 제스처로 그린 범위 (다시 조정 가능) (`snip_gesture`) / 제스처로 그린 범위를 바로 복사 (`snip_gesture_copy`); 기본값: 직접 영역 선택<br>빠른 저장 위치 (Ctrl+Shift+S, 비워 두면 '사진\Mousetroke') (`folder`): 선택 | ✓ | 이 동작은 Windows에서만 지원됩니다. |
+| 텍스트 인식<br>`capture.ocr` | 화면 영역의 텍스트를 인식해 복사합니다. 제스처로 그린 범위를 그대로 쓰거나 직접 영역을 선택할 수 있습니다. | 처음 선택 영역 (`selection`): 제스처로 그린 범위를 바로 인식 (`ocr_gesture`) / 제스처로 그린 범위 (다시 조정 가능) (`snip_gesture`) / 직접 영역 선택 (`snip_manual`); 기본값: 제스처로 그린 범위를 바로 인식<br>OCR 엔진 (`engine`): 자동 (WeChat을 쓸 수 있으면 WeChat) (`ocr_auto`) / Windows 내장 (`ocr_system`) / WeChat (설치된 WeChat의 OCR 구성 요소 사용) (`ocr_wechat`); 기본값: 자동 (WeChat을 쓸 수 있으면 WeChat) | ✓ | 이 동작은 Windows에서만 지원됩니다. |
 | 클립보드 기록<br>`desktop.clipboard_history` | 클립보드 기록을 엽니다. | — | ✓ | 이 동작은 Windows에서만 지원됩니다. |
 | 이모티콘 및 기호<br>`desktop.emoji` | 시스템 기능. 일부 동작은 시스템 단축키 설정에 따름. | — | ✓ | ✓ |
 | 알림 센터<br>`desktop.notifications` | 알림 센터를 엽니다. | — | ✓ | 이 동작은 Windows에서만 지원됩니다. |

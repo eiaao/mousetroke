@@ -26,6 +26,10 @@ pub(super) enum Finish {
     Copy,
     SaveAs,
     QuickSave,
+    /// 识别选区里的文字并复制。
+    Ocr,
+    /// 把截图钉在屏幕上。
+    Pin,
 }
 
 pub(super) struct Session {
@@ -70,6 +74,8 @@ pub(super) struct Session {
     pub(super) folder: Option<String>,
     pub(super) finish: Option<Finish>,
     pub(super) fonts: Vec<(i32, HFONT)>,
+    /// 识别文字动作打开的截图：识别用的引擎；复制（回车、双击）改为识别文字。
+    pub(super) ocr: Option<OcrEngine>,
 }
 
 impl Drop for Session {
@@ -97,7 +103,7 @@ pub(super) fn key_down(vk: u16) -> bool {
 
 impl Session {
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn new(hwnd: HWND, vr: Rect, monitors: Vec<(Rect, f64)>, windows: Vec<Rect>, shot: Vec<u32>, back: Dib, sel: Option<Rect>, folder: Option<String>) -> Self {
+    pub(super) fn new(hwnd: HWND, vr: Rect, monitors: Vec<(Rect, f64)>, windows: Vec<Rect>, shot: Vec<u32>, back: Dib, sel: Option<Rect>, folder: Option<String>, ocr: Option<OcrEngine>) -> Self {
         let mut p = POINT::default();
         unsafe {
             let _ = GetCursorPos(&mut p);
@@ -133,6 +139,7 @@ impl Session {
             overlays: Vec::new(),
             finish: None,
             fonts: Vec::new(),
+            ocr,
         }
     }
 
@@ -204,8 +211,13 @@ impl Session {
 
     /// 最终图像：有标注用标注后的画布，否则直接裁选区。
     pub(super) fn image(&self) -> Option<sk::Pixmap> {
+        self.canvas.as_ref().map(|c| c.committed.clone()).or_else(|| self.original())
+    }
+
+    /// 选区的原图（不含标注）。
+    pub(super) fn original(&self) -> Option<sk::Pixmap> {
         let sel = self.sel?;
-        self.canvas.as_ref().map(|c| c.committed.clone()).or_else(|| draw::crop(&self.shot, self.vr.w, Rect::new(sel.x - self.vr.x, sel.y - self.vr.y, sel.w, sel.h)))
+        draw::crop(&self.shot, self.vr.w, Rect::new(sel.x - self.vr.x, sel.y - self.vr.y, sel.w, sel.h))
     }
 
     /// 快速保存的文件夹：动作里设置的，或“图片\Mousetroke”。
@@ -337,7 +349,7 @@ impl Session {
     /// 双击选区（没选工具、没选中图形）：复制并退出；其余当成单击。
     pub(super) fn on_double(&mut self, p: (i32, i32)) {
         if self.mode == Mode::Selected && self.tool.is_none() && self.selected.is_none() && self.sel.is_some_and(|r| r.contains(p)) && !self.over_bar(p) {
-            self.finish = Some(Finish::Copy);
+            self.finish = Some(self.copy());
         } else {
             self.on_down(p);
         }
@@ -372,7 +384,18 @@ impl Session {
             Button::Undo | Button::Redo => self.undo(b == Button::Redo),
             Button::Close => self.finish = Some(Finish::Cancel),
             Button::Save => self.finish = Some(if key_down(VK_SHIFT.0) { Finish::QuickSave } else { Finish::SaveAs }),
+            Button::Pin => self.finish = Some(Finish::Pin),
+            Button::Ocr => self.finish = Some(Finish::Ocr),
             Button::Copy => self.finish = Some(Finish::Copy),
+        }
+    }
+
+    /// 回车、双击、Ctrl+C：识别文字动作里是识别，否则复制图片。
+    fn copy(&self) -> Finish {
+        if self.ocr.is_some() {
+            Finish::Ocr
+        } else {
+            Finish::Copy
         }
     }
 
@@ -410,8 +433,10 @@ impl Session {
             0x1B if self.selected.is_some() => self.select(None),
             0x2E if self.selected.is_some() => self.delete_selected(),
             0x1B => self.finish = Some(Finish::Cancel),
-            0x0D if has_sel => self.finish = Some(Finish::Copy),
-            0x43 if ctrl && has_sel => self.finish = Some(Finish::Copy),
+            0x0D if has_sel => self.finish = Some(self.copy()),
+            0x43 if ctrl && has_sel => self.finish = Some(self.copy()),
+            0x54 if ctrl && has_sel => self.finish = Some(Finish::Ocr),
+            0x72 if has_sel => self.finish = Some(Finish::Pin),
             0x43 if !ctrl && mag && self.vr.contains(self.cursor) => {
                 let text = model::color_text(self.pixel(self.cursor), self.hex);
                 crate::input::set_clipboard_text(&text);
@@ -493,6 +518,8 @@ pub(super) fn button_tip(b: Button) -> String {
         Button::Undo => keys::SNIP_UNDO,
         Button::Redo => keys::SNIP_REDO,
         Button::Close => keys::SNIP_CLOSE,
+        Button::Pin => keys::SNIP_PIN,
+        Button::Ocr => keys::SNIP_OCR,
         Button::Save => keys::SNIP_SAVE,
         Button::Copy => keys::SNIP_COPY,
     })

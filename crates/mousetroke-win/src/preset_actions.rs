@@ -50,19 +50,19 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>, vars: &mous
             crate::brightness::adjust_contrast(i32::from(delta));
             Ok(())
         }
-        NativeAction::Snip { folder, selection } => {
-            let num = |k: &str| vars.get(k).and_then(|v| v.parse::<i32>().ok());
-            let stroke = match (num("MS_GESTURE_LEFT"), num("MS_GESTURE_TOP"), num("MS_GESTURE_RIGHT"), num("MS_GESTURE_BOTTOM")) {
-                (Some(l), Some(t), Some(r), Some(b)) => Some(mousetroke_core::snip::Rect::from_points((l, t), (r, b))),
-                _ => None,
-            };
-            crate::snip::start(folder, selection, stroke)
-        }
+        NativeAction::Snip { folder, selection } => crate::snip::start(folder, selection, gesture_rect(vars), None),
+        NativeAction::Ocr { engine, selection } => crate::snip::start(None, selection, gesture_rect(vars), Some(engine)),
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())
         }
     }
+}
+
+/// 手势轨迹的外框（物理像素），没有时为 `None`。
+fn gesture_rect(vars: &mousetroke_core::vars::Vars) -> Option<mousetroke_core::snip::Rect> {
+    let num = |k: &str| vars.get(k).and_then(|v| v.parse::<i32>().ok());
+    Some(mousetroke_core::snip::Rect::from_points((num("MS_GESTURE_LEFT")?, num("MS_GESTURE_TOP")?), (num("MS_GESTURE_RIGHT")?, num("MS_GESTURE_BOTTOM")?)))
 }
 
 fn type_text(text: &str, method: TextMethod, paste_delay_ms: u32) -> Result<(), String> {
