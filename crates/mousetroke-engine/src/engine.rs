@@ -1627,7 +1627,10 @@ impl Engine {
         let edge = matches!(b.pattern.first(), Some(Step::Edge { .. }));
         let target = self.target.clone().map(|t| Target { keep_focus: edge, ..t });
         let (mut vars, pos) = (self.vars.clone(), self.last_pos);
-        insert_path_bounds(&mut vars, &self.path);
+        // 只有画出来的手势才有范围；按住左键加滚轮、屏幕边缘等触发时，path 还是上一个手势的
+        if b.pattern.iter().any(|s| matches!(s, Step::Trace { .. } | Step::Shape { .. })) {
+            insert_path_bounds(&mut vars, &self.path);
+        }
         if let Some(action) = self.prepare_action(b.action.clone(), target.clone(), vars.clone(), pos) {
             self.host.execute(action, target, vars, pos);
         }

@@ -48,6 +48,7 @@ pub(super) unsafe fn visible_windows() -> Vec<Rect> {
 /// 本程序点击穿透的窗口（轨迹、手势名、提示）刚触发时可能还在屏幕上，抓屏这一下排除它们，
 /// 录屏软件平时照常能录到轨迹。系统不支持排除（Windows 10 2004 之前）就等它们淡出。
 pub(super) unsafe fn capture(vr: Rect) -> Result<Vec<u32>, String> {
+    let mut dib = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create capture buffer")?;
     let overlays: Vec<HWND> = crate::targeting::all_top_windows().into_iter().filter(|&h| own(h) && IsWindowVisible(h).as_bool() && click_through(h)).collect();
     let exclude = |affinity| {
         let failed = overlays.iter().filter(|&&h| SetWindowDisplayAffinity(h, affinity).inspect_err(|e| crate::log!("自定义截图：设置窗口抓屏排除失败：{e}")).is_err());
@@ -60,7 +61,6 @@ pub(super) unsafe fn capture(vr: Rect) -> Result<Vec<u32>, String> {
         let _ = DwmFlush();
         let _ = DwmFlush();
     }
-    let mut dib = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create capture buffer")?;
     let screen = GetDC(None);
     let ok = BitBlt(dib.dc, 0, 0, vr.w, vr.h, Some(screen), vr.x, vr.y, ROP_CODE(SRCCOPY.0 | CAPTUREBLT.0));
     ReleaseDC(None, screen);

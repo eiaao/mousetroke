@@ -106,6 +106,12 @@ fn shapes_follow_the_mouse_and_shift_constrains() {
     let mut r = new(Tool::Rect, (10, 10));
     r.update((40, 20), true);
     assert_eq!(r.pts, vec![(10, 10), (40, 40)]);
+    r.update((40, 10), true);
+    assert_eq!(r.pts, vec![(10, 10), (40, 40)], "横着拖也是正方形");
+    r.update((10, -20), true);
+    assert_eq!(r.pts, vec![(10, 10), (40, -20)], "竖着拖也是正方形");
+    r.update((10, 10), true);
+    assert!(!r.is_visible(), "原地不动仍是空的");
     let mut a = new(Tool::Arrow, (0, 0));
     a.update((100, 8), true);
     assert_eq!(a.pts, vec![(0, 0), (100, 0)]);

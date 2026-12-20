@@ -117,7 +117,9 @@ impl Mark {
 
 fn square(a: (i32, i32), p: (i32, i32)) -> (i32, i32) {
     let d = (p.0 - a.0).abs().max((p.1 - a.1).abs());
-    (a.0 + d * (p.0 - a.0).signum(), a.1 + d * (p.1 - a.1).signum())
+    // 横着或竖着拖时另一边没有方向：按向右、向下算，免得边长成 0
+    let dir = |v: i32| if v < 0 { -1 } else { 1 };
+    (a.0 + d * dir(p.0 - a.0), a.1 + d * dir(p.1 - a.1))
 }
 
 fn snap45(a: (i32, i32), p: (i32, i32)) -> (i32, i32) {

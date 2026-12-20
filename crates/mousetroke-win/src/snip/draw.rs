@@ -70,6 +70,8 @@ pub(super) fn mark_bounds(m: &Mark, origin: (i32, i32), scale: f64) -> Rect {
         }
         Tool::Arrow => (m.bounds(), (w * 5.0) as i32 + 2),
         Tool::Blur => (m.bounds(), 0),
+        // 方头笔帽斜放时伸出半个对角线
+        Tool::Marker => (m.bounds(), (w * std::f32::consts::FRAC_1_SQRT_2).ceil() as i32 + 2),
         _ => (m.bounds(), (w / 2.0).ceil() as i32 + 2),
     };
     Rect::new(b.x - origin.0, b.y - origin.1, b.w, b.h).inflate(pad)

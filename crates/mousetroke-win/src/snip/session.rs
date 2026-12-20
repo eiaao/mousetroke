@@ -160,17 +160,18 @@ impl Session {
     }
 
     /// 换选区：标注画布按新选区重建。
+    /// 只在还没有标注时换选区，撤销重做记录跟着画布一起清掉。
     pub(super) fn set_sel(&mut self, r: Option<Rect>) {
         let old = self.sel.unwrap_or_default();
         self.sel = r;
         self.selected = None;
         self.canvas = None;
+        self.marks = Marks::default();
         self.refresh(Some(old.union(&r.unwrap_or_default())));
     }
 
     /// 选好区域、清掉标注（Ctrl+A、R）。
     fn reselect(&mut self, r: Rect) {
-        self.marks = Marks::default();
         self.drawing = None;
         self.tool = None;
         self.mode = Mode::Selected;
@@ -349,7 +350,6 @@ impl Session {
             }
             Mode::Idle | Mode::Pending { .. } => self.finish = Some(Finish::Cancel),
             _ => {
-                self.marks = Marks::default();
                 self.mode = Mode::Idle;
                 self.bar_hover = None;
                 self.hover = self.pick(self.cursor);
@@ -372,6 +372,10 @@ impl Session {
     }
 
     pub(super) fn on_wheel(&mut self, up: bool) {
+        // 拖动中不改：松手时会按拖动前的样子写回
+        if matches!(self.mode, Mode::Grab { .. }) {
+            return;
+        }
         if self.tool.is_some() || self.selected.is_some() {
             self.size = self.size.step(up);
             self.restyle();
