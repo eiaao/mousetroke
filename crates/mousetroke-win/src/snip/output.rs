@@ -21,10 +21,10 @@ pub(super) fn output(image: &sk::Pixmap, path: Option<&std::path::Path>) {
 pub(super) fn output_text(image: &sk::Pixmap, engine: OcrEngine) {
     match crate::ocr::recognize(image.data(), image.width(), image.height(), engine) {
         Ok(text) if text.is_empty() => mousetroke_engine::push_toast(t(keys::OCR_EMPTY).to_string(), 2000),
-        Ok(text) => {
-            crate::input::set_clipboard_text(&text);
+        Ok(text) if crate::input::set_clipboard_text(&text) => {
             mousetroke_engine::push_toast(tf(keys::OCR_COPIED, &[("text", &mousetroke_core::ocr::preview(&text, 40))]), 2400);
         }
+        Ok(_) => mousetroke_engine::push_toast(tf(keys::OCR_FAILED, &[("error", "Copy to clipboard")]), 3200),
         Err(e) => {
             crate::log!("文字识别失败：{e}");
             mousetroke_engine::push_toast(tf(keys::OCR_FAILED, &[("error", &e)]), 3200);

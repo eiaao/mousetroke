@@ -125,8 +125,8 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
         let _ = ShowWindow(hwnd, SW_HIDE);
         if finish == Finish::Pin {
             // 钉的是标注后的画面，放在选区原来的位置
-            if let Some((image, sel)) = with(|s| s.image().zip(s.sel)).flatten() {
-                pin::pin(image, (sel.x, sel.y));
+            if let Some(((image, original), sel)) = with(|s| s.image().zip(s.original()).zip(s.sel)).flatten() {
+                pin::pin(image, original, (sel.x, sel.y));
                 remember(sel);
             }
             break;

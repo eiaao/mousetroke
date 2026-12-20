@@ -96,6 +96,7 @@ mod tests {
     #[test]
     #[ignore = "需要本机的识别引擎"]
     fn live_engines() {
+        println!("max {:?}", windows::Media::Ocr::OcrEngine::MaxImageDimension());
         let (img, w, h) = sample();
         for engine in [OcrEngine::System, OcrEngine::WeChat, OcrEngine::WeChat, OcrEngine::Auto] {
             let started = std::time::Instant::now();

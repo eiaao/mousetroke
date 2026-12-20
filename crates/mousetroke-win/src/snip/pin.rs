@@ -7,6 +7,8 @@ use super::*;
 
 struct Pin {
     image: sk::Pixmap,
+    /// 不含标注的原图，识别文字用。
+    original: sk::Pixmap,
     dib: Dib,
     zoom: f64,
     alpha: u8,
@@ -16,10 +18,10 @@ thread_local! {
     static PIN: RefCell<Option<Pin>> = const { RefCell::new(None) };
 }
 
-/// 把 `image`（BGRA）钉在屏幕上，左上角在 `at`（物理像素）。
-pub(super) fn pin(image: sk::Pixmap, at: (i32, i32)) {
+/// 把 `image`（BGRA，含标注）钉在屏幕上，左上角在 `at`（物理像素）；`original` 是不含标注的原图。
+pub(super) fn pin(image: sk::Pixmap, original: sk::Pixmap, at: (i32, i32)) {
     let spawned = std::thread::Builder::new().name("snip-pin".into()).spawn(move || {
-        if let Err(e) = unsafe { run(image, at) } {
+        if let Err(e) = unsafe { run(image, original, at) } {
             crate::log!("钉图失败：{e}");
         }
     });
@@ -28,7 +30,7 @@ pub(super) fn pin(image: sk::Pixmap, at: (i32, i32)) {
     }
 }
 
-unsafe fn run(image: sk::Pixmap, (x, y): (i32, i32)) -> Result<(), String> {
+unsafe fn run(image: sk::Pixmap, original: sk::Pixmap, (x, y): (i32, i32)) -> Result<(), String> {
     let (w, h) = (image.width(), image.height());
     let mut dib = Dib::new(w, h).ok_or("Create pin buffer")?;
     for (d, s) in dib.px().iter_mut().zip(image.data().chunks_exact(4)) {
@@ -40,7 +42,7 @@ unsafe fn run(image: sk::Pixmap, (x, y): (i32, i32)) -> Result<(), String> {
     RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance, lpszClassName: class, ..Default::default() });
     let hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED, class, w!("Mousetroke"), WS_POPUP, x, y, w as i32, h as i32, None, None, Some(instance), None)
         .map_err(|e| format!("Create pin window: {e}"))?;
-    PIN.with(|p| *p.borrow_mut() = Some(Pin { image, dib, zoom: 1.0, alpha: 255 }));
+    PIN.with(|p| *p.borrow_mut() = Some(Pin { image, original, dib, zoom: 1.0, alpha: 255 }));
     let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
     let _ = ShowWindow(hwnd, SW_SHOW);
     let _ = SetForegroundWindow(hwnd);
@@ -112,8 +114,8 @@ unsafe fn menu(hwnd: HWND, (x, y): (i32, i32)) {
             }
         }
         OCR => {
-            if let Some(image) = image() {
-                output_text(&image, OcrEngine::Auto);
+            if let Some(original) = PIN.with(|p| p.borrow().as_ref().map(|p| p.original.clone())) {
+                output_text(&original, OcrEngine::Auto);
             }
         }
         ACTUAL => {

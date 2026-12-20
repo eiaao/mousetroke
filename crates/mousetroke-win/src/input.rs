@@ -894,25 +894,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SW_SHOWMAXIMIZED,
 };
 
-/// 写入剪贴板文本。
-pub fn set_clipboard_text(text: &str) {
-    unsafe {
-        if OpenClipboard(None).is_err() {
-            return;
-        }
-        let _ = EmptyClipboard();
-        let wide: Vec<u16> = text.encode_utf16().chain([0]).collect();
-        let bytes = wide.len() * 2;
-        if let Ok(hglobal) = GlobalAlloc(GMEM_MOVEABLE, bytes) {
-            let dst = GlobalLock(hglobal) as *mut u16;
-            if !dst.is_null() {
-                std::ptr::copy_nonoverlapping(wide.as_ptr(), dst, wide.len());
-                let _ = GlobalUnlock(hglobal);
-                let _ = SetClipboardData(13 /* CF_UNICODETEXT */, Some(HANDLE(hglobal.0)));
-            }
-        }
-        let _ = CloseClipboard();
-    }
+/// 写入剪贴板文本；剪贴板被占用时稍等重试，返回是否写入。
+pub fn set_clipboard_text(text: &str) -> bool {
+    let bytes: Vec<u8> = text.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
+    set_clipboard_formats(&[(13 /* CF_UNICODETEXT */, &bytes)])
 }
 
 /// 按类名/标题（可正则）枚举全部匹配的可见顶层窗口（Lua find_win_* 用）。
@@ -1453,10 +1438,7 @@ mod selection_capture_tests {
         for path in listing(&tabs).unwrap_or_default() {
             let _ = std::fs::remove_file(path);
         }
-        match saved {
-            Some(text) => super::set_clipboard_text(&text),
-            None => super::set_clipboard_text(""),
-        }
+        super::set_clipboard_text(saved.as_deref().unwrap_or(""));
         let Some(captured) = result else {
             eprintln!("记事本没有成为前台窗口（前台是 {exe}），跳过");
             return;
