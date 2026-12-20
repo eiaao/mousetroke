@@ -90,6 +90,7 @@ Verwenden Sie diese Platzhalter in **URL öffnen → URL**, **Befehl ausführen*
 | `%MS_WIN_NAME%` | Titel des Zielfensters; der Mac holt ihn bei Bedarf über Bedienungshilfen. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Bildschirmkoordinaten beim Gestenstart. |
 | `%MS_MOUSE_Y_FLIP%` | Unterkante des virtuellen Bildschirms minus der Y-Koordinate beim Gestenstart. |
+| `%MS_GESTURE_LEFT%`, `%MS_GESTURE_TOP%`, `%MS_GESTURE_RIGHT%`, `%MS_GESTURE_BOTTOM%` | Linke, obere, rechte und untere Bildschirmkoordinate des Rahmens um die Gestenspur (rechts und unten einschließlich); nur beim Ausführen einer Geste gesetzt. |
 | `%MS_TARGET_MODE%` | Immer `UnderCursor`; bleibt für ältere Skripte erhalten. |
 
 Nicht verfügbare Zielvariablen können fehlen; unbekannte Platzhalter bleiben unverändert. Nur markierter Text wird in einer URL-Vorlage automatisch URL-kodiert. Andere Ersetzungen werden unverändert eingefügt. Lua nutzt [Einstiegsargumente](lua-basics.md#einstiegsargumente) und `ms`-Funktionen statt der Platzhalterersetzung.

@@ -18,6 +18,23 @@ struct DocText {
     elevate_note: &'static str,
 }
 
+/// 选填参数（留空用内置默认值）。
+fn optional_text(lang: Lang) -> &'static str {
+    match lang {
+        Lang::EnUs | Lang::QpsPloc => "optional",
+        Lang::ZhCn => "选填",
+        Lang::ZhTw => "選填",
+        Lang::DeDe => "optional",
+        Lang::EsEs => "opcional",
+        Lang::FrFr => "facultatif",
+        Lang::ItIt => "facoltativo",
+        Lang::JaJp => "任意",
+        Lang::KoKr => "선택",
+        Lang::PtBr => "opcional",
+        Lang::RuRu => "необязательно",
+    }
+}
+
 fn localized_text(lang: Lang) -> DocText {
     let (headings, required, default, search_default, visible_when, elevate_note) = match lang {
         Lang::EnUs | Lang::QpsPloc => (
@@ -129,7 +146,9 @@ fn parameters(preset: &Preset, lang: Lang, catalog: &BTreeMap<String, String>) -
             } else {
                 format!("`{}`", cell(default))
             };
-            let detail = if default.is_empty() {
+            let detail = if matches!(param.default, ParamDefault::Optional) {
+                optional_text(lang).into()
+            } else if default.is_empty() {
                 text.required.into()
             } else if matches!(param.default, ParamDefault::SearchEngine) {
                 text.search_default.into()

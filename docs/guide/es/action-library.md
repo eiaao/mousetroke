@@ -122,6 +122,7 @@ Las tablas siguientes se generan a partir del registro e incluyen las 87 entrada
 | Recorte<br>`capture.region` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
 | Capturar y guardar pantalla<br>`capture.screen` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
 | Herramientas de captura y grabación<br>`capture.tool` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
+| Captura de pantalla personalizada<br>`capture.snip` | Selecciona una región o haz clic en una ventana, anótala o toma colores, y luego cópiala o guárdala como PNG. | Selección inicial (`selection`): Seleccionar manualmente (`snip_manual`) / Área dibujada por el gesto (ajustable) (`snip_gesture`) / Copiar directamente el área dibujada por el gesto (`snip_gesture_copy`); predeterminado: Seleccionar manualmente<br>Carpeta de guardado rápido (Ctrl+Shift+S; vacío = «Imágenes\Mousetroke») (`folder`): opcional | ✓ | Esta acción solo es compatible con Windows. |
 | Historial del portapapeles<br>`desktop.clipboard_history` | Abrir el historial del portapapeles. | — | ✓ | Esta acción solo es compatible con Windows. |
 | Emojis y símbolos<br>`desktop.emoji` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
 | Centro de notificaciones<br>`desktop.notifications` | Abrir el Centro de notificaciones. | — | ✓ | Esta acción solo es compatible con Windows. |

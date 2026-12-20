@@ -1626,7 +1626,11 @@ impl Engine {
         // 边缘捕获回落到的普通手势照常先激活鼠标下的窗口（#159）。
         let edge = matches!(b.pattern.first(), Some(Step::Edge { .. }));
         let target = self.target.clone().map(|t| Target { keep_focus: edge, ..t });
-        let (vars, pos) = (self.vars.clone(), self.last_pos);
+        let (mut vars, pos) = (self.vars.clone(), self.last_pos);
+        // 只有画出来的手势才有范围；按住左键加滚轮、屏幕边缘等触发时，path 还是上一个手势的
+        if b.pattern.iter().any(|s| matches!(s, Step::Trace { .. } | Step::Shape { .. })) {
+            insert_path_bounds(&mut vars, &self.path);
+        }
         if let Some(action) = self.prepare_action(b.action.clone(), target.clone(), vars.clone(), pos) {
             self.host.execute(action, target, vars, pos);
         }
@@ -1895,6 +1899,15 @@ impl Engine {
 }
 
 // ---------------------------------------------------------------- 变量与执行
+
+/// 手势轨迹的外框（屏幕坐标，含右下边界），供“自定义截图”按手势范围选区，也可在命令里用。
+fn insert_path_bounds(vars: &mut Vars, path: &[(f64, f64)]) {
+    let Some(&(x, y)) = path.first() else { return };
+    let (l, t, r, b) = path.iter().fold((x, y, x, y), |(l, t, r, b), &(x, y)| (l.min(x), t.min(y), r.max(x), b.max(y)));
+    for (name, v) in [("MS_GESTURE_LEFT", l), ("MS_GESTURE_TOP", t), ("MS_GESTURE_RIGHT", r), ("MS_GESTURE_BOTTOM", b)] {
+        vars.insert(name.into(), (v.round() as i64).to_string());
+    }
+}
 
 impl Engine {
     /// 手势开始时构建变量上下文（惰性变量在执行时再取）。

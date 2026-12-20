@@ -131,6 +131,8 @@ pub enum NativePreset {
     AppVolume(LevelOp),
     /// 默认录音设备的音量。
     MicVolume(LevelOp),
+    /// 自定义截图（仅 Windows）。
+    Snip,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,6 +167,19 @@ pub enum NativeAction {
     /// `app`：程序路径或文件名；`None` 为手势作用的程序。
     AppVolume { app: Option<String>, change: LevelChange },
     MicVolume(LevelChange),
+    /// 自定义截图：框选、标注、复制或保存。`folder`：快速保存的文件夹，`None` 为“图片\Mousetroke”。
+    Snip { folder: Option<String>, selection: SnipSelection },
+}
+
+/// 自定义截图的初始选区。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SnipSelection {
+    /// 打开后自己框选。
+    Manual,
+    /// 以手势轨迹的外框为选区，可继续调整。
+    Gesture,
+    /// 按手势轨迹的外框直接复制，不显示截图界面。
+    GestureCopy,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -232,6 +247,7 @@ impl NativeAction {
             Self::Floater(FloaterOp::Hide) => "mousetroke.floater_hide",
             Self::Floater(FloaterOp::Toggle) => "mousetroke.floater_toggle",
             Self::Effect(effect) => effect.preset_id(),
+            Self::Snip { .. } => "capture.snip",
         }
     }
 

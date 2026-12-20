@@ -90,6 +90,7 @@ Windows 亮度每次增減 10 個百分點，使用 DDC/CI，失敗時改用 WMI
 | `%MS_WIN_NAME%` | 目標視窗標題，Mac 視需要透過輔助功能讀取。 |
 | `%MS_MOUSE_X%`、`%MS_MOUSE_Y%` | 手勢開始時的螢幕座標。 |
 | `%MS_MOUSE_Y_FLIP%` | 虛擬螢幕底部座標減去手勢開始時的 Y 座標。 |
+| `%MS_GESTURE_LEFT%`、`%MS_GESTURE_TOP%`、`%MS_GESTURE_RIGHT%`、`%MS_GESTURE_BOTTOM%` | 手勢軌跡外框的左、上、右、下螢幕座標（含右下邊界），手勢執行時才有。 |
 | `%MS_TARGET_MODE%` | 固定為 `UnderCursor`，保留給舊指令碼。 |
 
 沒有目標時部分變數可能不存在，未定義的預留位置原樣保留。網址範本只有選取文字會自動 URL 編碼，其他變數直接插入。Lua 請使用[入口參數](lua-basics.md#入口參數)和 `ms` 函式，不使用預留位置替換。

@@ -34,6 +34,7 @@ pub mod preset_datetime;
 pub mod preset_layout;
 pub mod preset_power;
 pub mod preset_text;
+mod snip;
 pub mod targeting;
 mod toast;
 pub mod tray;

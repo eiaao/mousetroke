@@ -91,7 +91,7 @@ export interface ActionPreset {
   description_key: string;
   aliases_key: string;
   platform_notes?: { windows: string | null; macos: string | null };
-  params: { name: string; label_key: string; kind: PresetParamKind; visible_when?: { param: string; equals: string } | null; default: { kind: "literal"; value: string } | { kind: "search_engine" } }[];
+  params: { name: string; label_key: string; kind: PresetParamKind; visible_when?: { param: string; equals: string } | null; default: { kind: "literal"; value: string } | { kind: "search_engine" } | { kind: "optional" } }[];
   windows: PresetImplementation;
   macos: PresetImplementation;
   advanced_expansion: { windows: boolean; macos: boolean; reason_key: string };

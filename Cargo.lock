@@ -2103,6 +2103,7 @@ dependencies = [
  "mousetroke-labs",
  "mousetroke-lua",
  "regex",
+ "resvg",
  "serde",
  "serde_json",
  "windows",

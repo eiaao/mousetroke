@@ -122,6 +122,7 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 87 entrad
 | Recorte<br>`capture.region` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Capturar e salvar tela<br>`capture.screen` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Ferramentas de captura e gravação<br>`capture.tool` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
+| Captura de tela personalizada<br>`capture.snip` | Selecione uma região ou clique em uma janela, anote ou capture cores e depois copie ou salve como PNG. | Seleção inicial (`selection`): Selecionar manualmente (`snip_manual`) / Área desenhada pelo gesto (ajustável) (`snip_gesture`) / Copiar direto a área desenhada pelo gesto (`snip_gesture_copy`); padrão: Selecionar manualmente<br>Pasta de salvamento rápido (Ctrl+Shift+S; vazio = “Imagens\Mousetroke”) (`folder`): opcional | ✓ | Esta ação só é compatível com Windows. |
 | Histórico da área de transferência<br>`desktop.clipboard_history` | Abrir o histórico da área de transferência. | — | ✓ | Esta ação só é compatível com Windows. |
 | Emojis e símbolos<br>`desktop.emoji` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Central de notificações<br>`desktop.notifications` | Abrir a Central de Notificações. | — | ✓ | Esta ação só é compatível com Windows. |

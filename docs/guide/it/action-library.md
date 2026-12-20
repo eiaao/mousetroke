@@ -122,6 +122,7 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 87 voci. ✓
 | Ritaglio<br>`capture.region` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
 | Cattura e salva lo schermo<br>`capture.screen` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
 | Strumenti di cattura e registrazione<br>`capture.tool` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
+| Screenshot personalizzato<br>`capture.snip` | Seleziona un’area o fai clic su una finestra, annotala o preleva i colori, poi copiala o salvala come PNG. | Selezione iniziale (`selection`): Seleziona manualmente (`snip_manual`) / Area disegnata dal gesto (modificabile) (`snip_gesture`) / Copia subito l'area disegnata dal gesto (`snip_gesture_copy`); predefinito: Seleziona manualmente<br>Cartella di salvataggio rapido (Ctrl+Shift+S; vuoto = «Immagini\Mousetroke») (`folder`): facoltativo | ✓ | Questa azione è supportata solo su Windows. |
 | Cronologia appunti<br>`desktop.clipboard_history` | Apri la cronologia degli appunti. | — | ✓ | Questa azione è supportata solo su Windows. |
 | Emoji e simboli<br>`desktop.emoji` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
 | Centro notifiche<br>`desktop.notifications` | Apri il Centro Notifiche. | — | ✓ | Questa azione è supportata solo su Windows. |

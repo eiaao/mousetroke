@@ -275,7 +275,7 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
         PreparedAction::Advanced(action) => action,
         PreparedAction::Native(action) => {
             let id = action.id();
-            if let Err(error) = crate::preset_actions::execute(action, target.as_ref()) {
+            if let Err(error) = crate::preset_actions::execute(action, target.as_ref(), &vars) {
                 mousetroke_engine::report_action_failure(id, &error);
             }
             return;

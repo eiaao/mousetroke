@@ -90,6 +90,7 @@ Use these placeholders in **Open a URL → URL**, **Run a command**, and **Open 
 | `%MS_WIN_NAME%` | Target window title; Mac fetches it through Accessibility when needed. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Gesture-start screen coordinates. |
 | `%MS_MOUSE_Y_FLIP%` | Virtual-screen bottom coordinate minus the gesture-start Y coordinate. |
+| `%MS_GESTURE_LEFT%`, `%MS_GESTURE_TOP%`, `%MS_GESTURE_RIGHT%`, `%MS_GESTURE_BOTTOM%` | Left, top, right and bottom screen coordinates of the gesture trail’s bounding box (right and bottom inclusive); set only when a gesture runs. |
 | `%MS_TARGET_MODE%` | Always `UnderCursor`; kept for older scripts. |
 
 Unavailable target variables may be absent; unknown placeholders remain unchanged. Only selected text receives automatic URL encoding in a URL template. Other substitutions are inserted as-is. Lua uses [entry arguments](lua-basics.md#entry-arguments) and `ms` functions instead of placeholder expansion.

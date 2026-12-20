@@ -90,6 +90,7 @@ Utilisez ces espaces réservés dans **Ouvrir une URL → URL**, **Exécuter une
 | `%MS_WIN_NAME%` | Titre de la fenêtre cible ; Mac le récupère via l’Accessibilité quand nécessaire. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Coordonnées à l’écran au début du geste. |
 | `%MS_MOUSE_Y_FLIP%` | Coordonnée basse de l’écran virtuel moins la coordonnée Y de départ du geste. |
+| `%MS_GESTURE_LEFT%`, `%MS_GESTURE_TOP%`, `%MS_GESTURE_RIGHT%`, `%MS_GESTURE_BOTTOM%` | Coordonnées à l’écran gauche, haut, droite et bas du cadre englobant le tracé du geste (droite et bas inclus) ; définies uniquement à l’exécution d’un geste. |
 | `%MS_TARGET_MODE%` | Toujours `UnderCursor` ; conservé pour les anciens scripts. |
 
 Les variables de cible indisponibles peuvent être absentes ; les espaces réservés inconnus restent inchangés. Seul le texte sélectionné reçoit un encodage URL automatique dans un modèle d’URL. Les autres substitutions sont insérées telles quelles. Lua utilise les [arguments d’entrée](lua-basics.md#arguments-dentrée) et les fonctions `ms` plutôt que le développement d’espaces réservés.

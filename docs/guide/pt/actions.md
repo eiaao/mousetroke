@@ -90,6 +90,7 @@ Use estes espaços reservados em **Abrir uma URL → URL**, **Executar um comand
 | `%MS_WIN_NAME%` | Título da janela alvo; o Mac o obtém pela Acessibilidade quando necessário. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Coordenadas de tela no início do gesto. |
 | `%MS_MOUSE_Y_FLIP%` | Coordenada inferior da tela virtual menos a coordenada Y do início do gesto. |
+| `%MS_GESTURE_LEFT%`, `%MS_GESTURE_TOP%`, `%MS_GESTURE_RIGHT%`, `%MS_GESTURE_BOTTOM%` | Coordenadas de tela esquerda, superior, direita e inferior da caixa delimitadora do traço do gesto (direita e inferior inclusas); definidas apenas quando um gesto é executado. |
 | `%MS_TARGET_MODE%` | Sempre `UnderCursor`; mantido para scripts antigos. |
 
 Variáveis de alvo indisponíveis podem estar ausentes; espaços reservados desconhecidos permanecem inalterados. Somente o texto selecionado recebe codificação automática de URL em um modelo de URL. As demais substituições são inseridas como estão. O Lua usa os [argumentos de entrada](lua-basics.md#argumentos-de-entrada) e as funções de `ms` em vez da expansão de espaços reservados.
