@@ -123,6 +123,7 @@ order: 5.5
 | 画面全体を撮影して保存<br>`capture.screen` | システム機能。一部の動作はシステムのショートカット設定によります。 | — | ✓ | ✓ |
 | スクリーンショットと収録ツール<br>`capture.tool` | システム機能。一部の動作はシステムのショートカット設定によります。 | — | ✓ | ✓ |
 | カスタムスクリーンショット<br>`capture.snip` | 範囲を選択するかウィンドウをクリックして、注釈の追加や色の取得をしてから、コピーまたは PNG として保存します。 | 最初の選択範囲 (`selection`): 自分で範囲選択 (`snip_manual`) / ジェスチャーで描いた範囲（調整可） (`snip_gesture`) / ジェスチャーの範囲をそのままコピー (`snip_gesture_copy`); 既定値: 自分で範囲選択<br>クイック保存先（Ctrl+Shift+S、空欄なら「ピクチャ\Mousetroke」） (`folder`): 任意 | ✓ | このアクションはWindowsのみ対応です。 |
+| 文字を認識<br>`capture.ocr` | 画面上の範囲にある文字を認識してコピーします。ジェスチャーで描いた範囲をそのまま使うことも、自分で範囲を選ぶこともできます。 | 最初の選択範囲 (`selection`): ジェスチャーの範囲をそのまま認識 (`ocr_gesture`) / ジェスチャーで描いた範囲（調整可） (`snip_gesture`) / 自分で範囲選択 (`snip_manual`); 既定値: ジェスチャーの範囲をそのまま認識<br>OCR エンジン (`engine`): 自動 (利用できる場合は WeChat) (`ocr_auto`) / Windows 標準 (`ocr_system`) / WeChat (インストール済み WeChat の OCR コンポーネントを使用) (`ocr_wechat`); 既定値: 自動 (利用できる場合は WeChat) | ✓ | このアクションはWindowsのみ対応です。 |
 | クリップボードの履歴<br>`desktop.clipboard_history` | クリップボードの履歴を開きます。 | — | ✓ | このアクションはWindowsのみ対応です。 |
 | 絵文字と記号<br>`desktop.emoji` | システム機能。一部の動作はシステムのショートカット設定によります。 | — | ✓ | ✓ |
 | 通知センター<br>`desktop.notifications` | 通知センターを開きます。 | — | ✓ | このアクションはWindowsのみ対応です。 |

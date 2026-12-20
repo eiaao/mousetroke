@@ -192,6 +192,8 @@ fn icon(b: Button) -> &'static str {
         Button::Undo => r#"<path d="M5 9H12Q16 9 16 12.5Q16 16 12 16H8M8 6L5 9L8 12"/>"#,
         Button::Redo => r#"<path d="M15 9H8Q4 9 4 12.5Q4 16 8 16H12M12 6L15 9L12 12"/>"#,
         Button::Close => r#"<path d="M5 5L15 15M15 5L5 15"/>"#,
+        Button::Pin => r#"<path d="M7.5 3.5H12.5M8.5 3.5L8 9L5.5 11.5H14.5L12 9L11.5 3.5M10 11.5V16.5"/>"#,
+        Button::Ocr => r#"<path d="M3.5 7V3.5H7M13 3.5H16.5V7M16.5 13V16.5H13M7 16.5H3.5V13M7 7H13M10 7V13.5"/>"#,
         Button::Save => r#"<path d="M10 3.5V12M6.5 8.5L10 12L13.5 8.5M4 12.5V16H16V12.5"/>"#,
         Button::Copy => r#"<path d="M4 10.5L8 14.5L16.5 5.5"/>"#,
     }

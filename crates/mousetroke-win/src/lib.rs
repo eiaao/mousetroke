@@ -23,6 +23,7 @@ mod floater;
 pub mod fx;
 pub mod hooks;
 mod labs;
+mod ocr;
 pub mod input;
 pub mod keycapture;
 pub mod log;

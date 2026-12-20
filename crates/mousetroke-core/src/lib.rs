@@ -35,6 +35,7 @@ pub mod library;
 pub mod keyseq;
 pub mod matcher;
 pub mod names;
+pub mod ocr;
 pub mod panel;
 pub mod presets;
 pub mod recognizer;

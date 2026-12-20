@@ -17,6 +17,21 @@ pub(super) fn output(image: &sk::Pixmap, path: Option<&std::path::Path>) {
     }
 }
 
+/// 识别图像里的文字并复制；没认出文字或出错时不动剪贴板，只提示。
+pub(super) fn output_text(image: &sk::Pixmap, engine: OcrEngine) {
+    match crate::ocr::recognize(image.data(), image.width(), image.height(), engine) {
+        Ok(text) if text.is_empty() => mousetroke_engine::push_toast(t(keys::OCR_EMPTY).to_string(), 2000),
+        Ok(text) => {
+            crate::input::set_clipboard_text(&text);
+            mousetroke_engine::push_toast(tf(keys::OCR_COPIED, &[("text", &mousetroke_core::ocr::preview(&text, 40))]), 2400);
+        }
+        Err(e) => {
+            crate::log!("文字识别失败：{e}");
+            mousetroke_engine::push_toast(tf(keys::OCR_FAILED, &[("error", &e)]), 3200);
+        }
+    }
+}
+
 fn save_png(image: &sk::Pixmap, path: &std::path::Path) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;

@@ -29,11 +29,15 @@ pub enum Button {
     Undo,
     Redo,
     Close,
+    /// 把截图钉在屏幕上。
+    Pin,
+    /// 识别选区里的文字并复制。
+    Ocr,
     Save,
     Copy,
 }
 
-pub const TOOLBAR: [Option<Button>; 15] = [
+pub const TOOLBAR: [Option<Button>; 17] = [
     Some(Button::Tool(Tool::Rect)),
     Some(Button::Tool(Tool::Ellipse)),
     Some(Button::Tool(Tool::Arrow)),
@@ -47,6 +51,8 @@ pub const TOOLBAR: [Option<Button>; 15] = [
     Some(Button::Redo),
     None,
     Some(Button::Close),
+    Some(Button::Pin),
+    Some(Button::Ocr),
     Some(Button::Save),
     Some(Button::Copy),
 ];

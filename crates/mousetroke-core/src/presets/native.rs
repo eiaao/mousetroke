@@ -1,6 +1,7 @@
 //! 原生预设的执行目标；不写入配置，也不冒充高级动作。
 use crate::{
     action_datetime::{self, LocalDateTime},
+    ocr::OcrEngine,
     schema::Action,
 };
 use serde::Serialize;
@@ -133,6 +134,8 @@ pub enum NativePreset {
     MicVolume(LevelOp),
     /// 自定义截图（仅 Windows）。
     Snip,
+    /// 识别文字（仅 Windows）。
+    Ocr,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -169,6 +172,8 @@ pub enum NativeAction {
     MicVolume(LevelChange),
     /// 自定义截图：框选、标注、复制或保存。`folder`：快速保存的文件夹，`None` 为“图片\Mousetroke”。
     Snip { folder: Option<String>, selection: SnipSelection },
+    /// 识别选区里的文字并复制。`selection` 的 `GestureCopy` 是按手势范围直接识别。
+    Ocr { engine: OcrEngine, selection: SnipSelection },
 }
 
 /// 自定义截图的初始选区。
@@ -248,6 +253,7 @@ impl NativeAction {
             Self::Floater(FloaterOp::Toggle) => "mousetroke.floater_toggle",
             Self::Effect(effect) => effect.preset_id(),
             Self::Snip { .. } => "capture.snip",
+            Self::Ocr { .. } => "capture.ocr",
         }
     }
 
