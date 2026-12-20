@@ -320,6 +320,11 @@ impl Session {
         match self.mode {
             Mode::Grab { .. } => self.release_grab(p),
             Mode::Drawing => self.end_stroke(),
+            // 选区没变（原地单击）：不重建画布，撤销重做记录留着
+            Mode::Adjust { from, .. } if self.sel == Some(from) => {
+                self.mode = Mode::Selected;
+                self.refresh(None);
+            }
             Mode::Pending { .. } | Mode::Selecting { .. } | Mode::Adjust { .. } => {
                 let r = if matches!(self.mode, Mode::Pending { .. }) { self.hover.take().or_else(|| self.pick(p)) } else { self.sel };
                 self.mode = Mode::Selected;
@@ -331,7 +336,7 @@ impl Session {
 
     /// 双击选区（没选工具、没选中图形）：复制并退出；其余当成单击。
     pub(super) fn on_double(&mut self, p: (i32, i32)) {
-        if self.mode == Mode::Selected && self.tool.is_none() && self.selected.is_none() && self.sel.is_some_and(|r| r.contains(p)) {
+        if self.mode == Mode::Selected && self.tool.is_none() && self.selected.is_none() && self.sel.is_some_and(|r| r.contains(p)) && !self.over_bar(p) {
             self.finish = Some(Finish::Copy);
         } else {
             self.on_down(p);
@@ -428,7 +433,9 @@ impl Session {
             0x25..=0x28 if has_sel && self.tool.is_none() && self.marks.items.is_empty() => {
                 let kind = if ctrl { Nudge::Grow } else if shift { Nudge::Shrink } else { Nudge::Move };
                 let r = self.sel.map(|s| model::nudge(&s, kind, dir, &self.vr));
-                self.set_sel(r);
+                if r != self.sel {
+                    self.set_sel(r);
+                }
             }
             0x10 if !repeat && mag => {
                 self.hex = !self.hex;
@@ -438,9 +445,13 @@ impl Session {
         }
     }
 
+    /// 鼠标在工具条或粗细颜色面板上。
+    fn over_bar(&self, p: (i32, i32)) -> bool {
+        self.bar().is_some_and(|b| b.rect.contains(p) || self.style(&b).is_some_and(|(s, _)| s.rect.contains(p)))
+    }
+
     pub(super) fn cursor_for(&self, p: (i32, i32)) -> PCWSTR {
-        let bar = self.bar();
-        if bar.as_ref().is_some_and(|b| b.rect.contains(p) || self.style(b).is_some_and(|(s, _)| s.rect.contains(p))) {
+        if self.over_bar(p) {
             return IDC_ARROW;
         }
         let resize = |Handle(x, y): Handle| match x * y {
