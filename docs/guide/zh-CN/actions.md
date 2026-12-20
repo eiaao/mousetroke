@@ -90,6 +90,7 @@ Windows 亮度每次增减 10 个百分点，使用 DDC/CI，失败时回退 WMI
 | `%MS_WIN_NAME%` | 目标窗口标题，Mac 按需通过辅助功能读取。 |
 | `%MS_MOUSE_X%`、`%MS_MOUSE_Y%` | 手势开始时的屏幕坐标。 |
 | `%MS_MOUSE_Y_FLIP%` | 虚拟屏幕底部坐标减去手势开始时的 Y 坐标。 |
+| `%MS_GESTURE_LEFT%`、`%MS_GESTURE_TOP%`、`%MS_GESTURE_RIGHT%`、`%MS_GESTURE_BOTTOM%` | 手势轨迹外框的左、上、右、下屏幕坐标（含右下边界），手势执行时才有。 |
 | `%MS_TARGET_MODE%` | 固定为 `UnderCursor`，保留给旧脚本。 |
 
 没有目标时部分变量可能不存在，未定义的占位符原样保留。网址模板只有选中文字会自动 URL 编码，其他变量直接插入。Lua 请使用[入口参数](lua-basics.md#入口参数)和 `ms` 函数，不使用占位符替换。

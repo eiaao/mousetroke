@@ -2873,3 +2873,14 @@ fn keys_after_a_left_wheel_action_pass_through() {
     assert_eq!(t.up(B::Left), Verdict::Pass);
     assert_eq!(t.executed(), ["vol_up"]);
 }
+
+#[test]
+fn path_bounds_become_gesture_vars() {
+    let mut vars = Vars::new();
+    insert_path_bounds(&mut vars, &[(100.0, 200.0), (340.4, 180.0), (90.0, 420.6)]);
+    let get = |k: &str| vars[k].clone();
+    assert_eq!((get("MS_GESTURE_LEFT"), get("MS_GESTURE_TOP"), get("MS_GESTURE_RIGHT"), get("MS_GESTURE_BOTTOM")), ("90".into(), "180".into(), "340".into(), "421".into()));
+    let mut empty = Vars::new();
+    insert_path_bounds(&mut empty, &[]);
+    assert!(empty.is_empty());
+}

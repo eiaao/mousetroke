@@ -1689,6 +1689,7 @@
   "preset.param.target_language": "翻訳先の言語",
   "preset.param.url": "URL",
   "preset.param.path": "パス",
+  "preset.param.snip_selection": "最初の選択範囲",
   "preset.param.snip_folder": "クイック保存先（Ctrl+Shift+S、空欄なら「ピクチャ\\Mousetroke」）",
   "preset.param.app": "アプリ",
   "preset.param.audio_target": "対象のアプリ",
@@ -1749,5 +1750,8 @@
   "snip.failed": "スクリーンショットに失敗しました：{error}",
   "snip.color_copied": "色 {color} をコピーしました",
   "snip.save_title": "スクリーンショットを保存",
-  "snip.png_filter": "PNG 画像"
+  "snip.png_filter": "PNG 画像",
+  "preset.choice.snip_manual": "自分で範囲選択",
+  "preset.choice.snip_gesture": "ジェスチャーで描いた範囲（調整可）",
+  "preset.choice.snip_gesture_copy": "ジェスチャーの範囲をそのままコピー"
 }

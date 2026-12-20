@@ -10,6 +10,7 @@
 use crate::labs::window::Dib;
 use crate::snip_draw::{self, BarState};
 use mousetroke_core::i18n::{keys, t, tf};
+use mousetroke_core::presets::native::SnipSelection;
 use mousetroke_core::snip::{self as model, Button, Handle, Mark, Marks, Nudge, Rect, Shape, Size, Tool, COLORS};
 use resvg::tiny_skia as sk;
 use std::cell::RefCell;
@@ -28,15 +29,18 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 /// 上次成功截图（复制或保存）的区域，按 R 恢复。
 static LAST: Mutex<Option<Rect>> = Mutex::new(None);
 
-/// 开始一次截图；已有截图会话时忽略。
-pub(crate) fn start(folder: Option<String>) -> Result<(), String> {
+/// 手势范围当选区时的最小边长（物理像素），更小的按自己框选处理。
+const MIN_STROKE_SELECTION: i32 = 10;
+
+/// 开始一次截图；已有截图会话时忽略。`stroke`：触发手势轨迹的外框。
+pub(crate) fn start(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>) -> Result<(), String> {
     if ACTIVE.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
     std::thread::Builder::new()
         .name("snip".into())
         .spawn(move || {
-            let result = unsafe { run(folder) };
+            let result = unsafe { run(folder, selection, stroke) };
             if let Err(e) = result {
                 crate::log!("自定义截图失败：{e}");
                 mousetroke_engine::push_toast(tf(keys::SNIP_FAILED, &[("error", &e)]), 2400);
@@ -138,7 +142,7 @@ fn with<R>(f: impl FnOnce(&mut Session) -> R) -> Option<R> {
     SESSION.with(|s| s.try_borrow_mut().ok().and_then(|mut s| s.as_mut().map(f)))
 }
 
-unsafe fn run(folder: Option<String>) -> Result<(), String> {
+unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>) -> Result<(), String> {
     let vr = Rect::new(
         GetSystemMetrics(SM_XVIRTUALSCREEN),
         GetSystemMetrics(SM_YVIRTUALSCREEN),
@@ -152,6 +156,30 @@ unsafe fn run(folder: Option<String>) -> Result<(), String> {
     let monitors = monitors();
     let windows = visible_windows();
     let shot = capture(vr)?;
+    let initial = match selection {
+        SnipSelection::Manual => None,
+        _ => {
+            let r = stroke.and_then(|r| r.intersect(&vr)).filter(|r| r.w >= MIN_STROKE_SELECTION && r.h >= MIN_STROKE_SELECTION);
+            if r.is_none() {
+                crate::log!("自定义截图：手势范围太小（{stroke:?}），改为自己框选");
+            }
+            r
+        }
+    };
+    if let (SnipSelection::GestureCopy, Some(sel)) = (selection, initial) {
+        // 直接复制：不显示截图界面，剪贴板仍要一个窗口做所有者
+        let hwnd = create_window(vr)?;
+        let image = snip_draw::crop(&shot, vr.w, Rect::new(sel.x - vr.x, sel.y - vr.y, sel.w, sel.h));
+        if let Some(image) = image {
+            output(&image, Some(hwnd), None);
+            if let Ok(mut last) = LAST.lock() {
+                *last = Some(sel);
+            }
+        }
+        let _ = DestroyWindow(hwnd);
+        crate::log!("自定义截图：按手势范围直接复制 {}×{}", sel.w, sel.h);
+        return Ok(());
+    }
     let back = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create screen buffer")?;
     let hwnd = create_window(vr)?;
     crate::log!("自定义截图：{}×{}，{} 个显示器，{} 个窗口，抓屏 {} ms", vr.w, vr.h, monitors.len(), windows.len(), started.elapsed().as_millis());
@@ -164,9 +192,9 @@ unsafe fn run(folder: Option<String>) -> Result<(), String> {
         windows,
         shot,
         back,
-        sel: None,
+        sel: initial,
         hover: None,
-        mode: Mode::Idle,
+        mode: if initial.is_some() { Mode::Selected } else { Mode::Idle },
         tool: None,
         color: COLORS[0],
         size: Size::Medium,
@@ -188,12 +216,13 @@ unsafe fn run(folder: Option<String>) -> Result<(), String> {
     };
     SESSION.with(|s| *s.borrow_mut() = Some(session));
     with(|s| {
-        s.hover = s.pick(s.cursor);
+        if s.sel.is_none() {
+            s.hover = s.pick(s.cursor);
+        }
         s.refresh(Some(s.vr));
     });
     let _ = ShowWindow(hwnd, SW_SHOW);
-    let _ = SetForegroundWindow(hwnd);
-    let _ = SetFocus(Some(hwnd));
+    activate(hwnd);
     if GetForegroundWindow() != hwnd {
         crate::log!("自定义截图：没能切到前台，键盘操作可能无效");
     }
@@ -221,7 +250,7 @@ unsafe fn run(folder: Option<String>) -> Result<(), String> {
                     _ => {
                         with(|s| s.finish = None);
                         let _ = ShowWindow(hwnd, SW_SHOW);
-                        let _ = SetForegroundWindow(hwnd);
+                        activate(hwnd);
                     }
                 }
             }
@@ -249,6 +278,22 @@ unsafe fn run(folder: Option<String>) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// 切到前台并拿到键盘焦点。截图在后台线程里开窗，系统的前台锁会拦下直接切换
+/// （不点一下鼠标，Esc 等按键都还发给原来的程序），所以先挂到当前前台线程的输入队列上再切。
+unsafe fn activate(hwnd: HWND) {
+    use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+    let fg = GetForegroundWindow();
+    let fg_thread = GetWindowThreadProcessId(fg, None);
+    let me = GetCurrentThreadId();
+    let attached = fg_thread != 0 && fg_thread != me && AttachThreadInput(me, fg_thread, true).as_bool();
+    let _ = BringWindowToTop(hwnd);
+    let _ = SetForegroundWindow(hwnd);
+    let _ = SetFocus(Some(hwnd));
+    if attached {
+        let _ = AttachThreadInput(me, fg_thread, false);
+    }
 }
 
 // ---------------------------------------------------------------- 系统信息与抓屏
@@ -299,8 +344,51 @@ unsafe fn visible_windows() -> Vec<Rect> {
     list
 }
 
+/// 本程序点击穿透的窗口（轨迹、手势名、提示）：刚触发时可能还在屏幕上，抓屏时排除。
+/// 只在抓屏这一下排除，录屏软件平时照常能录到轨迹。系统不支持排除（Windows 10 2004 之前）就等它们淡出。
+unsafe fn exclude_own_overlays(exclude: bool, windows: &mut Vec<HWND>) -> bool {
+    unsafe extern "system" fn visit(hwnd: HWND, data: LPARAM) -> windows::core::BOOL {
+        let list = &mut *(data.0 as *mut Vec<HWND>);
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        if pid == std::process::id() && IsWindowVisible(hwnd).as_bool() && ex & WS_EX_TRANSPARENT.0 as isize != 0 {
+            list.push(hwnd);
+        }
+        true.into()
+    }
+    if exclude {
+        let _ = EnumWindows(Some(visit), LPARAM(windows as *mut _ as isize));
+    }
+    let affinity = if exclude { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
+    let mut ok = true;
+    for &hwnd in windows.iter() {
+        if let Err(e) = SetWindowDisplayAffinity(hwnd, affinity) {
+            ok = false;
+            crate::log!("自定义截图：设置窗口抓屏排除失败：{e}");
+        }
+    }
+    ok
+}
+
 /// 整个虚拟屏截成 BGRA（带 CAPTUREBLT：分层窗口、半透明窗口也截进来）。
 unsafe fn capture(vr: Rect) -> Result<Vec<u32>, String> {
+    let mut own = Vec::new();
+    if exclude_own_overlays(true, &mut own) {
+        if !own.is_empty() {
+            // 等合成器按新设置出一帧
+            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
+            let _ = windows::Win32::Graphics::Dwm::DwmFlush();
+        }
+    } else {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    let result = capture_screen(vr);
+    exclude_own_overlays(false, &mut own);
+    result
+}
+
+unsafe fn capture_screen(vr: Rect) -> Result<Vec<u32>, String> {
     let mut dib = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create capture buffer")?;
     let screen = GetDC(None);
     let ok = BitBlt(dib.dc, 0, 0, vr.w, vr.h, Some(screen), vr.x, vr.y, ROP_CODE(SRCCOPY.0 | CAPTUREBLT.0));

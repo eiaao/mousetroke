@@ -90,6 +90,7 @@ Usa questi segnaposto in **Aprire un URL → URL**, **Eseguire un comando** e **
 | `%MS_WIN_NAME%` | Titolo della finestra bersaglio; su Mac viene letto tramite Accessibilità quando serve. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Coordinate sullo schermo dell'inizio del gesto. |
 | `%MS_MOUSE_Y_FLIP%` | Coordinata inferiore dello schermo virtuale meno la coordinata Y dell'inizio del gesto. |
+| `%MS_GESTURE_LEFT%`, `%MS_GESTURE_TOP%`, `%MS_GESTURE_RIGHT%`, `%MS_GESTURE_BOTTOM%` | Coordinate sullo schermo sinistra, superiore, destra e inferiore del riquadro che racchiude il tracciato del gesto (destra e inferiore incluse); presenti solo quando un gesto viene eseguito. |
 | `%MS_TARGET_MODE%` | Sempre `UnderCursor`; mantenuto per i vecchi script. |
 
 Le variabili del bersaglio non disponibili possono mancare; i segnaposto sconosciuti restano invariati. Solo il testo selezionato riceve la codifica URL automatica in un modello di URL. Le altre sostituzioni vengono inserite così come sono. Lua usa gli [argomenti di ingresso](lua-basics.md#argomenti-di-ingresso) e le funzioni di `ms` al posto dell'espansione dei segnaposto.

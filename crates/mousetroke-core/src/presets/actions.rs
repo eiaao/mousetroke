@@ -1,5 +1,5 @@
 //! 动作库：稳定 ID、选择器元数据与平台展开共用此表。
-use super::native::{FloaterOp, FunEffect, LayoutOp, LevelChange, LevelOp, NativeAction, NativePreset, PreparedAction, TextMethod};
+use super::native::{FloaterOp, FunEffect, LayoutOp, LevelChange, LevelOp, NativeAction, NativePreset, PreparedAction, SnipSelection, TextMethod};
 use crate::caps::Platform;
 use crate::i18n::Lang;
 use crate::schema::{Action, IfRunning, SendMode, WindowOpKind};
@@ -201,7 +201,10 @@ const MIC_SET_PARAMS: &[Param] = &[LEVEL_SET];
 const MIC_MUTE_PARAMS: &[Param] = &[Param { name: "restore", label_key: "preset.param.mic_restore", kind: ParamKind::Number { min: 1, max: 100, step: 1 }, default: ParamDefault::Literal("50"), visible_when: None }];
 const WEBSITE_PARAMS: &[Param] = &[Param { name: "url", label_key: "preset.param.url", kind: ParamKind::Url, default: ParamDefault::Literal("https://mousetroke.com/"), visible_when: None }];
 const FOLDER_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Literal(""), visible_when: None }];
-const SNIP_PARAMS: &[Param] = &[Param { name: "folder", label_key: "preset.param.snip_folder", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Optional, visible_when: None }];
+const SNIP_PARAMS: &[Param] = &[
+    Param { name: "selection", label_key: "preset.param.snip_selection", kind: ParamKind::Choice { choices: choices!["snip_manual", "snip_gesture", "snip_gesture_copy"] }, default: ParamDefault::Literal("snip_manual"), visible_when: None },
+    Param { name: "folder", label_key: "preset.param.snip_folder", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Optional, visible_when: None },
+];
 const FILE_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::File }, default: ParamDefault::Literal(""), visible_when: None }];
 const APP_PARAMS: &[Param] = &[
     Param { name: "app", label_key: "preset.param.app", kind: ParamKind::App, default: ParamDefault::Literal(""), visible_when: None },
@@ -571,6 +574,13 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
         NativePreset::MicVolume(op) => NativeAction::MicVolume(level_change(op, values)?),
         NativePreset::Snip => NativeAction::Snip {
             folder: values.get("folder").and_then(Value::as_str).map(str::trim).filter(|f| !f.is_empty()).map(Into::into),
+            // 早期配置没有这个参数：按自己框选
+            selection: match values.get("selection").and_then(Value::as_str).unwrap_or("snip_manual") {
+                "snip_manual" => SnipSelection::Manual,
+                "snip_gesture" => SnipSelection::Gesture,
+                "snip_gesture_copy" => SnipSelection::GestureCopy,
+                _ => return Err(invalid("selection")),
+            },
         },
     })
 }

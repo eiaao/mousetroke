@@ -90,6 +90,7 @@ Usa estos marcadores en **Abrir una URL → URL**, **Ejecutar un comando** y **A
 | `%MS_WIN_NAME%` | Título de la ventana objetivo; en Mac se obtiene mediante Accesibilidad cuando es necesario. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | Coordenadas de pantalla del inicio del gesto. |
 | `%MS_MOUSE_Y_FLIP%` | Coordenada inferior de la pantalla virtual menos la coordenada Y del inicio del gesto. |
+| `%MS_GESTURE_LEFT%`, `%MS_GESTURE_TOP%`, `%MS_GESTURE_RIGHT%`, `%MS_GESTURE_BOTTOM%` | Coordenadas de pantalla izquierda, superior, derecha e inferior del recuadro que envuelve el trazo del gesto (derecha e inferior incluidas); solo existen al ejecutar un gesto. |
 | `%MS_TARGET_MODE%` | Siempre `UnderCursor`; se conserva para scripts antiguos. |
 
 Las variables de objetivo no disponibles pueden faltar; los marcadores desconocidos quedan sin cambios. Solo el texto seleccionado recibe codificación de URL automática en una plantilla de URL. Las demás sustituciones se insertan tal cual. Lua usa los [argumentos de entrada](lua-basics.md#argumentos-de-entrada) y las funciones de `ms` en lugar de la expansión de marcadores.

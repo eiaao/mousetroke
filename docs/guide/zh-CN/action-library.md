@@ -122,7 +122,7 @@ order: 5.5
 | 截图<br>`capture.region` | 系统功能；部分行为取决于系统快捷键设置。 | — | ✓ | ✓ |
 | 截取全屏并保存<br>`capture.screen` | 系统功能；部分行为取决于系统快捷键设置。 | — | ✓ | ✓ |
 | 截图与录屏工具<br>`capture.tool` | 系统功能；部分行为取决于系统快捷键设置。 | — | ✓ | ✓ |
-| 自定义截图<br>`capture.snip` | 框选区域或点选窗口，可以标注、取色，然后复制或保存为 PNG。 | 快速保存位置（Ctrl+Shift+S，留空为“图片\Mousetroke”） (`folder`): 选填 | ✓ | 此动作仅支持 Windows。 |
+| 自定义截图<br>`capture.snip` | 框选区域或点选窗口，可以标注、取色，然后复制或保存为 PNG。 | 初始选区 (`selection`): 自己框选 (`snip_manual`) / 用手势画的范围（可再调整） (`snip_gesture`) / 按手势画的范围直接复制 (`snip_gesture_copy`); 默认 自己框选<br>快速保存位置（Ctrl+Shift+S，留空为“图片\Mousetroke”） (`folder`): 选填 | ✓ | 此动作仅支持 Windows。 |
 | 剪贴板历史<br>`desktop.clipboard_history` | 打开系统剪贴板历史。 | — | ✓ | 此动作仅支持 Windows。 |
 | 表情与符号面板<br>`desktop.emoji` | 系统功能；部分行为取决于系统快捷键设置。 | — | ✓ | ✓ |
 | 通知中心<br>`desktop.notifications` | 打开通知中心。 | — | ✓ | 此动作仅支持 Windows。 |

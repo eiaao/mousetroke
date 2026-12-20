@@ -3,7 +3,7 @@ use crate::{preset_datetime, preset_layout, preset_power, preset_text, targeting
 use mousetroke_core::presets::native::{LayoutOp, NativeAction, TextMethod};
 use std::time::Duration;
 
-pub(crate) fn execute(action: NativeAction, target: Option<&Target>) -> Result<(), String> {
+pub(crate) fn execute(action: NativeAction, target: Option<&Target>, vars: &mousetroke_core::vars::Vars) -> Result<(), String> {
     match action {
         NativeAction::Layout(op) => {
             let target = target.ok_or("Gesture target window is missing")?;
@@ -50,7 +50,14 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>) -> Result<(
             crate::brightness::adjust_contrast(i32::from(delta));
             Ok(())
         }
-        NativeAction::Snip { folder } => crate::snip::start(folder),
+        NativeAction::Snip { folder, selection } => {
+            let num = |k: &str| vars.get(k).and_then(|v| v.parse::<i32>().ok());
+            let stroke = match (num("MS_GESTURE_LEFT"), num("MS_GESTURE_TOP"), num("MS_GESTURE_RIGHT"), num("MS_GESTURE_BOTTOM")) {
+                (Some(l), Some(t), Some(r), Some(b)) => Some(mousetroke_core::snip::Rect::from_points((l, t), (r, b))),
+                _ => None,
+            };
+            crate::snip::start(folder, selection, stroke)
+        }
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())

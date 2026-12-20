@@ -1718,6 +1718,7 @@
   "preset.param.target_language": "Target language",
   "preset.param.url": "URL",
   "preset.param.path": "Path",
+  "preset.param.snip_selection": "Initial selection",
   "preset.param.snip_folder": "Quick save folder (Ctrl+Shift+S; empty = Pictures\\Mousetroke)",
   "preset.param.app": "App",
   "preset.param.audio_target": "Which app",
@@ -1778,5 +1779,8 @@
   "snip.failed": "Screenshot failed: {error}",
   "snip.color_copied": "Copied color {color}",
   "snip.save_title": "Save screenshot",
-  "snip.png_filter": "PNG image"
+  "snip.png_filter": "PNG image",
+  "preset.choice.snip_manual": "Select it myself",
+  "preset.choice.snip_gesture": "Area drawn by the gesture (adjustable)",
+  "preset.choice.snip_gesture_copy": "Copy the area drawn by the gesture right away"
 }

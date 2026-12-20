@@ -1718,6 +1718,7 @@
   "preset.param.target_language": "Zielsprache",
   "preset.param.url": "URL",
   "preset.param.path": "Pfad",
+  "preset.param.snip_selection": "Anfangsauswahl",
   "preset.param.snip_folder": "Schnellspeicherort (Ctrl+Shift+S; leer = „Bilder\\Mousetroke“)",
   "preset.param.app": "App",
   "preset.param.audio_target": "Welche App",
@@ -1778,5 +1779,8 @@
   "snip.failed": "Screenshot fehlgeschlagen: {error}",
   "snip.color_copied": "Farbe {color} kopiert",
   "snip.save_title": "Screenshot speichern",
-  "snip.png_filter": "PNG-Bild"
+  "snip.png_filter": "PNG-Bild",
+  "preset.choice.snip_manual": "Selbst auswählen",
+  "preset.choice.snip_gesture": "Von der Geste gezeichneter Bereich (anpassbar)",
+  "preset.choice.snip_gesture_copy": "Von der Geste gezeichneten Bereich direkt kopieren"
 }

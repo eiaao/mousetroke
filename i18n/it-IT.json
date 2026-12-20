@@ -1718,6 +1718,7 @@
   "preset.param.target_language": "Lingua di destinazione",
   "preset.param.url": "URL",
   "preset.param.path": "Percorso",
+  "preset.param.snip_selection": "Selezione iniziale",
   "preset.param.snip_folder": "Cartella di salvataggio rapido (Ctrl+Shift+S; vuoto = «Immagini\\Mousetroke»)",
   "preset.param.app": "App",
   "preset.param.audio_target": "Quale app",
@@ -1778,5 +1779,8 @@
   "snip.failed": "Screenshot non riuscito: {error}",
   "snip.color_copied": "Colore {color} copiato",
   "snip.save_title": "Salva screenshot",
-  "snip.png_filter": "Immagine PNG"
+  "snip.png_filter": "Immagine PNG",
+  "preset.choice.snip_manual": "Seleziona manualmente",
+  "preset.choice.snip_gesture": "Area disegnata dal gesto (modificabile)",
+  "preset.choice.snip_gesture_copy": "Copia subito l'area disegnata dal gesto"
 }

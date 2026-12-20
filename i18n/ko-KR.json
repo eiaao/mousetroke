@@ -1689,6 +1689,7 @@
   "preset.param.target_language": "대상 언어",
   "preset.param.url": "URL",
   "preset.param.path": "경로",
+  "preset.param.snip_selection": "처음 선택 영역",
   "preset.param.snip_folder": "빠른 저장 위치 (Ctrl+Shift+S, 비워 두면 '사진\\Mousetroke')",
   "preset.param.app": "앱",
   "preset.param.audio_target": "조절할 앱",
@@ -1749,5 +1750,8 @@
   "snip.failed": "스크린샷 실패: {error}",
   "snip.color_copied": "색 {color}을(를) 복사했습니다",
   "snip.save_title": "스크린샷 저장",
-  "snip.png_filter": "PNG 이미지"
+  "snip.png_filter": "PNG 이미지",
+  "preset.choice.snip_manual": "직접 영역 선택",
+  "preset.choice.snip_gesture": "제스처로 그린 범위 (다시 조정 가능)",
+  "preset.choice.snip_gesture_copy": "제스처로 그린 범위를 바로 복사"
 }

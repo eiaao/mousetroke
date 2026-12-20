@@ -1776,6 +1776,7 @@
   "preset.param.target_language": "Язык перевода",
   "preset.param.url": "URL",
   "preset.param.path": "Путь",
+  "preset.param.snip_selection": "Начальная область",
   "preset.param.snip_folder": "Папка быстрого сохранения (Ctrl+Shift+S; пусто = «Изображения\\Mousetroke»)",
   "preset.param.app": "Приложение",
   "preset.param.audio_target": "Какое приложение",
@@ -1836,5 +1837,8 @@
   "snip.failed": "Не удалось сделать снимок экрана: {error}",
   "snip.color_copied": "Цвет {color} скопирован",
   "snip.save_title": "Сохранить снимок экрана",
-  "snip.png_filter": "Изображение PNG"
+  "snip.png_filter": "Изображение PNG",
+  "preset.choice.snip_manual": "Выделить самому",
+  "preset.choice.snip_gesture": "Область, нарисованная жестом (можно изменить)",
+  "preset.choice.snip_gesture_copy": "Сразу скопировать область, нарисованную жестом"
 }

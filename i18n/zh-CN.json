@@ -1718,6 +1718,7 @@
   "preset.param.target_language": "目标语言",
   "preset.param.url": "网址",
   "preset.param.path": "路径",
+  "preset.param.snip_selection": "初始选区",
   "preset.param.snip_folder": "快速保存位置（Ctrl+Shift+S，留空为“图片\\Mousetroke”）",
   "preset.param.app": "程序",
   "preset.param.audio_target": "调哪个程序",
@@ -1778,5 +1779,8 @@
   "snip.failed": "截图失败：{error}",
   "snip.color_copied": "已复制颜色 {color}",
   "snip.save_title": "保存截图",
-  "snip.png_filter": "PNG 图片"
+  "snip.png_filter": "PNG 图片",
+  "preset.choice.snip_manual": "自己框选",
+  "preset.choice.snip_gesture": "用手势画的范围（可再调整）",
+  "preset.choice.snip_gesture_copy": "按手势画的范围直接复制"
 }

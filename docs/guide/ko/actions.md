@@ -90,6 +90,7 @@ Windows 밝기는 DDC/CI와 WMI 대체 경로로 10퍼센트 포인트씩 조정
 | `%MS_WIN_NAME%` | 대상 창 제목. Mac은 필요할 때 손쉬운 사용을 통해 가져옵니다. |
 | `%MS_MOUSE_X%`, `%MS_MOUSE_Y%` | 제스처 시작 화면 좌표. |
 | `%MS_MOUSE_Y_FLIP%` | 가상 화면 아래쪽 좌표에서 제스처 시작 Y 좌표를 뺀 값. |
+| `%MS_GESTURE_LEFT%`, `%MS_GESTURE_TOP%`, `%MS_GESTURE_RIGHT%`, `%MS_GESTURE_BOTTOM%` | 제스처 궤적 외곽 상자의 왼쪽, 위, 오른쪽, 아래 화면 좌표(오른쪽·아래 경계 포함). 제스처를 실행할 때만 설정됩니다. |
 | `%MS_TARGET_MODE%` | 항상 `UnderCursor`. 예전 스크립트를 위해 남겨 둡니다. |
 
 사용할 수 없는 대상 변수는 없을 수 있으며, 알 수 없는 자리 표시자는 그대로 남습니다. 선택한 텍스트만 URL 템플릿에서 자동으로 URL 인코딩됩니다. 다른 치환은 있는 그대로 삽입됩니다. Lua는 자리 표시자 확장 대신 [진입 인수](lua-basics.md#진입-인수)와 `ms` 함수를 사용합니다.
