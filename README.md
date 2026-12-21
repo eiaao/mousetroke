@@ -22,6 +22,8 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Screen corners and edges: Start menu, show desktop, volume, brightness (DDC/CI for external monitors)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script
+- Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen;
+  circle text to copy it, using the OCR built into Windows or the one in your installed WeChat
 - A gesture library to reuse one gesture in several apps; copy or move gestures between apps
 - Config sync over WebDAV: keep a copy of the configuration on Jianguoyun or another WebDAV server and
   download it on another computer; the uploaded copy leaves out the account and app password

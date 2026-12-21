@@ -27,9 +27,38 @@ The search box receives focus when the picker opens. Use Up/Down to move through
 - Layout actions use the same gesture target as other window actions: the window under the cursor when the gesture starts. Windows uses native window positioning; Mac uses Accessibility and the screen's usable area. Minimum window sizes and app restrictions can prevent an exact half-screen layout. Exit Mac native fullscreen first. **Next monitor** cycles through screens in a stable order, preserves relative placement and maximization, and does nothing with one screen.
 - **Turn off displays** lets input wake the displays again. **Sleep** requests normal system sleep and can be denied by the account or system policy. Failed native actions write one log line and show a brief on-screen message. **Pause / resume gestures** uses the same pause state as the tray and hotkey; use either of those to resume when gestures are paused. **Open settings** uses the regular settings window.
 
+## Screenshot, recognize text and pin to screen
+
+These three are available only on Windows. “Custom screenshot” freezes the whole screen; after you select an area or click a window you can annotate, pick colors, then copy or save as PNG. “Recognize text” reads the text in an area and copies it. For both actions, the “Initial selection” can be the area you draw with a gesture: draw a circle or box, and its bounding box becomes the selection when you release. If the area is too small, you select one yourself instead.
+
+Controls in the screenshot screen:
+
+| To do this | Do this |
+|---|---|
+| Select | Drag to select, or click to pick the window under the mouse; drag an edge or corner to adjust, and use the arrow keys to nudge (hold Ctrl to expand, hold Shift to shrink); Ctrl+A selects the current display, R restores the last selection; WASD moves the cursor by 1 pixel. Once you have drawn annotations you can no longer drag or nudge the selection, so adjust it before annotating; Ctrl+A or R still replaces the selection and discards the annotations |
+| Annotate | Pick Rectangle, Ellipse, Arrow, Pen, Highlighter, Text, Mosaic or Blur on the toolbar; hold Shift to draw a square, a circle or an arrow at 45° steps; scroll to change thickness and pick a color in the panel |
+| Edit annotations | With no tool selected, click a rectangle, ellipse or arrow to select it, then drag it, drag the handles to resize, change its color and thickness, or press Delete to remove it; with the Text tool, click existing text to keep editing it, or hold and drag to move it |
+| Undo, redo | Ctrl+Z, Ctrl+Y |
+| Copy | Enter, Ctrl+C or double-click the selection; the clipboard receives both a bitmap and PNG. When the screen was opened by the “Recognize text” action, these keys recognize text instead |
+| Save | Ctrl+S saves as; Ctrl+Shift+S quick-saves to the folder set in the action, or “Pictures\Mousetroke” when it is empty |
+| Recognize text | Ctrl+T or “Recognize text” on the toolbar |
+| Pin to screen | F3 or the pin on the toolbar |
+| Pick a color | The magnifier shows automatically while selecting; press Alt to show or hide it while annotating; C copies the color under the mouse, Shift switches between hexadecimal and RGB |
+| Exit | Esc; right-click steps back one level at a time: drop what you are drawing, deselect, put the tool down, cancel the selection, and finally exit |
+
+Engines for “Recognize text”:
+
+- **Automatic**: uses WeChat when the OCR component of the local WeChat is available, and falls back to the engine built into Windows if WeChat recognition fails.
+- **Built into Windows**: uses the system’s text recognition, which needs the matching language installed. If it is missing, add a language in Windows Settings under “Time & language > Language & region”.
+- **WeChat**: calls the OCR component of the WeChat 4.x installed on this computer. First use “Extract text” on an image in WeChat once to download the component. Mousetroke does not ship any WeChat files; after a WeChat update it may stop working for a while, and then “Automatic” falls back to the engine built into Windows.
+
+Recognition uses the original image, without annotations. The result is arranged by line and copied to the clipboard, and the notification shows the first part. If no text is found or the engine is unavailable, the clipboard is left unchanged and only a notification appears. Neither the image nor the recognized text is written to the log.
+
+A pinned image stays where the screenshot was and remains after the screenshot screen closes; you can pin several at once. Drag to move, scroll to zoom, Ctrl+scroll to change opacity, double-click or press Esc to close, Ctrl+C to copy; the right-click menu also offers Save as…, Recognize text and Actual size.
+
 ## Catalogue
 
-The tables below are generated from the registry and include all 87 entries. ✓ means implemented on that platform; availability still depends on the app, hardware and required permissions.
+The tables below are generated from the registry and include all 116 entries. ✓ means implemented on that platform; availability still depends on the app, hardware and required permissions.
 
 <!-- action-library:generated:start -->
 
