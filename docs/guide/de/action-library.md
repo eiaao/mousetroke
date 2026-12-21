@@ -35,11 +35,11 @@ Bedienung im Screenshot-Fenster:
 
 | Ziel | Bedienung |
 |---|---|
-| Auswahl | Ziehen, um einen Bereich aufzuziehen, oder klicken, um das Fenster unter der Maus zu wählen; an Kanten oder Ecken ziehen zum Anpassen, mit den Pfeiltasten feinjustieren (mit Ctrl nach außen erweitern, mit Shift nach innen verkleinern); Ctrl+A wählt den aktuellen Monitor, R stellt die letzte Auswahl wieder her; WASD bewegt den Mauszeiger um 1 Pixel |
+| Auswahl | Ziehen, um einen Bereich aufzuziehen, oder klicken, um das Fenster unter der Maus zu wählen; an Kanten oder Ecken ziehen zum Anpassen, mit den Pfeiltasten feinjustieren (mit Ctrl nach außen erweitern, mit Shift nach innen verkleinern); Ctrl+A wählt den aktuellen Monitor, R stellt die letzte Auswahl wieder her; WASD bewegt den Mauszeiger um 1 Pixel. Nach dem Beschriften ist die Auswahl fixiert, passen Sie sie also vorher an. Nach dem Beschriften ist die Auswahl fixiert, passen Sie sie also vorher an |
 | Beschriften | In der Werkzeugleiste Rechteck, Ellipse, Pfeil, Stift, Textmarker, Text, Mosaik oder Weichzeichnen wählen; mit gedrückter Shift-Taste entstehen Quadrate, Kreise und Pfeile in 45°-Schritten; mit dem Mausrad die Stärke ändern, im Bedienfeld die Farbe wählen |
 | Beschriftungen ändern | Ohne gewähltes Werkzeug lassen sich Rechtecke, Ellipsen und Pfeile durch Anklicken auswählen, dann verschieben, über die Griffe in der Größe ändern, in Farbe und Stärke anpassen oder mit Delete löschen; mit dem Textwerkzeug lässt sich vorhandener Text durch Anklicken weiterbearbeiten und bei gedrückter Maustaste verschieben |
 | Rückgängig, wiederholen | Ctrl+Z, Ctrl+Y |
-| Kopieren | Enter, Ctrl+C oder Doppelklick auf die Auswahl; die Zwischenablage erhält Bitmap und PNG zugleich |
+| Kopieren | Enter, Ctrl+C oder Doppelklick auf die Auswahl; die Zwischenablage erhält Bitmap und PNG zugleich. Wurde der Bildschirm von der Aktion „Text erkennen“ geöffnet, erkennen diese Bedienungen stattdessen Text. Wurde der Bildschirm von der Aktion „Text erkennen“ geöffnet, erkennen diese Bedienungen stattdessen Text |
 | Speichern | Ctrl+S speichert unter; Ctrl+Shift+S speichert schnell in dem in der Aktion eingestellten Ordner, bei leerem Feld in „Bilder\Mousetroke“ |
 | Text erkennen | Ctrl+T oder „Text erkennen“ in der Werkzeugleiste |
 | Auf dem Bildschirm anheften | F3 oder die Stecknadel in der Werkzeugleiste |

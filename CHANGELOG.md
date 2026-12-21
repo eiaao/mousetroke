@@ -2,7 +2,7 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
-## 0.4.8 — 2026-12-20
+## 0.4.8 — 2026-12-21
 
 ### English
 

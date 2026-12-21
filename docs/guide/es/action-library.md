@@ -35,11 +35,11 @@ Controles de la pantalla de captura:
 
 | Para hacer | Acción |
 |---|---|
-| Seleccionar | Arrastra para seleccionar un área o haz clic para elegir la ventana bajo el ratón; arrastra un borde o una esquina para ajustar y usa las flechas para afinar (Ctrl para ampliar, Shift para reducir); Ctrl+A selecciona el monitor actual, R restaura la última selección; WASD mueve el cursor 1 píxel |
+| Seleccionar | Arrastra para seleccionar un área o haz clic para elegir la ventana bajo el ratón; arrastra un borde o una esquina para ajustar y usa las flechas para afinar (Ctrl para ampliar, Shift para reducir); Ctrl+A selecciona el monitor actual, R restaura la última selección; WASD mueve el cursor 1 píxel. Una vez dibujadas las anotaciones, la selección queda fija; ajústala antes de anotar. Una vez dibujadas las anotaciones, la selección queda fija; ajústala antes de anotar |
 | Anotar | Elige Rectángulo, Elipse, Flecha, Lápiz, Resaltador, Texto, Mosaico o Desenfoque en la barra de herramientas; mantén Shift para dibujar un cuadrado, un círculo o una flecha en pasos de 45°; la rueda cambia el grosor y el color se elige en el panel |
 | Modificar anotaciones | Sin herramienta seleccionada, haz clic en un rectángulo, una elipse o una flecha para seleccionarlo; luego arrástralo, cambia su tamaño con los tiradores, cambia su color y grosor, o pulsa Delete para eliminarlo; con la herramienta Texto, haz clic en un texto existente para seguir editándolo, o mantén pulsado y arrastra para moverlo |
 | Deshacer, rehacer | Ctrl+Z, Ctrl+Y |
-| Copiar | Enter, Ctrl+C o doble clic en la selección; el portapapeles recibe a la vez un mapa de bits y un PNG |
+| Copiar | Enter, Ctrl+C o doble clic en la selección; el portapapeles recibe a la vez un mapa de bits y un PNG. Si la pantalla se abrió con la acción «Reconocer texto», estas teclas reconocen el texto en su lugar. Si la pantalla se abrió con la acción «Reconocer texto», estas teclas reconocen el texto en su lugar |
 | Guardar | Ctrl+S para guardar como; Ctrl+Shift+S para guardar rápido en la carpeta definida en la acción, o en «Imágenes\Mousetroke» si está vacía |
 | Reconocer texto | Ctrl+T o «Reconocer texto» en la barra de herramientas |
 | Fijar en la pantalla | F3 o la chincheta de la barra de herramientas |

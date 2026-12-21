@@ -35,11 +35,11 @@ Commandes de l’écran de capture :
 
 | Pour faire | Action |
 |---|---|
-| Sélectionner | Faites glisser pour délimiter une zone, ou cliquez pour choisir la fenêtre sous la souris ; faites glisser un bord ou un coin pour ajuster, et utilisez les flèches pour affiner (Ctrl pour agrandir, Shift pour réduire) ; Ctrl+A sélectionne l’écran actuel, R rétablit la dernière sélection ; WASD déplace le curseur d’un pixel |
+| Sélectionner | Faites glisser pour délimiter une zone, ou cliquez pour choisir la fenêtre sous la souris ; faites glisser un bord ou un coin pour ajuster, et utilisez les flèches pour affiner (Ctrl pour agrandir, Shift pour réduire) ; Ctrl+A sélectionne l’écran actuel, R rétablit la dernière sélection ; WASD déplace le curseur d’un pixel. Une fois des annotations dessinées, la sélection est figée : ajustez-la avant d’annoter. Une fois des annotations dessinées, la sélection est figée : ajustez-la avant d’annoter |
 | Annoter | Choisissez Rectangle, Ellipse, Flèche, Stylo, Surligneur, Texte, Mosaïque ou Flou dans la barre d’outils ; maintenez Shift pour tracer un carré, un cercle ou une flèche par pas de 45° ; la molette règle l’épaisseur, et la couleur se choisit dans le panneau |
 | Modifier les annotations | Sans outil sélectionné, cliquez sur un rectangle, une ellipse ou une flèche pour le sélectionner, puis déplacez-le, redimensionnez-le avec les poignées, changez sa couleur et son épaisseur, ou supprimez-le avec Delete ; avec l’outil Texte, cliquez sur un texte existant pour continuer à le modifier, ou maintenez le clic et faites glisser pour le déplacer |
 | Annuler, rétablir | Ctrl+Z, Ctrl+Y |
-| Copier | Entrée, Ctrl+C ou double-clic sur la sélection ; le presse-papiers reçoit à la fois une image bitmap et un PNG |
+| Copier | Entrée, Ctrl+C ou double-clic sur la sélection ; le presse-papiers reçoit à la fois une image bitmap et un PNG. Lorsque l’écran a été ouvert par l’action « Reconnaître le texte », ces actions reconnaissent le texte à la place. Lorsque l’écran a été ouvert par l’action « Reconnaître le texte », ces actions reconnaissent le texte à la place |
 | Enregistrer | Ctrl+S pour enregistrer sous ; Ctrl+Shift+S pour enregistrer rapidement dans le dossier défini dans l’action, ou « Images\Mousetroke » s’il est vide |
 | Reconnaître le texte | Ctrl+T ou « Reconnaître le texte » dans la barre d’outils |
 | Épingler à l’écran | F3 ou la punaise de la barre d’outils |
