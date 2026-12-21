@@ -27,9 +27,38 @@ Beim Öffnen erhält das Suchfeld den Fokus. Mit den Pfeiltasten nach oben und u
 - Layout-Aktionen verwenden dasselbe Gestenziel wie andere Fensteraktionen: das Fenster, das beim Start der Geste unter dem Cursor liegt. Windows verwendet die native Fensterpositionierung, Mac die Bedienungshilfen und den nutzbaren Bildschirmbereich. Mindestgrößen und App-Beschränkungen können eine genaue Halbierung verhindern. Verlassen Sie auf dem Mac zuerst den nativen Vollbildmodus. **Auf nächsten Bildschirm verschieben** durchläuft die Bildschirme in einer festen Reihenfolge und erhält relative Position und Maximierung; bei nur einem Bildschirm passiert nichts.
 - Nach **Bildschirm ausschalten** lassen sich die Bildschirme durch Eingaben wieder aufwecken. **Ruhezustand** fordert den normalen Systemschlaf an; Konto- oder Systemrichtlinien können dies verhindern. Scheitert eine native Aktion, wird eine Protokollzeile geschrieben und kurz eine Bildschirmmeldung angezeigt. **Gesten pausieren / fortsetzen** verwendet denselben Pausenzustand wie das Infobereich-Menü und das Tastenkürzel; darüber können Sie pausierte Gesten wieder fortsetzen. **Einstellungen öffnen** öffnet das gewohnte Einstellungsfenster.
 
+## Screenshot, Text erkennen und auf dem Bildschirm anheften
+
+Diese drei Aktionen gibt es nur unter Windows. „Benutzerdefinierter Screenshot“ friert den ganzen Bildschirm ein; nach dem Aufziehen eines Bereichs oder dem Anklicken eines Fensters können Sie beschriften, Farben aufnehmen und das Ergebnis als PNG kopieren oder speichern. „Text erkennen“ erkennt den Text in einem Bereich und kopiert ihn. Bei beiden Aktionen kann die „Anfangsauswahl“ der Bereich sein, den Sie mit einer Geste zeichnen: Zeichnen Sie einen Kreis oder ein Rechteck, und beim Loslassen wird dessen Umrahmung zur Auswahl. Ist der Bereich zu klein, wählen Sie ihn stattdessen selbst aus.
+
+Bedienung im Screenshot-Fenster:
+
+| Ziel | Bedienung |
+|---|---|
+| Auswahl | Ziehen, um einen Bereich aufzuziehen, oder klicken, um das Fenster unter der Maus zu wählen; an Kanten oder Ecken ziehen zum Anpassen, mit den Pfeiltasten feinjustieren (mit Ctrl nach außen erweitern, mit Shift nach innen verkleinern); Ctrl+A wählt den aktuellen Monitor, R stellt die letzte Auswahl wieder her; WASD bewegt den Mauszeiger um 1 Pixel |
+| Beschriften | In der Werkzeugleiste Rechteck, Ellipse, Pfeil, Stift, Textmarker, Text, Mosaik oder Weichzeichnen wählen; mit gedrückter Shift-Taste entstehen Quadrate, Kreise und Pfeile in 45°-Schritten; mit dem Mausrad die Stärke ändern, im Bedienfeld die Farbe wählen |
+| Beschriftungen ändern | Ohne gewähltes Werkzeug lassen sich Rechtecke, Ellipsen und Pfeile durch Anklicken auswählen, dann verschieben, über die Griffe in der Größe ändern, in Farbe und Stärke anpassen oder mit Delete löschen; mit dem Textwerkzeug lässt sich vorhandener Text durch Anklicken weiterbearbeiten und bei gedrückter Maustaste verschieben |
+| Rückgängig, wiederholen | Ctrl+Z, Ctrl+Y |
+| Kopieren | Enter, Ctrl+C oder Doppelklick auf die Auswahl; die Zwischenablage erhält Bitmap und PNG zugleich |
+| Speichern | Ctrl+S speichert unter; Ctrl+Shift+S speichert schnell in dem in der Aktion eingestellten Ordner, bei leerem Feld in „Bilder\Mousetroke“ |
+| Text erkennen | Ctrl+T oder „Text erkennen“ in der Werkzeugleiste |
+| Auf dem Bildschirm anheften | F3 oder die Stecknadel in der Werkzeugleiste |
+| Farbe aufnehmen | Beim Auswählen erscheint automatisch eine Lupe, beim Beschriften blendet Alt sie ein oder aus; C kopiert die Farbe unter der Maus, Shift wechselt zwischen Hexadezimal und RGB |
+| Beenden | Esc; Rechtsklick geht Schritt für Schritt zurück: Gezeichnetes verwerfen, Auswahl aufheben, Werkzeug ablegen, Bereichsauswahl abbrechen, zuletzt beenden |
+
+Die Engines für „Text erkennen“:
+
+- **Automatisch**: Verwendet WeChat, wenn die Texterkennung des lokalen WeChat verfügbar ist, und wechselt zur in Windows integrierten Erkennung, wenn die Erkennung über WeChat fehlschlägt.
+- **In Windows integriert**: Nutzt die Texterkennung des Systems; die passende Sprache muss installiert sein. Fehlt sie, fügen Sie in den Windows-Einstellungen unter „Zeit & Sprache > Sprache & Region“ eine Sprache hinzu.
+- **WeChat**: Ruft die Texterkennung des auf diesem Computer installierten WeChat 4.x auf. Dazu müssen Sie zuerst in WeChat bei einem Bild einmal „Text extrahieren“ verwenden, damit die Komponente heruntergeladen wird. Mousetroke liefert keine Dateien von WeChat mit; nach einem WeChat-Update kann es zeitweise nicht funktionieren, dann wechselt „Automatisch“ zur in Windows integrierten Erkennung.
+
+Erkannt wird das Originalbild ohne Beschriftungen. Das Ergebnis wird zeilenweise geordnet in die Zwischenablage kopiert, in der Meldung erscheint der Anfang. Wird kein Text erkannt oder ist die Engine nicht verfügbar, bleibt die Zwischenablage unverändert und es erscheint nur eine Meldung. Weder das Bild noch der erkannte Text werden ins Protokoll geschrieben.
+
+Ein angeheftetes Bild bleibt an der Stelle des Screenshots und bleibt auch nach dem Schließen des Screenshot-Fensters bestehen; es lassen sich mehrere gleichzeitig anheften. Ziehen verschiebt, das Mausrad zoomt, Ctrl+Mausrad ändert die Deckkraft, Doppelklick oder Esc schließt, Ctrl+C kopiert; das Kontextmenü bietet außerdem Speichern unter, Text erkennen und Originalgröße.
+
 ## Katalog
 
-Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 87 Einträge. ✓ bedeutet, dass die Aktion auf dieser Plattform umgesetzt ist; die Verfügbarkeit hängt weiterhin von App, Hardware und nötigen Berechtigungen ab.
+Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 116 Einträge. ✓ bedeutet, dass die Aktion auf dieser Plattform umgesetzt ist; die Verfügbarkeit hängt weiterhin von App, Hardware und nötigen Berechtigungen ab.
 
 <!-- action-library:generated:start -->
 

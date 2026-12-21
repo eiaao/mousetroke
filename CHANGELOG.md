@@ -2,6 +2,26 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.8 — 2026-12-20
+
+### English
+
+- New **Custom screenshot** action (Windows): the screen freezes, then select a region or click a window. Annotate with rectangles, ellipses, arrows, pen, marker, text, mosaic and blur, and pick colors with the magnifier. Copy it (as a picture and PNG) or save it as PNG. Rectangles, ellipses and arrows can be selected again to move, resize or restyle them, and text can be edited or moved. The **Initial selection** can be the area drawn by the gesture, or copy that area right away.
+- New **Recognize text** action (Windows): circle some text with a gesture and the recognized text is copied. Choose the **OCR engine**: **Automatic** uses WeChat when it's available, **Built into Windows**, or **WeChat**, which uses the OCR component of your installed WeChat 4.x (Mousetroke doesn't include any WeChat files). It's also in the screenshot toolbar (Ctrl+T). Thanks to @AliSwitch. (#233)
+- Screenshots can be pinned to the screen (F3). A pin stays on top after the screenshot closes: drag to move, scroll to zoom, Ctrl+scroll to change opacity, double-click or Esc to close, and right-click to copy, save or recognize text. Thanks to @2010wukong. (#241)
+- Search boxes in Settings accept pinyin: the action picker, gesture lists, the gesture library, choosing an existing gesture and choosing an app.
+- **Import a Mousetroke config** shows a preview first, and you choose what to merge. **Restore from backup** keeps this computer's sync account.
+- The new issue page links to GitHub Discussions for questions, sharing and ideas. Thanks to @bysunlits. (#227)
+
+### 中文
+
+- 新增“自定义截图”动作（Windows）：冻结屏幕后框选区域或点选窗口，可以用矩形、椭圆、箭头、画笔、记号笔、文字、马赛克、模糊标注，用放大镜取色，然后复制（同时放位图和 PNG）或保存为 PNG。画好的矩形、椭圆、箭头可以再选中，移动、改大小、改样式；文字可以再编辑、拖动。“初始选区”可以用手势画的范围，也可以按这个范围直接复制。
+- 新增“识别文字”动作（Windows）：用手势圈住文字，识别出的文字直接复制。“识别引擎”可选“自动”（微信能用时用微信）、“Windows 自带”或“微信”；“微信”调用本机已安装的微信 4.x 的识别组件，Mousetroke 不附带微信的任何文件。截图工具条上也能识别文字（Ctrl+T）。感谢 @AliSwitch。（#233）
+- 截图可以钉在屏幕上（F3）：截图界面关掉后钉图仍然在最上层，可以拖动、滚轮缩放、Ctrl+滚轮调透明度，双击或 Esc 关闭，右键可以复制、另存为、识别文字。感谢 @2010wukong。（#241）
+- 设置里的搜索框都支持拼音：选动作、手势列表、手势库、选已有手势、选程序。
+- “导入 Mousetroke 配置”先预览，勾选后再合并；“从备份恢复”保留本机的同步账号。
+- 新建 issue 的选择页加上 GitHub Discussions 入口，提问、分享和想法可以发到讨论区。感谢 @bysunlits。（#227）
+
 ## 0.4.7 — 2026-12-18
 
 ### English

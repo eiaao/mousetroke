@@ -27,9 +27,38 @@ Ao abrir o seletor, o campo de pesquisa recebe o foco. Use as setas para cima e 
 - As ações de disposição usam o mesmo alvo do gesto que as demais ações de janela: a janela sob o cursor quando o gesto começa. O Windows usa o posicionamento nativo de janelas; o Mac usa Acessibilidade e a área útil da tela. Os tamanhos mínimos de janela e as restrições dos aplicativos podem impedir uma divisão exata em meia tela. No Mac, saia primeiro da tela cheia nativa. **Mover para a próxima tela** percorre as telas em uma ordem estável, mantém a posição relativa e a maximização, e não faz nada se houver apenas uma tela.
 - Depois de **Desligar tela**, uma entrada pode reativar as telas. **Suspender** solicita a suspensão normal do sistema, que pode ser negada pela conta ou pelas políticas do sistema. Se uma ação nativa falhar, uma linha será escrita no log e uma mensagem breve aparecerá na tela. **Pausar / retomar gestos** usa o mesmo estado de pausa da bandeja e do atalho; use um desses meios para retomar os gestos pausados. **Abrir configurações** abre a janela habitual.
 
+## Captura de tela, reconhecer texto e fixar na tela
+
+Estas três ações só estão disponíveis no Windows. “Captura de tela personalizada” congela a tela inteira; depois de selecionar uma área ou clicar em uma janela, você pode anotar, capturar cores e então copiar ou salvar como PNG. “Reconhecer texto” lê o texto de uma área e o copia. Nas duas ações, a “Seleção inicial” pode ser a área desenhada com um gesto: desenhe um círculo ou um retângulo e, ao soltar, o contorno dele passa a ser a seleção. Se a área for pequena demais, você mesmo faz a seleção.
+
+Controles da tela de captura:
+
+| Para fazer | Ação |
+|---|---|
+| Selecionar | Arraste para selecionar uma área ou clique para escolher a janela sob o mouse; arraste uma borda ou um canto para ajustar e use as setas para refinar (Ctrl para ampliar, Shift para reduzir); Ctrl+A seleciona o monitor atual, R restaura a última seleção; WASD move o cursor em 1 pixel |
+| Anotar | Escolha Retângulo, Elipse, Seta, Caneta, Marca-texto, Texto, Mosaico ou Desfoque na barra de ferramentas; segure Shift para desenhar um quadrado, um círculo ou uma seta em passos de 45°; a roda do mouse muda a espessura e a cor é escolhida no painel |
+| Modificar anotações | Sem ferramenta selecionada, clique em um retângulo, uma elipse ou uma seta para selecioná-lo; depois arraste, redimensione pelas alças, mude a cor e a espessura ou pressione Delete para excluir; com a ferramenta Texto, clique em um texto existente para continuar editando ou mantenha pressionado e arraste para movê-lo |
+| Desfazer, refazer | Ctrl+Z, Ctrl+Y |
+| Copiar | Enter, Ctrl+C ou clique duplo na seleção; a área de transferência recebe ao mesmo tempo um bitmap e um PNG |
+| Salvar | Ctrl+S para salvar como; Ctrl+Shift+S para salvar rapidamente na pasta definida na ação, ou em “Imagens\Mousetroke” se estiver vazia |
+| Reconhecer texto | Ctrl+T ou “Reconhecer texto” na barra de ferramentas |
+| Fixar na tela | F3 ou o alfinete da barra de ferramentas |
+| Capturar uma cor | A lupa aparece automaticamente durante a seleção; ao anotar, Alt a mostra ou oculta; C copia a cor sob o mouse e Shift alterna entre hexadecimal e RGB |
+| Sair | Esc; o clique direito volta um nível por vez: descartar o que está sendo desenhado, desmarcar, soltar a ferramenta, cancelar a seleção e, por fim, sair |
+
+Mecanismos de “Reconhecer texto”:
+
+- **Automático**: usa o WeChat quando o componente de OCR do WeChat local está disponível e passa para o mecanismo integrado ao Windows se o reconhecimento do WeChat falhar.
+- **Integrado ao Windows**: usa o reconhecimento de texto do sistema, que exige o idioma correspondente instalado. Se faltar, adicione um idioma em Configurações do Windows, em “Hora e idioma > Idioma e região”.
+- **WeChat**: chama o componente de OCR do WeChat 4.x instalado neste computador. É preciso antes usar uma vez “Extrair texto” em uma imagem no WeChat para baixar o componente. O Mousetroke não inclui nenhum arquivo do WeChat; após uma atualização do WeChat, pode deixar de funcionar por um tempo, e então “Automático” passa para o mecanismo integrado ao Windows.
+
+O reconhecimento usa a imagem original, sem anotações. O resultado é organizado por linhas e copiado para a área de transferência, e a notificação mostra o início. Se nenhum texto for reconhecido ou o mecanismo não estiver disponível, a área de transferência não é alterada e só aparece uma notificação. Nem a imagem nem o texto reconhecido são gravados no registro.
+
+Uma imagem fixada permanece no local da captura e continua depois que a tela de captura é fechada; você pode fixar várias ao mesmo tempo. Arraste para mover, use a roda para ampliar ou reduzir, Ctrl+roda para mudar a opacidade, clique duplo ou Esc para fechar e Ctrl+C para copiar; o menu de contexto também oferece Salvar como, Reconhecer texto e Tamanho real.
+
 ## Catálogo
 
-As tabelas abaixo são geradas a partir do registro e incluem todas as 87 entradas. ✓ indica que a ação está implementada naquela plataforma; a disponibilidade ainda depende do aplicativo, do hardware e das permissões necessárias.
+As tabelas abaixo são geradas a partir do registro e incluem todas as 116 entradas. ✓ indica que a ação está implementada naquela plataforma; a disponibilidade ainda depende do aplicativo, do hardware e das permissões necessárias.
 
 <!-- action-library:generated:start -->
 

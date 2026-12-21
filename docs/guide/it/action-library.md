@@ -27,9 +27,38 @@ All’apertura del selettore, il campo di ricerca riceve il focus. Usa le frecce
 - Le azioni di disposizione usano lo stesso bersaglio del gesto delle altre azioni sulle finestre: la finestra sotto il cursore all’inizio del gesto. Windows usa il posizionamento nativo delle finestre; Mac usa Accessibilità e l’area utilizzabile dello schermo. Le dimensioni minime e le restrizioni delle app possono impedire di occupare esattamente metà schermo. Su Mac esci prima dallo schermo intero nativo. **Sposta sul monitor successivo** scorre gli schermi in un ordine stabile, conserva posizione relativa e stato di ingrandimento, e non fa nulla con un solo schermo.
 - Dopo **Spegni schermo**, un input può riattivare gli schermi. **Metti in stop** richiede la normale sospensione del sistema, che l’account o i criteri del sistema possono negare. Se un’azione nativa fallisce, viene scritta una riga nel log e appare un breve messaggio sullo schermo. **Sospendi / riprendi gesti** usa lo stesso stato di pausa dell’icona nell’area di notifica e della scorciatoia; usa uno dei due per riprendere i gesti sospesi. **Apri impostazioni** apre la finestra abituale.
 
+## Screenshot, riconoscimento del testo e blocco sullo schermo
+
+Queste tre azioni sono disponibili solo su Windows. «Screenshot personalizzato» blocca l’intero schermo; dopo aver selezionato un’area o fatto clic su una finestra puoi annotare, prelevare colori e poi copiare o salvare come PNG. «Riconosci testo» legge il testo di un’area e lo copia. In entrambe le azioni la «Selezione iniziale» può essere l’area disegnata con un gesto: disegna un cerchio o un riquadro e, al rilascio, il suo riquadro di delimitazione diventa la selezione. Se l’area è troppo piccola, la selezioni tu stesso.
+
+Comandi della schermata di cattura:
+
+| Per fare | Azione |
+|---|---|
+| Selezionare | Trascina per selezionare un’area, oppure fai clic per scegliere la finestra sotto il mouse; trascina un bordo o un angolo per regolare e usa le frecce per rifinire (Ctrl per allargare, Shift per restringere); Ctrl+A seleziona il monitor corrente, R ripristina l’ultima selezione; WASD sposta il cursore di 1 pixel |
+| Annotare | Scegli Rettangolo, Ellisse, Freccia, Penna, Evidenziatore, Testo, Mosaico o Sfocatura nella barra degli strumenti; tieni premuto Shift per disegnare un quadrato, un cerchio o una freccia a scatti di 45°; la rotellina cambia lo spessore e il colore si sceglie nel pannello |
+| Modificare le annotazioni | Senza strumento selezionato, fai clic su un rettangolo, un’ellisse o una freccia per selezionarlo; poi trascinalo, ridimensionalo con le maniglie, cambia colore e spessore, oppure premi Delete per eliminarlo; con lo strumento Testo, fai clic su un testo esistente per continuare a modificarlo, oppure tieni premuto e trascina per spostarlo |
+| Annullare, ripetere | Ctrl+Z, Ctrl+Y |
+| Copiare | Invio, Ctrl+C o doppio clic sulla selezione; gli appunti ricevono sia una bitmap sia un PNG |
+| Salvare | Ctrl+S per salvare con nome; Ctrl+Shift+S per salvare rapidamente nella cartella impostata nell’azione, oppure in «Immagini\Mousetroke» se è vuota |
+| Riconoscere il testo | Ctrl+T o «Riconosci testo» nella barra degli strumenti |
+| Fissare sullo schermo | F3 o la puntina nella barra degli strumenti |
+| Prelevare un colore | La lente compare automaticamente durante la selezione; durante l’annotazione Alt la mostra o la nasconde; C copia il colore sotto il mouse, Shift passa da esadecimale a RGB |
+| Uscire | Esc; il clic destro torna indietro di un livello alla volta: scarta ciò che stai disegnando, deseleziona, posa lo strumento, annulla la selezione e infine esce |
+
+Motori di «Riconosci testo»:
+
+- **Automatico**: usa WeChat quando il componente OCR del WeChat locale è disponibile e passa al motore integrato in Windows se il riconoscimento di WeChat non riesce.
+- **Integrato in Windows**: usa il riconoscimento del testo del sistema, che richiede l’installazione della lingua corrispondente. Se manca, aggiungi una lingua in Impostazioni di Windows, sotto «Ora e lingua > Lingua e area geografica».
+- **WeChat**: richiama il componente OCR del WeChat 4.x installato su questo computer. Prima devi usare una volta «Estrai testo» su un’immagine in WeChat per scaricare il componente. Mousetroke non include alcun file di WeChat; dopo un aggiornamento di WeChat potrebbe smettere di funzionare per un po’ e in tal caso «Automatico» passa al motore integrato in Windows.
+
+Il riconoscimento usa l’immagine originale, senza annotazioni. Il risultato viene ordinato per righe e copiato negli appunti, e la notifica ne mostra l’inizio. Se non viene riconosciuto alcun testo o il motore non è disponibile, gli appunti restano invariati e compare solo una notifica. Né l’immagine né il testo riconosciuto vengono scritti nel registro.
+
+Un’immagine fissata resta nel punto in cui è stato fatto lo screenshot e rimane anche dopo la chiusura della schermata di cattura; puoi fissarne più di una contemporaneamente. Trascina per spostare, usa la rotellina per ingrandire o ridurre, Ctrl+rotellina per cambiare l’opacità, doppio clic o Esc per chiudere e Ctrl+C per copiare; il menu contestuale offre anche Salva con nome, Riconosci testo e Dimensioni effettive.
+
 ## Catalogo
 
-Le tabelle seguenti sono generate dal registro e includono tutte le 87 voci. ✓ indica che l’azione è implementata sulla piattaforma; la disponibilità dipende comunque dall’app, dall’hardware e dalle autorizzazioni necessarie.
+Le tabelle seguenti sono generate dal registro e includono tutte le 116 voci. ✓ indica che l’azione è implementata sulla piattaforma; la disponibilità dipende comunque dall’app, dall’hardware e dalle autorizzazioni necessarie.
 
 <!-- action-library:generated:start -->
 
