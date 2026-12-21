@@ -35,11 +35,11 @@ Controls in the screenshot screen:
 
 | To do this | Do this |
 |---|---|
-| Select | Drag to select, or click to pick the window under the mouse; drag an edge or corner to adjust, and use the arrow keys to nudge (hold Ctrl to expand, hold Shift to shrink); Ctrl+A selects the current display, R restores the last selection; WASD moves the cursor by 1 pixel. Once you have drawn annotations the selection is fixed, so adjust it before annotating. Once you have drawn annotations the selection is fixed, so adjust it before annotating |
+| Select | Drag to select, or click to pick the window under the mouse; drag an edge or corner to adjust, and use the arrow keys to nudge (hold Ctrl to expand, hold Shift to shrink); Ctrl+A selects the current display, R restores the last selection; WASD moves the cursor by 1 pixel. Once you have drawn annotations you can no longer drag or nudge the selection, so adjust it before annotating; Ctrl+A or R still replaces the selection and discards the annotations |
 | Annotate | Pick Rectangle, Ellipse, Arrow, Pen, Highlighter, Text, Mosaic or Blur on the toolbar; hold Shift to draw a square, a circle or an arrow at 45° steps; scroll to change thickness and pick a color in the panel |
 | Edit annotations | With no tool selected, click a rectangle, ellipse or arrow to select it, then drag it, drag the handles to resize, change its color and thickness, or press Delete to remove it; with the Text tool, click existing text to keep editing it, or hold and drag to move it |
 | Undo, redo | Ctrl+Z, Ctrl+Y |
-| Copy | Enter, Ctrl+C or double-click the selection; the clipboard receives both a bitmap and PNG. When the screen was opened by the “Recognize text” action, these keys recognize text instead. When the screen was opened by the “Recognize text” action, these keys recognize text instead |
+| Copy | Enter, Ctrl+C or double-click the selection; the clipboard receives both a bitmap and PNG. When the screen was opened by the “Recognize text” action, these keys recognize text instead |
 | Save | Ctrl+S saves as; Ctrl+Shift+S quick-saves to the folder set in the action, or “Pictures\Mousetroke” when it is empty |
 | Recognize text | Ctrl+T or “Recognize text” on the toolbar |
 | Pin to screen | F3 or the pin on the toolbar |

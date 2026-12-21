@@ -35,11 +35,11 @@ Comandi della schermata di cattura:
 
 | Per fare | Azione |
 |---|---|
-| Selezionare | Trascina per selezionare un’area, oppure fai clic per scegliere la finestra sotto il mouse; trascina un bordo o un angolo per regolare e usa le frecce per rifinire (Ctrl per allargare, Shift per restringere); Ctrl+A seleziona il monitor corrente, R ripristina l’ultima selezione; WASD sposta il cursore di 1 pixel. Dopo aver disegnato le annotazioni la selezione è fissata; regolala prima di annotare. Dopo aver disegnato le annotazioni la selezione è fissata; regolala prima di annotare |
+| Selezionare | Trascina per selezionare un’area, oppure fai clic per scegliere la finestra sotto il mouse; trascina un bordo o un angolo per regolare e usa le frecce per rifinire (Ctrl per allargare, Shift per restringere); Ctrl+A seleziona il monitor corrente, R ripristina l’ultima selezione; WASD sposta il cursore di 1 pixel. Dopo aver disegnato le annotazioni la selezione non si può più trascinare né rifinire; regolala prima di annotare. Ctrl+A o R cambiano comunque la selezione e cancellano le annotazioni |
 | Annotare | Scegli Rettangolo, Ellisse, Freccia, Penna, Evidenziatore, Testo, Mosaico o Sfocatura nella barra degli strumenti; tieni premuto Shift per disegnare un quadrato, un cerchio o una freccia a scatti di 45°; la rotellina cambia lo spessore e il colore si sceglie nel pannello |
 | Modificare le annotazioni | Senza strumento selezionato, fai clic su un rettangolo, un’ellisse o una freccia per selezionarlo; poi trascinalo, ridimensionalo con le maniglie, cambia colore e spessore, oppure premi Delete per eliminarlo; con lo strumento Testo, fai clic su un testo esistente per continuare a modificarlo, oppure tieni premuto e trascina per spostarlo |
 | Annullare, ripetere | Ctrl+Z, Ctrl+Y |
-| Copiare | Invio, Ctrl+C o doppio clic sulla selezione; gli appunti ricevono sia una bitmap sia un PNG. Se la schermata è stata aperta dall’azione «Riconosci testo», questi comandi riconoscono il testo. Se la schermata è stata aperta dall’azione «Riconosci testo», questi comandi riconoscono il testo |
+| Copiare | Invio, Ctrl+C o doppio clic sulla selezione; gli appunti ricevono sia una bitmap sia un PNG. Se la schermata è stata aperta dall’azione «Riconosci testo», questi comandi riconoscono il testo |
 | Salvare | Ctrl+S per salvare con nome; Ctrl+Shift+S per salvare rapidamente nella cartella impostata nell’azione, oppure in «Immagini\Mousetroke» se è vuota |
 | Riconoscere il testo | Ctrl+T o «Riconosci testo» nella barra degli strumenti |
 | Fissare sullo schermo | F3 o la puntina nella barra degli strumenti |

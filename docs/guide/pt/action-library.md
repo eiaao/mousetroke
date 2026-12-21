@@ -35,11 +35,11 @@ Controles da tela de captura:
 
 | Para fazer | Ação |
 |---|---|
-| Selecionar | Arraste para selecionar uma área ou clique para escolher a janela sob o mouse; arraste uma borda ou um canto para ajustar e use as setas para refinar (Ctrl para ampliar, Shift para reduzir); Ctrl+A seleciona o monitor atual, R restaura a última seleção; WASD move o cursor em 1 pixel. Depois de desenhar anotações, a seleção fica fixa; ajuste-a antes de anotar. Depois de desenhar anotações, a seleção fica fixa; ajuste-a antes de anotar |
+| Selecionar | Arraste para selecionar uma área ou clique para escolher a janela sob o mouse; arraste uma borda ou um canto para ajustar e use as setas para refinar (Ctrl para ampliar, Shift para reduzir); Ctrl+A seleciona o monitor atual, R restaura a última seleção; WASD move o cursor em 1 pixel. Depois de desenhar anotações, a seleção não pode mais ser arrastada nem refinada; ajuste-a antes de anotar. Ctrl+A ou R ainda trocam a seleção e descartam as anotações |
 | Anotar | Escolha Retângulo, Elipse, Seta, Caneta, Marca-texto, Texto, Mosaico ou Desfoque na barra de ferramentas; segure Shift para desenhar um quadrado, um círculo ou uma seta em passos de 45°; a roda do mouse muda a espessura e a cor é escolhida no painel |
 | Modificar anotações | Sem ferramenta selecionada, clique em um retângulo, uma elipse ou uma seta para selecioná-lo; depois arraste, redimensione pelas alças, mude a cor e a espessura ou pressione Delete para excluir; com a ferramenta Texto, clique em um texto existente para continuar editando ou mantenha pressionado e arraste para movê-lo |
 | Desfazer, refazer | Ctrl+Z, Ctrl+Y |
-| Copiar | Enter, Ctrl+C ou clique duplo na seleção; a área de transferência recebe ao mesmo tempo um bitmap e um PNG. Quando a tela foi aberta pela ação “Reconhecer texto”, essas teclas reconhecem o texto. Quando a tela foi aberta pela ação “Reconhecer texto”, essas teclas reconhecem o texto |
+| Copiar | Enter, Ctrl+C ou clique duplo na seleção; a área de transferência recebe ao mesmo tempo um bitmap e um PNG. Quando a tela foi aberta pela ação “Reconhecer texto”, essas teclas reconhecem o texto |
 | Salvar | Ctrl+S para salvar como; Ctrl+Shift+S para salvar rapidamente na pasta definida na ação, ou em “Imagens\Mousetroke” se estiver vazia |
 | Reconhecer texto | Ctrl+T ou “Reconhecer texto” na barra de ferramentas |
 | Fixar na tela | F3 ou o alfinete da barra de ferramentas |
