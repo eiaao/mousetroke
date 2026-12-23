@@ -586,7 +586,10 @@ export function mergeConfigs(base: Config, incoming: Config): Config {
     else {
       const moved = new Set(membersOf(s));
       if (moved.size) for (const g of scopes) if (g.members) g.members = g.members.filter((m) => !moved.has(exeKey(m.exe)));
-      scopes.push(s);
+      // 导入过的分组改了成员后再导入：id 已被占用，换一个
+      let id = s.id;
+      for (let n = 2; scopes.some((x) => x.id === id); n++) id = `${s.id}-${n}`;
+      scopes.push({ ...s, id });
     }
   }
   return { ...base, gestures, scopes };

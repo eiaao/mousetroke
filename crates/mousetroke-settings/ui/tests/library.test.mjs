@@ -138,6 +138,9 @@ test("merging configs keeps groups apart and moves shared members", () => {
     ["office", ["winword.exe"], ["down"]],
     ["tools", ["C:\\Chrome\\chrome.exe", "code.exe"], ["up"]],
   ]);
+  // 导入后改过成员再导入一次：作为新分组加入，id 不重复
+  merged.scopes[2].members = [{ exe: "code.exe" }];
+  assert.deepEqual(mergeConfigs(merged, incoming).scopes.map((s) => s.id), ["browsers", "office", "tools", "tools-2"]);
 });
 
 test("import plans apply user choices in one config change", () => {
