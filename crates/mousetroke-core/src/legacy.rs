@@ -106,6 +106,17 @@ pub(crate) struct LegacyAppTarget {
     intents: Vec<LegacyIntent>,
 }
 
+/// 程序分组：没有 Path，`children` 是成员程序条目的 Id（#250）。
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub(crate) struct LegacyGroupTarget {
+    #[serde(default)]
+    children: Vec<String>,
+    id: String,
+    name: String,
+    intents: Vec<LegacyIntent>,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(tag = "$type")]
 pub(crate) enum LegacySpecialTarget {
@@ -115,6 +126,9 @@ pub(crate) enum LegacySpecialTarget {
         name: String,
         intents: Vec<LegacyIntent>,
     },
+    /// 任务栏上的鼠标键始终交给系统，手势不会触发，不导入。
+    #[serde(rename = "WinTaskbarTarget")]
+    WinTaskbar {},
 }
 
 #[derive(Debug, Deserialize)]
@@ -122,7 +136,7 @@ pub(crate) enum LegacySpecialTarget {
 pub(crate) struct LegacyGestures {
     general: LegacyGeneralTarget,
     #[serde(default)]
-    groups: Vec<LegacyAppTarget>,
+    groups: Vec<LegacyGroupTarget>,
     #[serde(default)]
     apps: Vec<LegacyAppTarget>,
     #[serde(default)]
@@ -182,8 +196,24 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
         order: None,
         bindings: wg.general.intents.iter().map(convert_intent).collect(),
     });
-    // 分组（旧格式 Groups）作为 app 作用域导入（分组语义 M2 细化）。
-    for t in wg.groups.iter().chain(wg.apps.iter()) {
+    for t in &wg.groups {
+        scopes.push(Scope {
+            id: t.id.clone(),
+            name: t.name.clone(),
+            name_key: None,
+            kind: ScopeKind::Group,
+            app: None,
+            special: None,
+            members: t.children.iter().filter_map(|id| wg.apps.iter().find(|a| a.id == *id)).map(|a| AppMatch::new(&a.path)).collect(),
+            icon: Some("folder".into()),
+            inherit_global: true,
+            fullscreen_policy: Default::default(),
+            disabled: false,
+            order: None,
+            bindings: t.intents.iter().map(convert_intent).collect(),
+        });
+    }
+    for t in &wg.apps {
         scopes.push(Scope {
             id: t.id.clone(),
             name: t.name.clone(),
@@ -199,21 +229,14 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
         });
     }
     for t in &wg.specials {
-        let (id, name, intents) = match t {
-            LegacySpecialTarget::WinDesktop { id, name, intents } => (id, name, intents),
-        };
-        let area = match name.as_str() {
-            "Desktop" => SpecialArea::Desktop,
-            "Taskbar" => SpecialArea::Taskbar,
-            _ => SpecialArea::Desktop, // 未知特殊目标按桌面处理（M2 细化）
-        };
+        let LegacySpecialTarget::WinDesktop { id, name, intents } = t else { continue };
         scopes.push(Scope {
             id: id.clone(),
             name: name.clone(),
             name_key: None,
             kind: ScopeKind::Special,
             app: None,
-            special: Some(area), members: Vec::new(), icon: None,
+            special: Some(SpecialArea::Desktop), members: Vec::new(), icon: None,
             inherit_global: true,
             fullscreen_policy: Default::default(),
             disabled: false,
