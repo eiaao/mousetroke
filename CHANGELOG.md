@@ -2,6 +2,18 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.9 — 2026-12-23
+
+### English
+
+- **Import from gestures.json**: fixed the whole import failing when the file contains app groups or a taskbar entry. App groups are now imported with their apps and gestures. Taskbar gestures are skipped, because Mousetroke doesn't recognize gestures on the taskbar. Thanks to @htyxyt. (#250)
+- **Merge into current gestures** no longer mixes the gestures of different app groups. An app can only be in one group, so imported apps move out of their previous group.
+
+### 中文
+
+- “从 gestures.json 导入”：修复文件里有程序分组或任务栏条目时整份导入失败的问题。程序分组现在会连同成员程序和手势一起导入；Mousetroke 不在任务栏上识别手势，所以任务栏手势会跳过。感谢 @htyxyt。（#250）
+- “合并到当前手势”不再把不同程序分组的手势混在一起。一个程序只能在一个分组里，所以导入的程序会从原来的分组移出。
+
 ## 0.4.8 — 2026-12-21
 
 ### English
