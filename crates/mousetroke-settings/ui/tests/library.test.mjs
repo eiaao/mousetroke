@@ -128,6 +128,18 @@ test("merging another config remaps clashing library ids", () => {
   assert.deepEqual(lib.gestureById(merged, x.bindings[0].gesture).pattern, DOWN);
 });
 
+test("merging configs keeps groups apart and moves shared members", () => {
+  const group = (id, exes, bindings) => ({ id, name: id, kind: "group", members: exes.map((exe) => ({ exe })), bindings });
+  const base = { version: 1, settings, scopes: [group("browsers", ["chrome.exe", "msedge.exe"], [bind("back", LEFT)]), group("office", ["winword.exe"], [])] };
+  const incoming = { version: 1, settings, scopes: [group("tools", ["C:\\Chrome\\chrome.exe", "code.exe"], [bind("up", UP)]), group("docs", ["WINWORD.EXE"], [bind("down", DOWN)])] };
+  const merged = mergeConfigs(base, incoming);
+  assert.deepEqual(merged.scopes.map((s) => [s.id, s.members.map((m) => m.exe), s.bindings.map((b) => b.name)]), [
+    ["browsers", ["msedge.exe"], ["back"]],
+    ["office", ["winword.exe"], ["down"]],
+    ["tools", ["C:\\Chrome\\chrome.exe", "code.exe"], ["up"]],
+  ]);
+});
+
 test("import plans apply user choices in one config change", () => {
   const inline = { version: 1, settings, scopes: [
     { id: "general", name: "general", kind: "global", bindings: [bind("back", LEFT), bind("close", [R, { type: "trace", points: [0, 0, 0, 50, 50, 50] }])] },

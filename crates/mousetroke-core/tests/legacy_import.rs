@@ -338,3 +338,33 @@ fn builtin_names_follow_language_and_backfill() {
     assert_eq!(copy2.name_key.as_deref(), Some("builtin.gesture.copy"), "旧配置应补回 name_key");
     assert_eq!(copy2.name, "复制", "补 key 时 name 原样不动");
 }
+
+/// 程序分组没有 Path，成员写在 Children 里（程序条目的 Id）；曾因缺 Path 整份导入失败（#250）。
+#[test]
+fn imports_groups_with_children() {
+    lock_lang!();
+    let mut raw: serde_json::Value = serde_json::from_str(fixture("gestures.json").trim_start_matches('\u{feff}')).unwrap();
+    let intent = raw["Apps"][0]["Intents"][0].clone();
+    raw["Groups"] = serde_json::json!([
+        { "Children": ["test-cmd", "test-explorer", "removed"], "Id": "test-group", "Name": "工具", "Intents": [intent], "Triggers": [] }
+    ]);
+    let cfg = legacy::import(&raw.to_string(), None).unwrap();
+    let group = cfg.scopes.iter().find(|s| s.kind == ScopeKind::Group).expect("应有程序分组");
+    assert_eq!((group.name.as_str(), group.bindings.len()), ("工具", 1));
+    let members: Vec<&str> = group.members.iter().map(|m| m.exe.as_str()).collect();
+    assert_eq!(members, [r"C:\Windows\System32\cmd.exe", r"C:\Windows\explorer.exe"]);
+    // 成员程序自己的手势照常导入
+    assert_eq!(cfg.scopes.iter().filter(|s| s.kind == ScopeKind::App).count(), 2);
+}
+
+/// 任务栏条目不能让整份导入失败；任务栏上的鼠标键始终交给系统，所以不导入它的手势。
+#[test]
+fn skips_taskbar_target() {
+    lock_lang!();
+    let mut raw: serde_json::Value = serde_json::from_str(fixture("gestures.json").trim_start_matches('\u{feff}')).unwrap();
+    raw["Specials"].as_array_mut().unwrap().push(serde_json::json!(
+        { "$type": "WinTaskbarTarget", "Id": "test-taskbar", "Name": "任务栏", "Intents": [], "Triggers": [] }
+    ));
+    let cfg = legacy::import(&raw.to_string(), None).unwrap();
+    assert_eq!(cfg.scopes, import().scopes);
+}

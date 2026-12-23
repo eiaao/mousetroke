@@ -569,18 +569,25 @@ export function DataPage({
 }
 
 /**
- * 合并：同名作用域（按 kind + exe）追加绑定，其余作用域整体加入；设置保持当前。
+ * 合并：同名作用域（按 kind + exe，分组按成员）追加绑定，其余作用域整体加入；设置保持当前。
+ * 一个程序只能在一个分组里：新加入的分组带来的成员从原来的分组移出。
  * 两份配置的手势库各自编号，先合并手势库并改写导入绑定的引用，避免指向当前库里的另一个手势。
  */
 export function mergeConfigs(base: Config, incoming: Config): Config {
-  const keyOf = (s: Config["scopes"][0]) => `${s.kind}|${fileName(s.app?.exe ?? "").toLowerCase()}|${s.special ?? ""}`;
+  const exeKey = (exe: string) => fileName(exe).toLowerCase();
+  const membersOf = (s: Config["scopes"][0]) => (s.members ?? []).map((m) => exeKey(m.exe)).sort();
+  const keyOf = (s: Config["scopes"][0]) => `${s.kind}|${exeKey(s.app?.exe ?? "")}|${s.special ?? ""}|${membersOf(s).join("|")}`;
   const { gestures, remap } = mergeLibraries(base, incoming);
   const relinked = incoming.scopes.map((s) => ({ ...s, bindings: s.bindings.map((b) => (b.gesture ? { ...b, gesture: remap.get(b.gesture) } : b)) }));
   const scopes = base.scopes.map((s) => ({ ...s, bindings: [...s.bindings] }));
   for (const s of relinked) {
     const hit = scopes.find((x) => keyOf(x) === keyOf(s));
     if (hit) hit.bindings.push(...s.bindings);
-    else scopes.push(s);
+    else {
+      const moved = new Set(membersOf(s));
+      if (moved.size) for (const g of scopes) if (g.members) g.members = g.members.filter((m) => !moved.has(exeKey(m.exe)));
+      scopes.push(s);
+    }
   }
   return { ...base, gestures, scopes };
 }
