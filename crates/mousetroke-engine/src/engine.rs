@@ -289,6 +289,8 @@ pub struct Engine {
     screens: Vec<ScreenRect>,
     /// 边角触发/取消后需先离开所有边缘才重新武装。
     edge_disarmed: bool,
+    /// 边缘按键手势刚结束：指针还贴着这条边时，再按键或滚轮可直接接着触发（#253）。
+    edge_resume: Option<(u8, ScreenRect)>,
     /// 设置窗口里录制画布的屏幕矩形（左、上、右、下）；按键在其中按下时放行，供画布自己画轨迹。
     settings_canvas: Option<(i32, i32, i32, i32)>,
     watch: Option<ConfigWatch>,
@@ -349,6 +351,7 @@ impl Engine {
             edge_pending: None,
             screens: Vec::new(),
             edge_disarmed: false,
+            edge_resume: None,
             settings_canvas: None,
             watch: cfg_path.map(ConfigWatch::new),
             stats: None,
@@ -475,6 +478,7 @@ impl Engine {
         self.refresh_screens();
         self.edge_pending = None;
         self.edge_disarmed = false;
+        self.edge_resume = None;
     }
 
     /// 重新读取显示器布局；取不到时退回覆盖层的虚拟屏整体。
@@ -543,6 +547,9 @@ impl Engine {
         }
         if self.paused {
             return Verdict::Pass;
+        }
+        if matches!(ev, InputEvent::MouseDown { .. } | InputEvent::Wheel(_) | InputEvent::KeyDown(_)) {
+            self.resume_edge();
         }
         match ev {
             InputEvent::MouseDown { btn, x, y } => self.on_mouse_down(btn, x, y),
@@ -640,6 +647,7 @@ impl Engine {
                     cap.show_trail = false;
                     cap.started = Instant::now();
                     cap.as_button = as_button;
+                    cap.consumed = false; // 之前滚轮执行过的不算在这次按键里（#253）
                     self.start_path(x, y);
                     self.overlay.start_session(x, y);
                 }
@@ -693,13 +701,14 @@ impl Engine {
                 }
                 Verdict::Swallow
             }
-            Trigger::Edge(_) => {
+            Trigger::Edge(e) => {
                 let Some(i) = cap.held.iter().position(|h| *h == btn) else {
                     return Verdict::Pass; // 不是我们吞下的键
                 };
                 cap.held.remove(i);
                 if cap.held.is_empty() {
                     let cap = self.capture.take().unwrap();
+                    self.edge_resume = cap.edge_screen.map(|screen| (e, screen));
                     if cap.state == CaptureState::Active {
                         self.finish_gesture(cap);
                     } else if cap.state == CaptureState::Done {
@@ -1055,6 +1064,7 @@ impl Engine {
         if self.edge_disarmed {
             if at.is_none() {
                 self.edge_disarmed = false;
+                self.edge_resume = None;
             }
             return;
         }
@@ -1126,6 +1136,20 @@ impl Engine {
             self.end_edge_capture();
         } else if !self.feasible(&steps) {
             self.end_edge_capture(); // 该作用域没有这个边角的手势
+        }
+    }
+
+    /// 边缘按键手势结束后指针没离开这条边：重新进入边缘捕获，接着处理这次按键或滚轮。
+    /// 等到有输入才恢复，刚显示的手势名不会被提前清掉，目标窗口也按此刻重新取。
+    fn resume_edge(&mut self) {
+        if self.capture.is_some() || self.left_hold.is_some() {
+            return;
+        }
+        let Some((e, screen)) = self.edge_resume.take() else { return };
+        let (x, y) = self.last_pos;
+        let still = edge::edge_at_screens(x, y, &self.screens).is_some_and(|(at, s)| at & e == e && s == screen);
+        if still && !self.fullscreen_paused() {
+            self.start_edge_capture(e, screen, x, y);
         }
     }
 
