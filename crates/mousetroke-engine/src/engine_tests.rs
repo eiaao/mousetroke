@@ -1291,6 +1291,32 @@ fn top_edge_combo_and_wheel() {
     assert!(t.replays().is_empty());
 }
 
+/// #253：上边 + 右键执行后，指针没离开上沿就能接着点右键或滚滚轮。
+#[test]
+fn edge_button_repeats_without_leaving_edge() {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("play", vec![Step::Edge { edge: TOP }, RIGHT]));
+    let mut t = T::with_config(cfg);
+    t.dwell(960, 0);
+    for _ in 0..2 {
+        assert_eq!(t.down(B::Right), Verdict::Swallow);
+        assert_eq!(t.up(B::Right), Verdict::Swallow);
+    }
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.executed(), ["play", "play", "vol_up", "play"]);
+    assert!(t.replays().is_empty(), "不应补发右键弹出菜单");
+
+    // 离开上沿后是普通滚轮和普通右键
+    t.to(960, 60);
+    assert_eq!(t.wheel(-1), Verdict::Pass);
+    t.down(B::Right);
+    t.up(B::Right);
+    assert_eq!(t.replays(), [(B::Right, true)]);
+    assert_eq!(t.executed().len(), 4);
+}
+
 #[test]
 fn left_click_at_top_edge_passes() {
     let mut t = T::new(true);
