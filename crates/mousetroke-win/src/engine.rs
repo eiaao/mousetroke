@@ -191,7 +191,7 @@ impl Host for SystemHost {
     fn modifier_down(&self, class: u16) -> bool {
         let down = |vk| input::is_vk_pressed(mousetroke_core::keyseq::Key::Vk(vk));
         // Win 没有不分左右的键码
-        down(class) || (class == 0x5B && down(0x5C))
+        down(class) || (class == 0x5B && down(0x5C)) || crate::hooks::hidden_modifier_down(class)
     }
     fn system_langs(&self) -> Vec<String> {
         crate::system_langs()

@@ -4,7 +4,7 @@
 //! 的消息循环中执行——因此回调与引擎通过 `thread_local!` 交互，无锁、零同步。
 //! 托盘消息窗口也驻留本线程（见 [`crate::tray`]）。
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use mousetroke_core::schema::Config;
@@ -136,6 +136,28 @@ thread_local! {
     static GAP_SINCE: Cell<Option<u32>> = const { Cell::new(None) };
 }
 
+thread_local! {
+    /// 按下时被钩子链上其他软件吞掉、还没抬起的修饰键（物理键码），只在引擎线程读写。
+    /// PowerToys 的拖动窗口功能会吞掉 Win / Alt，系统按键状态里查不到它们被按住（#249）。
+    static HIDDEN_MODS: RefCell<Vec<u16>> = const { RefCell::new(Vec::new()) };
+}
+
+/// 按钩子链的返回值更新被吞的修饰键：没被吞的按下、任何抬起都清掉，之后以系统按键状态为准。
+fn track_hidden(hidden: &mut Vec<u16>, vk: u16, down: bool, swallowed: bool) {
+    if mousetroke_core::matcher::modifier_class(vk).is_none() {
+        return;
+    }
+    hidden.retain(|k| *k != vk);
+    if down && swallowed {
+        hidden.push(vk);
+    }
+}
+
+/// 某类修饰键是否按着、但按下被其他软件吞掉了；`class` 为不分左右的键码。
+pub(crate) fn hidden_modifier_down(class: u16) -> bool {
+    HIDDEN_MODS.with_borrow(|h| h.iter().any(|k| mousetroke_core::matcher::modifier_class(*k) == Some(class)))
+}
+
 /// 安装两个 LL 钩子；必须在跑消息循环的引擎线程调用。
 fn install_hooks() -> Result<(), String> {
     use mousetroke_core::i18n::{keys, tf};
@@ -258,7 +280,12 @@ fn forward(ev: InputEvent, injected: bool, code: i32, wparam: WPARAM, lparam: LP
     if swallow {
         LRESULT(1)
     } else {
-        unsafe { CallNextHookEx(None, code, wparam, lparam) }
+        let result = unsafe { CallNextHookEx(None, code, wparam, lparam) };
+        if let InputEvent::KeyDown(vk) | InputEvent::KeyUp(vk) = ev {
+            let down = matches!(ev, InputEvent::KeyDown(_));
+            HIDDEN_MODS.with_borrow_mut(|h| track_hidden(h, vk, down, result.0 != 0));
+        }
+        result
     }
 }
 
@@ -349,6 +376,21 @@ mod tests {
         // 输入在回绕之后：仍判定为更新；钩子 tick 在回绕之后：钩子见到了
         assert!(input_unseen(u32::MAX - 100, 50));
         assert!(!input_unseen(50, u32::MAX - 100));
+    }
+
+    #[test]
+    fn modifiers_swallowed_by_other_hooks_count_as_held() {
+        let mut h = Vec::new();
+        track_hidden(&mut h, 0x5B, true, true);
+        track_hidden(&mut h, 0x5B, true, true); // 自动重复
+        track_hidden(&mut h, b'A' as u16, true, true); // 普通键不记
+        assert_eq!(h, [0x5B]);
+        track_hidden(&mut h, 0x5B, false, true);
+        assert!(h.is_empty());
+        // 对方随后补发了按下（没被吞）：改以系统按键状态为准
+        track_hidden(&mut h, 0xA4, true, true);
+        track_hidden(&mut h, 0xA4, true, false);
+        assert!(h.is_empty());
     }
 
     #[test]
