@@ -89,9 +89,9 @@ fn risky_actions_need_review_even_inside_menus() {
         binding("menu", wheel(3), menu),
         binding("open", wheel(4), Action::Preset { id: "open.app".into(), params: Default::default() }),
         binding("site", wheel(5), Action::Preset { id: "open.website".into(), params: Default::default() }),
-        binding("browser", wheel(6), Action::OpenUrl { url_template: "/c calc.exe".into(), browser: Some("C:\\Windows\\System32\\cmd.exe".into()) }),
-        binding("url", wheel(7), Action::OpenUrl { url_template: "https://example.com".into(), browser: Some(" ".into()) }),
-        binding("local", wheel(8), Action::OpenUrl { url_template: "C:\\Windows\\System32\\calc.exe".into(), browser: None }),
+        binding("browser", wheel(6), Action::OpenUrl { url_template: "/c calc.exe".into(), browser: Some("C:\\Windows\\System32\\cmd.exe".into()), search: false }),
+        binding("url", wheel(7), Action::OpenUrl { url_template: "https://example.com".into(), browser: Some(" ".into()), search: false }),
+        binding("local", wheel(8), Action::OpenUrl { url_template: "C:\\Windows\\System32\\calc.exe".into(), browser: None, search: false }),
         binding("folder", wheel(9), Action::Preset { id: "open.folder".into(), params: Default::default() }),
         binding("site-exe", wheel(10), Action::Preset { id: "open.website".into(), params: serde_json::json!({ "url": "calc.exe" }).as_object().unwrap().clone() }),
     ])]);

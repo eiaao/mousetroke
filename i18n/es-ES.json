@@ -1469,7 +1469,7 @@
   "preset.action.text.datetime.description": "Campos de texto; usa la fecha y hora locales.",
   "preset.action.text.datetime.aliases": "Insertar fecha y hora",
   "preset.action.text.search.name": "Buscar en la web",
-  "preset.action.text.search.description": "Usa el navegador predeterminado; selecciona texto en la app actual.",
+  "preset.action.text.search.description": "Usa el navegador predeterminado; selecciona texto en la app actual. Si es una URL, se abre directamente.",
   "preset.action.text.search.aliases": "Buscar en la web",
   "preset.action.text.translate.name": "Traducir texto seleccionado",
   "preset.action.text.translate.description": "Usa el navegador predeterminado; selecciona texto en la app actual.",

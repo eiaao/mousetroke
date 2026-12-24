@@ -357,6 +357,9 @@ pub enum Action {
         url_template: String,
         #[serde(default)]
         browser: Option<String>,
+        /// 搜索选中文字（内置搜索动作、旧格式导入的搜索）：选中的是网址时直接打开（#260）。
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        search: bool,
     },
     /// 弹出自定义菜单（可递归嵌套）。
     Menu {
@@ -422,6 +425,8 @@ enum KnownAction {
         url_template: String,
         #[serde(default)]
         browser: Option<String>,
+        #[serde(default)]
+        search: bool,
     },
     Menu {
         columns: u32,

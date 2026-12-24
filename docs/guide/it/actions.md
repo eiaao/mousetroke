@@ -45,7 +45,7 @@ Per la ricerca web sul testo selezionato, imposta l'URL su:
 https://www.google.com/search?q=%MS_SELECTED_TEXT%
 ```
 
-Seleziona del testo in un'applicazione, poi esegui il gesto. Il testo viene codificato per l’URL nel modello; i modelli di ricerca e traduzione continuano a usare il servizio scelto anche se la selezione è un indirizzo. Solo quando il campo URL contiene esclusivamente `%MS_SELECTED_TEXT%`, Mousetroke apre direttamente gli indirizzi selezionati che iniziano con `http://`, `https://` o `www.`; `www.` riceve il prefisso `https://`.
+Seleziona del testo in un'applicazione, poi esegui il gesto. Il testo viene codificato per l’URL nel modello; i modelli di ricerca e traduzione continuano a usare il servizio scelto anche se la selezione è un indirizzo. Solo quando il campo URL contiene esclusivamente `%MS_SELECTED_TEXT%`, Mousetroke apre direttamente gli indirizzi selezionati che iniziano con `http://`, `https://` o `www.`; `www.` riceve il prefisso `https://`. Gli indirizzi con estensioni comuni, come `github.com/eiaao`, vengono riconosciuti anche senza prefisso. Anche l’azione integrata “Ricerca web” apre direttamente un indirizzo selezionato invece di cercarlo.
 
 ## Eseguire un comando
 

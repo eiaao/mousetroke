@@ -1440,7 +1440,7 @@
   "preset.action.text.datetime.description": "テキスト入力欄向け。ローカルの日時を使用します。",
   "preset.action.text.datetime.aliases": "日時を挿入",
   "preset.action.text.search.name": "選択語を検索",
-  "preset.action.text.search.description": "既定のブラウザを使用。先に現在のアプリでテキストを選択してください。",
+  "preset.action.text.search.description": "既定のブラウザを使用。先に現在のアプリでテキストを選択してください。URLを選択した場合は直接開きます。",
   "preset.action.text.search.aliases": "選択語を検索",
   "preset.action.text.translate.name": "選択したテキストを翻訳",
   "preset.action.text.translate.description": "既定のブラウザを使用。先に現在のアプリでテキストを選択してください。",

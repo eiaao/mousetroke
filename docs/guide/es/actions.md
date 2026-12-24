@@ -45,7 +45,7 @@ Para la búsqueda web con texto seleccionado, pon esta URL:
 https://www.google.com/search?q=%MS_SELECTED_TEXT%
 ```
 
-Selecciona texto en una aplicación y luego realiza el gesto. El texto se codifica como URL dentro de la plantilla; las plantillas de búsqueda y traducción siguen usando el servicio elegido aunque la selección sea una dirección. Solo cuando el campo URL contiene únicamente `%MS_SELECTED_TEXT%`, Mousetroke abre directamente las direcciones seleccionadas que empiezan por `http://`, `https://` o `www.`; a `www.` se le añade el prefijo `https://`.
+Selecciona texto en una aplicación y luego realiza el gesto. El texto se codifica como URL dentro de la plantilla; las plantillas de búsqueda y traducción siguen usando el servicio elegido aunque la selección sea una dirección. Solo cuando el campo URL contiene únicamente `%MS_SELECTED_TEXT%`, Mousetroke abre directamente las direcciones seleccionadas que empiezan por `http://`, `https://` o `www.`; a `www.` se le añade el prefijo `https://`. Las direcciones con terminaciones comunes, como `github.com/eiaao`, se reconocen sin prefijo. La acción integrada «Buscar en la web» también abre directamente una dirección seleccionada en lugar de buscarla.
 
 ## Ejecutar un comando
 

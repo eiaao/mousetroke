@@ -1469,7 +1469,7 @@
   "preset.action.text.datetime.description": "Texteingaben in Apps; nutzt lokale Datums- und Zeitangaben.",
   "preset.action.text.datetime.aliases": "Datum und Uhrzeit einfügen",
   "preset.action.text.search.name": "Websuche",
-  "preset.action.text.search.description": "Nutzt den Standardbrowser; zuerst Text in der aktuellen App auswählen.",
+  "preset.action.text.search.description": "Nutzt den Standardbrowser; zuerst Text in der aktuellen App auswählen. Eine ausgewählte URL wird direkt geöffnet.",
   "preset.action.text.search.aliases": "Websuche",
   "preset.action.text.translate.name": "Ausgewählten Text übersetzen",
   "preset.action.text.translate.description": "Nutzt den Standardbrowser; zuerst Text in der aktuellen App auswählen.",

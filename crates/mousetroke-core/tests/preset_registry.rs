@@ -175,12 +175,12 @@ fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
 fn locale_defaults_and_translation_targets_follow_ui_language() {
     for (tag, lang) in LANGS {
         let search = expand("text.search", Platform::Windows, &Params::new(), *lang).unwrap();
-        let Action::OpenUrl { url_template, .. } = search else { panic!() };
+        let Action::OpenUrl { url_template, search: true, .. } = search else { panic!() };
         assert!(url_template.contains(if *lang == Lang::ZhCn { "www.baidu.com/s?wd=" } else { "www.google.com/search?q=" }));
         for service in ["google", "deepl", "bing"] {
             let params = serde_json::from_value(json!({"service":service})).unwrap();
             let translated = expand("text.translate", Platform::Macos, &params, *lang).unwrap();
-            let Action::OpenUrl { url_template, .. } = translated else { panic!() };
+            let Action::OpenUrl { url_template, search: false, .. } = translated else { panic!() };
             let target = match (service, lang) {
                 ("google", Lang::ZhCn) => "zh-CN",
                 ("google", Lang::ZhTw) => "zh-TW",

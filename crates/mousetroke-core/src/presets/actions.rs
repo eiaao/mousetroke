@@ -425,7 +425,7 @@ fn launch_action(exe: &str, args: Option<String>) -> Action {
     Action::LaunchApp { exe: exe.into(), args, elevate: false, win_class: None, win_title: None, regex: false, if_running: IfRunning::Activate, activate_by_identity: false }
 }
 
-fn url_action(url: impl Into<String>) -> Action { Action::OpenUrl { url_template: url.into(), browser: None } }
+fn url_action(url: impl Into<String>) -> Action { Action::OpenUrl { url_template: url.into(), browser: None, search: false } }
 
 /// 不改写配置；语言依赖参数在每次展开时解析，切换界面语言即可生效。
 pub fn expand(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> Result<Action, PresetError> {
@@ -477,7 +477,7 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
                 }
                 _ => return Err(invalid("engine")),
             };
-            url_action(url)
+            Action::OpenUrl { url_template: url.into(), browser: None, search: true }
         }
         Expansion::Translate => {
             let target = required(&values, "target_language")?;

@@ -810,7 +810,7 @@ fn steps_action(steps: &[RawStep]) -> Converted {
             }
             "OpenURL" => {
                 let Some(url) = text(param(step, "url")).filter(|u| !u.trim().is_empty()) else { return unsupported() };
-                ops.push(Op::Whole(Action::OpenUrl { url_template: url, browser: None }));
+                ops.push(Op::Whole(Action::OpenUrl { url_template: url, browser: None, search: false }));
             }
             "TogglePlaybackMute" => ops.push(Op::Whole(preset("media.mute", &[]))),
             "SetPlaybackVolume" => {
