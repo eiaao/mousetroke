@@ -188,6 +188,11 @@ impl Host for SystemHost {
     fn held_modifiers(&self) -> Vec<u16> {
         [0x11u16, 0x10, 0x12].into_iter().filter(|vk| input::is_vk_pressed(mousetroke_core::keyseq::Key::Vk(*vk))).collect()
     }
+    fn modifier_down(&self, class: u16) -> bool {
+        let down = |vk| input::is_vk_pressed(mousetroke_core::keyseq::Key::Vk(vk));
+        // Win 没有不分左右的键码
+        down(class) || (class == 0x5B && down(0x5C))
+    }
     fn system_langs(&self) -> Vec<String> {
         crate::system_langs()
     }

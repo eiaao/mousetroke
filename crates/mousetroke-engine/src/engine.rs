@@ -258,6 +258,8 @@ pub struct Engine {
     /// 绑了长按的侧键（#209）。
     /// 配置中有启用的“左键 + 键”手势；false 时完全不跟踪左键。
     left_keys: bool,
+    /// 生效中的忽略键（#249）；与手势冲突的已去掉。
+    ignore_keys: Vec<u16>,
     left_hold: Option<LeftHold>,
     /// 被吞下按下、尚未抬起的键（抬起也要吞；按着不放的自动重复也吞）。
     swallowed_keys: Vec<u16>,
@@ -333,6 +335,7 @@ impl Engine {
             target: None,
             trigger_buttons: Vec::new(),
             left_keys: false,
+            ignore_keys: Vec::new(),
             left_hold: None,
             swallowed_keys: Vec::new(),
             swallowed_buttons: Vec::new(),
@@ -374,6 +377,7 @@ impl Engine {
         }
         self.trigger_buttons = matcher::trigger_buttons(&cfg);
         self.left_keys = matcher::left_key_bindings(&cfg);
+        self.ignore_keys = matcher::active_ignore_keys(&cfg);
         if !self.left_keys {
             self.left_hold = None;
         }
@@ -595,6 +599,14 @@ impl Engine {
     }
 
     fn on_mouse_down(&mut self, btn: MouseButton, x: i32, y: i32) -> Verdict {
+        // 按住忽略键：不开始手势（含贴着边缘按下），交给系统和其他软件；已开始的捕获不取消
+        let edge_idle = self.capture.as_ref().is_some_and(|c| matches!(c.trigger, Trigger::Edge(_)) && c.held.is_empty());
+        if (self.capture.is_none() || edge_idle) && self.ignore_keys.iter().any(|k| self.host.modifier_down(*k)) {
+            if edge_idle {
+                self.end_edge_capture();
+            }
+            return Verdict::Pass;
+        }
         let Some(cap) = &mut self.capture else {
             if btn != MouseButton::Left && self.left_hold_button(btn) {
                 return Verdict::Swallow;

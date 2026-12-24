@@ -1,5 +1,5 @@
 import { isMac } from "./platform";
-import type { Action, AdvancedAction, Binding, KeyTag, MouseButton, Step } from "./types";
+import type { Action, AdvancedAction, Binding, Config, KeyTag, MouseButton, Step } from "./types";
 import { isAdvancedAction } from "./types";
 import { presetDefinition, presetName, presetSummary } from "./actions";
 import { currentLang, t } from "./i18n";
@@ -322,6 +322,23 @@ export function leadingMods(m: PatternModel): number[] {
     if (c === null) break;
     out.push(c);
   }
+  return out;
+}
+
+/** 与忽略键冲突的手势（#249）：忽略键 → 要先按住它的已启用手势。有冲突的忽略键不生效，
+ *  与引擎 `matcher::active_ignore_keys` 一致；Windows 的手势不认先按住的 Win，所以它不会冲突。 */
+export function ignoreKeyConflicts(config: Config): Map<number, { scope: number; binding: number }[]> {
+  const out = new Map<number, { scope: number; binding: number }[]>();
+  const keys = (config.settings.ignore_keys ?? []).filter((k) => modChoices().includes(k));
+  if (!keys.length) return out;
+  config.scopes.forEach((s, scope) => {
+    if (s.disabled) return;
+    s.bindings.forEach((b, binding) => {
+      if (b.disabled) return;
+      const mods = leadingMods(decompose(b.pattern));
+      for (const k of keys) if (mods.includes(k)) out.set(k, [...(out.get(k) ?? []), { scope, binding }]);
+    });
+  });
   return out;
 }
 

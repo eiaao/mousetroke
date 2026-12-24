@@ -42,4 +42,6 @@ Apri **Tutte le app → Gesti del mouse → Nuovo gesto**, scegli il pulsante di
 
 Su Windows scegli **Metti in pausa i gesti**, poi **Riprendi i gesti** per ripristinarli. Su Mac, **Metti in pausa i gesti** mantiene la stessa etichetta: il segno di spunta indica la pausa manuale e cliccando di nuovo si riprende. Il tasto predefinito per pausa/riprendi è **Win+Esc** su Windows e **Control+Option+Command+P** su Mac. Cambialo sotto **Preferenze → Tasto pausa / riprendi**.
 
+Se un altro programma usa un tasto modificatore con un pulsante del mouse, ad esempio Win + pulsante destro per ridimensionare le finestre, seleziona quel tasto in **Preferenze → Tasti da ignorare**. Mentre lo tieni premuto, i pulsanti del mouse non avviano gesti. Se un gesto attivo richiede di tenere premuto lo stesso tasto, il tasto da ignorare non ha effetto e le preferenze elencano i gesti in conflitto.
+
 Per impostazione predefinita, giochi, video e presentazioni a schermo intero sopprimono automaticamente i gesti mentre la finestra in primo piano viene rilevata a schermo intero. Vedi le [regole per app](per-app.md) per le esclusioni e la [risoluzione dei problemi](troubleshooting.md) se nulla si attiva.

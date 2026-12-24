@@ -3,6 +3,7 @@ import { api, errText } from "../api";
 import type { EngineStatus, Settings, WebDav } from "../types";
 import { KeysInput } from "./KeysInput";
 import { LANGS, t, useLang, type Lang, type LangSetting, type MsgKey } from "../i18n";
+import { modName, quoteJoin } from "../gesture";
 import { isMac } from "../platform";
 import { FeedbackSettings } from "./Feedback";
 
@@ -58,16 +59,20 @@ function langSelfName(l: Lang): string {
 
 export function Prefs({
   settings,
+  ignoreConflicts,
   onChange,
   engine,
   onAutostart,
 }: {
   settings: Settings;
+  /** 有冲突、因此不生效的忽略键 → 冲突手势的名称（#249）。 */
+  ignoreConflicts?: Map<number, string[]>;
   onChange: (f: (s: Settings) => Settings, coalesce?: string) => void;
   engine: EngineStatus;
   onAutostart: (on: boolean) => void;
 }) {
   const s = settings;
+  const ignoreKeys = s.ignore_keys ?? [];
   const [lang, setLang] = useLang();
   const onLanguage = (l: LangSetting) => {
     setLang(l);
@@ -109,6 +114,27 @@ export function Prefs({
           </span>
           <span className="pref-control">
             <KeysInput single value={s.pause_hotkey} onChange={(v) => onChange((x) => ({ ...x, pause_hotkey: v }), "hotkey")} />
+          </span>
+        </div>
+        <div className="pref-row ignore-keys-row">
+          <span className="pref-label">
+            {t("ui.prefs.ignore_keys")}
+            <small>{t("ui.prefs.ignore_keys_help", { key: modName(0x5b) })}</small>
+            {[...(ignoreConflicts ?? [])].map(([k, names]) => (
+              <small key={k} className="field-warn" role="status">
+                {t("ui.prefs.ignore_keys_conflict", { key: modName(k), names: quoteJoin(names.slice(0, 3)) + (names.length > 3 ? "…" : "") })}
+              </small>
+            ))}
+          </span>
+          <span className="pattern-mods" role="group" aria-label={t("ui.prefs.ignore_keys")}>
+            {[0x11, 0x10, 0x12, 0x5b].map((k) => {
+              const on = ignoreKeys.includes(k);
+              return (
+                <button key={k} type="button" className="chip chip-mod" aria-pressed={on} onClick={() => onChange((x) => ({ ...x, ignore_keys: on ? ignoreKeys.filter((v) => v !== k) : [...ignoreKeys, k] }))}>
+                  {modName(k)}
+                </button>
+              );
+            })}
           </span>
         </div>
         <Toggle

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Action, Binding, Gesture, Step } from "../types";
 import { displayName, t } from "../i18n";
 import { presetDefinition, presetName } from "../actions";
-import { gestureName, quoteJoin } from "../gesture";
+import { gestureName, modName, quoteJoin } from "../gesture";
 import { ActionEditor } from "./ActionEditor";
 import { PatternEditor } from "./PatternEditor";
 import { GestureGlyph } from "./GestureLibrary";
@@ -26,6 +26,8 @@ export interface EditorProps {
   /** 用于在切换绑定时重置内部状态。 */
   bindingKey: string;
   conflictWith: string[];
+  /** 这个手势用到、因此不生效的忽略键（#249）。 */
+  ignoreClash?: number[];
   otherBindings: Binding[];
   /** 新建手势首次打开编辑器时自动弹出动作选择器。 */
   autoPickAction?: boolean;
@@ -64,7 +66,7 @@ function isUnknownPreset(b: Binding): boolean {
   return b.action.type === "preset" && !presetDefinition(b.action);
 }
 
-export function Editor({ binding, bindingKey, scopeName, conflictWith, otherBindings, autoPickAction, onPickerShown, onChange, onPatternChange, shared, canAdopt, onOpenPicker, onPromote, onUseElsewhere, onShowInLibrary, onKeepHere, onDelete, onClose }: EditorProps) {
+export function Editor({ binding, bindingKey, scopeName, conflictWith, ignoreClash, otherBindings, autoPickAction, onPickerShown, onChange, onPatternChange, shared, canAdopt, onOpenPicker, onPromote, onUseElsewhere, onShowInLibrary, onKeepHere, onDelete, onClose }: EditorProps) {
   // 草稿保留启用意图，用户仍可在完成前手动停用。
   const enabled = !binding.disabled || !!binding.draft;
   const conflict = conflictWith.length ? (
@@ -118,6 +120,7 @@ export function Editor({ binding, bindingKey, scopeName, conflictWith, otherBind
         />
         {binding.draft && <p className="field-warn" role="status">{t("ui.editor.incomplete_pattern")}</p>}
         {conflict && <p className="field-warn">{conflict}</p>}
+        {!!ignoreClash?.length && <p className="field-warn">{t("ui.editor.ignore_key_conflict", { keys: ignoreClash.map(modName).join(" / ") })}</p>}
 
         <h3 className="editor-section">{t("ui.editor.section_action")}</h3>
         <ActionEditor

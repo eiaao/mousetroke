@@ -1291,6 +1291,53 @@ fn top_edge_combo_and_wheel() {
     assert!(t.replays().is_empty());
 }
 
+/// #249：按住忽略键时按下鼠标键直接放行，松开恢复；进行中的手势不受影响。
+#[test]
+fn ignore_keys_pass_mouse_buttons_through() {
+    let mut cfg = config(false);
+    cfg.settings.ignore_keys = vec![0x5B];
+    cfg.scopes[0].bindings.push(bind("play", vec![Step::Edge { edge: TOP }, RIGHT]));
+    let mut t = T::with_config(cfg);
+    *t.mods.borrow_mut() = vec![0x5B];
+    assert_eq!(t.down(B::Right), Verdict::Pass);
+    t.drag(960, 740);
+    assert_eq!(t.up(B::Right), Verdict::Pass);
+    // 贴着上沿也放行
+    t.dwell(960, 0);
+    assert_eq!(t.down(B::Right), Verdict::Pass);
+    assert_eq!(t.up(B::Right), Verdict::Pass);
+    assert!(t.executed().is_empty() && t.replays().is_empty());
+
+    // 没按忽略键：照常；已开始的捕获不因忽略键取消（真实按键还会按附加键记入手势，与忽略键无关）
+    t.mods.borrow_mut().clear();
+    t.to(960, 540);
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    *t.mods.borrow_mut() = vec![0x5B];
+    t.drag(960, 740);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.executed(), ["down"]);
+}
+
+/// 忽略键与手势冲突时手势优先；停用那个手势后忽略键生效。
+#[test]
+fn conflicting_ignore_key_is_inactive() {
+    let mut cfg = config(false);
+    cfg.settings.ignore_keys = vec![0x11];
+    cfg.scopes[0].bindings.push(bind("ctrl_down", vec![RIGHT, press(PatternKey::Keyboard(0xA2)), trace(&DOWN)]));
+    let mut t = T::with_config(cfg.clone());
+    *t.mods.borrow_mut() = vec![0x11];
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    t.drag(960, 740);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["ctrl_down"]);
+
+    cfg.scopes[0].bindings.last_mut().unwrap().disabled = true;
+    t.e.apply_config(cfg);
+    *t.mods.borrow_mut() = vec![0x11];
+    assert_eq!(t.down(B::Right), Verdict::Pass);
+    assert_eq!(t.up(B::Right), Verdict::Pass);
+}
+
 /// #253：上边 + 右键执行后，指针没离开上沿就能接着点右键或滚滚轮。
 #[test]
 fn edge_button_repeats_without_leaving_edge() {

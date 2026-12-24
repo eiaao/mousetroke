@@ -6,7 +6,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { Action, Binding, Config, EngineStatus, ImportPlan, InitState, Scope, Step } from "./types";
 import { api, errText } from "./api";
 import { initActionCatalog } from "./actions";
-import { actionSummary, conflicts, decompose, fileName, gestureName, keyseqToCaps, newBinding, nowSeconds, uid, untouchedNew } from "./gesture";
+import { actionSummary, conflicts, decompose, fileName, gestureName, ignoreKeyConflicts, keyseqToCaps, newBinding, nowSeconds, uid, untouchedNew } from "./gesture";
 import { displayName, initLang, t, useLang } from "./i18n";
 import { updateBinding, updateScope, useConfigStore } from "./store";
 import { downloadIsFresh, type DownloadSent } from "./sync";
@@ -897,6 +897,7 @@ function Main({ init }: { init: InitState }) {
       setListFilter("all");
     }
   }, [bindingTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ignoreClash = ignoreKeyConflicts(config);
   const conflictNames = sel != null ? (clash.get(sel) ?? []).map((j) => displayName(scope!.bindings[j].name, scope!.bindings[j].name_key)) : [];
 
   return (
@@ -1014,6 +1015,10 @@ function Main({ init }: { init: InitState }) {
         {view.kind === "prefs" && (
           <Prefs
             settings={config.settings}
+            ignoreConflicts={new Map([...ignoreClash].map(([k, refs]) => [k, refs.map((r) => {
+              const b = config.scopes[r.scope].bindings[r.binding];
+              return `${scopeTitle(config.scopes[r.scope])} · ${displayName(b.name, b.name_key)}`;
+            })]))}
             onChange={(f, k) => edit((c) => ({ ...c, settings: f(c.settings) }), k && `settings-${k}`)}
             engine={engine}
             onAutostart={(on) => api.setAutostart(on).then(setEngine, (e) => notify(errText(e)))}
@@ -1036,6 +1041,7 @@ function Main({ init }: { init: InitState }) {
           autoPickAction={autoPickKey === binding.uiId}
           onPickerShown={() => setAutoPickKey((key) => key === binding.uiId ? null : key)}
           conflictWith={conflictNames}
+          ignoreClash={[...ignoreClash].filter(([, refs]) => refs.some((r) => r.scope === scopeIdx && r.binding === sel)).map(([k]) => k)}
           otherBindings={otherBindings}
           onChange={(f, k) => edit((c) => updateBinding(c, scopeIdx, sel, f), k && `b-${scopeIdx}-${sel}-${k}`)}
           onPatternChange={editPattern}

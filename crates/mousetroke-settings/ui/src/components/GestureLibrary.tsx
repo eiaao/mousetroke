@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Action, Binding, Config, Gesture, MouseButton, Step } from "../types";
-import { EDGE, actionSummary, buttonName, decompose, describePattern, edgeName, gestureName, hasConflictPattern, isSideButton, leadingMods, patternKey, quote, quoteJoin } from "../gesture";
+import { EDGE, actionSummary, buttonName, decompose, describePattern, edgeName, gestureName, hasConflictPattern, ignoreKeyConflicts, isSideButton, leadingMods, modName, patternKey, quote, quoteJoin } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
 import { categoryOf, gestureById, gestureConflicts, gestureUses, gesturesOf, libraryReady, type BindingRef } from "../library";
 import { PatternGlyph } from "./Glyph";
@@ -307,6 +307,8 @@ export function GestureDetail({
   if (!gesture) return null;
 
   const conflicts = conflictLines(config, gesture.id);
+  // 因这个手势而不生效的忽略键（#249）
+  const ignoreClash = [...ignoreKeyConflicts(config)].filter(([, refs]) => refs.some((r) => uses.some((u) => u.scope === r.scope && u.binding === r.binding))).map(([k]) => k);
   const pickScope = (scope: number) => {
     setChoosingScope(false);
     onAssignScope(scope);
@@ -322,6 +324,7 @@ export function GestureDetail({
         <h3 className="editor-section">{t("ui.editor.section_gesture")}</h3>
         {uses.length > 1 && <p className="share-tag">{t("ui.gestures.shared_note", { count: uses.length })}</p>}
         <PatternEditor key={`g-${gesture.id}`} pattern={gesture.pattern} others={others} onChange={onPattern} />
+        {ignoreClash.length > 0 && <p className="field-warn">{t("ui.editor.ignore_key_conflict", { keys: ignoreClash.map(modName).join(" / ") })}</p>}
 
         <h3 className="editor-section">
           {t("ui.gestures.used_in")}
