@@ -311,7 +311,7 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
                 input::apply_window_op(t.hwnd, op, allow_child);
             }
         }
-        Action::OpenUrl { url_template, browser } => {
+        Action::OpenUrl { url_template, browser, search } => {
             let mut v = vars.clone();
             // 搜索、翻译、打开选中的链接：没读到这次选中的文字就提示并停止，不打开网页
             if !fill_lazy_vars(&url_template, &mut v) {
@@ -319,7 +319,7 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
                 push_toast(mousetroke_core::i18n::t(mousetroke_core::i18n::keys::OVERLAY_NO_SELECTION).into(), 1600);
                 return;
             }
-            input::open_url(&vars::expand_url(&url_template, &v), browser.as_deref());
+            input::open_url(&vars::expand_url(&url_template, search, &v), browser.as_deref());
         }
         Action::LaunchApp { exe, args, elevate, win_class, win_title, regex, if_running, .. } => {
             let mut v = vars.clone();

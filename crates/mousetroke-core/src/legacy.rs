@@ -367,6 +367,7 @@ fn convert_command(c: &LegacyCommand) -> Action {
         LegacyCommand::WebSearch { browser, engine } => Action::OpenUrl {
             url_template: crate::vars::convert_legacy_placeholders(engine),
             browser: if browser == "default" { None } else { Some(browser.clone()) },
+            search: true,
         },
         LegacyCommand::Menu { columns, commands } => Action::Menu {
             columns: *columns,

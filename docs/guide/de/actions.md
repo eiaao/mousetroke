@@ -45,7 +45,7 @@ Für die Websuche mit markiertem Text setzen Sie die URL auf:
 https://www.google.com/search?q=%MS_SELECTED_TEXT%
 ```
 
-Markieren Sie Text in einer Anwendung und führen Sie dann die Geste aus. Der Text wird URL-kodiert in die Vorlage eingesetzt; Such- und Übersetzungsvorlagen verwenden den gewählten Dienst auch dann, wenn die Auswahl eine Adresse ist. Nur wenn das URL-Feld ausschließlich `%MS_SELECTED_TEXT%` enthält, öffnet Mousetroke markierte Adressen mit `http://`, `https://` oder `www.` direkt; `www.` erhält ein `https://`-Präfix.
+Markieren Sie Text in einer Anwendung und führen Sie dann die Geste aus. Der Text wird URL-kodiert in die Vorlage eingesetzt; Such- und Übersetzungsvorlagen verwenden den gewählten Dienst auch dann, wenn die Auswahl eine Adresse ist. Nur wenn das URL-Feld ausschließlich `%MS_SELECTED_TEXT%` enthält, öffnet Mousetroke markierte Adressen mit `http://`, `https://` oder `www.` direkt; `www.` erhält ein `https://`-Präfix. Adressen mit gängigen Endungen wie `github.com/eiaao` werden auch ohne Präfix erkannt. Die integrierte Aktion „Websuche“ öffnet eine markierte Adresse ebenfalls direkt, statt danach zu suchen.
 
 ## Befehl ausführen
 

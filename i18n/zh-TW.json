@@ -1469,7 +1469,7 @@
   "preset.action.text.datetime.description": "可輸入文字的程式；使用本機日期和時間。",
   "preset.action.text.datetime.aliases": "插入日期時間",
   "preset.action.text.search.name": "搜尋選取文字",
-  "preset.action.text.search.description": "使用預設瀏覽器；先在目前程式中選取文字。",
+  "preset.action.text.search.description": "使用預設瀏覽器；先在目前程式中選取文字。選取的是網址時直接開啟。",
   "preset.action.text.search.aliases": "搜尋選取文字",
   "preset.action.text.translate.name": "翻譯選取文字",
   "preset.action.text.translate.description": "使用預設瀏覽器；先在目前程式中選取文字。",

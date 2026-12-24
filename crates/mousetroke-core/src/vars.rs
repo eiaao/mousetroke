@@ -71,22 +71,45 @@ pub fn url_encode(s: &str) -> String {
     out
 }
 
-/// 选中文字是否是一个网址。
-pub fn looks_like_url(s: &str) -> bool {
-    let s = s.trim();
-    s.starts_with("http://") || s.starts_with("https://") || s.starts_with("www.")
+/// 不带 `http(s)://`、`www.` 时只认这些后缀：不收与文件扩展名、代码写法重合的（md、sh、ai、app、info …）。
+const BARE_URL_TLDS: &[&str] = &[
+    "com", "cn", "net", "org", "io", "dev", "edu", "gov", "co", "me", "tv", "xyz", "uk", "jp", "kr", "tw", "hk", "sg", "de", "fr", "es",
+    "it", "eu", "nl", "ch", "ru", "br", "ca", "au",
+];
+
+/// 选中文字是网址时返回可直接打开的地址（缺协议的补 https://）。
+fn selected_url(text: &str) -> Option<String> {
+    let text = text.trim();
+    let lower = text.to_ascii_lowercase();
+    if ["http://", "https://"].iter().any(|p| lower.len() > p.len() && lower.starts_with(p)) {
+        return Some(text.into());
+    }
+    ((lower.len() > 4 && lower.starts_with("www.")) || is_bare_url(text)).then(|| format!("https://{text}"))
 }
 
-/// 选中网址动作直接打开（`www.` 补 https://）；其余模板把选中文字编码后代入。
-pub fn expand_url(template: &str, vars: &Vars) -> String {
+/// `github.com/eiaao` 这类不带协议的网址。后缀只认小写：`ASP.NET` 是名称，不是网址。
+fn is_bare_url(text: &str) -> bool {
+    if text.contains(char::is_whitespace) {
+        return false;
+    }
+    let host = text.split(['/', '?', '#']).next().unwrap_or_default();
+    let host = match host.split_once(':') {
+        Some((h, port)) if port.parse::<u16>().is_ok() => h,
+        Some(_) => return false,
+        None => host,
+    };
+    let label = |l: &str| !l.is_empty() && !l.starts_with('-') && !l.ends_with('-') && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    host.rsplit_once('.').is_some_and(|(name, tld)| BARE_URL_TLDS.contains(&tld) && name.split('.').all(label))
+}
+
+/// 选中网址动作、搜索动作（`search`，#260）遇到选中的是网址时直接打开；其余把选中文字编码后代入模板。
+/// 搜索时文字里有空白就不算网址，照常搜索。
+pub fn expand_url(template: &str, search: bool, vars: &Vars) -> String {
     if let Some(text) = vars.get("MS_SELECTED_TEXT") {
-        if template.trim() == "%MS_SELECTED_TEXT%" && looks_like_url(text) {
-            let text = text.trim();
-            return if text.starts_with("www.") {
-                format!("https://{text}")
-            } else {
-                text.into()
-            };
+        if template.trim() == "%MS_SELECTED_TEXT%" || (search && !text.trim().contains(char::is_whitespace)) {
+            if let Some(url) = selected_url(text) {
+                return url;
+            }
         }
         return expand(&template.replace("%MS_SELECTED_TEXT%", &url_encode(text)), vars);
     }
@@ -197,25 +220,40 @@ mod tests {
         .into_iter()
         .collect();
         assert_eq!(
-            expand_url("https://example.com?q=%MS_SELECTED_TEXT%&pid=%MS_PID%", &values),
+            expand_url("https://example.com?q=%MS_SELECTED_TEXT%&pid=%MS_PID%", false, &values),
             "https://example.com?q=a%20b%26%E4%B8%AD%E6%96%87&pid=42"
         );
         values.insert("MS_SELECTED_TEXT".into(), " https://example.com/?x=1 ".into());
-        assert_eq!(expand_url(" %MS_SELECTED_TEXT% ", &values), "https://example.com/?x=1");
-        assert_eq!(expand_url("unused", &values), "unused");
+        assert_eq!(expand_url(" %MS_SELECTED_TEXT% ", false, &values), "https://example.com/?x=1");
+        assert_eq!(expand_url("unused", false, &values), "unused");
         values.insert("MS_SELECTED_TEXT".into(), "https://example.com".into());
         for template in ["https://search.example/?q=%MS_SELECTED_TEXT%", "https://translate.example/?text=%MS_SELECTED_TEXT%"] {
-            assert_eq!(expand_url(template, &values), template.replace("%MS_SELECTED_TEXT%", "https%3A%2F%2Fexample.com"));
+            assert_eq!(expand_url(template, false, &values), template.replace("%MS_SELECTED_TEXT%", "https%3A%2F%2Fexample.com"));
         }
         values.insert("MS_SELECTED_TEXT".into(), "www.example.com".into());
-        assert_eq!(expand_url("%MS_SELECTED_TEXT%", &values), "https://www.example.com");
+        assert_eq!(expand_url("%MS_SELECTED_TEXT%", false, &values), "https://www.example.com");
     }
 
     #[test]
-    fn detects_urls() {
-        assert!(looks_like_url("https://example.com"));
-        assert!(looks_like_url("www.example.com"));
-        assert!(!looks_like_url("搜索词"));
+    fn search_opens_selected_urls_directly() {
+        let go = |text: &str, search: bool| {
+            expand_url("https://s.example/?q=%MS_SELECTED_TEXT%", search, &[("MS_SELECTED_TEXT".to_string(), text.to_string())].into_iter().collect())
+        };
+        for (text, url) in [
+            ("https://a.com/x?y=1", "https://a.com/x?y=1"),
+            (" HTTP://a.com\r\n", "HTTP://a.com"),
+            ("www.a.com", "https://www.a.com"),
+            ("github.com/eiaao", "https://github.com/eiaao"),
+            ("example.com", "https://example.com"),
+            ("my-site.co.uk:8080?a=b", "https://my-site.co.uk:8080?a=b"),
+        ] {
+            assert_eq!(go(text, true), url);
+            // 翻译、自己写的网址：不受影响
+            assert_eq!(go(text, false), format!("https://s.example/?q={}", url_encode(text)));
+        }
+        for text in ["搜索词", "readme.md", "node.js", "ASP.NET", "3.14", "a@b.com", "看 https://a.com", "https://a.com 看", "https://a.com\nhttps://b.com", "example.com。", ".com", "a..com", "a.com:x", "https://", "www."] {
+            assert_eq!(go(text, true), format!("https://s.example/?q={}", url_encode(text)), "{text}");
+        }
     }
     #[test]
     fn only_actions_whose_templates_use_the_selection_read_it_first() {

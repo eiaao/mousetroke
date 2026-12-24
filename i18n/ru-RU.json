@@ -1527,7 +1527,7 @@
   "preset.action.text.datetime.description": "Поля ввода; использует местные дату и время.",
   "preset.action.text.datetime.aliases": "Вставить дату и время",
   "preset.action.text.search.name": "Поиск в интернете",
-  "preset.action.text.search.description": "Использует браузер по умолчанию; сначала выделите текст в приложении.",
+  "preset.action.text.search.description": "Использует браузер по умолчанию; сначала выделите текст в приложении. Если выделен адрес, он откроется сразу.",
   "preset.action.text.search.aliases": "Поиск в интернете",
   "preset.action.text.translate.name": "Перевести выделенный текст",
   "preset.action.text.translate.description": "Использует браузер по умолчанию; сначала выделите текст в приложении.",

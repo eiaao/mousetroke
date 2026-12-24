@@ -1469,7 +1469,7 @@
   "preset.action.text.datetime.description": "Champs de texte ; utilise la date et l’heure locales.",
   "preset.action.text.datetime.aliases": "Insérer la date et l’heure",
   "preset.action.text.search.name": "Recherche web",
-  "preset.action.text.search.description": "Utilise le navigateur par défaut ; sélectionnez d’abord du texte.",
+  "preset.action.text.search.description": "Utilise le navigateur par défaut ; sélectionnez d’abord du texte. Si c’est une URL, elle s’ouvre directement.",
   "preset.action.text.search.aliases": "Recherche web",
   "preset.action.text.translate.name": "Traduire le texte sélectionné",
   "preset.action.text.translate.description": "Utilise le navigateur par défaut ; sélectionnez d’abord du texte.",

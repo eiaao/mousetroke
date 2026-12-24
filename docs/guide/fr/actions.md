@@ -45,7 +45,7 @@ Pour une recherche web sur le texte sélectionné, définissez l’URL sur :
 https://www.google.com/search?q=%MS_SELECTED_TEXT%
 ```
 
-Sélectionnez du texte dans une application, puis effectuez le geste. Le texte est encodé pour les URL dans le modèle ; les modèles de recherche et de traduction continuent d’utiliser le service choisi même si la sélection est une adresse. Mousetroke ouvre directement les adresses sélectionnées commençant par `http://`, `https://` ou `www.` uniquement lorsque le champ URL contient seulement `%MS_SELECTED_TEXT%` ; `www.` reçoit un préfixe `https://`.
+Sélectionnez du texte dans une application, puis effectuez le geste. Le texte est encodé pour les URL dans le modèle ; les modèles de recherche et de traduction continuent d’utiliser le service choisi même si la sélection est une adresse. Mousetroke ouvre directement les adresses sélectionnées commençant par `http://`, `https://` ou `www.` uniquement lorsque le champ URL contient seulement `%MS_SELECTED_TEXT%` ; `www.` reçoit un préfixe `https://`. Les adresses aux extensions courantes, comme `github.com/eiaao`, sont reconnues sans préfixe. L’action intégrée « Recherche web » ouvre aussi directement une adresse sélectionnée au lieu de la rechercher.
 
 ## Exécuter une commande
 

@@ -47,7 +47,7 @@ export type AdvancedAction =
   | { type: "key_sequence"; keys: string; mode?: SendMode; secured?: boolean }
   | { type: "shell"; script: string }
   | { type: "lua"; code: string }
-  | { type: "open_url"; url_template: string; browser?: string | null }
+  | { type: "open_url"; url_template: string; browser?: string | null; search?: boolean }
   | { type: "menu"; columns: number; items: MenuItem[] }
   | {
       type: "launch_app";

@@ -542,7 +542,8 @@ fn dispatch(request: Request) {
         Action::OpenUrl {
             url_template,
             browser,
-        } => open_url(&vars::expand_url(url_template, vars), browser.as_deref()),
+            search,
+        } => open_url(&vars::expand_url(url_template, *search, vars), browser.as_deref()),
         Action::SystemKey { key, step } => system_key(key, *step),
         Action::Menu { items, .. } => {
             if let Some(mtm) = MainThreadMarker::new() {
@@ -757,6 +758,7 @@ mod tests {
             Action::OpenUrl {
                 url_template: "%MS_SELECTED_TEXT%".into(),
                 browser: None,
+                search: false,
             },
             Action::SystemKey { key: "PLAY".into(), step: None },
             Action::Menu {

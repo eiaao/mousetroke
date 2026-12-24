@@ -1440,7 +1440,7 @@
   "preset.action.text.datetime.description": "텍스트 입력란용. 로컬 날짜와 시간을 사용.",
   "preset.action.text.datetime.aliases": "날짜와 시간 입력",
   "preset.action.text.search.name": "선택한 텍스트 검색",
-  "preset.action.text.search.description": "기본 브라우저 사용. 먼저 현재 앱에서 텍스트를 선택.",
+  "preset.action.text.search.description": "기본 브라우저 사용. 먼저 현재 앱에서 텍스트를 선택. URL을 선택하면 바로 엽니다.",
   "preset.action.text.search.aliases": "선택한 텍스트 검색",
   "preset.action.text.translate.name": "선택한 텍스트 번역",
   "preset.action.text.translate.description": "기본 브라우저 사용. 먼저 현재 앱에서 텍스트를 선택.",

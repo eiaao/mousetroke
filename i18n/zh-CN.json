@@ -1469,7 +1469,7 @@
   "preset.action.text.datetime.description": "可输入文字的程序；使用本地日期和时间。",
   "preset.action.text.datetime.aliases": "插入日期时间",
   "preset.action.text.search.name": "搜索选中文字",
-  "preset.action.text.search.description": "使用默认浏览器；先在当前程序中选中文字。",
+  "preset.action.text.search.description": "使用默认浏览器；先在当前程序中选中文字。选中的是网址时直接打开。",
   "preset.action.text.search.aliases": "搜索选中文字",
   "preset.action.text.translate.name": "翻译选中文字",
   "preset.action.text.translate.description": "使用默认浏览器；先在当前程序中选中文字。",
