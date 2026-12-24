@@ -323,6 +323,27 @@ pub fn modifier_class(vk: u16) -> Option<u16> {
     }
 }
 
+/// 当前生效的忽略键（#249）：某个启用的手势要先按住它再按鼠标键时，手势优先，这个忽略键不生效。
+/// Windows 的手势不认先按住的 Win（见 `Host::held_modifiers`），所以 Win 在那里不会冲突。
+/// 设置界面的 `ignoreKeyConflicts` 用同一规则提示。
+pub fn active_ignore_keys(cfg: &Config) -> Vec<u16> {
+    let used = |key: u16| {
+        (key != 0x5B || cfg!(target_os = "macos"))
+            && cfg.scopes.iter().filter(|s| !s.disabled).flat_map(|s| &s.bindings).any(|b| {
+                !b.disabled
+                    && matches!(b.pattern.first(), Some(Step::Press { key: PatternKey::Mouse(btn) }) if *btn != MouseButton::Left)
+                    && b.pattern[1..]
+                        .iter()
+                        .map_while(|s| match s {
+                            Step::Press { key: PatternKey::Keyboard(vk) } => modifier_class(*vk),
+                            _ => None,
+                        })
+                        .any(|c| c == key)
+            })
+    };
+    cfg.settings.ignore_keys.iter().copied().filter(|k| !used(*k)).collect()
+}
+
 fn same_modifier(a: PatternKey, b: PatternKey) -> bool {
     match (a, b) {
         (PatternKey::Keyboard(a), PatternKey::Keyboard(b)) => modifier_class(a).is_some() && modifier_class(a) == modifier_class(b),

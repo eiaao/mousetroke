@@ -572,6 +572,10 @@ pub struct Settings {
     pub min_stroke_px: u32,
     /// 暂停/恢复热键（keyseq 语法）。
     pub pause_hotkey: String,
+    /// 忽略键（#249）：按住其中任意一个时按下鼠标键不触发手势，直接放行。不分左右的修饰键码：
+    /// Shift 0x10、Ctrl 0x11、Alt 0x12、Win/⌘ 0x5B。与手势冲突的不生效，见 [`crate::matcher::active_ignore_keys`]。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ignore_keys: Vec<u16>,
     /// 前台全屏时暂停鼠标手势和触发角，程序规则可覆盖。
     pub pause_on_fullscreen: bool,
     pub show_tray: bool,
@@ -831,6 +835,7 @@ impl Default for Settings {
             long_press_ms: DEFAULT_LONG_PRESS_MS,
             min_stroke_px: 30,
             pause_hotkey: "#({ESC})".into(),
+            ignore_keys: Vec::new(),
             pause_on_fullscreen: true,
             show_tray: true,
             update_check: true,

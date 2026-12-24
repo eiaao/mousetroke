@@ -5203,6 +5203,17 @@ button.stats-bar:hover {
   font-weight: 600;
 }
 
+/* 忽略键（#249）：说明较长，选项不换行；冲突提示用警告色 */
+.ignore-keys-row .pattern-mods {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.ignore-keys-row small.field-warn {
+  margin-top: 4px;
+  color: var(--hit);
+}
+
 /* 侧栏里改名（#193） */
 .nav-item.nav-renaming {
   gap: 8px;

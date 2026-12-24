@@ -100,6 +100,10 @@ pub trait Host {
     fn held_modifiers(&self) -> Vec<u16> {
         Vec::new()
     }
+    /// 某类修饰键此刻是否按住（忽略键用，#249）；`class` 为不分左右的键码，含 Windows 的 Win 键。
+    fn modifier_down(&self, class: u16) -> bool {
+        self.held_modifiers().contains(&class)
+    }
     /// 松开用户此刻按着的修饰键，返回松开的键码（引擎吞掉它们随后的物理抬起与自动重复）。
     /// 每次执行手势前调用，否则发出的按键会叠上它们：按着 Alt 时 Ctrl+= 成了 Ctrl+Alt+=（#72）。
     fn release_held_modifiers(&self) -> Vec<u16> {
