@@ -2,6 +2,20 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.10 — 2026-12-23
+
+### English
+
+- New **Ignore keys** in Preferences: choose Ctrl, Shift, Alt or Win (or the corresponding Mac keys). While you hold one, mouse buttons don't start gestures and go to other apps, for example to resize windows with Win + right button. If an enabled gesture needs the same key held first, the ignore key has no effect, and Settings lists the conflicting gestures. Thanks to @pheotry. (#249)
+- **Import from gestures.json**: fixed many imported gestures not being recognized, such as letters, circles and short straight strokes. Apps and groups with every trigger turned off are now imported with gestures disabled. If you've already imported, choose **Import and replace current gestures…** to import again. This overwrites your current configuration, so export a backup first. Thanks to @htyxyt. (#250)
+- Fixed screen-edge gestures that use a mouse button: you can now repeat them without moving the pointer away from the edge first. Thanks to @kiyurei. (#253)
+
+### 中文
+
+- 偏好设置新增“忽略键”：可选 Ctrl、Shift、Alt、Win（Mac 为对应的键）。按住时鼠标键不触发手势，直接交给其他软件，例如用 Win + 右键调整窗口大小。如果有已启用的手势需要先按住同一个键，忽略键不会生效，设置里会列出冲突的手势。感谢 @pheotry。（#249）
+- “从 gestures.json 导入”：修复导入后很多手势识别不了的问题，例如字母、圆圈和短直线。所有触发方式都关掉的程序和分组，现在会导入为禁用手势。已经导入过的，请用“导入并替换当前手势…”重新导入；这会覆盖现有配置，请先导出备份。感谢 @htyxyt。（#250）
+- 修复屏幕边缘的鼠标按键手势：执行后不用把指针移开边缘，就能再次触发。感谢 @kiyurei。（#253）
+
 ## 0.4.9 — 2026-12-23
 
 ### English
