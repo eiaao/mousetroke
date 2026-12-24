@@ -599,7 +599,7 @@ impl Engine {
     }
 
     fn on_mouse_down(&mut self, btn: MouseButton, x: i32, y: i32) -> Verdict {
-        // 按住忽略键：不开始手势（含贴着边缘按下），交给系统和其他软件；进行中的手势不受影响
+        // 按住忽略键：不开始手势（含贴着边缘按下），交给系统和其他软件；已开始的捕获不取消
         let edge_idle = self.capture.as_ref().is_some_and(|c| matches!(c.trigger, Trigger::Edge(_)) && c.held.is_empty());
         if (self.capture.is_none() || edge_idle) && self.ignore_keys.iter().any(|k| self.host.modifier_down(*k)) {
             if edge_idle {

@@ -12,7 +12,7 @@ const { initLang } = await server.ssrLoadModule("/src/i18n/index.ts");
 const { initPlatform } = await server.ssrLoadModule("/src/platform.ts");
 initPlatform("windows");
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
-Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, location: dom.window.location, IS_REACT_ACT_ENVIRONMENT: true });
+Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, location: dom.window.location, getComputedStyle: dom.window.getComputedStyle, ResizeObserver: class { observe() {} disconnect() {} }, IS_REACT_ACT_ENVIRONMENT: true });
 Object.defineProperty(globalThis, "navigator", { value: dom.window.navigator, configurable: true });
 initLang({ setting: "zh-CN" });
 const { createRoot } = await import("react-dom/client");
@@ -55,5 +55,22 @@ test("preferences toggle ignore keys and name the conflicting gestures", async (
   await act(async () => chip("Ctrl").click());
   assert.deepEqual(settings.ignore_keys, [0x5b]);
   assert.equal(row.querySelector(".field-warn"), null);
+  await act(async () => root.unmount());
+});
+
+test("the gesture library warns when an enabled use of the gesture blocks an ignore key", async () => {
+  const { GestureDetail } = await server.ssrLoadModule("/src/components/GestureLibrary.tsx");
+  const pattern = [press("mouse:right"), press("kb:17"), DOWN];
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const warning = async (extra) => {
+    const c = config([0x11], pattern, { id: "b", gesture: "g", action: { type: "key_sequence", keys: "^c" }, ...extra }, { id: "global", name: "所有程序", kind: "global" });
+    c.gestures = [{ id: "g", name: "复制", pattern }];
+    await act(async () => root.render(createElement(GestureDetail, { config: c, id: "g", assignScope: null })));
+    return [...el.querySelectorAll(".field-warn")].some((e) => /Ctrl 已设为忽略键/.test(e.textContent));
+  };
+  assert.equal(await warning({}), true);
+  assert.equal(await warning({ disabled: true }), false);
   await act(async () => root.unmount());
 });

@@ -1308,7 +1308,7 @@ fn ignore_keys_pass_mouse_buttons_through() {
     assert_eq!(t.up(B::Right), Verdict::Pass);
     assert!(t.executed().is_empty() && t.replays().is_empty());
 
-    // 没按忽略键：照常；手势开始后才按下的不影响
+    // 没按忽略键：照常；已开始的捕获不因忽略键取消（真实按键还会按附加键记入手势，与忽略键无关）
     t.mods.borrow_mut().clear();
     t.to(960, 540);
     assert_eq!(t.down(B::Right), Verdict::Swallow);
