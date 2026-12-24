@@ -2,6 +2,22 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.11 — 2026-12-24
+
+### English
+
+- **Web search**: if the selected text is a URL, it now opens directly instead of being searched. Common addresses without a prefix, such as `github.com/eiaao`, work too, also in **Open selected URL**. Thanks to @kiyurei. (#260)
+- Search gestures imported from gestures.json in earlier versions still search for URLs. Import them again, or switch them to the built-in **Web search** action.
+- Fixed **Ignore keys** (Windows) having no effect when another app, such as PowerToys Grab And Move, intercepts Win or Alt. Thanks to @pheotry. (#249)
+- **Import from gestures.json**: fixed shortcuts recorded with left or right modifier keys, such as LCtrl + F, not working. You don't need to import again. Thanks to @htyxyt. (#250)
+
+### 中文
+
+- “搜索选中文字”：选中的是网址时直接打开，不再搜索。`github.com/eiaao` 这类不带前缀的常见地址也能识别，“打开选中的网址”同样适用。感谢 @kiyurei。（#260）
+- 以前从 gestures.json 导入的搜索手势遇到网址仍会搜索，请重新导入，或换成内置的“搜索选中文字”动作。
+- 修复 PowerToys（Grab And Move）等软件拦下 Win 或 Alt 时，“忽略键”不起作用的问题（Windows）。感谢 @pheotry。（#249）
+- “从 gestures.json 导入”：修复用左右修饰键录制的快捷键（如 LCtrl + F）触发不了的问题，不用重新导入。感谢 @htyxyt。（#250）
+
 ## 0.4.10 — 2026-12-23
 
 ### English
