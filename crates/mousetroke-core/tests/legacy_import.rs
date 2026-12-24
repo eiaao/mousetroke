@@ -368,3 +368,73 @@ fn skips_taskbar_target() {
     let cfg = legacy::import(&raw.to_string(), None).unwrap();
     assert_eq!(cfg.scopes, import().scopes);
 }
+
+/// 自由笔画的坐标不在 50 的网格上，按折线照搬永远识别不了；网格上的笔画仍是折线（#250）。
+#[test]
+fn imports_free_strokes_as_shapes() {
+    use mousetroke_core::{matcher, recognizer::PathTracker};
+    lock_lang!();
+    let strokes: [(&str, &[i32]); 4] = [
+        ("短直线", &[100, 145, 102, 100]),
+        ("窄尖角", &[0, 0, 24, 95, 50, 0]),
+        ("字母 C", &[80, 10, 45, 0, 12, 20, 0, 60, 12, 98, 45, 118, 80, 108]),
+        ("网格折线", &[0, 0, 50, 0, 50, 50]),
+    ];
+    let mut raw: serde_json::Value = serde_json::from_str(fixture("gestures.json").trim_start_matches('\u{feff}')).unwrap();
+    let template = raw["General"]["Intents"][0].clone();
+    raw["General"]["Intents"] = strokes.iter().map(|(name, p)| {
+        let mut intent = template.clone();
+        intent["Name"] = serde_json::json!(name);
+        intent["Gesture"] = serde_json::json!([{ "$type": "KeyDown", "Key": "MOUSE:1" }, { "$type": "Stroke", "P": p }]);
+        intent
+    }).collect();
+    let cfg = legacy::import(&raw.to_string(), None).unwrap();
+    let scope = &cfg.scopes[0];
+    assert_eq!(scope.bindings[3].pattern[1], Step::Trace { points: strokes[3].1.to_vec() });
+
+    for (name, p) in strokes {
+        // 按原样放大 3 倍，沿线每隔几像素一个点重画一遍
+        let corners: Vec<(f64, f64)> = p.chunks_exact(2).map(|c| (c[0] as f64 * 3.0, c[1] as f64 * 3.0)).collect();
+        let mut path = vec![corners[0]];
+        for w in corners.windows(2) {
+            path.extend((1..=30).map(|i| i as f64 / 30.0).map(|k| (w[0].0 + (w[1].0 - w[0].0) * k, w[0].1 + (w[1].1 - w[0].1) * k)));
+        }
+        let mut tracker = PathTracker::new(30.0);
+        tracker.start(path[0].0, path[0].1);
+        path.iter().for_each(|&(x, y)| tracker.add_point(x, y));
+        let built = [scope.bindings[0].pattern[0].clone(), Step::Trace { points: vec![] }];
+        let hit = matcher::match_binding_path(scope, &built, &tracker.strokes(), Some(&path));
+        assert_eq!(hit.map(|b| b.name.as_str()), Some(name));
+    }
+}
+
+/// 所有触发方式都关掉的程序或分组（用户自建的“黑名单”）导入为禁用，成员程序一起禁用（#250）。
+#[test]
+fn imports_all_triggers_off_as_disabled() {
+    lock_lang!();
+    let def = |key: &str| serde_json::json!([{ "$type": "KeyDown", "Key": key }]);
+    let on = |key: &str| serde_json::json!({ "Def": def(key) });
+    let off = |key: &str| serde_json::json!({ "Def": def(key), "Enabled": false });
+    let all_off = serde_json::json!([off("MOUSE:1"), off("MOUSE:2")]);
+    let right_off = serde_json::json!([off("MOUSE:1"), on("MOUSE:2")]);
+    let inherit = serde_json::json!([]);
+    // (分组开关, 成员程序开关) → (分组禁用, 成员禁用)
+    for (group, app, expected) in [
+        (&all_off, &inherit, (true, true)),
+        (&all_off, &right_off, (true, false)),
+        (&inherit, &all_off, (false, true)),
+        (&right_off, &inherit, (false, false)),
+        (&serde_json::json!([off("MOUSE:1")]), &inherit, (false, false)),
+        (&inherit, &inherit, (false, false)),
+    ] {
+        let mut raw: serde_json::Value = serde_json::from_str(fixture("gestures.json").trim_start_matches('\u{feff}')).unwrap();
+        raw["General"]["Triggers"] = serde_json::json!([on("MOUSE:1"), off("MOUSE:2")]);
+        raw["Groups"] = serde_json::json!([{ "Children": ["test-cmd"], "Id": "test-group", "Name": "黑名单", "Intents": [], "Triggers": group }]);
+        let member = raw["Apps"].as_array_mut().unwrap().iter_mut().find(|a| a["Id"] == "test-cmd").unwrap();
+        member["Triggers"] = app.clone();
+        let cfg = legacy::import(&raw.to_string(), None).unwrap();
+        let disabled = |id: &str| cfg.scopes.iter().find(|s| s.id == id).unwrap().disabled;
+        assert_eq!((disabled("test-group"), disabled("test-cmd")), expected, "{group} {app}");
+        assert!(!disabled("test-explorer") && !cfg.scopes[0].disabled, "非成员和全局不受影响");
+    }
+}

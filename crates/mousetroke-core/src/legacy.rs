@@ -95,6 +95,9 @@ pub(crate) struct LegacyGeneralTarget {
     id: String,
     name: String,
     intents: Vec<LegacyIntent>,
+    /// 触发方式开关（见 [`triggers_off`]）；空 = 沿用上一级。
+    #[serde(default)]
+    triggers: serde_json::Value,
 }
 
 #[derive(Debug, Deserialize)]
@@ -104,6 +107,9 @@ pub(crate) struct LegacyAppTarget {
     id: String,
     name: String,
     intents: Vec<LegacyIntent>,
+    /// 触发方式开关（见 [`triggers_off`]）；空 = 沿用上一级。
+    #[serde(default)]
+    triggers: serde_json::Value,
 }
 
 /// 程序分组：没有 Path，`children` 是成员程序条目的 Id（#250）。
@@ -115,6 +121,9 @@ pub(crate) struct LegacyGroupTarget {
     id: String,
     name: String,
     intents: Vec<LegacyIntent>,
+    /// 触发方式开关（见 [`triggers_off`]）；空 = 沿用上一级。
+    #[serde(default)]
+    triggers: serde_json::Value,
 }
 
 #[derive(Debug, Deserialize)]
@@ -182,10 +191,17 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
         .transpose()?
         .unwrap_or_default();
 
+    let off = |t: &serde_json::Value| triggers_off(t, &wg.general.triggers);
+    // 程序自己没设开关时跟随所在分组；程序作用域优先于分组，只禁用分组拦不住它
+    let app_off = |a: &LegacyAppTarget| match a.triggers.as_array() {
+        Some(own) if !own.is_empty() => off(&a.triggers),
+        _ => wg.groups.iter().any(|g| g.children.contains(&a.id) && off(&g.triggers)),
+    };
+
     let mut scopes = Vec::new();
     scopes.push(Scope {
-        id: wg.general.id,
-        name: wg.general.name,
+        id: wg.general.id.clone(),
+        name: wg.general.name.clone(),
         name_key: None,
         kind: ScopeKind::Global,
         app: None,
@@ -208,7 +224,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
             icon: Some("folder".into()),
             inherit_global: true,
             fullscreen_policy: Default::default(),
-            disabled: false,
+            disabled: off(&t.triggers),
             order: None,
             bindings: t.intents.iter().map(convert_intent).collect(),
         });
@@ -223,7 +239,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
             special: None, members: Vec::new(), icon: None,
             inherit_global: true,
             fullscreen_policy: Default::default(),
-            disabled: false,
+            disabled: app_off(t),
             order: None,
             bindings: t.intents.iter().map(convert_intent).collect(),
         });
@@ -271,6 +287,15 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
     Ok(cfg)
 }
 
+/// 是否关掉了所有触发方式（关闭的写 `"Enabled": false`，开启的不写）。
+/// 须覆盖全局列出的每一种，只关一部分的不算：没有按程序单独开关触发键的设置可对应。
+fn triggers_off(own: &serde_json::Value, general: &serde_json::Value) -> bool {
+    let (Some(own), Some(general)) = (own.as_array(), general.as_array()) else { return false };
+    !own.is_empty()
+        && own.iter().all(|t| t["Enabled"] == false)
+        && general.iter().all(|g| own.iter().any(|t| t["Def"] == g["Def"]))
+}
+
 fn convert_intent(i: &LegacyIntent) -> Binding {
     Binding {
         id: String::new(),
@@ -291,12 +316,20 @@ fn convert_intent(i: &LegacyIntent) -> Binding {
 fn convert_element(e: &LegacyGestureElement) -> Step {
     match e {
         LegacyGestureElement::KeyDown { key } => Step::Press { key: parse_wg_key(key) },
-        LegacyGestureElement::Stroke { p } => Step::Trace { points: p.clone() },
+        LegacyGestureElement::Stroke { p } => convert_stroke(p),
         LegacyGestureElement::MoveToEdgeCorner { edge_corner } => Step::Edge {
             edge: edge_corner.value.min(u8::MAX as u32) as u8,
         },
         LegacyGestureElement::Scroll { is_horizontal } => Step::Wheel { horizontal: *is_horizontal },
     }
+}
+
+/// 笔画坐标落在 50 的网格上时是八方向折线，照搬；否则是自由笔画（圆圈、字母，也可能只是
+/// 一条不到一格的直线），按折线永远对不上，改用形状识别（#250）。
+fn convert_stroke(p: &[i32]) -> Step {
+    let on_grid = p.chunks_exact(2).zip(p.chunks_exact(2).skip(1)).all(|(a, b)| (b[0] - a[0]) % 50 == 0 && (b[1] - a[1]) % 50 == 0);
+    let shape = || Step::shape_from_samples(&[p.chunks_exact(2).map(|c| (c[0] as f64, c[1] as f64)).collect()]);
+    (!on_grid).then(shape).flatten().unwrap_or_else(|| Step::Trace { points: p.to_vec() })
 }
 
 /// 旧格式 Key 字符串 → PatternKey：`MOUSE:0..4`、`KEYBOARD:<VK>`、`VSCROLL:<±120>`。
