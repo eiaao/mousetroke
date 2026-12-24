@@ -145,6 +145,13 @@ export function keyseqToCaps(keys: string): string[][] {
     } else if (ch === "{") {
       const end = keys.indexOf("}", i + 2);
       const body = end < 0 ? keys.slice(i + 1) : keys.slice(i + 1, end);
+      // {LCtrl}(f)：键名写法的修饰键后面紧跟组时是按住，等于 ^(f)
+      const held = end >= 0 && keys[end + 1] === "(" ? /^[LR]?(CTRL|ALT|SHIFT|WIN)$/i.exec(body) : null;
+      if (held) {
+        mods.push(modName[{ CTRL: "^", ALT: "%", SHIFT: "+", WIN: "#" }[held[1].toUpperCase()]!]);
+        i = end + 1;
+        continue;
+      }
       // {键名 次数}：音量+ ×2（SLEEP 的参数是毫秒，不是次数）
       const m = /^(\S+)\s+(\d+)$/.exec(body);
       out.push([...mods, m && !/^sleep$/i.test(m[1]) ? `${nice(m[1])}${Number(m[2]) > 1 ? ` ×${m[2]}` : ""}` : nice(body)]);

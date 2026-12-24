@@ -2,6 +2,7 @@
 //!
 //! 语法：
 //! - 修饰符：`^`Ctrl  `%`Alt  `+`Shift  `#`Win，作用于下一个键或 `(组)`
+//! - 键名写法的修饰键后面紧跟组时同样是按住：`{LCtrl}(f)` 等于 `^(f)`（旧格式录制的写法，不分左右）
 //! - 特殊键：`{NAME}`、`{NAME n}`（重复 n 次）、`{SLEEP ms}`（延时）
 //! - 鼠标：`{MOUSE_LEFT}` … `{MOUSE_X2}`、`{MOUSE_WHEEL -120}`、`{MOUSE_HWHEEL 120}`
 //! - 普通字符：默认视为按键；文本优先模式下视为文本输出，按键须写成 `{a}`
@@ -145,6 +146,12 @@ impl Parser {
                 '{' => {
                     self.bump();
                     let action = self.parse_special()?;
+                    if self.peek() == Some('(') {
+                        if let Some(m) = held_modifier(&action) {
+                            mods.push(m);
+                            continue;
+                        }
+                    }
                     actions.push(apply_mods(action, &mods));
                     mods.clear();
                 }
@@ -278,6 +285,20 @@ fn char_key(ch: char, mods: &mut Vec<ModKey>, repeat: u32) -> Result<Action, Bad
         mods.push(ModKey::Shift);
     }
     Ok(Action::Key { key: Key::Vk(vk), mods: std::mem::take(mods), repeat })
+}
+
+/// 单独的修饰键动作（`{LCtrl}`、`{ALT}` …）→ 对应的修饰键。
+fn held_modifier(action: &Action) -> Option<ModKey> {
+    match action {
+        Action::Key { key: Key::Vk(vk), repeat: 1, .. } => match vk {
+            0x11 | 0xA2 | 0xA3 => Some(ModKey::Ctrl),
+            0x12 | 0xA4 | 0xA5 => Some(ModKey::Alt),
+            0x10 | 0xA0 | 0xA1 => Some(ModKey::Shift),
+            0x5B | 0x5C => Some(ModKey::Win),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// 将待应用的修饰符并入动作（仅对 Key 动作有效）。
@@ -421,6 +442,22 @@ mod tests {
         assert_eq!(
             keys("#({ESC})"),
             vec![Action::Key { key: Key::Vk(0x1B), mods: vec![ModKey::Win], repeat: 1 }]
+        );
+    }
+
+    #[test]
+    fn named_modifier_holds_group() {
+        assert_eq!(keys("{LCtrl}(f)"), keys("^(f)"));
+        assert_eq!(keys("{LAlt}(q)"), keys("%(q)"));
+        assert_eq!(keys("{LCtrl}({LAlt}(q))"), keys("^(%(q))"));
+        assert_eq!(keys("+{RWin}({F5})"), keys("+#({F5})"));
+        // 后面不是组：仍是单独点一下
+        assert_eq!(
+            keys("{LCtrl}f"),
+            vec![
+                Action::Key { key: Key::Vk(0xA2), mods: vec![], repeat: 1 },
+                Action::Key { key: Key::Vk(b'F' as u16), mods: vec![], repeat: 1 },
+            ]
         );
     }
 
