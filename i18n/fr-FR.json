@@ -1270,6 +1270,8 @@
   "mac.ui.prefs.autostart": "Ouvrir à la connexion",
   "mac.ui.prefs.show_tray": "Afficher l’icône dans la barre des menus",
   "mac.ui.prefs.autostart_help": "Nécessite Mousetroke.app ou l’exécutable mousetroke dans le même dossier",
+  "mac.ui.prefs.reverse_wheel": "Inverser le sens de la molette",
+  "mac.ui.prefs.reverse_wheel_help": "Inverse uniquement le défilement vertical des souris à molette classiques. Le trackpad et la Magic Mouse ne changent pas. Les gestes à la molette sont aussi inversés. Désactivez d’abord les autres applis qui inversent le défilement, sinon les deux s’annulent.",
   "mac.ui.action.shell_help": "Exécution avec /bin/zsh -c ; utilisez des chemins absolus pour les commandes système.",
   "mac.ui.action.unsupported": "Cette action contient des options non prises en charge sur macOS : premier plan permanent, privilèges, filtres de fenêtre, SendKeys, modes autres qu’appuyer/relâcher, souris ou colonnes. Corrigez-les avant utilisation.",
   "mac.ui.action.repair": "Utiliser les options prises en charge",

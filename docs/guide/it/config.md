@@ -40,6 +40,8 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 
 `settings.scribble_bomb` è booleano, con valore predefinito `true`: quando un gesto supera i 50 segmenti e viene annullato, una bomba viene lanciata sul cursore (al massimo una volta ogni 30 secondi e mai con un’app a schermo intero in primo piano).
 
+`settings.mac_reverse_wheel` è booleano, con valore predefinito `false`, e ha effetto solo su macOS: inverte lo scorrimento verticale delle normali rotelle del mouse e anche i gesti con la rotella; trackpad e Magic Mouse restano invariati. Nelle preferenze l’opzione è **Inverti la direzione della rotella del mouse**.
+
 ## Esportare, importare e ripristinare
 
 Sotto **Importa ed esporta → File di configurazione di Mousetroke**, clicca **Esporta…** e salva un backup JSON.

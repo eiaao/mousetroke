@@ -1270,6 +1270,8 @@
   "mac.ui.prefs.autostart": "Abrir al iniciar sesión",
   "mac.ui.prefs.show_tray": "Mostrar icono en la barra de menús",
   "mac.ui.prefs.autostart_help": "Requiere Mousetroke.app o el ejecutable mousetroke en la misma carpeta",
+  "mac.ui.prefs.reverse_wheel": "Invertir la dirección de la rueda del ratón",
+  "mac.ui.prefs.reverse_wheel_help": "Solo invierte el desplazamiento vertical de los ratones con rueda normales. El trackpad y el Magic Mouse no cambian. Los gestos con la rueda también se invierten. Desactiva antes otras aplicaciones que inviertan el desplazamiento; si no, se anulan entre sí.",
   "mac.ui.action.shell_help": "Se ejecuta con /bin/zsh -c; usa rutas absolutas para los comandos del sistema.",
   "mac.ui.action.unsupported": "Esta acción contiene opciones no compatibles con macOS: siempre encima, privilegios, filtros de ventana, SendKeys, modos distintos de pulsar/soltar, secuencias de ratón o columnas. Corrígelas antes de usarla.",
   "mac.ui.action.repair": "Usar opciones compatibles",

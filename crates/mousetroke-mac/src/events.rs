@@ -21,6 +21,8 @@ thread_local! {
     static HOTKEY_HELD: Cell<bool> = const { Cell::new(false) };
     /// 暂停热键：(kVK, 必须恰好按下的修饰键位)；来自 settings.pause_hotkey。
     static PAUSE_KEY: Cell<Option<(u16, u64)>> = const { Cell::new(None) };
+    /// 反转普通鼠标滚轮的竖直方向；来自 settings.mac_reverse_wheel。
+    static REVERSE_WHEEL: Cell<bool> = const { Cell::new(false) };
     static FAULTED: Cell<bool> = const { Cell::new(false) };
     static SCROLL: Cell<f64> = const { Cell::new(0.0) };
     static EDGE_SETTLE: Cell<Option<(i32, i32, Instant)>> = const { Cell::new(None) };
@@ -293,6 +295,14 @@ unsafe extern "C-unwind" fn callback(
         }
         let wheel = if kind == Kind::ScrollWheel {
             let continuous = CGEvent::integer_value_field(Some(event_ref), Field::ScrollWheelEventIsContinuous) != 0;
+            // 先反转再交给引擎：滚轮手势的方向与屏幕滚动方向一致；暂停手势时也照常反转
+            if should_reverse(
+                REVERSE_WHEEL.with(Cell::get),
+                continuous,
+                CGEvent::integer_value_field(Some(event_ref), Field::EventSourceUnixProcessID),
+            ) {
+                reverse_vertical(event_ref);
+            }
             // 连续滚动的 fixed-point 数据以像素计；从该事件的 source 读取每行像素数。
             let pixels_per_line = if continuous {
                 CGEvent::new_source_from_event(Some(event_ref))
@@ -387,6 +397,27 @@ pub fn set_pause_hotkey(text: &str) {
     HOTKEY_HELD.with(|held| held.set(false));
 }
 
+pub fn set_reverse_wheel(on: bool) {
+    REVERSE_WHEEL.with(|slot| slot.set(on));
+}
+
+/// 只反转普通滚轮鼠标：触控板和 Magic Mouse 是连续滚动；其他软件合成的滚动（来源进程号大于 0）
+/// 可能已经反转过，都保持不变。
+fn should_reverse(enabled: bool, continuous: bool, source_pid: i64) -> bool {
+    enabled && !continuous && source_pid <= 0
+}
+
+/// 三个字段先全部读出，再从 DeltaAxis1 开始写：写它会让系统重算另外两个，后写才能保住原来的滚动幅度。
+fn reverse_vertical(event: &CGEvent) {
+    let event = Some(event);
+    let lines = CGEvent::integer_value_field(event, Field::ScrollWheelEventDeltaAxis1);
+    let fixed = CGEvent::double_value_field(event, Field::ScrollWheelEventFixedPtDeltaAxis1);
+    let points = CGEvent::integer_value_field(event, Field::ScrollWheelEventPointDeltaAxis1);
+    CGEvent::set_integer_value_field(event, Field::ScrollWheelEventDeltaAxis1, -lines);
+    CGEvent::set_double_value_field(event, Field::ScrollWheelEventFixedPtDeltaAxis1, -fixed);
+    CGEvent::set_integer_value_field(event, Field::ScrollWheelEventPointDeltaAxis1, -points);
+}
+
 /// Apple 正值向上；16.16 像素先按 source 的 pixels-per-line 换成行，再累计小数。
 pub fn scroll_lines(discrete: i64, fixed: i64, continuous: bool, pixels_per_line: f64, remainder: &mut f64) -> i32 {
     let precise = continuous && pixels_per_line.is_finite() && pixels_per_line > 0.0 && fixed != 0;
@@ -451,6 +482,7 @@ pub fn map_event(kind: Kind, number: i64, key: u16, flags: u64, x: i32, y: i32, 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use objc2_core_graphics::CGScrollEventUnit;
     #[test]
     fn buttons_drags_and_keys_map_without_unknown_buttons() {
         for (number, expected) in [(2, MouseButton::Middle), (3, MouseButton::X1), (4, MouseButton::X2)] {
@@ -487,6 +519,35 @@ mod tests {
         assert_eq!(scroll_lines(0, 0, true, 10.0, &mut rest), 0);
         assert_eq!(scroll_lines(-2, 163840, true, 0.0, &mut rest), 2);
         assert_eq!(scroll_lines(-2, 163840, true, f64::NAN, &mut rest), 2);
+    }
+    #[test]
+    fn only_plain_wheels_are_reversed_when_enabled() {
+        assert!(should_reverse(true, false, 0));
+        assert!(!should_reverse(false, false, 0), "默认关闭");
+        assert!(!should_reverse(true, true, 0), "触控板、Magic Mouse");
+        assert!(!should_reverse(true, false, 1234), "其他软件合成的滚动");
+    }
+    #[test]
+    fn reversing_negates_vertical_fields_and_keeps_their_size() {
+        // 三个字段故意不成比例：写入顺序错了，后两个会被系统按行数重算
+        let event = CGEvent::new_scroll_wheel_event2(None, CGScrollEventUnit::Line, 2, 3, 2, 0).unwrap();
+        CGEvent::set_double_value_field(Some(&event), Field::ScrollWheelEventFixedPtDeltaAxis1, 1.5);
+        CGEvent::set_integer_value_field(Some(&event), Field::ScrollWheelEventPointDeltaAxis1, 17);
+        let read = || {
+            let int = |field| CGEvent::integer_value_field(Some(&event), field);
+            (
+                int(Field::ScrollWheelEventDeltaAxis1),
+                CGEvent::double_value_field(Some(&event), Field::ScrollWheelEventFixedPtDeltaAxis1),
+                int(Field::ScrollWheelEventPointDeltaAxis1),
+                [int(Field::ScrollWheelEventDeltaAxis2), int(Field::ScrollWheelEventPointDeltaAxis2)],
+            )
+        };
+        let before = read();
+        assert_eq!((before.0, before.1, before.2), (3, 1.5, 17));
+        reverse_vertical(&event);
+        assert_eq!(read(), (-3, -1.5, -17, before.3), "水平方向不变");
+        reverse_vertical(&event);
+        assert_eq!(read(), before);
     }
     #[test]
     fn tag_is_exact_and_hotkey_excludes_shift() {

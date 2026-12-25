@@ -1241,6 +1241,8 @@
   "mac.ui.prefs.autostart": "ログイン時に起動",
   "mac.ui.prefs.show_tray": "メニューバーにアイコンを表示",
   "mac.ui.prefs.autostart_help": "Mousetroke.app または同じフォルダの mousetroke 実行ファイルが必要です",
+  "mac.ui.prefs.reverse_wheel": "マウスホイールの方向を反転",
+  "mac.ui.prefs.reverse_wheel_help": "通常のホイール付きマウスの縦方向だけを反転します。トラックパッドと Magic Mouse は変わりません。ホイールジェスチャの方向も反転します。ほかのスクロール反転アプリは先にオフにしてください。併用すると打ち消し合います。",
   "mac.ui.action.shell_help": "/bin/zsh -c で実行します。システムコマンドは絶対パスを指定してください。",
   "mac.ui.action.unsupported": "この動作には macOS 非対応の設定があります：最前面固定、権限昇格、ウインドウ条件、SendKeys、押して離す以外のモード、マウスキー列、複数列メニュー。使用前に修正してください。",
   "mac.ui.action.repair": "対応する設定に変更",

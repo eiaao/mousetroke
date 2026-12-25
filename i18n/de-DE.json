@@ -1270,6 +1270,8 @@
   "mac.ui.prefs.autostart": "Bei der Anmeldung starten",
   "mac.ui.prefs.show_tray": "Symbol in der Menüleiste anzeigen",
   "mac.ui.prefs.autostart_help": "Benötigt Mousetroke.app oder die ausführbare Datei mousetroke im selben Ordner",
+  "mac.ui.prefs.reverse_wheel": "Mausradrichtung umkehren",
+  "mac.ui.prefs.reverse_wheel_help": "Kehrt nur das vertikale Scrollen normaler Mäuse mit Mausrad um. Trackpads und Magic Mouse bleiben unverändert. Mausrad-Gesten werden ebenfalls umgekehrt. Schalten Sie andere Apps, die das Scrollen umkehren, vorher aus, sonst heben sie sich gegenseitig auf.",
   "mac.ui.action.shell_help": "Ausführung mit /bin/zsh -c; für Systembefehle absolute Pfade verwenden.",
   "mac.ui.action.unsupported": "Diese Aktion enthält unter macOS nicht unterstützte Optionen: Immer im Vordergrund, Rechteerhöhung, Fensterfilter, SendKeys, andere Tastenmodi, Maussequenzen oder Menüspalten. Bitte vor der Nutzung korrigieren.",
   "mac.ui.action.repair": "Unterstützte Optionen verwenden",
