@@ -1,0 +1,60 @@
+name: Windows tests
+
+# ci.yml 与 release.yml 共用：同一份拆分、测试命令和缓存键，不会各改各的。
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # app 依赖前端产物与 Tauri；lib 是其余全部 crate，不用装 Node、不用编译 Tauri。
+  # lib 用排除法：新增的 crate 自动归入，不会漏测。改 app 时两行要一起改。
+  run:
+    name: ${{ matrix.part }}
+    runs-on: windows-latest
+    strategy:
+      # 一组失败时另一组照常跑完，一次看到全部失败
+      fail-fast: false
+      matrix:
+        include:
+          - part: app
+            packages: -p mousetroke -p mousetroke-settings -p mousetroke-win
+          - part: lib
+            packages: --workspace --exclude mousetroke --exclude mousetroke-settings --exclude mousetroke-win
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v7
+      # 放在 rust-cache 之前：它只缓存自己运行之后新增的 ~/.cargo/bin 文件
+      - uses: taiki-e/install-action@nextest
+      # 两组依赖不同，各用各的键，不会互相覆盖；仅 main 写入，PR 与发版标签只读
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test-${{ matrix.part }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@v7
+        if: matrix.part == 'app'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        if: matrix.part == 'app'
+        with:
+          python-version: "3.12"
+      # 设置界面的 crate 编译时要内嵌 ui/dist，测试前必须先构建前端
+      - name: Build settings UI
+        if: matrix.part == 'app'
+        working-directory: crates/mousetroke-settings/ui
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+      - name: Test
+        run: cargo nextest run ${{ matrix.packages }} --locked --no-fail-fast
+      # nextest 不跑文档测试
+      - name: Doc tests
+        run: cargo test --doc ${{ matrix.packages }} --locked
