@@ -90,3 +90,32 @@ test("replay is a reachable button outside the hidden preview art", async () => 
     assert.notEqual(replay.getAttribute("tabindex"), "-1");
   } finally { await view.close(); }
 });
+
+test("glow switch (#269): on by default, Windows only, and the preview follows it", async () => {
+  let s = load();
+  s.trail.width = 4;
+  s.trail.color_normal = "#00C2FFFF";
+  const view = await mountPrefs(() => s, (v) => { s = v; });
+  const glow = () => byLabel(view.el, t("ui.prefs.trail_glow"));
+  const lines = () => [...view.el.querySelectorAll(".fb-trail polyline")].map((l) => [+l.getAttribute("stroke-width"), +l.getAttribute("stroke-opacity")]);
+  try {
+    assert.equal(glow().checked, true);
+    assert.deepEqual(lines().map(([w]) => w), [19.2, 9.6, 4.8]);
+    // 三层叠加后的浓度与引擎的三档一致
+    let sum = 0;
+    const levels = lines().map(([, a]) => (sum += (1 - sum) * a));
+    [36 / 255, 110 / 255, 1].forEach((v, i) => assert.ok(Math.abs(levels[i] - v) < 1e-9));
+    await act(async () => glow().click());
+    await view.render();
+    assert.equal(s.trail.glow, false);
+    assert.deepEqual(lines(), [[4, 1]]);
+    s.trail.glow = true;
+    initPlatform("macos");
+    await view.render();
+    assert.equal(glow(), null);
+    assert.deepEqual(lines(), [[4, 1]]);
+  } finally {
+    initPlatform("windows");
+    await view.close();
+  }
+});

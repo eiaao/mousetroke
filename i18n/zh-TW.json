@@ -701,6 +701,7 @@
   "ui.prefs.color": "顏色",
   "ui.prefs.opacity": "不透明度",
   "ui.prefs.show_trail": "顯示軌跡",
+  "ui.prefs.trail_glow": "光暈",
   "ui.prefs.fade_out": "完成後淡出",
   "ui.prefs.show_arrows": "顯示方向箭頭",
   "ui.prefs.show_label": "顯示手勢名",

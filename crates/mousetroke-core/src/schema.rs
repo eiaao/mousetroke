@@ -630,6 +630,9 @@ pub struct Trail {
     pub show: bool,
     pub width: f64,
     pub border: u32,
+    /// 轨迹外围的光晕（#269），仅 Windows；默认开启时不写出。
+    #[serde(skip_serializing_if = "is_true")]
+    pub glow: bool,
     /// 执行后淡出。
     pub fade_out: bool,
     /// "#RRGGBBAA"（6 位视为不透明）。识别成功不另换颜色：Windows 的绘制层不会重画已有轨迹，
@@ -854,6 +857,7 @@ impl Default for Settings {
                 show: true,
                 width: 2.0,
                 border: 1,
+                glow: true,
                 fade_out: true,
                 // #RRGGBBAA：亮青蓝
                 color_normal: "#00C2FFE0".into(),
@@ -1618,6 +1622,19 @@ mod update_schema_tests {
         changed.settings.label.font_size = 96;
         let copy: Config = serde_json::from_str(&serde_json::to_string(&changed).unwrap()).unwrap();
         assert_eq!(copy.settings.label.font_size, 96);
+    }
+
+    #[test]
+    fn trail_glow_defaults_on_unwritten_and_round_trips() {
+        let mut cfg = Config::default();
+        assert!(cfg.settings.trail.glow);
+        let json = cfg.to_json();
+        assert!(!json.contains("glow"), "默认开启时不写出");
+        let old = Config::from_json(r#"{"settings":{"trail":{"width":4}}}"#).unwrap();
+        assert!(old.settings.trail.glow, "旧配置没有这一项时为开启");
+        assert_eq!(old.settings.trail.width, 4.0);
+        cfg.settings.trail.glow = false;
+        assert!(!Config::from_json(&cfg.to_json()).unwrap().settings.trail.glow);
     }
 
     #[test]

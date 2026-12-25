@@ -701,6 +701,7 @@
   "ui.prefs.color": "Color",
   "ui.prefs.opacity": "Opacity",
   "ui.prefs.show_trail": "Show the trail",
+  "ui.prefs.trail_glow": "Glow",
   "ui.prefs.fade_out": "Fade out when done",
   "ui.prefs.show_arrows": "Show direction arrows",
   "ui.prefs.show_label": "Show the gesture name",

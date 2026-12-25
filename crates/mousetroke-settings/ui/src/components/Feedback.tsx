@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Settings } from "../types";
 import { t } from "../i18n";
+import { isMac } from "../platform";
 
 /** #RRGGBBAA ⇄ (#RRGGBB, alpha 0..1) */
 export function splitColor(c: string): [string, number] {
@@ -49,6 +50,20 @@ function frameAt(t: number) {
   return { pts, seg, matched: seg === 2 && d > TOTAL * 0.8, released, trailFade, fade, gone: t >= fadeStart + FADE };
 }
 
+/** 轨迹由外到内的各层 [线宽, 不透明度]，粗细和浓淡与引擎一致（Windows overlay.rs 的 stroke）；macOS 只画纯色线。 */
+function trailLayers(s: Settings["trail"], alpha: number): [number, number][] {
+  if (isMac() || !(s.glow ?? true)) return [[s.width, alpha]];
+  const w = Math.max(s.width + 0.8, 2);
+  let under = 0;
+  return ([[w * 4, 36 / 255], [w * 2, 110 / 255], [w, 1]] as const).map(([width, level]) => {
+    // 引擎各层取最大值，SVG 是叠加：扣掉下面已有的浓度，叠出来才一样
+    const target = level * alpha;
+    const opacity = under < 1 ? (target - under) / (1 - under) : 0;
+    under = target;
+    return [width, opacity];
+  });
+}
+
 /** 循环播放：画 ↓ 再 →，对上“关闭标签页”，松开后轨迹淡出、手势名稍后淡出。显示规则与引擎一致。 */
 function Preview({ s }: { s: Settings }) {
   // 预览就是为了看动画，不跟随系统的“减弱动态效果”（Windows 关掉动画效果时 WebView 会报 reduce）
@@ -71,7 +86,7 @@ function Preview({ s }: { s: Settings }) {
   const names = s.label.show;
   const none = !showTrail && !arrows && !names;
 
-  const trailColor = css(s.trail.color_normal);
+  const [trailColor, trailAlpha] = splitColor(s.trail.color_normal);
   // 关掉“完成后淡出”时，引擎松开即清空轨迹
   const trailOpacity = !f.released ? 1 : s.trail.fade_out ? f.trailFade : 0;
   const arrowText = f.seg === 0 ? "" : f.seg === 1 ? "↓" : "↓ →";
@@ -86,15 +101,11 @@ function Preview({ s }: { s: Settings }) {
         <span className="fb-stage-tag">{t("ui.prefs.preview")}</span>
         <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid meet">
           {showTrail && (
-            <polyline
-              points={f.pts.map((p) => p.join(",")).join(" ")}
-              fill="none"
-              stroke={trailColor}
-              strokeOpacity={trailOpacity}
-              strokeWidth={s.trail.width}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+            <g className="fb-trail" opacity={trailOpacity} fill="none" stroke={trailColor} strokeLinecap="round" strokeLinejoin="round">
+              {trailLayers(s.trail, trailAlpha).map(([width, opacity]) => (
+                <polyline key={width} points={f.pts.map((p) => p.join(",")).join(" ")} strokeWidth={width} strokeOpacity={opacity} />
+              ))}
+            </g>
           )}
           <circle cx={tip[0]} cy={tip[1]} r={5} className="fb-cursor" opacity={f.released ? 0.35 : 1} />
         </svg>
@@ -133,6 +144,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span>{label}</span>
       {children}
     </div>
+  );
+}
+
+function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Field label={label}>
+      <input type="checkbox" className="switch small" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </Field>
   );
 }
 
@@ -198,21 +217,22 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
             <Swatch value={s.trail.color_normal} label={`${t("ui.prefs.layer_trail")} · ${t("ui.prefs.color")}`} onChange={(rgb) => trail({ color_normal: joinColor(rgb, splitColor(s.trail.color_normal)[1]) }, "tc")} />
           </Field>
           <Opacity value={s.trail.color_normal} onChange={(c) => trail({ color_normal: c }, "ta")} />
-          <Field label={t("ui.prefs.fade_out")}>
-            <input type="checkbox" className="switch small" aria-label={t("ui.prefs.fade_out")} checked={s.trail.fade_out} onChange={(e) => trail({ fade_out: e.target.checked })} />
-          </Field>
+          <div className="fb-switches">
+            {!isMac() && <Switch label={t("ui.prefs.trail_glow")} checked={s.trail.glow ?? true} onChange={(v) => trail({ glow: v })} />}
+            <Switch label={t("ui.prefs.fade_out")} checked={s.trail.fade_out} onChange={(v) => trail({ fade_out: v })} />
+          </div>
         </fieldset>
         <fieldset className="fb-col" disabled={textOff}>
           <h3>
             {t("ui.prefs.text_style")} <span className="fb-shared">· {t("ui.prefs.text_style_shared")}</span>
           </h3>
           <Range label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} text={`${s.label.font_size ?? 24} px`} onChange={(v) => label({ font_size: v }, "lfs")} />
-          {/* 结束提示（命中的手势名、未识别）停留多久（#204） */}
-          <Range label={t("ui.prefs.label_hold")} value={holdS} min={0.3} max={3} step={0.1} text={`${holdS.toFixed(1)} s`} onChange={(v) => label({ hold_ms: Math.round(v * 1000) }, "lh")} />
           <Field label={t("ui.prefs.color")}>
             <Swatch value={s.label.color_normal} label={`${t("ui.prefs.text_style")} · ${t("ui.prefs.color")}`} onChange={(rgb) => label({ color_normal: joinColor(rgb, splitColor(s.label.color_normal)[1]) }, "lc")} />
           </Field>
           <Opacity value={s.label.color_normal} onChange={(c) => label({ color_normal: c }, "la")} />
+          {/* 结束提示（命中的手势名、未识别）停留多久（#204） */}
+          <Range label={t("ui.prefs.label_hold")} value={holdS} min={0.3} max={3} step={0.1} text={`${holdS.toFixed(1)} s`} onChange={(v) => label({ hold_ms: Math.round(v * 1000) }, "lh")} />
           {textOff && <p className="fb-note">{t("ui.prefs.text_style_off")}</p>}
         </fieldset>
       </div>

@@ -23,6 +23,8 @@ pub trait Canvas {
     fn set_color(&mut self, color: &str);
     /// 设置轨迹宽度；配置更新时调用。
     fn set_width(&mut self, width_px: f64);
+    /// 设置轨迹是否带光晕（#269）；配置更新时调用。本来就只画纯色线的平台不用实现。
+    fn set_glow(&mut self, _on: bool) {}
     /// 设置提示文字大小；配置更新时调用。
     fn set_label_font_size(&mut self, size_px: u32);
     /// 在屏幕坐标开始一次绘制；输入回调调用，须快速返回。

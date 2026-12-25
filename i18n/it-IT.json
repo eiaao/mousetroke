@@ -701,6 +701,7 @@
   "ui.prefs.color": "Colore",
   "ui.prefs.opacity": "Opacità",
   "ui.prefs.show_trail": "Mostra la scia",
+  "ui.prefs.trail_glow": "Alone",
   "ui.prefs.fade_out": "Sfuma al termine",
   "ui.prefs.show_arrows": "Mostra le frecce di direzione",
   "ui.prefs.show_label": "Mostra il nome del gesto",

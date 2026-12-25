@@ -385,6 +385,7 @@ impl Engine {
         self.tracker = PathTracker::new(cfg.settings.min_stroke_px as f64);
         self.overlay.set_color(&cfg.settings.trail.color_normal);
         self.overlay.set_width(cfg.settings.trail.width);
+        self.overlay.set_glow(cfg.settings.trail.glow);
         self.overlay.set_label_font_size(cfg.settings.label.font_size);
         self.cfg = cfg;
     }
@@ -476,7 +477,8 @@ impl Engine {
         self.close_panel();
         let s = &self.cfg.settings.trail;
         crate::log!("显示器布局变化，重建覆盖层");
-        if let Some(o) = self.host.new_canvas(&s.color_normal, s.width) {
+        if let Some(mut o) = self.host.new_canvas(&s.color_normal, s.width) {
+            o.set_glow(s.glow);
             self.overlay = o;
         }
         self.refresh_screens();

@@ -701,6 +701,7 @@
   "ui.prefs.color": "Farbe",
   "ui.prefs.opacity": "Deckkraft",
   "ui.prefs.show_trail": "Spur anzeigen",
+  "ui.prefs.trail_glow": "Leuchten",
   "ui.prefs.fade_out": "Am Ende ausblenden",
   "ui.prefs.show_arrows": "Richtungspfeile anzeigen",
   "ui.prefs.show_label": "Gestenname anzeigen",
