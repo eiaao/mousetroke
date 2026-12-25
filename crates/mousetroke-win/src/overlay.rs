@@ -62,7 +62,9 @@ pub struct Overlay {
     prev: Option<(f64, f64)>,
     /// 已画到的位置（上一段的中点）。
     mid: Option<(f64, f64)>,
-    half_width: f64,
+    width_px: f64,
+    /// 核心线外再画中层和光晕（#269）；关闭时只画设定粗细的纯色线。
+    glow: bool,
     color: (u8, u8, u8, u8),
     last_present: Option<std::time::Instant>,
     ulw_warned: bool,
@@ -201,7 +203,8 @@ impl Overlay {
                 visible: false,
                 prev: None,
                 mid: None,
-                half_width: half_width(width_px),
+                width_px,
+                glow: true,
                 color: parse_argb(color_normal),
                 last_present: None,
                 ulw_warned: false,
@@ -228,7 +231,11 @@ impl Overlay {
     }
 
     pub fn set_width(&mut self, width_px: f64) {
-        self.half_width = half_width(width_px);
+        self.width_px = width_px;
+    }
+
+    pub fn set_glow(&mut self, on: bool) {
+        self.glow = on;
     }
 
     pub fn set_label_font_size(&mut self, size_px: u32) {
@@ -461,11 +468,11 @@ impl Overlay {
         });
     }
 
-    /// 画一小段（胶囊形）：按像素到线段的距离算覆盖度——核心 + 中层 + 光晕三档，
+    /// 画一小段（胶囊形）：按像素到线段的距离算覆盖度——核心 + 中层 + 光晕三档（关闭光晕时只有核心），
     /// 与已有像素**取最大**而不是叠加，拐角、端点、重叠处浓淡一致。返回脏矩形。
     fn stroke(&mut self, a: (f64, f64), b: (f64, f64)) -> RECT {
-        let hw = self.half_width;
-        let reach = hw * 4.0 + 1.5;
+        let hw = half_width(self.width_px, self.glow);
+        let reach = if self.glow { hw * 4.0 } else { hw } + 1.5;
         let x0 = (a.0.min(b.0) - reach).floor().max(0.0) as i32;
         let y0 = (a.1.min(b.1) - reach).floor().max(0.0) as i32;
         let x1 = (a.0.max(b.0) + reach).ceil().min(self.width as f64 - 1.0) as i32;
@@ -482,7 +489,10 @@ impl Overlay {
                 let t = if l2 > 0.0 { (((cx - a.0) * dx + (cy - a.1) * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
                 let d = (cx - a.0 - t * dx).hypot(cy - a.1 - t * dy);
                 let cov = |r: f64| (r + 0.5 - d).clamp(0.0, 1.0);
-                let v = (255.0 * cov(hw)).max(110.0 * cov(hw * 2.0)).max(36.0 * cov(hw * 4.0));
+                let mut v = 255.0 * cov(hw);
+                if self.glow {
+                    v = v.max(110.0 * cov(hw * 2.0)).max(36.0 * cov(hw * 4.0));
+                }
                 if v >= 1.0 {
                     self.trail_pixel(px, py, (v * ca) as u8);
                 }
@@ -826,9 +836,9 @@ fn over(src: u32, dst: u32) -> u32 {
     ch(24) | ch(16) | ch(8) | ch(0)
 }
 
-/// 轨迹半宽（px）。
-fn half_width(width_px: f64) -> f64 {
-    (width_px / 2.0 + 0.4).max(1.0)
+/// 轨迹核心线的半宽（px）。带光晕时略加粗；不带时按设定粗细，与设置页预览一致。
+fn half_width(width_px: f64, glow: bool) -> f64 {
+    if glow { (width_px / 2.0 + 0.4).max(1.0) } else { (width_px / 2.0).max(0.5) }
 }
 
 /// 圆角矩形 (0,0,w,h) 在点 (x,y) 处的覆盖率（0~1，边缘 1px 抗锯齿）。
@@ -853,6 +863,35 @@ mod tests {
             o.line_to(o.vx + 40, o.vy + 10);
             o.draw_label("测试", o.vx + 100, o.vy + 100, "#FFFFFF08");
             o.finish();
+        }
+    }
+
+    /// 光晕开关（#269）：开着时三档浓淡与原来一致；关掉后只剩设定粗细的纯色线。
+    #[test]
+    fn glow_switch_controls_halo_pixels() {
+        // 画一条水平线，返回线中部从中心往下各像素的透明度
+        let profile = |width: f64, glow: Option<bool>| {
+            let mut o = Overlay::new("#00C2FFFF", width).expect("overlay");
+            if let Some(on) = glow {
+                o.set_glow(on);
+            }
+            o.stroke((100.0, 100.0), (160.0, 100.0));
+            let row = |y: i32| unsafe { *o.pixels.add(y as usize * o.width as usize + 130) >> 24 };
+            for d in 1..30 {
+                assert_eq!(row(100 - d), row(100 + d), "上下对称");
+            }
+            (0..30).map(|d| row(100 + d)).collect::<Vec<_>>()
+        };
+        let on = profile(2.0, None);
+        assert_eq!(on[..8], [255, 229, 110, 36, 36, 36, 3, 0], "默认三档");
+        assert_eq!(profile(2.0, Some(true)), on);
+        for (width, core) in [(1.0, vec![255]), (2.0, vec![255, 127]), (5.0, vec![255, 255, 255])] {
+            let off = profile(width, Some(false));
+            assert_eq!(off[..core.len()], core[..], "粗细 {width} 的核心");
+            assert!(off[core.len()..].iter().all(|a| *a == 0), "粗细 {width} 仍有光晕：{off:?}");
+            // 各像素覆盖度之和就是线宽
+            let sum = off[0] + 2 * off[1..].iter().sum::<u32>();
+            assert!((sum as f64 / 255.0 - width).abs() < 0.02, "粗细 {width} 实际 {}", sum as f64 / 255.0);
         }
     }
 

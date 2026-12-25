@@ -701,6 +701,7 @@
   "ui.prefs.color": "Color",
   "ui.prefs.opacity": "Opacidad",
   "ui.prefs.show_trail": "Mostrar el rastro",
+  "ui.prefs.trail_glow": "Resplandor",
   "ui.prefs.fade_out": "Desvanecer al terminar",
   "ui.prefs.show_arrows": "Mostrar las flechas de dirección",
   "ui.prefs.show_label": "Mostrar el nombre del gesto",

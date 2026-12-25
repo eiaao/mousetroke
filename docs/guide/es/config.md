@@ -42,6 +42,8 @@ Cuando `mousetroke.ini` está junto a `mousetroke.exe` y contiene `edition=porta
 
 `settings.mac_reverse_wheel` es booleano, su valor predeterminado es `false` y solo tiene efecto en macOS: invierte el desplazamiento vertical de las ruedas de ratón normales y también los gestos con la rueda; el trackpad y el Magic Mouse no cambian. En las preferencias aparece como **Invertir la dirección de la rueda del ratón**.
 
+`settings.trail.glow` es booleano, su valor predeterminado es `true` y solo tiene efecto en Windows: con `false` se quita el resplandor alrededor del rastro y solo se dibuja una línea lisa del grosor configurado. En las preferencias aparece como **Estilo del rastro → Resplandor**.
+
 ## Exportar, importar y restaurar
 
 En **Importar y exportar → Archivo de configuración de Mousetroke**, haz clic en **Exportar…** y guarda una copia de seguridad JSON.

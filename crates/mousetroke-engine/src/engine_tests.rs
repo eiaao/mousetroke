@@ -24,6 +24,8 @@ struct Log {
     labels: Vec<String>,
     /// 屏幕上此刻的标签：结束轨迹（清除或淡出）会把标签一起清掉，和真实覆盖层一样。
     shown: Option<String>,
+    /// 每次传给绘制面的光晕开关。
+    glows: Vec<bool>,
     samples: Vec<Vec<i32>>,
     effects: Vec<(mousetroke_core::presets::native::FunEffect, i32, i32)>,
     /// 交给宿主执行的全部动作，及每次执行时目标的 exe。
@@ -41,6 +43,9 @@ struct FakeCanvas(Shared);
 impl Canvas for FakeCanvas {
     fn set_color(&mut self, _: &str) {}
     fn set_width(&mut self, _: f64) {}
+    fn set_glow(&mut self, on: bool) {
+        self.0.borrow_mut().glows.push(on);
+    }
     fn set_label_font_size(&mut self, _: u32) {}
     fn start_session(&mut self, _: i32, _: i32) {}
     fn line_to(&mut self, _: i32, _: i32) {
@@ -1336,6 +1341,17 @@ fn conflicting_ignore_key_is_inactive() {
     *t.mods.borrow_mut() = vec![0x11];
     assert_eq!(t.down(B::Right), Verdict::Pass);
     assert_eq!(t.up(B::Right), Verdict::Pass);
+}
+
+/// #269：光晕开关在启动、热加载、显示器变化重建覆盖层时都要传给绘制面。
+#[test]
+fn trail_glow_reaches_canvas() {
+    let mut cfg = config(false);
+    let mut t = T::with_config(cfg.clone());
+    cfg.settings.trail.glow = false;
+    t.e.apply_config(cfg);
+    t.e.on_display_change();
+    assert_eq!(t.log.borrow().glows, [true, false, false]);
 }
 
 /// #253：上边 + 右键执行后，指针没离开上沿就能接着点右键或滚滚轮。

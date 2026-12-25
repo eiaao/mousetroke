@@ -2280,6 +2280,17 @@ select.lang-select {
   font-size: 13px;
 }
 
+/* 开关行：并排两格，放不下时换行 */
+.fb-switches {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+
+.fb-switches .fb-field {
+  flex: 1 0 auto;
+}
+
 .fb-range {
   display: flex;
   align-items: center;

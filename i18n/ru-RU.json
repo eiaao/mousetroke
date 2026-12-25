@@ -735,6 +735,7 @@
   "ui.prefs.color": "Цвет",
   "ui.prefs.opacity": "Прозрачность",
   "ui.prefs.show_trail": "Показывать след",
+  "ui.prefs.trail_glow": "Свечение",
   "ui.prefs.fade_out": "Растворять по завершении",
   "ui.prefs.show_arrows": "Показывать стрелки направлений",
   "ui.prefs.show_label": "Показывать имя жеста",

@@ -42,6 +42,8 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 
 `settings.mac_reverse_wheel` è booleano, con valore predefinito `false`, e ha effetto solo su macOS: inverte lo scorrimento verticale delle normali rotelle del mouse e anche i gesti con la rotella; trackpad e Magic Mouse restano invariati. Nelle preferenze l’opzione è **Inverti la direzione della rotella del mouse**.
 
+`settings.trail.glow` è booleano, con valore predefinito `true`, e ha effetto solo su Windows: con `false` l’alone attorno alla scia sparisce e viene disegnata solo una linea uniforme dello spessore configurato. Nelle preferenze l’opzione è **Stile della scia → Alone**.
+
 ## Esportare, importare e ripristinare
 
 Sotto **Importa ed esporta → File di configurazione di Mousetroke**, clicca **Esporta…** e salva un backup JSON.

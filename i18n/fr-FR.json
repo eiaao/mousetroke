@@ -701,6 +701,7 @@
   "ui.prefs.color": "Couleur",
   "ui.prefs.opacity": "Opacité",
   "ui.prefs.show_trail": "Afficher la traînée",
+  "ui.prefs.trail_glow": "Halo",
   "ui.prefs.fade_out": "Estomper à la fin",
   "ui.prefs.show_arrows": "Afficher les flèches de direction",
   "ui.prefs.show_label": "Afficher le nom du geste",
