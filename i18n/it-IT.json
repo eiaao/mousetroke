@@ -1270,6 +1270,8 @@
   "mac.ui.prefs.autostart": "Apri al login",
   "mac.ui.prefs.show_tray": "Mostra icona nella barra dei menu",
   "mac.ui.prefs.autostart_help": "Richiede Mousetroke.app o l’eseguibile mousetroke nella stessa cartella",
+  "mac.ui.prefs.reverse_wheel": "Inverti la direzione della rotella del mouse",
+  "mac.ui.prefs.reverse_wheel_help": "Inverte solo lo scorrimento verticale dei normali mouse con rotella. Trackpad e Magic Mouse restano invariati. Si invertono anche i gesti con la rotella. Disattiva prima le altre app che invertono lo scorrimento, altrimenti si annullano a vicenda.",
   "mac.ui.action.shell_help": "Esegue con /bin/zsh -c; usa percorsi assoluti per i comandi di sistema.",
   "mac.ui.action.unsupported": "Questa azione contiene opzioni non supportate su macOS: sempre in primo piano, privilegi, filtri finestre, SendKeys, modalità tasti speciali, sequenze mouse o colonne. Correggile prima dell’uso.",
   "mac.ui.action.repair": "Usa opzioni supportate",

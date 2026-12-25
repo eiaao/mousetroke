@@ -136,10 +136,11 @@ impl Drop for DisplayObserver {
 }
 
 pub(crate) use mousetroke_engine::with_engine;
-/// 启动与热加载成功后同步平台侧设置：菜单栏、暂停热键、自动更新、触发角冲突提示。
+/// 启动与热加载成功后同步平台侧设置：菜单栏、暂停热键、滚轮反转、自动更新、触发角冲突提示。
 fn apply_settings(config: &Config, selftest: bool) {
     menu::set_visible(config.settings.show_tray);
     events::set_pause_hotkey(&config.settings.pause_hotkey);
+    events::set_reverse_wheel(config.settings.mac_reverse_wheel);
     crate::update::set_automatic(config.settings.update_check, config.settings.update_notify);
     if !selftest {
         crate::hot_corners::check(config);

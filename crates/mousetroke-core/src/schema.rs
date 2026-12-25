@@ -581,6 +581,9 @@ pub struct Settings {
     /// Shift 0x10、Ctrl 0x11、Alt 0x12、Win/⌘ 0x5B。与手势冲突的不生效，见 [`crate::matcher::active_ignore_keys`]。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub ignore_keys: Vec<u16>,
+    /// 反转普通鼠标滚轮的竖直方向（#266），仅 macOS；Windows 只保留这个值。默认关闭，不写出。
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub mac_reverse_wheel: bool,
     /// 前台全屏时暂停鼠标手势和触发角，程序规则可覆盖。
     pub pause_on_fullscreen: bool,
     pub show_tray: bool,
@@ -841,6 +844,7 @@ impl Default for Settings {
             min_stroke_px: 30,
             pause_hotkey: "#({ESC})".into(),
             ignore_keys: Vec::new(),
+            mac_reverse_wheel: false,
             pause_on_fullscreen: true,
             show_tray: true,
             update_check: true,
@@ -1614,6 +1618,17 @@ mod update_schema_tests {
         changed.settings.label.font_size = 96;
         let copy: Config = serde_json::from_str(&serde_json::to_string(&changed).unwrap()).unwrap();
         assert_eq!(copy.settings.label.font_size, 96);
+    }
+
+    #[test]
+    fn mac_reverse_wheel_defaults_off_unwritten_and_round_trips() {
+        let mut cfg = Config::default();
+        assert!(!cfg.settings.mac_reverse_wheel);
+        let json = cfg.to_json();
+        assert!(!json.contains("mac_reverse_wheel"), "默认关闭时不写出");
+        assert!(!Config::from_json(&json).unwrap().settings.mac_reverse_wheel, "旧配置没有这一项时为关闭");
+        cfg.settings.mac_reverse_wheel = true;
+        assert!(Config::from_json(&cfg.to_json()).unwrap().settings.mac_reverse_wheel);
     }
 
     #[test]

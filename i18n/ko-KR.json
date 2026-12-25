@@ -1241,6 +1241,8 @@
   "mac.ui.prefs.autostart": "로그인 시 실행",
   "mac.ui.prefs.show_tray": "메뉴 막대에 아이콘 표시",
   "mac.ui.prefs.autostart_help": "Mousetroke.app 또는 같은 폴더의 mousetroke 실행 파일이 필요합니다",
+  "mac.ui.prefs.reverse_wheel": "마우스 휠 방향 반전",
+  "mac.ui.prefs.reverse_wheel_help": "일반 휠 마우스의 세로 방향만 반전합니다. 트랙패드와 Magic Mouse는 그대로입니다. 휠 제스처의 방향도 함께 반전됩니다. 다른 스크롤 반전 앱은 먼저 끄세요. 함께 쓰면 서로 상쇄됩니다.",
   "mac.ui.action.shell_help": "/bin/zsh -c로 실행합니다. 시스템 명령은 절대 경로를 사용하세요.",
   "mac.ui.action.unsupported": "이 동작에는 macOS 미지원 옵션이 있습니다: 항상 위, 권한 상승, 창 필터, SendKeys, 특수 키 모드, 마우스 키 시퀀스 또는 메뉴 열. 사용 전에 수정하세요.",
   "mac.ui.action.repair": "지원되는 옵션 사용",

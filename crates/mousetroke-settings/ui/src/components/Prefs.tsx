@@ -143,6 +143,7 @@ export function Prefs({
           checked={s.pause_on_fullscreen ?? true}
           onChange={(v) => onChange((x) => ({ ...x, pause_on_fullscreen: v }))}
         />
+        {isMac() && <Toggle label={t("mac.ui.prefs.reverse_wheel")} help={t("mac.ui.prefs.reverse_wheel_help")} checked={s.mac_reverse_wheel ?? false} onChange={(v) => onChange((x) => ({ ...x, mac_reverse_wheel: v }))} />}
       </div>
 
       <div className="pref-group">

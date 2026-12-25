@@ -40,6 +40,8 @@ data=data
 
 `settings.scribble_bomb` 為布林值，預設為 `true`：手勢超過 50 段被取消時，在游標處丟一顆炸彈（30 秒內最多一次，前景為全螢幕程式時不丟）。
 
+`settings.mac_reverse_wheel` 為布林值，預設為 `false`，僅 macOS 生效：反轉一般滑鼠滾輪的垂直方向，滾輪手勢也隨之反轉；觸控板和 Magic Mouse 不變。對應「偏好設定 → 反轉滑鼠滾輪方向」。
+
 ## 匯出、匯入與還原
 
 「匯入與匯出 → Mousetroke 設定檔案」中點「匯出…」，儲存 JSON 備份。

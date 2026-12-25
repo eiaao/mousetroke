@@ -40,6 +40,8 @@ data=data
 
 `settings.scribble_bomb` 为布尔值，缺省为 `true`：手势超过 50 段被取消时在光标处扔一颗炸弹（30 秒内最多一次，前台全屏时不扔）。
 
+`settings.mac_reverse_wheel` 为布尔值，缺省为 `false`，仅 macOS 生效：反转普通鼠标滚轮的竖直方向，滚轮手势也随之反转；触控板和 Magic Mouse 不变。对应“偏好设置 → 反转鼠标滚轮方向”。
+
 ## 导出、导入与恢复
 
 “导入与导出 → Mousetroke 配置文件”中点“导出…”，保存 JSON 备份。

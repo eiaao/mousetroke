@@ -241,6 +241,8 @@ export interface Settings {
   pause_hotkey: string;
   /** 忽略键（#249）：不分左右的修饰键码，按住时按下鼠标键不触发手势。缺省 = 无。 */
   ignore_keys?: number[];
+  /** 反转普通鼠标滚轮的竖直方向（#266），仅 macOS。缺省 = false */
+  mac_reverse_wheel?: boolean;
   pause_on_fullscreen?: boolean;
   show_tray: boolean;
   trail: { show: boolean; width: number; border: number; fade_out: boolean; color_normal: string };

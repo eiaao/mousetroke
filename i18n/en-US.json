@@ -1270,6 +1270,8 @@
   "mac.ui.prefs.autostart": "Launch at login",
   "mac.ui.prefs.show_tray": "Show icon in the menu bar",
   "mac.ui.prefs.autostart_help": "Requires Mousetroke.app or a mousetroke executable in the same folder",
+  "mac.ui.prefs.reverse_wheel": "Reverse mouse wheel direction",
+  "mac.ui.prefs.reverse_wheel_help": "Reverses vertical scrolling for regular wheel mice only. Trackpads and Magic Mouse stay the same. Wheel gestures are reversed too. Turn off other scroll-reversing apps first, or the two cancel out.",
   "mac.ui.action.shell_help": "Runs with /bin/zsh -c; use absolute paths for system commands.",
   "mac.ui.action.unsupported": "This action contains options unsupported on macOS: topmost, elevation, window filters, SendKeys, non-press/release modes, mouse key sequences or menu columns. Correct these before use.",
   "mac.ui.action.repair": "Use supported options",

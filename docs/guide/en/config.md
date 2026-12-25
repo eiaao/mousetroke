@@ -40,6 +40,8 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 `settings.scribble_bomb` is a boolean, defaulting to `true`: when a gesture passes 50 segments and is canceled, a bomb is thrown at the cursor (at most once every 30 seconds, never while a full-screen app is in front).
 
+`settings.mac_reverse_wheel` is a boolean, defaulting to `false`, and only takes effect on macOS: it reverses vertical scrolling for regular mouse wheels, and wheel gestures along with it; trackpads and Magic Mouse stay the same. In Settings it is **Reverse mouse wheel direction** under Preferences.
+
 ## Export, import and restore
 
 Under **Import & export → Mousetroke config file**, click **Export…** and save a JSON backup.

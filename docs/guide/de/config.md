@@ -40,6 +40,8 @@ Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, w
 
 `settings.scribble_bomb` ist ein boolescher Wert mit Standard `true`: Überschreitet eine Geste 50 Segmente und wird abgebrochen, wird am Cursor eine Bombe geworfen (höchstens einmal alle 30 Sekunden und nie, solange eine Vollbild-App im Vordergrund ist).
 
+`settings.mac_reverse_wheel` ist ein boolescher Wert mit Standard `false` und wirkt nur unter macOS: Er kehrt das vertikale Scrollen normaler Mausräder um, Mausrad-Gesten ebenfalls; Trackpads und Magic Mouse bleiben unverändert. In den Einstellungen heißt die Option **Mausradrichtung umkehren**.
+
 ## Exportieren, Importieren und Wiederherstellen
 
 Klicken Sie unter **Import und Export → Mousetroke-Konfigurationsdatei** auf **Exportieren…** und speichern Sie ein JSON-Backup.

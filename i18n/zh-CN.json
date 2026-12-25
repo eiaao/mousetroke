@@ -1270,6 +1270,8 @@
   "mac.ui.prefs.autostart": "登录时启动",
   "mac.ui.prefs.show_tray": "在菜单栏显示图标",
   "mac.ui.prefs.autostart_help": "需要 Mousetroke.app 或同目录的 mousetroke 可执行文件",
+  "mac.ui.prefs.reverse_wheel": "反转鼠标滚轮方向",
+  "mac.ui.prefs.reverse_wheel_help": "只反转普通滚轮鼠标的竖直方向，触控板和 Magic Mouse 不变。滚轮手势的方向也会一起反转。请先关闭其他滚轮反转软件，以免互相抵消。",
   "mac.ui.action.shell_help": "使用 /bin/zsh -c 执行；系统命令请使用完整路径。",
   "mac.ui.action.unsupported": "此动作含 macOS 不支持的选项：置顶、管理员权限、窗口筛选、SendKeys、非按下并松开模式、鼠标按键序列或多列菜单。引擎不会完整执行；请修正后使用。",
   "mac.ui.action.repair": "改用受支持的选项",
