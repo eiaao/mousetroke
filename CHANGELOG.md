@@ -2,6 +2,20 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.12 — 2026-12-25
+
+### English
+
+- New **Reverse mouse wheel direction** in Preferences (Mac), off by default. It reverses vertical scrolling for regular wheel mice only; trackpads and Magic Mouse stay the same. Wheel gestures are reversed too. Thanks to @p007-o7. (#266)
+- New **Glow** switch under **Trail style** (Windows), on by default. Turn it off for a plain line without the glow around the trail. Thanks to @pheotry. (#269)
+- Fixed apps such as Obsidian and VS Code closing right after a gesture opens them while Mousetroke is running as administrator (Windows). Thanks to @kiyurei. (#268)
+
+### 中文
+
+- 偏好设置新增“反转鼠标滚轮方向”（Mac），默认关闭。只反转普通滚轮鼠标的竖直方向，触控板和 Magic Mouse 不变；滚轮手势的方向也会一起反转。感谢 @p007-o7。（#266）
+- “轨迹样式”新增“光晕”开关（Windows），默认开启。关闭后只画纯色线，轨迹外围不再有光晕。感谢 @pheotry。（#269）
+- 修复 Mousetroke 以管理员身份运行时，用手势打开 Obsidian、VS Code 等程序后闪退的问题（Windows）。感谢 @kiyurei。（#268）
+
 ## 0.4.11 — 2026-12-24
 
 ### English
