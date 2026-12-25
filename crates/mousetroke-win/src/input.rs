@@ -701,53 +701,122 @@ fn run_app_process(exe: &str, args: &str) -> bool {
 
 /// 创建进程（不等待）。本程序以管理员身份运行时，把桌面外壳（Explorer）设为父进程，
 /// 新进程继承外壳的普通权限：只有勾选了“以管理员身份运行”的动作才提权。
+/// 找不到外壳（如 Explorer 正在重启）就算启动失败，不以管理员身份启动。
 fn spawn(app: windows::core::PCWSTR, cmdline: &mut [u16], si: STARTUPINFOW) -> bool {
-    use windows::Win32::System::Threading::{
-        DeleteProcThreadAttributeList, InitializeProcThreadAttributeList, OpenProcess, UpdateProcThreadAttribute,
-        CREATE_NO_WINDOW, EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_CREATE_PROCESS,
-        PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, STARTUPINFOEXW,
+    use windows::Win32::System::Threading::CREATE_NO_WINDOW;
+    let created = if !crate::targeting::self_elevated() {
+        let mut pi = PROCESS_INFORMATION::default();
+        unsafe { CreateProcessW(app, Some(windows::core::PWSTR(cmdline.as_mut_ptr())), None, None, false, CREATE_NO_WINDOW, None, None, &si, &mut pi) }.map(|()| pi)
+    } else if let Some(shell) = shell_process() {
+        spawn_as_shell(shell, app, cmdline, si).inspect_err(|e| crate::log!("以普通权限启动失败: {e}"))
+    } else {
+        crate::log!("以普通权限启动失败: 找不到桌面外壳");
+        return false;
     };
-    let mut pi = PROCESS_INFORMATION::default();
-    let shell = crate::targeting::self_elevated().then(shell_process).flatten();
-    let ok = unsafe {
-        match shell {
-            None => CreateProcessW(app, Some(windows::core::PWSTR(cmdline.as_mut_ptr())), None, None, false, CREATE_NO_WINDOW, None, None, &si, &mut pi),
-            Some(pid) => {
-                let Ok(parent) = OpenProcess(PROCESS_CREATE_PROCESS, false, pid) else { return false };
-                let mut size = 0;
-                let _ = InitializeProcThreadAttributeList(None, 1, None, &mut size);
-                let mut buf = vec![0u8; size];
-                let list = LPPROC_THREAD_ATTRIBUTE_LIST(buf.as_mut_ptr().cast());
-                let result = InitializeProcThreadAttributeList(Some(list), 1, None, &mut size)
-                    .and_then(|()| {
-                        let r = UpdateProcThreadAttribute(
-                            list,
-                            0,
-                            PROC_THREAD_ATTRIBUTE_PARENT_PROCESS as usize,
-                            Some((&parent as *const HANDLE).cast()),
-                            std::mem::size_of::<HANDLE>(),
-                            None,
-                            None,
-                        );
-                        let six = STARTUPINFOEXW { StartupInfo: STARTUPINFOW { cb: std::mem::size_of::<STARTUPINFOEXW>() as u32, ..si }, lpAttributeList: list };
-                        r.and_then(|()| {
-                            CreateProcessW(app, Some(windows::core::PWSTR(cmdline.as_mut_ptr())), None, None, false,
-                                CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, None, None, &six.StartupInfo, &mut pi)
-                        })
-                    });
-                DeleteProcThreadAttributeList(list);
-                let _ = CloseHandle(parent);
-                result
-            }
-        }
-    };
-    if ok.is_ok() {
-        unsafe {
-            let _ = CloseHandle(pi.hProcess);
-            let _ = CloseHandle(pi.hThread);
-        }
+    let Ok(pi) = created else { return false };
+    unsafe {
+        let _ = CloseHandle(pi.hProcess);
+        let _ = CloseHandle(pi.hThread);
     }
-    ok.is_ok()
+    true
+}
+
+/// 以外壳进程 `shell` 的普通权限创建进程（#268）。只指定父进程还不够：新进程的令牌对象按调用者
+/// 生成所有者、权限和完整性标签，由管理员创建时，新进程写不了自己的令牌，Chromium / Electron 程序
+/// 建不了沙盒子进程，随即退出。因此创建时要模拟外壳的身份。
+///
+/// 在一次性线程里做：万一恢复身份失败，模拟的身份随线程结束，不影响其他线程。
+fn spawn_as_shell(shell: u32, app: windows::core::PCWSTR, cmdline: &mut [u16], si: STARTUPINFOW) -> windows::core::Result<PROCESS_INFORMATION> {
+    struct Call<T>(T);
+    // 安全：调用方一直等到线程结束，指针在此期间有效；句柄可跨线程使用。
+    unsafe impl<T> Send for Call<T> {}
+    let call = Call((app, cmdline, si));
+    std::thread::scope(|scope| {
+        let thread = std::thread::Builder::new().spawn_scoped(scope, move || {
+            let Call((app, cmdline, si)) = { call };
+            Call(unsafe { create_as_shell(shell, app, cmdline, si) })
+        })?;
+        thread.join().map_or_else(|_| Err(windows::Win32::Foundation::E_UNEXPECTED.into()), |r| r.0)
+    })
+}
+
+/// 见 [`spawn_as_shell`]，只在它的线程里调用。
+unsafe fn create_as_shell(shell: u32, app: windows::core::PCWSTR, cmdline: &mut [u16], si: STARTUPINFOW) -> windows::core::Result<PROCESS_INFORMATION> {
+    use windows::core::Owned;
+    use windows::Win32::Foundation::HLOCAL;
+    use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
+    use windows::Win32::Security::{
+        ImpersonateLoggedOnUser, RevertToSelf, TokenLogonSid, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_DUPLICATE,
+        TOKEN_GROUPS, TOKEN_QUERY, TOKEN_USER,
+    };
+    use windows::Win32::System::Threading::{
+        DeleteProcThreadAttributeList, InitializeProcThreadAttributeList, OpenProcess, OpenProcessToken, UpdateProcThreadAttribute,
+        CREATE_NO_WINDOW, EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_CREATE_PROCESS,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, STARTUPINFOEXW,
+    };
+    let parent = Owned::new(OpenProcess(PROCESS_CREATE_PROCESS | PROCESS_QUERY_LIMITED_INFORMATION, false, shell)?);
+    let mut token = HANDLE::default();
+    OpenProcessToken(*parent, TOKEN_QUERY | TOKEN_DUPLICATE, &mut token)?;
+    let token = Owned::new(token);
+
+    // 进程和线程对象不随模拟的身份变化，要另外给出与双击启动相同的权限和中完整性标签，
+    // 否则普通权限的程序（任务管理器等）打不开它
+    let user = token_info(*token, TokenUser)?;
+    let user = sid_string((*user.as_ptr().cast::<TOKEN_USER>()).User.Sid)?;
+    let logon = token_info(*token, TokenLogonSid)?;
+    let logon = sid_string((*logon.as_ptr().cast::<TOKEN_GROUPS>()).Groups[0].Sid)?;
+    let sddl = wide(&format!("D:(A;;GA;;;{user})(A;;GA;;;SY)(A;;GXGR;;;{logon})S:(ML;;NWNR;;;ME)"));
+    let mut sd = PSECURITY_DESCRIPTOR::default();
+    ConvertStringSecurityDescriptorToSecurityDescriptorW(windows::core::PCWSTR(sddl.as_ptr()), SDDL_REVISION_1, &mut sd, None)?;
+    let _free_sd = Owned::new(HLOCAL(sd.0));
+    let access = SECURITY_ATTRIBUTES { nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: sd.0, bInheritHandle: false.into() };
+
+    let mut size = 0;
+    let _ = InitializeProcThreadAttributeList(None, 1, None, &mut size);
+    let mut buf = vec![0u8; size];
+    let list = LPPROC_THREAD_ATTRIBUTE_LIST(buf.as_mut_ptr().cast());
+    InitializeProcThreadAttributeList(Some(list), 1, None, &mut size)?;
+    let parent_handle: HANDLE = *parent;
+    let result = UpdateProcThreadAttribute(
+        list,
+        0,
+        PROC_THREAD_ATTRIBUTE_PARENT_PROCESS as usize,
+        Some((&parent_handle as *const HANDLE).cast()),
+        std::mem::size_of::<HANDLE>(),
+        None,
+        None,
+    )
+    .and_then(|()| ImpersonateLoggedOnUser(*token))
+    .and_then(|()| {
+        let six = STARTUPINFOEXW { StartupInfo: STARTUPINFOW { cb: std::mem::size_of::<STARTUPINFOEXW>() as u32, ..si }, lpAttributeList: list };
+        let mut pi = PROCESS_INFORMATION::default();
+        // 失败时错误码已存进 created，不会被恢复身份覆盖
+        let created = CreateProcessW(app, Some(windows::core::PWSTR(cmdline.as_mut_ptr())), Some(&access), Some(&access), false,
+            CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, None, None, &six.StartupInfo, &mut pi);
+        if let Err(e) = RevertToSelf() {
+            crate::log!("恢复身份失败: {e}");
+        }
+        created.map(|()| pi)
+    });
+    DeleteProcThreadAttributeList(list);
+    result
+}
+
+/// 读取令牌信息（返回按 8 字节对齐的缓冲区，供转换为对应结构）。
+unsafe fn token_info(token: HANDLE, class: windows::Win32::Security::TOKEN_INFORMATION_CLASS) -> windows::core::Result<Vec<u64>> {
+    use windows::Win32::Security::GetTokenInformation;
+    let mut size = 0;
+    let _ = GetTokenInformation(token, class, None, 0, &mut size);
+    let mut buf = vec![0u64; (size as usize).div_ceil(8)];
+    GetTokenInformation(token, class, Some(buf.as_mut_ptr().cast()), size, &mut size)?;
+    Ok(buf)
+}
+
+unsafe fn sid_string(sid: windows::Win32::Security::PSID) -> windows::core::Result<String> {
+    let mut text = windows::core::PWSTR::null();
+    windows::Win32::Security::Authorization::ConvertSidToStringSidW(sid, &mut text)?;
+    let _free = windows::core::Owned::new(windows::Win32::Foundation::HLOCAL(text.0.cast()));
+    Ok(text.to_string()?)
 }
 
 /// 桌面外壳（Explorer）的进程号。
@@ -1356,6 +1425,29 @@ mod scan_code_tests {
         assert!(home != 0 && ext);
         assert_eq!(scan_code(0x24, map).0, scan_code(0x67, map).0);
         assert!(scan_code(0x52, map).0 != 0);
+    }
+}
+
+#[cfg(test)]
+mod spawn_tests {
+    /// 以外壳身份创建进程（#268）的整条路径：令牌、安全描述符、模拟身份都可用。
+    /// 普通权限下也能走通；管理员下的效果须真机验证。
+    #[test]
+    fn spawn_as_shell_runs_the_command() {
+        use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, STARTUPINFOW};
+        let Some(shell) = super::shell_process() else { return }; // 没有桌面外壳的环境
+        let exe = super::system_exe(r"System32\cmd.exe");
+        let mut cmdline = super::wide(&format!("\"{}\" /C exit 7", exe.display()));
+        let si = STARTUPINFOW { cb: std::mem::size_of::<STARTUPINFOW>() as u32, ..Default::default() };
+        let pi = super::spawn_as_shell(shell, windows::core::PCWSTR::null(), &mut cmdline, si).expect("spawn");
+        let mut code = 0;
+        unsafe {
+            WaitForSingleObject(pi.hProcess, 10_000);
+            GetExitCodeProcess(pi.hProcess, &mut code).unwrap();
+            let _ = super::CloseHandle(pi.hProcess);
+            let _ = super::CloseHandle(pi.hThread);
+        }
+        assert_eq!(code, 7);
     }
 }
 
