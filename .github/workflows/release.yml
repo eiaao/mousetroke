@@ -1,6 +1,6 @@
 name: Release
 
-# 双平台测试构建全部成功后，只发布一份 Release 与一份 SHA256SUMS.txt。
+# 测试与构建并行；双平台测试、构建全部成功后，只发布一份 Release 与一份 SHA256SUMS.txt。
 on:
   push:
     tags: ["v*"]
@@ -9,6 +9,37 @@ permissions:
   contents: read
 
 jobs:
+  windows-test:
+    runs-on: windows-latest
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v7
+      # 只读：缓存由 main 上的 ci.yml 写入，CARGO_* 环境变量须与那边一致
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          save-if: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # 设置界面的 crate 编译时要内嵌 ui/dist，测试前必须先构建前端
+      - name: Build settings UI
+        working-directory: crates/mousetroke-settings/ui
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+      - name: Test
+        run: cargo test --workspace --locked
+
   windows:
     runs-on: windows-latest
     env:
@@ -16,6 +47,11 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@v7
+      # 只读：缓存由 main 上的 package.yml 写入，CARGO_* 环境变量须与那边一致
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: package
+          save-if: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -36,14 +72,10 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           python scripts/changelog.py notes ("${{ github.ref_name }}" -replace '^v', '') --out dist/release-notes.md
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      # 设置界面的 crate 编译时要内嵌 ui/dist，测试前必须先构建前端
-      - name: Build settings UI
+      # build.cmd 自己会构建前端，这里只按锁文件装依赖
+      - name: Install settings UI dependencies
         working-directory: crates/mousetroke-settings/ui
-        run: |
-          npm ci
-          npm run build
-      - name: Test
-        run: cargo test --workspace --locked
+        run: npm ci
       - name: Build
         shell: cmd
         run: scripts\build.cmd
@@ -62,6 +94,44 @@ jobs:
             dist/mousetroke-portable.zip
             dist/release-notes.md
           if-no-files-found: error
+
+  macos-test:
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+      # 只读：缓存由 main 上的 ci.yml 写入，CARGO_* 环境变量须与那边一致
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          save-if: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build and test settings UI
+        working-directory: crates/mousetroke-settings/ui
+        run: |
+          npm ci || exit 1
+          npm run typecheck || exit 1
+          npm test || exit 1
+          npm run build || exit 1
+      - name: Test macOS packaging gates
+        run: python -m unittest discover -s scripts -p test_mac_packaging.py
+      # 包列表与 ci.yml 的 macos-engine 一致：依赖特性相同，缓存才能命中
+      - name: Test macOS crates and application
+        run: cargo test -p mousetroke-core -p mousetroke-engine -p mousetroke-lua -p mousetroke-mac -p mousetroke-settings -p mousetroke --locked
 
   macos:
     runs-on: macos-latest
@@ -84,6 +154,11 @@ jobs:
             echo "::error::MAC_SIGN_P12_BASE64 and MAC_SIGN_P12_PASSWORD are required"
             exit 1
           fi
+      # 只读：缓存由 main 上的 package.yml 写入，CARGO_* 环境变量须与那边一致
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: package
+          save-if: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -92,24 +167,18 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Build and test settings UI
+      - name: Build settings UI
         working-directory: crates/mousetroke-settings/ui
         run: |
           npm ci || exit 1
-          npm run typecheck || exit 1
-          npm test || exit 1
           npm run build || exit 1
       - name: Install DMG layout tool
         env:
           # 运行器的 Homebrew Python 遵循 PEP 668；旧版 pip 忽略此变量
           PIP_BREAK_SYSTEM_PACKAGES: "1"
         run: python3 -m pip install dmgbuild==1.6.5 || exit 1
-      - name: Test macOS packaging gates
-        run: python -m unittest discover -s scripts -p test_mac_packaging.py
       - name: Install universal targets
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - name: Test core, engine, macOS and settings
-        run: cargo test -p mousetroke-core -p mousetroke-engine -p mousetroke-mac -p mousetroke-settings --locked
       - name: Import stable release identity
         env:
           MAC_SIGN_P12_BASE64: ${{ secrets.MAC_SIGN_P12_BASE64 }}
@@ -162,7 +231,7 @@ jobs:
           exit "$status"
 
   publish:
-    needs: [windows, macos]
+    needs: [windows-test, windows, macos-test, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write

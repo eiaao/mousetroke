@@ -8,68 +8,19 @@ on:
 permissions:
   contents: read
 
+# PR 有新提交时取消旧运行；main 每次都跑完（run_id 各不相同，互不取消）
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# 各任务并行。安装包在 package.yml 里构建，普通 PR 不打包。
 jobs:
-  macos-engine:
-    runs-on: macos-latest
-    defaults:
-      run:
-        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
-    env:
-      CARGO_BUILD_JOBS: 4
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-      MACOSX_DEPLOYMENT_TARGET: "11.0"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      # 前端类型检查与单测在 Windows 任务里跑；这里只构建供 Tauri 内嵌
-      - name: Build settings UI
-        working-directory: crates/mousetroke-settings/ui
-        run: |
-          npm ci
-          npm run build
-      - name: Test macOS crates and application
-        run: cargo test -p mousetroke-core -p mousetroke-engine -p mousetroke-lua -p mousetroke-mac -p mousetroke-settings -p mousetroke --locked
-
-      - name: Test macOS packaging gates
-        run: python -m unittest discover -s scripts -p test_mac_packaging.py
-      - name: Install DMG tooling
-        env:
-          # 运行器的 Homebrew Python 遵循 PEP 668；旧版 pip 忽略此变量
-          PIP_BREAK_SYSTEM_PACKAGES: "1"
-        run: python3 -m pip install dmgbuild==1.6.5
-      - name: Universal bundle and DMG smoke test
-        env:
-          MOUSETROKE_SIGN_ID: "-"
-          MOUSETROKE_REQUIRE_SIGNING: "0"
-        run: |
-          rustup target add aarch64-apple-darwin x86_64-apple-darwin
-          /bin/bash scripts/mac/bundle.sh --universal
-          /bin/bash scripts/mac/dmg.sh
-      # 测试包：PR 上可直接下载验证（临时签名、未公证；首次打开被拦截后到 系统设置 → 隐私与安全性 → 仍要打开）
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mac-dmg
-          path: target/mac/Mousetroke.dmg
-          retention-days: 7
-          if-no-files-found: error
-
-  test:
-    runs-on: windows-latest
-    env:
-      CARGO_BUILD_JOBS: 4
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+  # 与平台无关的检查：不编译 Rust
+  checks:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Check forbidden product name
-        shell: bash
         # 拆开拼写，工作流文件自身不含该词
         run: |
           pattern="wges""tures"
@@ -77,7 +28,6 @@ jobs:
             echo "::error::仓库中出现了禁用的产品名"
             exit 1
           fi
-      - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -89,18 +39,79 @@ jobs:
       - name: Check changelog
         run: |
           python scripts/changelog.py check
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s scripts -p test_changelog.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Build settings UI
+      - name: Check settings UI
         working-directory: crates/mousetroke-settings/ui
         run: |
           npm ci
           npm run typecheck
           npm test
-          npm run build
-      - name: Test
-        run: cargo test --workspace --locked
       - name: Audit npm dependencies
         working-directory: crates/mousetroke-settings/ui
         run: npm audit --omit=dev
+
+  macos-engine:
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+    # CARGO_* 参与 rust-cache 的键：release.yml 的 macos-test 须保持一致才能用上这里的缓存
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # 前端类型检查与单测在 checks 任务里跑；这里只构建供 Tauri 内嵌
+      - name: Build settings UI
+        working-directory: crates/mousetroke-settings/ui
+        run: |
+          npm ci
+          npm run build
+      - name: Test macOS crates and application
+        run: cargo test -p mousetroke-core -p mousetroke-engine -p mousetroke-lua -p mousetroke-mac -p mousetroke-settings -p mousetroke --locked
+      - name: Test macOS packaging gates
+        run: python -m unittest discover -s scripts -p test_mac_packaging.py
+
+  test:
+    runs-on: windows-latest
+    # 与 release.yml 的 windows-test 保持一致，共用缓存
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build settings UI
+        working-directory: crates/mousetroke-settings/ui
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+      - name: Test
+        run: cargo test --workspace --locked

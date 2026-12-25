@@ -62,6 +62,15 @@ fn placeholders(s: &str) -> BTreeSet<String> {
     out
 }
 
+/// 每个基础键的占位符集合（复数变体合并）。
+fn placeholders_by_base(cat: &Catalog) -> BTreeMap<&str, BTreeSet<String>> {
+    let mut out: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for (k, v) in cat {
+        out.entry(base_key(k)).or_default().extend(placeholders(v));
+    }
+    out
+}
+
 fn language_files() -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(i18n_dir())
         .expect("i18n 目录存在")
@@ -83,10 +92,8 @@ fn catalogs_are_consistent() {
     for (k, v) in &zh {
         assert!(!v.is_empty() || MAY_BE_EMPTY.contains(&k.as_str()), "zh-CN 的 {k:?} 是空字符串");
     }
-    // zh-CN 自己也要通过占位符合法性检查
-    for v in zh.values() {
-        placeholders(v);
-    }
+    // 同时检查 zh-CN 自己的占位符是否合法
+    let zh_placeholders = placeholders_by_base(&zh);
 
     for name in language_files() {
         let cat = load(&name);
@@ -99,6 +106,7 @@ fn catalogs_are_consistent() {
             zh_bases.difference(&cat_bases).collect::<Vec<_>>(),
         );
 
+        let cat_placeholders = placeholders_by_base(&cat);
         for (k, v) in &cat {
             assert!(!v.is_empty() || MAY_BE_EMPTY.contains(&k.as_str()), "{name} 的 {k:?} 是空字符串");
             // 复数后缀的键必须对应 zh-CN 里的 <base>_other（复数规则按 _one/_other 回退）
@@ -109,16 +117,8 @@ fn catalogs_are_consistent() {
                 );
             }
             // 占位符按基础键合并后比较
-            let zh_ph: BTreeSet<String> = zh
-                .iter()
-                .filter(|(zk, _)| base_key(zk) == base_key(k))
-                .flat_map(|(_, zv)| placeholders(zv))
-                .collect();
-            let cat_ph: BTreeSet<String> = cat
-                .iter()
-                .filter(|(zk, _)| base_key(zk) == base_key(k))
-                .flat_map(|(_, zv)| placeholders(zv))
-                .collect();
+            let zh_ph = &zh_placeholders[base_key(k)];
+            let cat_ph = &cat_placeholders[base_key(k)];
             assert_eq!(zh_ph, cat_ph, "{name} 的 {k:?} 占位符与 zh-CN 不一致");
         }
     }

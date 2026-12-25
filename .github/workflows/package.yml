@@ -1,0 +1,100 @@
+name: Package
+
+# 安装包冒烟构建：main、release/* PR、带 build-dmg 标签的 PR。不是合并必过项。
+# 单独成一个工作流：打标签只触发打包，不会重跑或取消 CI 的必过检查。
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+# PR 有新提交时取消旧的打包；打其他标签的运行自成一组，不影响正在进行的打包
+concurrency:
+  group: package-${{ (github.event_name == 'push' || (github.event.action == 'labeled' && github.event.label.name != 'build-dmg')) && github.run_id || github.event.pull_request.number }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mac-dmg:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'build-dmg') ||
+      (github.event.action != 'labeled' &&
+      (startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'build-dmg')))
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+    # CARGO_* 参与 rust-cache 的键：release.yml 的 macos 须保持一致才能用上这里的缓存
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: package
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build settings UI
+        working-directory: crates/mousetroke-settings/ui
+        run: |
+          npm ci
+          npm run build
+      - name: Install DMG tooling
+        env:
+          # 运行器的 Homebrew Python 遵循 PEP 668；旧版 pip 忽略此变量
+          PIP_BREAK_SYSTEM_PACKAGES: "1"
+        run: python3 -m pip install dmgbuild==1.6.5
+      - name: Universal bundle and DMG smoke test
+        env:
+          MOUSETROKE_SIGN_ID: "-"
+          MOUSETROKE_REQUIRE_SIGNING: "0"
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          /bin/bash scripts/mac/bundle.sh --universal
+          /bin/bash scripts/mac/dmg.sh
+      # 测试包：PR 上可直接下载验证（临时签名、未公证；首次打开被拦截后到 系统设置 → 隐私与安全性 → 仍要打开）
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-dmg
+          path: target/mac/Mousetroke.dmg
+          retention-days: 7
+          if-no-files-found: error
+
+  # 标签运行读不到其他标签的缓存，只能读 main 的：由这里为 release.yml 的 windows 准备 release 依赖
+  windows-exe:
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: package
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install settings UI dependencies
+        working-directory: crates/mousetroke-settings/ui
+        run: npm ci
+      - name: Build
+        shell: cmd
+        run: scripts\build.cmd

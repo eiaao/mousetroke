@@ -337,15 +337,16 @@ The source PNG directory is not copied into the image. Regenerate the committed 
 `python scripts/gen_dmg_background.py` (development only: `python -m pip install Pillow`,
 optionally `--font <font.ttf>`). The image repeats the Gatekeeper first-open instruction.
 The image’s app copy is verified before finalizing, and the DMG is signed with the same
-identity. `release.yml` has `windows`, `macos` and `publish` jobs. The first two
+identity. `release.yml` runs `windows-test` and `macos-test` alongside the `windows` and
+`macos` build jobs, then `publish`. The build jobs
 upload `windows-release` (exe + notes) and `macos-release` (DMG) artifacts. Only `publish`
-has contents-write permission; it waits for both, generates and verifies one
+has contents-write permission; it waits for all four, generates and verifies one
 `SHA256SUMS.txt` listing `mousetroke.exe` and `Mousetroke.dmg`, then creates one release.
 
 `bundle.sh` removes the previous app before building and removes incomplete bundles on
 failure. `dmg.sh` deletes the previous DMG before checking its input, requires both arm64
 and x86_64 slices and verifies all code signatures before creating a fresh image. With
-`MOUSETROKE_REQUIRE_SIGNING=1` (set for the entire macOS release job), both slices must
+`MOUSETROKE_REQUIRE_SIGNING=1` (set for the entire macOS release build job), both slices must
 have a certificate signing identity; ad-hoc signatures are rejected. Failed image creation,
 signing or verification removes the incomplete DMG. The CI smoke test explicitly uses
 `MOUSETROKE_REQUIRE_SIGNING=0` to allow a universal ad-hoc bundle.
