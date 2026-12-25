@@ -10,35 +10,7 @@ permissions:
 
 jobs:
   windows-test:
-    runs-on: windows-latest
-    env:
-      CARGO_BUILD_JOBS: 4
-      CARGO_PROFILE_DEV_DEBUG: line-tables-only
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-    steps:
-      - uses: actions/checkout@v7
-      # 只读：缓存由 main 上的 ci.yml 写入，CARGO_* 环境变量须与那边一致
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: test
-          save-if: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      # 设置界面的 crate 编译时要内嵌 ui/dist，测试前必须先构建前端
-      - name: Build settings UI
-        working-directory: crates/mousetroke-settings/ui
-        run: |
-          npm ci
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm run build
-      - name: Test
-        run: cargo test --workspace --locked
+    uses: ./.github/workflows/windows-test.yml
 
   windows:
     runs-on: windows-latest

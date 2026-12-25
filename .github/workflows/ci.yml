@@ -86,32 +86,19 @@ jobs:
       - name: Test macOS packaging gates
         run: python -m unittest discover -s scripts -p test_mac_packaging.py
 
+  windows-test:
+    uses: ./.github/workflows/windows-test.yml
+
+  # 必过检查名保持为 test，汇总 Windows 两组测试。
+  # 必须是 always()：依赖失败或取消时本任务若被跳过，GitHub 会把跳过当作通过。
   test:
-    runs-on: windows-latest
-    # 与 release.yml 的 windows-test 保持一致，共用缓存
-    env:
-      CARGO_BUILD_JOBS: 4
-      CARGO_PROFILE_DEV_DEBUG: line-tables-only
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    needs: windows-test
+    if: always()
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: test
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Build settings UI
-        working-directory: crates/mousetroke-settings/ui
+      - name: Require all Windows tests to pass
+        env:
+          RESULT: ${{ needs.windows-test.result }}
         run: |
-          npm ci
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm run build
-      - name: Test
-        run: cargo test --workspace --locked
+          echo "windows-test: $RESULT"
+          [[ "$RESULT" == success ]]
