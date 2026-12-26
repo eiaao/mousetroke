@@ -2314,6 +2314,7 @@ select.lang-select {
 
 .fb-chip:has(input:focus-visible),
 .fb-step-box:focus-within,
+.fb-dot:focus-visible,
 .fb-dot:has(input:focus-visible) {
   box-shadow: var(--focus);
 }

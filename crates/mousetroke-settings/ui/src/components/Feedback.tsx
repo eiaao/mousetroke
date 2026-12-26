@@ -183,6 +183,7 @@ function Stepper({ label, value, min, max, step, digits, unit, onChange }: { lab
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === "Enter") commit();
+            else if (e.key === "Escape") setDraft(null);
             else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
               e.preventDefault();
               nudge(e.key === "ArrowUp" ? 1 : -1);
@@ -200,8 +201,8 @@ function Stepper({ label, value, min, max, step, digits, unit, onChange }: { lab
 
 const PRESETS = ["#00C2FF", "#2F80FF", "#8B5CF6", "#FF4D8D", "#FF8A00", "#FFC400", "#22C55E", "#FFFFFF"];
 
-/** 换颜色时就地替换工具条：常用色、自定义颜色、不透明度（#RRGGBBAA 的 AA）。换颜色不动不透明度，反过来也一样。 */
-function Palette({ value, onChange, onClose }: { value: string; onChange: (color: string) => void; onClose: () => void }) {
+/** 换颜色时就地替换工具条：常用色、自定义颜色、不透明度（#RRGGBBAA 的 AA）。换颜色不动不透明度，反过来也一样，撤销也各算一步。 */
+function Palette({ value, onChange, onClose }: { value: string; onChange: (color: string, part: "c" | "a") => void; onClose: () => void }) {
   const [rgb, a] = splitColor(value);
   const custom = !PRESETS.includes(rgb.toUpperCase());
   const customLabel = t("ui.prefs.color_custom");
@@ -212,16 +213,16 @@ function Palette({ value, onChange, onClose }: { value: string; onChange: (color
         ‹ {t("ui.keys.done")}
       </button>
       {PRESETS.map((c) => (
-        <button key={c} type="button" className="fb-dot" aria-label={c} aria-pressed={rgb.toUpperCase() === c} style={{ background: c }} onClick={() => onChange(joinColor(c, a))} />
+        <button key={c} type="button" className="fb-dot" aria-label={c} aria-pressed={rgb.toUpperCase() === c} style={{ background: c }} onClick={() => onChange(joinColor(c, a), "c")} />
       ))}
       <span className={`fb-dot any ${custom ? "on" : ""}`} title={customLabel}>
         <span style={custom ? { background: rgb } : undefined} />
-        <input type="color" value={rgb} aria-label={customLabel} onChange={(e) => onChange(joinColor(e.target.value, a))} />
+        <input type="color" value={rgb} aria-label={customLabel} onChange={(e) => onChange(joinColor(e.target.value, a), "c")} />
       </span>
       <span className="fb-sep" />
       <label className="fb-alpha" title={opacity}>
         <span className="fb-text">{opacity}</span>
-        <input type="range" min={0.1} max={1} step={0.05} value={Math.round(a * 20) / 20} aria-label={opacity} onChange={(e) => onChange(joinColor(rgb, Number(e.target.value)))} />
+        <input type="range" min={0.1} max={1} step={0.05} value={Math.round(a * 20) / 20} aria-label={opacity} onChange={(e) => onChange(joinColor(rgb, Number(e.target.value)), "a")} />
         <span className="num">{Math.round(a * 100)}%</span>
       </label>
     </>
@@ -338,7 +339,7 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
           }}
         >
           {coloring ? (
-            <Palette value={color} onChange={(c) => (isTrail ? trail({ color_normal: c }, "tc") : label({ color_normal: c }, "lc"))} onClose={closeColors} />
+            <Palette value={color} onChange={(c, part) => (isTrail ? trail({ color_normal: c }, `t${part}`) : label({ color_normal: c }, `l${part}`))} onClose={closeColors} />
           ) : (
             <>
               <input type="checkbox" className="switch small" aria-label={cur.aria} title={cur.aria} checked={cur.on} onChange={(e) => cur.set(e.target.checked)} />
