@@ -21,7 +21,7 @@ after(() => dom.window.close());
 
 const baseSettings = () => JSON.parse(readFileSync(new URL("../../../../tools/uitest/config.json", import.meta.url), "utf8")).settings;
 
-test("text style has a display-time slider for end hints (#204)", async () => {
+test("prompt text has a display time for end hints (#204)", async () => {
   let settings = baseSettings();
   delete settings.label.hold_ms; // 旧配置没有这一项：按默认 0.6 秒显示
   const el = document.createElement("div");
@@ -30,20 +30,21 @@ test("text style has a display-time slider for end hints (#204)", async () => {
   const render = () => act(async () => root.render(createElement(FeedbackSettings, { settings, onChange: (f) => { settings = f(settings); } })));
   try {
     await render();
-    const row = [...el.querySelectorAll(".fb-field")].find((r) => r.textContent.includes(t("ui.prefs.label_hold")));
-    assert.ok(row);
-    const input = row.querySelector('input[type="range"]');
+    await act(async () => el.querySelectorAll('[role="tab"]')[2].click());
+    const input = el.querySelector(`input[aria-label="${t("ui.prefs.label_hold")}"]`);
     assert.equal(input.value, "0.6");
-    assert.match(row.textContent, /0\.6 s/);
     await act(async () => {
       Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(input, "2");
       input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      input.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
     assert.equal(settings.label.hold_ms, 2000);
     // 手改配置的超范围值按引擎实际生效的 3 秒显示（#205 审查）
     settings = { ...settings, label: { ...settings.label, hold_ms: 60000 } };
     await render();
-    assert.match(row.textContent, /3\.0 s/);
+    assert.equal(input.value, "3");
   } finally {
     await act(async () => root.unmount());
     el.remove();

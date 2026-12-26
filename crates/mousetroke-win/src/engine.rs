@@ -26,6 +26,10 @@ impl Canvas for Overlay {
     fn set_color(&mut self, color: &str) {
         Overlay::set_color(self, color)
     }
+    fn recolor(&mut self, color: &str) {
+        let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 8);
+        Overlay::recolor(self, color)
+    }
     fn set_width(&mut self, width_px: f64) {
         Overlay::set_width(self, width_px)
     }

@@ -76,6 +76,9 @@ const MAX_STROKE_SEGMENTS: usize = 50;
 /// 涂鸦彩蛋的冷却时间。
 const SCRIBBLE_BOMB_COOLDOWN: Duration = Duration::from_secs(30);
 
+/// 还没对上手势时的轨迹颜色（#274）；不透明度沿用用户设的。
+const UNMATCHED_RGB: &str = "#8C8C8C";
+
 /// 钩子回调送入的输入事件（坐标为屏幕坐标）。
 #[derive(Debug, Clone, Copy)]
 pub enum InputEvent {
@@ -269,6 +272,8 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
+    /// 本次轨迹当前显示为灰色（#274）。
+    trail_gray: bool,
     /// 上次刷新实时名称时的光标位置。
     live_checked_at: (i32, i32),
     /// 当前/最近一次手势的变量上下文。
@@ -342,6 +347,7 @@ impl Engine {
             edge_triggers: Vec::new(),
             paused: false,
             live_label: None,
+            trail_gray: false,
             live_checked_at: (0, 0),
             vars: Vars::new(),
             last_pos: (0, 0),
@@ -841,6 +847,7 @@ impl Engine {
             if let Some(cap) = &mut self.capture {
                 cap.consumed = true;
             }
+            self.set_trail_gray(false);
             self.show_label(&b, true);
             self.run_binding(&b);
             return Verdict::Swallow;
@@ -1115,6 +1122,7 @@ impl Engine {
         self.label_at = self.host.label_anchor(x, y);
         self.active_at = Some(Instant::now());
         self.overlay.set_color(&self.cfg.settings.trail.color_normal);
+        self.trail_gray = false;
         self.overlay.start_session(x, y);
         self.live_label = None;
         self.capture = Some(Capture {
@@ -1339,6 +1347,7 @@ impl Engine {
                 let cap = self.capture.as_mut().unwrap();
                 cap.state = CaptureState::Done;
                 let edge_idle = matches!(cap.trigger, Trigger::Edge(_)) && cap.held.is_empty();
+                self.set_trail_gray(false);
                 self.show_label(b, true);
                 self.run_binding(b);
                 if edge_idle {
@@ -1372,10 +1381,30 @@ impl Engine {
         self.show_live(hit, &segs);
     }
 
-    /// 实时标签：对上了显示名称，否则显示已识别出的方向。
+    /// 轨迹变灰或恢复原色（#274）；没开这个选项时什么都不做。
+    fn set_trail_gray(&mut self, gray: bool) {
+        let s = &self.cfg.settings.trail;
+        if !s.show || !s.gray_unmatched || self.trail_gray == gray {
+            return;
+        }
+        self.trail_gray = gray;
+        if gray {
+            // 手改的配置里颜色可以不带 #
+            let alpha = s.color_normal.trim_start_matches('#').get(6..8).unwrap_or("FF");
+            self.overlay.recolor(&format!("{UNMATCHED_RGB}{alpha}"));
+        } else {
+            self.overlay.recolor(&s.color_normal);
+        }
+    }
+
+    /// 实时标签：对上了显示名称，否则显示已识别出的方向。轨迹颜色跟着同一个结果走。
     fn show_live(&mut self, hit: Option<Binding>, segs: &[Segment]) {
         let Some(cap) = &self.capture else { return };
+        // 第一个方向还没认出来时不变灰，否则每次起笔都会闪一下灰；
+        // 这次按住已执行过滚轮等手势的，松手也不算“未识别”
+        let gray = hit.is_none() && !segs.is_empty() && !cap.consumed;
         let drawing = cap.moved && (matches!(cap.trigger, Trigger::Button(_)) || !cap.presses.is_empty());
+        self.set_trail_gray(gray);
         let (names, arrows) = (self.cfg.settings.label.show, self.cfg.settings.label.arrows);
         match hit {
             // 对上了且显示手势名：显示名称
@@ -1525,6 +1554,7 @@ impl Engine {
             // 连续滚轮执行过后松开：只剩触发本身，不再匹配一次
             Some(b) if !(cap.consumed && segs.is_empty() && cap.presses.len() <= cap.as_button.is_some() as usize) => {
                 crate::log!("手势命中: {}（作用域 {}）", b.name, self.scope_name());
+                self.set_trail_gray(false);
                 self.show_label(&b, true);
                 self.run_binding(&b);
                 self.end_visuals(true);
@@ -1543,6 +1573,7 @@ impl Engine {
                 } else {
                     // 画了但没识别：不补发（否则会弹出意料之外的右键菜单），屏幕上提示一下
                     crate::log!("手势未识别（分段 {}；按拐点 {}；{} 个附加键）", described(&segs), described(&corners), cap.presses.len());
+                    self.set_trail_gray(true);
                     self.end_visuals(false);
                     if self.cfg.settings.label.show {
                         let arrows = if self.cfg.settings.label.arrows { recognizer::arrows(&segs) } else { String::new() };
