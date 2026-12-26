@@ -1,5 +1,5 @@
-// 偏好设置 · 外观里的“画手势时的反馈”小节：动态预览、三个互相独立的图层（轨迹、方向箭头、手势名）、两栏样式。
-import { useEffect, useRef, useState } from "react";
+// 偏好设置 · 外观里的“画手势时的反馈”小节：动态预览，控件浮在图里：上方标签选轨迹、方向箭头或手势名，下方一条工具条放它的选项。
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Settings } from "../types";
 import { t } from "../i18n";
 import { isMac } from "../platform";
@@ -25,29 +25,23 @@ type Change = (f: (s: Settings) => Settings, coalesce?: string) => void;
 // ---------------------------------------------------------------- 预览
 
 const VIEW_W = 690;
-const VIEW_H = 188;
-const PATH: [number, number][] = [[250, 34], [250, 136], [440, 136]];
+const VIEW_H = 300;
+// 上面让出标签，下面让出提示文字和工具条
+const PATH: [number, number][] = [[250, 66], [250, 142], [440, 142]];
 const DRAW = 1500;
 const HOLD = 450;
-const SHOW = 1100;
-const FADE = 450;
-const PAUSE = 500;
-const CYCLE = DRAW + HOLD + SHOW + FADE + PAUSE;
+const RELEASE = DRAW + HOLD;
+const FADE = 200;
+const PAUSE = 900;
 const L1 = PATH[1][1] - PATH[0][1];
 const TOTAL = L1 + (PATH[2][0] - PATH[1][0]);
 
-/** 动画第 t 毫秒的画面：轨迹点、已识别段数、是否对上 / 松开 / 淡出程度。 */
+/** 动画第 t 毫秒的画面：轨迹点、已识别段数、是否对上 / 松开。 */
 function frameAt(t: number) {
   const d = Math.min(1, t / DRAW) * TOTAL;
   const pts: [number, number][] = d <= L1 ? [PATH[0], [PATH[0][0], PATH[0][1] + d]] : [PATH[0], PATH[1], [PATH[1][0] + d - L1, PATH[1][1]]];
   const seg = d <= L1 ? (d > 24 ? 1 : 0) : d - L1 > 24 ? 2 : 1;
-  const release = DRAW + HOLD;
-  const released = t >= release;
-  // 轨迹松开就淡出（引擎同样在松开时淡出或清空）；手势名再停一会儿
-  const trailFade = released ? Math.max(0, 1 - (t - release) / FADE) : 1;
-  const fadeStart = release + SHOW;
-  const fade = t < fadeStart ? 1 : Math.max(0, 1 - (t - fadeStart) / FADE);
-  return { pts, seg, matched: seg === 2 && d > TOTAL * 0.8, released, trailFade, fade, gone: t >= fadeStart + FADE };
+  return { pts, seg, matched: seg === 2 && d > TOTAL * 0.8, sinceRelease: t - RELEASE };
 }
 
 /** 轨迹由外到内的各层 [线宽, 不透明度]，粗细和浓淡与引擎一致（Windows overlay.rs 的 stroke）；macOS 只画纯色线。 */
@@ -64,7 +58,7 @@ function trailLayers(s: Settings["trail"], alpha: number): [number, number][] {
   });
 }
 
-/** 循环播放：画 ↓ 再 →，对上“关闭标签页”，松开后轨迹淡出、手势名稍后淡出。显示规则与引擎一致。 */
+/** 循环播放：画 ↓ 再 →，对上“关闭标签页”后松开。显示规则与引擎一致（engine.rs 的 show_live、end_visuals）。 */
 function Preview({ s }: { s: Settings }) {
   // 预览就是为了看动画，不跟随系统的“减弱动态效果”（Windows 关掉动画效果时 WebView 会报 reduce）
   const [t0, setT0] = useState(() => performance.now());
@@ -79,26 +73,28 @@ function Preview({ s }: { s: Settings }) {
     raf.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf.current);
   }, []);
-  const elapsed = (now - t0) % CYCLE;
-  const f = frameAt(elapsed);
   const showTrail = s.trail.show;
   const arrows = s.label.arrows ?? true;
   const names = s.label.show;
   const none = !showTrail && !arrows && !names;
+  const holdMs = holdSeconds(s) * 1000;
+  const f = frameAt((now - t0) % (RELEASE + Math.max(FADE, names ? holdMs : 0) + PAUSE));
+  const released = f.sinceRelease >= 0;
 
-  const [trailColor, trailAlpha] = splitColor(s.trail.color_normal);
-  // 关掉“完成后淡出”时，引擎松开即清空轨迹
-  const trailOpacity = !f.released ? 1 : s.trail.fade_out ? f.trailFade : 0;
+  const [normalColor, trailAlpha] = splitColor(s.trail.color_normal);
+  // 灰色与变灰时机和引擎一致（engine.rs 的 UNMATCHED_RGB、show_live）
+  const trailColor = s.trail.gray_unmatched && f.seg > 0 && !f.matched ? "#8C8C8C" : normalColor;
+  // 要保留手势名，或关掉“完成后淡出”时，引擎松开即清空轨迹
+  const trailOpacity = !released ? 1 : names || !s.trail.fade_out ? 0 : Math.max(0, 1 - f.sinceRelease / FADE);
   const arrowText = f.seg === 0 ? "" : f.seg === 1 ? "↓" : "↓ →";
   const name = t("builtin.gesture.close_tab");
-  const text = f.released ? (names ? name : "") : f.matched && names ? name : arrows ? arrowText : "";
+  const text = released ? (names && f.sinceRelease < holdMs ? name : "") : f.matched && names ? name : arrows ? arrowText : "";
   const textColor = css(s.label.color_normal);
   const tip = f.pts[f.pts.length - 1];
 
   return (
-    <div className="fb-stage">
+    <>
       <div className="fb-stage-art" aria-hidden>
-        <span className="fb-stage-tag">{t("ui.prefs.preview")}</span>
         <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid meet">
           {showTrail && (
             <g className="fb-trail" opacity={trailOpacity} fill="none" stroke={trailColor} strokeLinecap="round" strokeLinejoin="round">
@@ -107,78 +103,128 @@ function Preview({ s }: { s: Settings }) {
               ))}
             </g>
           )}
-          <circle cx={tip[0]} cy={tip[1]} r={5} className="fb-cursor" opacity={f.released ? 0.35 : 1} />
+          <circle cx={tip[0]} cy={tip[1]} r={5} className="fb-cursor" opacity={released ? 0.35 : 1} />
         </svg>
-        {text && !f.gone && (
-          <span className="fb-bubble" style={{ color: textColor, fontSize: (s.label.font_size ?? 24) / 2, opacity: f.released ? f.fade : 1 }}>
+        {text && (
+          <span className="fb-bubble" style={{ color: textColor, fontSize: (s.label.font_size ?? 24) / 2 }}>
             {text}
           </span>
         )}
         {none && <span className="fb-empty">{t("ui.prefs.preview_none")}</span>}
       </div>
-      <button type="button" className="fb-replay" onClick={() => setT0(performance.now())}>
-        ↻ {t("ui.prefs.replay")}
+      <button type="button" className="fb-replay" aria-label={t("ui.prefs.replay")} title={t("ui.prefs.replay")} onClick={() => setT0(performance.now())}>
+        ↻
       </button>
-    </div>
+    </>
   );
 }
 
 // ---------------------------------------------------------------- 控件
 
-function Layer({ icon, title, sub, aria, checked, onChange }: { icon: React.ReactNode; title: string; sub: string; aria: string; checked: boolean; onChange: (v: boolean) => void }) {
+/** 引擎按 0.3–3 秒执行，手改配置的超范围值也按实际生效的时长显示。 */
+const holdSeconds = (s: Settings) => Math.min(3, Math.max(0.3, (s.label.hold_ms ?? 600) / 1000));
+
+/** 可点选的小块：开着时有底色并打勾。 */
+function Chip({ label, short, title, checked, onChange }: { label: string; /** 放不下时改用的短名称。 */ short?: string; title?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className={`fb-layer ${checked ? "on" : ""}`}>
-      <span className="fb-layer-ico">{icon}</span>
-      <span className="fb-layer-text">
-        <b>{title}</b>
-        <small>{sub}</small>
-      </span>
-      <input type="checkbox" className="switch small" aria-label={aria} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="fb-chip" title={title ?? (short && label)}>
+      <input type="checkbox" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden>
+        <path d="M4.2 7.8l2.2 2.2 4.4-4.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {short ? (
+        <>
+          <span className="fb-long">{label}</span>
+          <span className="fb-short">{short}</span>
+        </>
+      ) : (
+        label
+      )}
     </label>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** 加减数值：可点按钮、按上下方向键，也可直接输入。现有数值照原样显示，没改过就不写回。 */
+function Stepper({ label, value, min, max, step, digits, unit, onChange }: { label: string; value: number; min: number; max: number; step: number; digits: number; unit: string; onChange: (v: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = String(Number(value.toFixed(3)));
+  const set = (v: number) => onChange(Number(Math.min(max, Math.max(min, v)).toFixed(digits)));
+  const parse = (text: string) => parseFloat(text.replace(",", "."));
+  const commit = () => {
+    if (draft === null) return;
+    setDraft(null);
+    const v = parse(draft);
+    if (Number.isFinite(v) && v !== Number(shown)) set(v);
+  };
+  const nudge = (dir: number) => {
+    const typed = draft === null ? NaN : parse(draft);
+    setDraft(null);
+    set((Number.isFinite(typed) ? typed : value) + dir * step);
+  };
   return (
-    <div className="fb-field">
-      <span>{label}</span>
-      {children}
-    </div>
-  );
-}
-
-function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <Field label={label}>
-      <input type="checkbox" className="switch small" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    </Field>
-  );
-}
-
-function Range({ label, value, min, max, step, text, onChange }: { label: string; value: number; min: number; max: number; step: number; text: string; onChange: (v: number) => void }) {
-  return (
-    <Field label={label}>
-      <span className="fb-range">
-        <input type="range" min={min} max={max} step={step} value={value} aria-label={label} onChange={(e) => onChange(Number(e.target.value))} />
-        <span className="num">{text}</span>
+    <span className="fb-step" title={label}>
+      <span className="fb-text">{label}</span>
+      <span className="fb-step-box">
+        <button type="button" tabIndex={-1} aria-label={`${label} −`} disabled={value <= min} onClick={() => nudge(-1)}>
+          −
+        </button>
+        <input
+          type="text"
+          inputMode="decimal"
+          role="spinbutton"
+          aria-label={label}
+          aria-valuenow={value}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuetext={`${shown} ${unit}`}
+          value={draft ?? shown}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+            else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              nudge(e.key === "ArrowUp" ? 1 : -1);
+            }
+          }}
+        />
+        <span className="fb-unit">{unit}</span>
+        <button type="button" tabIndex={-1} aria-label={`${label} +`} disabled={value >= max} onClick={() => nudge(1)}>
+          +
+        </button>
       </span>
-    </Field>
-  );
-}
-
-function Swatch({ value, label, onChange }: { value: string; label: string; onChange: (rgb: string) => void }) {
-  return (
-    <span className="swatch fb-swatch" style={{ background: css(value) }}>
-      <input type="color" value={splitColor(value)[0]} aria-label={label} onChange={(e) => onChange(e.target.value)} />
     </span>
   );
 }
 
-/** 颜色的不透明度（#RRGGBBAA 的 AA）。 */
-function Opacity({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+const PRESETS = ["#00C2FF", "#2F80FF", "#8B5CF6", "#FF4D8D", "#FF8A00", "#FFC400", "#22C55E", "#FFFFFF"];
+
+/** 换颜色时就地替换工具条：常用色、自定义颜色、不透明度（#RRGGBBAA 的 AA）。换颜色不动不透明度，反过来也一样。 */
+function Palette({ value, onChange, onClose }: { value: string; onChange: (color: string) => void; onClose: () => void }) {
   const [rgb, a] = splitColor(value);
+  const custom = !PRESETS.includes(rgb.toUpperCase());
+  const customLabel = t("ui.prefs.color_custom");
+  const opacity = t("ui.prefs.opacity");
   return (
-    <Range label={t("ui.prefs.opacity")} value={Math.round(a * 20) / 20} min={0.1} max={1} step={0.05} text={`${Math.round(a * 100)}%`} onChange={(v) => onChange(joinColor(rgb, v))} />
+    <>
+      <button type="button" className="fb-back" autoFocus onClick={onClose}>
+        ‹ {t("ui.keys.done")}
+      </button>
+      {PRESETS.map((c) => (
+        <button key={c} type="button" className="fb-dot" aria-label={c} aria-pressed={rgb.toUpperCase() === c} style={{ background: c }} onClick={() => onChange(joinColor(c, a))} />
+      ))}
+      <span className={`fb-dot any ${custom ? "on" : ""}`} title={customLabel}>
+        <span style={custom ? { background: rgb } : undefined} />
+        <input type="color" value={rgb} aria-label={customLabel} onChange={(e) => onChange(joinColor(e.target.value, a))} />
+      </span>
+      <span className="fb-sep" />
+      <label className="fb-alpha" title={opacity}>
+        <span className="fb-text">{opacity}</span>
+        <input type="range" min={0.1} max={1} step={0.05} value={Math.round(a * 20) / 20} aria-label={opacity} onChange={(e) => onChange(joinColor(rgb, Number(e.target.value)))} />
+        <span className="num">{Math.round(a * 100)}%</span>
+      </label>
+    </>
   );
 }
 
@@ -188,54 +234,136 @@ const TrailIcon = () => (
   </svg>
 );
 
+/** 工具条始终一行：放不下就逐级收紧（1 省掉文字标签，2 用短名称，3 缩小间距），具体样式见 styles.css。 */
+function useFit() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!bar?.parentElement) return;
+    const fit = () => {
+      for (let level = 0; level <= 3; level++) {
+        bar.dataset.tight = String(level);
+        // scrollWidth 不算右侧内边距，直接看最后一项的位置
+        const room = bar.getBoundingClientRect().right - (bar.lastElementChild?.getBoundingClientRect().right ?? 0);
+        if (room >= 8) break;
+      }
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(bar.parentElement);
+    return () => ro.disconnect();
+  });
+  return ref;
+}
+
 // ---------------------------------------------------------------- 主体
+
+const TABS = ["trail", "arrows", "names"] as const;
+type Tab = (typeof TABS)[number];
 
 export function FeedbackSettings({ settings: s, onChange }: { settings: Settings; onChange: Change }) {
   const trail = (patch: Partial<Settings["trail"]>, coalesce?: string) => onChange((x) => ({ ...x, trail: { ...x.trail, ...patch } }), coalesce);
   const label = (patch: Partial<Settings["label"]>, coalesce?: string) => onChange((x) => ({ ...x, label: { ...x.label, ...patch } }), coalesce);
-  // 引擎按 0.3–3 秒执行，手改配置的超范围值也按实际生效的时长显示
-  const holdS = Math.min(3, Math.max(0.3, (s.label.hold_ms ?? 600) / 1000));
-  const arrows = s.label.arrows ?? true;
-  const textOff = !arrows && !s.label.show;
+  const [tab, setTab] = useState<Tab>("trail");
+  const [coloring, setColoring] = useState(false);
+  const bar = useFit();
+  const tabs = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (coloring || !refocus.current) return;
+    refocus.current = false;
+    bar.current?.querySelector<HTMLElement>(".fb-color")?.focus();
+  }, [coloring, bar]);
+
+  const items = {
+    trail: { name: t("ui.prefs.layer_trail"), aria: t("ui.prefs.show_trail"), title: undefined, icon: <TrailIcon />, on: s.trail.show, set: (v: boolean) => trail({ show: v }) },
+    arrows: { name: t("ui.prefs.layer_arrows"), aria: t("ui.prefs.show_arrows"), title: undefined, icon: "↓→", on: s.label.arrows ?? true, set: (v: boolean) => label({ arrows: v }) },
+    names: { name: t("ui.prefs.layer_names"), aria: t("ui.prefs.show_label"), title: t("ui.prefs.layer_names_sub"), icon: "Aa", on: s.label.show, set: (v: boolean) => label({ show: v }) },
+  };
+  const cur = items[tab];
+  const isTrail = tab === "trail";
+  const color = isTrail ? s.trail.color_normal : s.label.color_normal;
+  const pick = (next: Tab) => {
+    setTab(next);
+    setColoring(false);
+  };
+  const closeColors = () => {
+    refocus.current = true;
+    setColoring(false);
+  };
+  const onTabKey = (e: React.KeyboardEvent) => {
+    const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    const i = (TABS.indexOf(tab) + dir + TABS.length) % TABS.length;
+    pick(TABS[i]);
+    tabs.current?.querySelectorAll<HTMLElement>("button")[i].focus();
+  };
+  const hint = !isTrail ? t("ui.prefs.text_shared") : s.trail.show && s.trail.fade_out && s.label.show ? t("ui.prefs.fade_note") : "";
+
   return (
     <div className="fb">
-      <div className="fb-head">
-        <h3>{t("ui.prefs.group_feedback")}</h3>
-        <span className="muted">{t("ui.prefs.feedback_sub")}</span>
+      <h3>{t("ui.prefs.group_feedback")}</h3>
+      <div className="fb-stage">
+        <Preview s={s} />
+        <div className="fb-tabs" role="tablist" aria-label={t("ui.prefs.group_feedback")} ref={tabs} onKeyDown={onTabKey}>
+          {TABS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              aria-label={items[k].on ? items[k].name : `${items[k].name}, ${t("cli.state_off")}`}
+              title={items[k].title}
+              tabIndex={tab === k ? 0 : -1}
+              className={items[k].on ? undefined : "off"}
+              onClick={() => pick(k)}
+            >
+              <span className="fb-tab-ico" aria-hidden>
+                {items[k].icon}
+              </span>
+              <span className="fb-tab-name">{items[k].name}</span>
+            </button>
+          ))}
+        </div>
+        <div
+          key={tab}
+          className="fb-bar"
+          role="tabpanel"
+          aria-label={coloring ? `${cur.name} · ${t("ui.prefs.color")}` : cur.name}
+          ref={bar}
+          onKeyDown={(e) => {
+            if (coloring && e.key === "Escape") closeColors();
+          }}
+        >
+          {coloring ? (
+            <Palette value={color} onChange={(c) => (isTrail ? trail({ color_normal: c }, "tc") : label({ color_normal: c }, "lc"))} onClose={closeColors} />
+          ) : (
+            <>
+              <input type="checkbox" className="switch small" aria-label={cur.aria} title={cur.aria} checked={cur.on} onChange={(e) => cur.set(e.target.checked)} />
+              <span className="fb-sep" />
+              <fieldset className="fb-opts" disabled={!cur.on}>
+                {isTrail ? (
+                  <Stepper label={t("ui.prefs.width")} value={s.trail.width} min={1} max={10} step={0.5} digits={2} unit="px" onChange={(v) => trail({ width: v }, "tw")} />
+                ) : (
+                  <Stepper label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} digits={0} unit="px" onChange={(v) => label({ font_size: v }, "lfs")} />
+                )}
+                <button type="button" className="fb-color" aria-label={`${cur.name} · ${t("ui.prefs.color")}`} title={t("ui.prefs.color")} onClick={() => setColoring(true)}>
+                  <span className="fb-swatch" style={{ background: css(color) }} />
+                  <span className="fb-text">{t("ui.prefs.color")}</span>
+                </button>
+                {isTrail && !isMac() && <Chip label={t("ui.prefs.trail_glow")} checked={s.trail.glow ?? true} onChange={(v) => trail({ glow: v })} />}
+                {isTrail && <Chip label={t("ui.prefs.trail_gray")} title={t("ui.prefs.trail_gray_help")} checked={s.trail.gray_unmatched ?? false} onChange={(v) => trail({ gray_unmatched: v })} />}
+                {isTrail && <Chip label={t("ui.prefs.fade_out")} short={t("ui.prefs.fade_out_short")} checked={s.trail.fade_out} onChange={(v) => trail({ fade_out: v })} />}
+                {/* 结束提示（命中的手势名、未识别）停留多久（#204） */}
+                {tab === "names" && <Stepper label={t("ui.prefs.label_hold")} value={holdSeconds(s)} min={0.3} max={3} step={0.1} digits={3} unit="s" onChange={(v) => label({ hold_ms: Math.round(v * 1000) }, "lh")} />}
+              </fieldset>
+            </>
+          )}
+        </div>
       </div>
-      <Preview s={s} />
-      <div className="fb-layers">
-        <Layer icon={<TrailIcon />} title={t("ui.prefs.layer_trail")} sub={t("ui.prefs.layer_trail_sub")} aria={t("ui.prefs.show_trail")} checked={s.trail.show} onChange={(v) => trail({ show: v })} />
-        <Layer icon="↓→" title={t("ui.prefs.layer_arrows")} sub={t("ui.prefs.layer_arrows_sub")} aria={t("ui.prefs.show_arrows")} checked={arrows} onChange={(v) => label({ arrows: v })} />
-        <Layer icon="Aa" title={t("ui.prefs.layer_names")} sub={t("ui.prefs.layer_names_sub")} aria={t("ui.prefs.show_label")} checked={s.label.show} onChange={(v) => label({ show: v })} />
-      </div>
-      <div className="fb-styles">
-        <fieldset className="fb-col" disabled={!s.trail.show}>
-          <h3>{t("ui.prefs.trail_style")}</h3>
-          <Range label={t("ui.prefs.width")} value={s.trail.width} min={1} max={10} step={0.5} text={`${s.trail.width} px`} onChange={(v) => trail({ width: v }, "tw")} />
-          <Field label={t("ui.prefs.color")}>
-            <Swatch value={s.trail.color_normal} label={`${t("ui.prefs.layer_trail")} · ${t("ui.prefs.color")}`} onChange={(rgb) => trail({ color_normal: joinColor(rgb, splitColor(s.trail.color_normal)[1]) }, "tc")} />
-          </Field>
-          <Opacity value={s.trail.color_normal} onChange={(c) => trail({ color_normal: c }, "ta")} />
-          <div className="fb-switches">
-            {!isMac() && <Switch label={t("ui.prefs.trail_glow")} checked={s.trail.glow ?? true} onChange={(v) => trail({ glow: v })} />}
-            <Switch label={t("ui.prefs.fade_out")} checked={s.trail.fade_out} onChange={(v) => trail({ fade_out: v })} />
-          </div>
-        </fieldset>
-        <fieldset className="fb-col" disabled={textOff}>
-          <h3>
-            {t("ui.prefs.text_style")} <span className="fb-shared">· {t("ui.prefs.text_style_shared")}</span>
-          </h3>
-          <Range label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} text={`${s.label.font_size ?? 24} px`} onChange={(v) => label({ font_size: v }, "lfs")} />
-          <Field label={t("ui.prefs.color")}>
-            <Swatch value={s.label.color_normal} label={`${t("ui.prefs.text_style")} · ${t("ui.prefs.color")}`} onChange={(rgb) => label({ color_normal: joinColor(rgb, splitColor(s.label.color_normal)[1]) }, "lc")} />
-          </Field>
-          <Opacity value={s.label.color_normal} onChange={(c) => label({ color_normal: c }, "la")} />
-          {/* 结束提示（命中的手势名、未识别）停留多久（#204） */}
-          <Range label={t("ui.prefs.label_hold")} value={holdS} min={0.3} max={3} step={0.1} text={`${holdS.toFixed(1)} s`} onChange={(v) => label({ hold_ms: Math.round(v * 1000) }, "lh")} />
-          {textOff && <p className="fb-note">{t("ui.prefs.text_style_off")}</p>}
-        </fieldset>
-      </div>
+      <p className="fb-note">{hint}</p>
     </div>
   );
 }

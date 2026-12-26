@@ -633,10 +633,13 @@ pub struct Trail {
     /// 轨迹外围的光晕（#269），仅 Windows；默认开启时不写出。
     #[serde(skip_serializing_if = "is_true")]
     pub glow: bool,
+    /// 还没对上手势时轨迹显示为灰色（#274）；默认关闭，不写出。
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub gray_unmatched: bool,
     /// 执行后淡出。
     pub fade_out: bool,
-    /// "#RRGGBBAA"（6 位视为不透明）。识别成功不另换颜色：Windows 的绘制层不会重画已有轨迹，
-    /// 两个平台都只用这一种（旧配置里的 `color_matched` 解析时忽略）。
+    /// "#RRGGBBAA"（6 位视为不透明）。识别成功不另换颜色，
+    /// 两个平台都只用这一种（旧配置里的 `color_matched` 解析时忽略）；未对上时变灰见 `gray_unmatched`。
     pub color_normal: String,
 }
 
@@ -858,6 +861,7 @@ impl Default for Settings {
                 width: 2.0,
                 border: 1,
                 glow: true,
+                gray_unmatched: false,
                 fade_out: true,
                 // #RRGGBBAA：亮青蓝
                 color_normal: "#00C2FFE0".into(),
@@ -1635,6 +1639,17 @@ mod update_schema_tests {
         assert_eq!(old.settings.trail.width, 4.0);
         cfg.settings.trail.glow = false;
         assert!(!Config::from_json(&cfg.to_json()).unwrap().settings.trail.glow);
+    }
+
+    #[test]
+    fn trail_gray_unmatched_defaults_off_unwritten_and_round_trips() {
+        let mut cfg = Config::default();
+        assert!(!cfg.settings.trail.gray_unmatched);
+        assert!(!cfg.to_json().contains("gray_unmatched"), "默认关闭时不写出");
+        let old = Config::from_json(r#"{"settings":{"trail":{"width":4}}}"#).unwrap();
+        assert!(!old.settings.trail.gray_unmatched, "旧配置没有这一项时为关闭");
+        cfg.settings.trail.gray_unmatched = true;
+        assert!(Config::from_json(&cfg.to_json()).unwrap().settings.trail.gray_unmatched);
     }
 
     #[test]

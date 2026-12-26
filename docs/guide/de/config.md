@@ -42,7 +42,9 @@ Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, w
 
 `settings.mac_reverse_wheel` ist ein boolescher Wert mit Standard `false` und wirkt nur unter macOS: Er kehrt das vertikale Scrollen normaler Mausräder um, Mausrad-Gesten ebenfalls; Trackpads und Magic Mouse bleiben unverändert. In den Einstellungen heißt die Option **Mausradrichtung umkehren**.
 
-`settings.trail.glow` ist ein boolescher Wert mit Standard `true` und wirkt nur unter Windows: Bei `false` entfällt das Leuchten um die Spur, und es wird nur eine einfarbige Linie in der eingestellten Breite gezeichnet. In den Einstellungen heißt die Option **Spurstil → Leuchten**.
+`settings.trail.glow` ist ein boolescher Wert mit Standard `true` und wirkt nur unter Windows: Bei `false` entfällt das Leuchten um die Spur, und es wird nur eine einfarbige Linie in der eingestellten Breite gezeichnet. In den Einstellungen heißt die Option **Erscheinungsbild → Spur → Leuchten**.
+
+`settings.trail.gray_unmatched` ist ein boolescher Wert mit Standard `false`: Bei `true` ist die Spur grau, solange sie zu keiner Geste passt, und erhält danach wieder die eingestellte Farbe. In den Einstellungen heißt die Option **Erscheinungsbild → Spur → Grau, bis erkannt**.
 
 ## Exportieren, Importieren und Wiederherstellen
 

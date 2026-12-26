@@ -42,7 +42,9 @@ Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=p
 
 `settings.mac_reverse_wheel` é booleano, com padrão `false`, e só tem efeito no macOS: inverte a rolagem vertical das rodas de mouse comuns e também os gestos com a roda; o trackpad e o Magic Mouse não mudam. Nas preferências, a opção é **Inverter a direção da roda do mouse**.
 
-`settings.trail.glow` é booleano, com padrão `true`, e só tem efeito no Windows: com `false`, o brilho em volta do rastro some e é desenhada apenas uma linha lisa na espessura configurada. Nas preferências, a opção é **Estilo do rastro → Brilho**.
+`settings.trail.glow` é booleano, com padrão `true`, e só tem efeito no Windows: com `false`, o brilho em volta do rastro some e é desenhada apenas uma linha lisa na espessura configurada. Nas preferências, a opção é **Aparência → Rastro → Brilho**.
+
+`settings.trail.gray_unmatched` é booleano, com padrão `false`: com `true`, o rastro fica cinza enquanto não corresponde a um gesto e volta à cor configurada quando corresponde. Nas preferências, a opção é **Aparência → Rastro → Cinza até reconhecer**.
 
 ## Exportar, importar e restaurar
 

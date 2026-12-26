@@ -21,7 +21,7 @@ pub enum Stage {
     ConfigTimer,
     DisplayChange,
     TrailFade,
-    /// 覆盖层操作；附加信息 1 开始 2 画线 3 结束 4 淡出 5 淡出帧 6 标签 7 清标签。
+    /// 覆盖层操作；附加信息 1 开始 2 画线 3 结束 4 淡出 5 淡出帧 6 标签 7 清标签 8 换色。
     Overlay,
     Screens,
     Target,

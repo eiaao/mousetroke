@@ -26,6 +26,8 @@ struct Log {
     shown: Option<String>,
     /// 每次传给绘制面的光晕开关。
     glows: Vec<bool>,
+    /// 画的过程中给已有轨迹换的颜色。
+    recolors: Vec<String>,
     samples: Vec<Vec<i32>>,
     effects: Vec<(mousetroke_core::presets::native::FunEffect, i32, i32)>,
     /// 交给宿主执行的全部动作，及每次执行时目标的 exe。
@@ -42,6 +44,9 @@ struct FakeCanvas(Shared);
 
 impl Canvas for FakeCanvas {
     fn set_color(&mut self, _: &str) {}
+    fn recolor(&mut self, color: &str) {
+        self.0.borrow_mut().recolors.push(color.into());
+    }
     fn set_width(&mut self, _: f64) {}
     fn set_glow(&mut self, on: bool) {
         self.0.borrow_mut().glows.push(on);
@@ -1352,6 +1357,57 @@ fn trail_glow_reaches_canvas() {
     t.e.apply_config(cfg);
     t.e.on_display_change();
     assert_eq!(t.log.borrow().glows, [true, false, false]);
+}
+
+/// #274：开启后没对上手势时轨迹变灰，对上恢复原色；松手时按最终结果定。默认关闭时从不换色。
+#[test]
+fn unmatched_trail_turns_gray() {
+    const GRAY: &str = "#8C8C8C80";
+    const NORMAL: &str = "#11223380";
+    let mut cfg = config(false);
+    cfg.settings.trail.color_normal = NORMAL.into();
+    cfg.scopes[0].bindings.push(bind("dr", vec![RIGHT, trace(&DOWN_RIGHT)]));
+    let mut off = bind("right", vec![RIGHT, trace(&[0, 0, 50, 0])]);
+    off.disabled = true;
+    cfg.scopes[0].bindings.push(off);
+    // 画出几段折线再松开，返回换过的颜色
+    let run = |t: &mut T, legs: &[(i32, i32)]| {
+        t.log.borrow_mut().recolors.clear();
+        t.pos = (500, 500);
+        t.down(B::Right);
+        for (dx, dy) in legs {
+            let (x, y) = t.pos;
+            t.drag(x + dx, y + dy);
+        }
+        t.up(B::Right);
+        t.log.borrow().recolors.clone()
+    };
+
+    let mut t = T::with_config(cfg.clone());
+    assert!(run(&mut t, &[(-200, 0)]).is_empty(), "默认关闭");
+    drop(t);
+
+    cfg.settings.trail.gray_unmatched = true;
+    let mut t = T::with_config(cfg);
+    assert!(run(&mut t, &[(0, 200)]).is_empty(), "一直对得上：起笔也不闪灰");
+    assert_eq!(run(&mut t, &[(-200, 0)]), [GRAY], "没有这个手势");
+    assert_eq!(run(&mut t, &[(200, 0)]), [GRAY], "停用的手势不算对上");
+    assert_eq!(run(&mut t, &[(0, 200), (-200, 0)]), [GRAY], "对上后又画错");
+
+    // 当前程序里禁用了全局手势：同一笔在这里就是对不上
+    // 顺带把颜色写成不带 # 的格式，不透明度要保留
+    let mut cfg = t.e.cfg.clone();
+    cfg.settings.trail.color_normal = NORMAL[1..].into();
+    let mut app = cfg.scopes[0].clone();
+    app.id = "chrome".into();
+    app.kind = ScopeKind::App;
+    app.app = Some(AppMatch::new("chrome.exe"));
+    app.inherit_global = false;
+    app.bindings = vec![bind("lr", vec![RIGHT, trace(&[50, 0, 0, 0, 50, 0])])];
+    cfg.scopes.push(app);
+    t.e.apply_config(cfg);
+    assert_eq!(run(&mut t, &[(0, 200)]), [GRAY]);
+    assert_eq!(run(&mut t, &[(-200, 0), (200, 0)]), [GRAY, &NORMAL[1..]], "先灰，对上后恢复");
 }
 
 /// #253：上边 + 右键执行后，指针没离开上沿就能接着点右键或滚滚轮。
