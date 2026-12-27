@@ -2093,7 +2093,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "mousetroke-core",
  "mousetroke-linux",
@@ -2106,7 +2106,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-core"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "pinyin",
  "serde",
@@ -2115,18 +2115,18 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-engine"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "mousetroke-core",
 ]
 
 [[package]]
 name = "mousetroke-fx"
-version = "0.4.12"
+version = "0.4.13"
 
 [[package]]
 name = "mousetroke-labs"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "crossbeam-queue",
  "mousetroke-core",
@@ -2137,7 +2137,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-linux"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "ab_glyph",
  "ksni",
@@ -2157,7 +2157,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-lua"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "mlua",
  "mousetroke-core",
@@ -2165,7 +2165,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-mac"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "block2",
  "mousetroke-core",
@@ -2184,7 +2184,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-settings"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "mousetroke-core",
  "mousetroke-labs",
@@ -2207,7 +2207,7 @@ dependencies = [
 
 [[package]]
 name = "mousetroke-win"
-version = "0.4.12"
+version = "0.4.13"
 dependencies = [
  "mlua",
  "mousetroke-core",
