@@ -8,6 +8,7 @@
 use crate::i18n::keys;
 
 pub mod actions;
+mod linux;
 pub mod native;
 
 /// 建议禁用的类别。
@@ -96,9 +97,21 @@ pub const MAC_GROUP_TEMPLATES: &[GroupTemplate] = &[
     GroupTemplate { id: "chat", name_key: keys::BUILTIN_GROUP_CHAT, icon: "chat", members: &["com.tencent.xinWeChat", "com.tencent.qq", "ru.keepcoder.Telegram", "com.tdesktop.Telegram", "com.tinyspeck.slackmacgap", "com.hnc.Discord", "com.microsoft.teams2", "com.alibaba.DingTalkMac"] },
 ];
 
+/// 成员为 .desktop 文件名（不含后缀）；同一程序的 deb、Snap、Flatpak 名称常常不同。
+pub const LINUX_GROUP_TEMPLATES: &[GroupTemplate] = &[
+    GroupTemplate { id: "browsers", name_key: keys::BUILTIN_GROUP_BROWSERS, icon: "browser", members: &["firefox", "firefox_firefox", "org.mozilla.firefox", "google-chrome", "com.google.Chrome", "chromium", "chromium_chromium", "microsoft-edge", "brave-browser", "opera", "vivaldi-stable", "org.kde.falkon"] },
+    GroupTemplate { id: "code", name_key: keys::BUILTIN_GROUP_CODE, icon: "code", members: &["code", "code_code", "com.visualstudio.code", "cursor", "jetbrains-idea", "jetbrains-pycharm", "sublime_text", "org.kde.kate", "org.kde.kwrite", "org.kde.kdevelop"] },
+    GroupTemplate { id: "office", name_key: keys::BUILTIN_GROUP_OFFICE, icon: "office", members: &["libreoffice-writer", "libreoffice-calc", "libreoffice-impress", "wps-office-wps", "wps-office-et", "wps-office-wpp", "org.onlyoffice.desktopeditors"] },
+    GroupTemplate { id: "chat", name_key: keys::BUILTIN_GROUP_CHAT, icon: "chat", members: &["wechat", "qq", "org.telegram.desktop", "telegram-desktop_telegram-desktop", "slack", "discord", "com.discordapp.Discord"] },
+];
+
 /// 指定平台的分组模板。
 pub fn group_templates_for(platform: crate::caps::Platform) -> &'static [GroupTemplate] {
-    if platform == crate::caps::Platform::Macos { MAC_GROUP_TEMPLATES } else { GROUP_TEMPLATES }
+    match platform {
+        crate::caps::Platform::Macos => MAC_GROUP_TEMPLATES,
+        crate::caps::Platform::Linux => LINUX_GROUP_TEMPLATES,
+        crate::caps::Platform::Windows => GROUP_TEMPLATES,
+    }
 }
 
 pub fn disable_suggestions() -> &'static [(&'static str, &'static str, PresetCategory)] {

@@ -7,6 +7,7 @@ import { AppIcon, NavIcon, ScopeIcon } from "./Icons";
 import { groupIndexOf, identityKey } from "../groups";
 import { filterTree, groupOfSelection, memberFallbackName, sidebarTree, type NavChild, type NavNode } from "../sidebarTree";
 import { useUpdateHint } from "../updateHint";
+import { has } from "../platform";
 import { ScrollPane } from "./ScrollPane";
 import { cachedAppName, useAppName, useAppNames, useShownMembers } from "./Groups";
 import { SidebarMenu, type NavCommand, type NavTarget } from "./SidebarMenu";
@@ -497,10 +498,10 @@ export function Sidebar({
           <NavIcon kind="stats" />
           {t("ui.sidebar.stats")}
         </button>
-        <button type="button" className={`nav-item ${view.kind === "labs" ? "on" : ""}`} onClick={() => choose({ kind: "labs" })}>
+        {has("labs") && <button type="button" className={`nav-item ${view.kind === "labs" ? "on" : ""}`} onClick={() => choose({ kind: "labs" })}>
           <NavIcon kind="labs" />
           <span className="nav-label" title={t("labs.title")}>{t("labs.title")}</span>
-        </button>
+        </button>}
         <button type="button" className={`nav-item ${view.kind === "about" ? "on" : ""}`} onClick={() => choose({ kind: "about" })}>
           <NavIcon kind="about" />
           {t("ui.sidebar.about")}

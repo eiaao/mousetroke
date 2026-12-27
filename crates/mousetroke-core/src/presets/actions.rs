@@ -95,8 +95,26 @@ pub enum Implementation {
 pub struct AdvancedExpansion {
     pub windows: bool,
     pub macos: bool,
+    /// 只供设置界面读取；代码里用 [`LinuxEntry::can_expand`]。
+    #[serde(serialize_with = "linux_can_expand")]
+    pub linux: LinuxEntry,
     pub reason_key: &'static str,
 }
+
+/// Linux 的实现按动作 id 查表（`presets/linux.rs`），序列化时展开成与其他平台相同的形状。
+#[derive(Debug, Clone, Copy)]
+pub struct LinuxEntry(&'static str);
+
+impl LinuxEntry {
+    pub fn implementation(self) -> Implementation { super::linux::implementation(self.0) }
+    pub fn can_expand(self) -> bool { can_expand(self.implementation()) }
+}
+
+impl Serialize for LinuxEntry {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> { self.implementation().serialize(serializer) }
+}
+
+fn linux_can_expand<S: serde::Serializer>(entry: &LinuxEntry, serializer: S) -> Result<S::Ok, S::Error> { serializer.serialize_bool(entry.can_expand()) }
 
 const fn can_expand(implementation: Implementation) -> bool {
     matches!(implementation, Implementation::Implemented(expansion) if !matches!(expansion, Expansion::Native(_)))
@@ -113,6 +131,7 @@ pub struct Preset {
     pub params: &'static [Param],
     pub windows: Implementation,
     pub macos: Implementation,
+    pub linux: LinuxEntry,
     pub advanced_expansion: AdvancedExpansion,
 }
 
@@ -120,6 +139,7 @@ pub struct Preset {
 pub struct PlatformNotes {
     pub windows: Option<&'static str>,
     pub macos: Option<&'static str>,
+    pub linux: Option<&'static str>,
 }
 
 const fn platform_notes(id: &str) -> PlatformNotes {
@@ -133,12 +153,12 @@ const fn platform_notes(id: &str) -> PlatformNotes {
         Some("preset.note.mic_mute_mac")
     } else { None };
     let windows = if matches!(id.as_bytes(), b"media.mic_mute") { Some("preset.note.mic_mute_windows") } else { None };
-    PlatformNotes { windows, macos }
+    PlatformNotes { windows, macos, linux: None }
 }
 
 impl Preset {
     pub fn implementation(&self, platform: Platform) -> Implementation {
-        match platform { Platform::Windows => self.windows, Platform::Macos => self.macos }
+        match platform { Platform::Windows => self.windows, Platform::Macos => self.macos, Platform::Linux => self.linux.implementation() }
     }
 
     pub fn default_params(&self, ui_lang: Lang) -> Params {
@@ -234,8 +254,8 @@ macro_rules! preset {
             description_key: concat!("preset.action.", $id, ".description"),
             platform_notes: platform_notes($id),
             aliases_key: concat!("preset.action.", $id, ".aliases"),
-            windows: $win, macos: $mac, params: preset!(@params $($params)?),
-            advanced_expansion: AdvancedExpansion { windows: can_expand($win), macos: can_expand($mac), reason_key: "preset.status.native_only" },
+            windows: $win, macos: $mac, linux: LinuxEntry($id), params: preset!(@params $($params)?),
+            advanced_expansion: AdvancedExpansion { windows: can_expand($win), macos: can_expand($mac), linux: LinuxEntry($id), reason_key: "preset.status.native_only" },
         }
     };
     (@params $params:expr) => { $params };
@@ -500,6 +520,13 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
                     if path.contains('"') { return Err(invalid("path")); }
                     let trailing = path.chars().rev().take_while(|c| *c == '\\').count();
                     let mut action = launch_action(r"%SystemRoot%\explorer.exe", Some(format!("\"{path}{}\"", "\\".repeat(trailing))));
+                    if let Action::LaunchApp { if_running, .. } = &mut action { *if_running = IfRunning::RunAgain; }
+                    action
+                }
+                Platform::Linux => {
+                    // xdg-open 不认 `--`，要求绝对路径就不会被当成选项
+                    if !path.starts_with('/') { return Err(invalid("path")); }
+                    let mut action = launch_action("xdg-open", Some(format!("'{}'", path.replace('\'', "'\\''"))));
                     if let Action::LaunchApp { if_running, .. } = &mut action { *if_running = IfRunning::RunAgain; }
                     action
                 }

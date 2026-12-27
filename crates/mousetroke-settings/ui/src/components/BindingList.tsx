@@ -5,6 +5,7 @@ import type { Binding, FullscreenPolicy, MouseButton, Scope, Step } from "../typ
 import { actionKeys, presetDefinition, presetTypeLabel } from "../actions";
 import { EDGE, actionDetail, actionSummary, buttonName, decompose, describePattern, edgeName, fileName, hasConflictPattern } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
+import { has } from "../platform";
 import { PatternGlyph } from "./Glyph";
 import { AppIcon, EdgeIcon, EditIcon, GroupIcon, MouseIcon, TrashIcon } from "./Icons";
 import { Caps } from "./KeysInput";
@@ -426,7 +427,7 @@ export function BindingList({
       <div className={`list-toolbar ${off ? "dimmed" : ""}`}>
         <div className="tabs" role="tablist" aria-label={t("ui.list.tabs_aria")} ref={tabsRef}>
           {pill && <span className="tab-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden />}
-          {(["gesture", "edge"] as const).map((tt) => (
+          {(["gesture", "edge"] as const).filter((tt) => tt === "gesture" || has("edges") || tabCount(tt) > 0).map((tt) => (
             <button
               key={tt}
               type="button"

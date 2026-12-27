@@ -24,5 +24,8 @@ mousetroke-settings = { path = "../mousetroke-settings" }
 mousetroke-mac = { path = "../mousetroke-mac" }
 mousetroke-settings = { path = "../mousetroke-settings" }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+mousetroke-linux = { path = "../mousetroke-linux" }
+
 [build-dependencies]
 winresource = "0.1.34"

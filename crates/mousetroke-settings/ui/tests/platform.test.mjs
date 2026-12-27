@@ -98,6 +98,23 @@ test("unsupported imported actions require an explicit repair", () => {
   }
 });
 
+test("Linux follows the shared capability cases and hides missing features", () => {
+  platform.initPlatform("linux");
+  const cases = JSON.parse(readFileSync(new URL("../../../mousetroke-core/tests/fixtures/linux-caps.json", import.meta.url), "utf8"));
+  for (const { action, repaired } of cases) {
+    assert.equal(platform.unsupportedAction(action), !!repaired, JSON.stringify(action));
+    assert.deepEqual(platform.supportedAction(action), repaired ?? action);
+  }
+  for (const type of ["menu", "lua"]) assert.equal(platform.unsupportedAction({ type, items: [], columns: 1, script: "" }), true);
+  assert.equal(platform.appIdentity("org.kde.dolphin"), "org.kde.dolphin");
+  // 窗口没有路径，按路径存的规则匹配不上
+  assert.equal(platform.appIdentity("/opt/tools/my-app"), "my-app");
+  // 界面文案用 Linux 版本，关于页不提供更新检查
+  assert.match(t("ui.about.subtitle", { version: "1", status: "" }), /Linux/);
+  const about = renderToStaticMarkup(createElement(About, { engine: { running: true, autostart: false, exeFound: true }, onShowGuide() {}, notify() {} }));
+  assert.doesNotMatch(about, /update-check/);
+});
+
 test("macOS About retains project links and enables manual update checks", () => {
   const props = { engine: { running: true, autostart: false, exeFound: true }, onShowGuide() {}, notify() {} };
   platform.initPlatform("windows");

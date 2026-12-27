@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Action, Binding, Config, Gesture, MouseButton, Step } from "../types";
 import { EDGE, actionSummary, buttonName, decompose, describePattern, edgeName, gestureName, hasConflictPattern, ignoreKeyConflicts, isSideButton, leadingMods, modName, patternKey, quote, quoteJoin } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
+import { has } from "../platform";
 import { categoryOf, gestureById, gestureConflicts, gestureUses, gesturesOf, libraryReady, type BindingRef } from "../library";
 import { PatternGlyph } from "./Glyph";
 import { EdgeIcon, MouseIcon, NavIcon, ScopeIcon } from "./Icons";
@@ -149,7 +150,7 @@ export function GestureLibrary({
 
       <div className="list-toolbar">
         <div className="tabs" role="tablist">
-          {(["gesture", "edge"] as const).map((tt) => (
+          {(["gesture", "edge"] as const).filter((tt) => tt === "gesture" || has("edges") || tabCount(tt) > 0).map((tt) => (
             <button key={tt} type="button" role="tab" aria-selected={tab === tt} className={`tab ${tab === tt ? "on" : ""}`} onClick={() => onTab(tt)}>
               {tt === "gesture" ? <MouseIcon /> : <EdgeIcon edge={EDGE.leftTop} />}
               {tt === "gesture" ? t("ui.list.tab_gestures") : t("ui.list.tab_edges")}

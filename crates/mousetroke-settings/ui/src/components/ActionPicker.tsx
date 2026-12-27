@@ -27,7 +27,7 @@ import { defaultAction } from "../gesture";
 import { currentLang, t, type MsgKey } from "../i18n";
 import { api, errText, type Msg } from "../api";
 import { LaunchAppPicker, Modal } from "./Dialogs";
-import { isMac } from "../platform";
+import { has } from "../platform";
 import { Caps, KeysInput } from "./KeysInput";
 import { QuickIcon } from "./Icons";
 
@@ -77,7 +77,7 @@ export function ActionPicker({
   const mounted = useRef(false);
 
   // 发送按键由上方「发送快捷键」就地录制，不再单列一行（避免选中后按键为空）
-  const advanced = useMemo(() => ADVANCED_PICKS.filter((a) => a.type !== "key_sequence" && !(depth > 0 && a.type === "menu")), [depth]);
+  const advanced = useMemo(() => ADVANCED_PICKS.filter((a) => a.type !== "key_sequence" && (a.type !== "menu" || has("menu")) && (a.type !== "lua" || has("lua")) && !(depth > 0 && a.type === "menu")), [depth]);
   const presets = useMemo(() => visiblePresets(cat, q), [cat, q]);
   const searching = q.trim() !== "";
   const advancedVisible = searching
@@ -336,7 +336,7 @@ export function ActionPicker({
           onChange={(e) => { invalidateValidation(); setQ(e.target.value); }}
         />
         <div className="act-cats" aria-label={t("ui.actpick.cat_aria")}>
-          {CATEGORY_ORDER.map((c) => (
+          {CATEGORY_ORDER.filter((c) => c !== "fun" || has("fun")).map((c) => (
             <button
               key={c}
               type="button"
@@ -559,7 +559,7 @@ function ParamField({ param, value, showRequired, onChange }: { param: ActionPre
       );
     case "elevate":
       // 只有 Windows 能提权
-      return isMac() ? null : (
+      return !has("elevate") ? null : (
         <label className="check">
           <input type="checkbox" checked={value === "true"} data-param={param.name} onChange={(e) => onChange(e.target.checked ? "true" : "false")} />
           {label}

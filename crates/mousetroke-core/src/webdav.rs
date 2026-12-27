@@ -129,8 +129,8 @@ pub fn authorization(username: &str, password: &str) -> String {
     format!("Basic {}", base64(format!("{username}:{password}").as_bytes()))
 }
 
-/// 只用来发 HTTP 认证头，不用于校验或持久化。
-fn base64(input: &[u8]) -> String {
+/// 用于 HTTP 认证头与图标的 data 地址，不用于校验或持久化。
+pub fn base64(input: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
     for chunk in input.chunks(3) {

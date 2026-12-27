@@ -1,3 +1,4 @@
+import type { Platform } from "./platform";
 // 与 mousetroke-core::schema 一一对应（snake_case JSON）。
 
 /** 内置的"建议禁用手势"程序。`path` = 本机找到的位置（未安装为 null）。 */
@@ -90,11 +91,12 @@ export interface ActionPreset {
   name_key: string;
   description_key: string;
   aliases_key: string;
-  platform_notes?: { windows: string | null; macos: string | null };
+  platform_notes?: Record<Platform, string | null>;
   params: { name: string; label_key: string; kind: PresetParamKind; visible_when?: { param: string; equals: string } | null; default: { kind: "literal"; value: string } | { kind: "search_engine" } | { kind: "optional" } }[];
   windows: PresetImplementation;
   macos: PresetImplementation;
-  advanced_expansion: { windows: boolean; macos: boolean; reason_key: string };
+  linux: PresetImplementation;
+  advanced_expansion: Record<Platform, boolean> & { reason_key: string };
 }
 export interface ActionCatalog {
   presets: ActionPreset[];
@@ -317,7 +319,7 @@ export interface EngineStatus {
 }
 
 export interface InitState {
-  platform: "windows" | "macos";
+  platform: Platform;
   about?: boolean;
   setup?: boolean;
   permissions?: PermissionStatus;

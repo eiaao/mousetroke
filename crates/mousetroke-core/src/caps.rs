@@ -9,20 +9,24 @@ use serde::Serialize;
 pub enum Platform {
     Windows,
     Macos,
+    Linux,
 }
 
 impl Platform {
     pub const CURRENT: Platform = if cfg!(target_os = "macos") {
         Platform::Macos
+    } else if cfg!(target_os = "linux") {
+        Platform::Linux
     } else {
         Platform::Windows
     };
 }
 
-/// 按键序列能否在该平台完整发送：macOS 没有鼠标/滚轮键，也发不出无对应键码的键。
+/// 按键序列能否在该平台完整发送：macOS、Linux 没有鼠标/滚轮键，也发不出无对应键码的键。
 pub fn keys_supported(seq: &KeySeq, platform: Platform) -> bool {
     platform == Platform::Windows
         || seq.actions.iter().all(|action| match action {
+            keyseq::Action::Key { key: Key::Vk(vk), .. } if platform == Platform::Linux => crate::keymap::vk_to_evdev(*vk).is_some(),
             keyseq::Action::Key { key: Key::Vk(vk), .. } => crate::keymap::vk_to_kvk(*vk).is_some(),
             keyseq::Action::Key { key: Key::Mouse(_), .. } => false,
             _ => true,
@@ -42,8 +46,12 @@ pub fn action_supported(action: &Action, platform: Platform) -> bool {
     if platform == Platform::Windows {
         return true;
     }
+    // Linux 还没有弹出菜单、Lua 脚本
+    if platform == Platform::Linux && matches!(action, Action::Menu { .. } | Action::Lua { .. }) {
+        return false;
+    }
     match action {
-        Action::WindowOp { op, allow_child } => *op != WindowOpKind::ToggleTopmost && !allow_child,
+        Action::WindowOp { op, allow_child } => (platform == Platform::Linux || *op != WindowOpKind::ToggleTopmost) && !allow_child,
         Action::LaunchApp { elevate, if_running, win_class, win_title, regex, .. } => {
             !elevate && *if_running != IfRunning::SendKeys && !named(win_class) && !named(win_title) && !regex
         }
@@ -63,7 +71,7 @@ pub fn repair(action: Action, platform: Platform) -> Action {
     }
     match action {
         Action::WindowOp { op, .. } => Action::WindowOp {
-            op: if op == WindowOpKind::ToggleTopmost { WindowOpKind::Minimize } else { op },
+            op: if op == WindowOpKind::ToggleTopmost && platform == Platform::Macos { WindowOpKind::Minimize } else { op },
             allow_child: false,
         },
         Action::LaunchApp { exe, args, if_running, activate_by_identity, .. } => Action::LaunchApp {
@@ -120,13 +128,24 @@ mod tests {
 
     #[test]
     fn mac_rules_match_the_shared_fixture() {
-        let cases: Vec<Case> =
-            serde_json::from_str(include_str!("../tests/fixtures/mac-caps.json")).unwrap();
+        check(include_str!("../tests/fixtures/mac-caps.json"), Platform::Macos);
+    }
+
+    #[test]
+    fn linux_rules_match_the_shared_fixture() {
+        check(include_str!("../tests/fixtures/linux-caps.json"), Platform::Linux);
+        for action in [Action::Menu { columns: 1, items: vec![] }, Action::Lua { code: String::new() }] {
+            assert!(!action_supported(&repair(action, Platform::Linux), Platform::Linux));
+        }
+    }
+
+    fn check(fixture: &str, platform: Platform) {
+        let cases: Vec<Case> = serde_json::from_str(fixture).unwrap();
         for case in cases {
             let expected = case.repaired.clone().unwrap_or_else(|| case.action.clone());
-            assert_eq!(action_supported(&case.action, Platform::Macos), case.repaired.is_none(), "{:?}", case.action);
-            assert_eq!(repair(case.action.clone(), Platform::Macos), expected);
-            assert!(action_supported(&expected, Platform::Macos), "{expected:?}");
+            assert_eq!(action_supported(&case.action, platform), case.repaired.is_none(), "{:?}", case.action);
+            assert_eq!(repair(case.action.clone(), platform), expected);
+            assert!(action_supported(&expected, platform), "{expected:?}");
             assert!(action_supported(&case.action, Platform::Windows));
             assert_eq!(repair(case.action.clone(), Platform::Windows), case.action);
         }

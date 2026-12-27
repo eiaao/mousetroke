@@ -1,0 +1,34 @@
+[package]
+name = "mousetroke-linux"
+description = "Mousetroke Linux 平台层：输入守护、KWin 脚本桥、覆盖层、动作"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+mousetroke-core = { path = "../mousetroke-core" }
+mousetroke-engine = { path = "../mousetroke-engine" }
+ab_glyph = "0.2"
+ksni = { version = "0.3.6", default-features = false, features = ["async-io", "blocking"] }
+libc = "0.2"
+memmap2 = "0.9"
+serde = { workspace = true }
+serde_json = { workspace = true }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+wayland-scanner = "0.31"
+xkbcommon = { version = "0.9", default-features = false }
+zbus = "5.19"
+
+# 需要 /dev/uinput，在虚拟机里运行（scripts/linux/kernel-test.sh）；没有时自动跳过
+[[test]]
+name = "guard_kernel"
+harness = false
+
+# 需要虚拟 KWin（scripts/linux/kwin-test.sh）；没有时自动跳过
+[[test]]
+name = "kwin_bridge"
+harness = false

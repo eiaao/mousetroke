@@ -4,7 +4,7 @@ import type { EngineStatus, Settings, WebDav } from "../types";
 import { KeysInput } from "./KeysInput";
 import { LANGS, t, useLang, type Lang, type LangSetting, type MsgKey } from "../i18n";
 import { modName, quoteJoin } from "../gesture";
-import { isMac } from "../platform";
+import { has, isMac } from "../platform";
 import { FeedbackSettings } from "./Feedback";
 
 function Toggle({ label, help, checked, disabled, onChange }: { label: string; help?: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
@@ -101,13 +101,13 @@ export function Prefs({
           checked={engine.autostart}
           onChange={onAutostart}
         />
-        <Toggle label={t("ui.prefs.show_tray")} checked={s.show_tray} onChange={(v) => onChange((x) => ({ ...x, show_tray: v }))} />
-        <div className="update-preference">
+        {has("tray_switch") && <Toggle label={t("ui.prefs.show_tray")} checked={s.show_tray} onChange={(v) => onChange((x) => ({ ...x, show_tray: v }))} />}
+        {has("updates") && <div className="update-preference">
           <Toggle label={t("ui.prefs.update_check")} help={t("ui.prefs.update_check_help")} checked={s.update_check ?? true} onChange={(v) => onChange((x) => ({ ...x, update_check: v }))} />
           {/* macOS 不发系统通知，新版本只在菜单栏菜单和设置窗口中标记 */}
           {!isMac() && <Toggle label={t("ui.prefs.update_notify")} help={t("ui.prefs.update_notify_help")} checked={s.update_notify ?? true} disabled={s.update_check === false} onChange={(v) => onChange((x) => ({ ...x, update_notify: v }))} />}
-        </div>
-        <div className="pref-row">
+        </div>}
+        {has("pause_hotkey") && <div className="pref-row">
           <span className="pref-label">
             {t("ui.prefs.pause_hotkey")}
             <small>{t("ui.prefs.pause_hotkey_help")}</small>
@@ -115,8 +115,8 @@ export function Prefs({
           <span className="pref-control">
             <KeysInput single value={s.pause_hotkey} onChange={(v) => onChange((x) => ({ ...x, pause_hotkey: v }), "hotkey")} />
           </span>
-        </div>
-        <div className="pref-row ignore-keys-row">
+        </div>}
+        {has("ignore_keys") && <div className="pref-row ignore-keys-row">
           <span className="pref-label">
             {t("ui.prefs.ignore_keys")}
             <small>{t("ui.prefs.ignore_keys_help", { key: modName(0x5b) })}</small>
@@ -136,7 +136,7 @@ export function Prefs({
               );
             })}
           </span>
-        </div>
+        </div>}
         <Toggle
           label={t("ui.prefs.pause_on_fullscreen")}
           help={t("ui.prefs.pause_on_fullscreen_help")}
@@ -202,7 +202,7 @@ export function Prefs({
           </div>
         </div>
         <FeedbackSettings settings={s} onChange={onChange} />
-        <Toggle label={t("ui.prefs.scribble_bomb")} help={t("ui.prefs.scribble_bomb_help")} checked={s.scribble_bomb ?? true} onChange={(v) => onChange((x) => ({ ...x, scribble_bomb: v }))} />
+        {has("fun") && <Toggle label={t("ui.prefs.scribble_bomb")} help={t("ui.prefs.scribble_bomb_help")} checked={s.scribble_bomb ?? true} onChange={(v) => onChange((x) => ({ ...x, scribble_bomb: v }))} />}
       </div>
     </section>
   );

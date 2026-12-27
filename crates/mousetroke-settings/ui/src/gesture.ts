@@ -1,4 +1,4 @@
-import { isMac } from "./platform";
+import { currentPlatform, has, isMac } from "./platform";
 import type { Action, AdvancedAction, Binding, Config, KeyTag, MouseButton, Step } from "./types";
 import { isAdvancedAction } from "./types";
 import { presetDefinition, presetName, presetSummary } from "./actions";
@@ -115,7 +115,7 @@ export function keyseqToCaps(keys: string): string[][] {
   let mods: string[] = [];
   const modName: Record<string, string> = isMac()
     ? { "^": t("mac.key.control"), "%": t("mac.key.option"), "+": t("mac.key.shift"), "#": t("mac.key.command") }
-    : { "^": "Ctrl", "%": "Alt", "+": "Shift", "#": "Win" };
+    : { "^": "Ctrl", "%": "Alt", "+": "Shift", "#": currentPlatform() === "linux" ? "Meta" : "Win" };
   const nice = (k: string) => {
     const u = k.toUpperCase();
     const named: Partial<Record<string, MsgKey>> = {
@@ -311,6 +311,7 @@ export function modClass(key: string): number | null {
 /** 修饰键勾选的候选，顺序与引擎 `held_modifiers` 一致（按位置匹配）。
  *  Windows 不提供 Win：按住 Win 再点鼠标，松开时可能弹出开始菜单。 */
 export function modChoices(): number[] {
+  if (!has("keyboard_steps")) return [];
   return isMac() ? [0x11, 0x10, 0x12, 0x5b] : [0x11, 0x10, 0x12];
 }
 
@@ -492,7 +493,7 @@ export function actionDetail(a: Action): ActionDetail | undefined {
       case "launch_app": {
         if (!a.exe) return undefined;
         const args = a.args?.trim() ? ` ${a.args.trim()}` : "";
-        const admin = !isMac() && a.elevate ? ` · ${t("ui.list.detail_admin")}` : "";
+        const admin = has("elevate") && a.elevate ? ` · ${t("ui.list.detail_admin")}` : "";
         return withTip(t("action.launch_app"), appName(a.exe) + args + admin, a.exe + args);
       }
       case "open_url":
@@ -549,7 +550,7 @@ export function actionDetail(a: Action): ActionDetail | undefined {
     case "open.app": {
       const app = param("app");
       if (!app) return unset;
-      const admin = !isMac() && param("elevate") === "true" ? ` · ${t("ui.list.detail_admin")}` : "";
+      const admin = has("elevate") && param("elevate") === "true" ? ` · ${t("ui.list.detail_admin")}` : "";
       return withTip(label, appName(app) + admin, app);
     }
   }
