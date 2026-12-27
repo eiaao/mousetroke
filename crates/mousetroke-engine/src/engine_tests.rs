@@ -1728,6 +1728,93 @@ fn app_with_gestures_disabled_is_left_alone() {
     assert_eq!(t.executed(), ["down"]);
 }
 
+/// 只有 chrome.exe 有手势（`bindings`），所有程序的手势都停用（#283）。
+fn only_chrome(bindings: Vec<Binding>) -> Config {
+    let mut cfg = config(false);
+    for b in &mut cfg.scopes[0].bindings {
+        b.disabled = true;
+    }
+    cfg.scopes.push(Scope { id: "chrome".into(), name: "chrome".into(), kind: ScopeKind::App, app: Some(AppMatch::new("chrome.exe")), bindings, ..cfg.scopes[0].clone() });
+    cfg
+}
+
+#[test]
+fn buttons_without_gestures_in_the_target_app_are_left_alone() {
+    let middle = press(PatternKey::Mouse(B::Middle));
+    let mut cfg = only_chrome(vec![bind("down", vec![RIGHT, trace(&DOWN)])]);
+    let notepad = Scope { id: "notepad".into(), name: "notepad".into(), app: Some(AppMatch::new("notepad.exe")), bindings: vec![bind("mid", vec![middle, trace(&DOWN)])], ..cfg.scopes[1].clone() };
+    cfg.scopes.push(notepad);
+    let mut t = T::with_config(cfg);
+
+    // 没有任何手势的程序、只有中键手势的程序：右键单击、拖拽、滚轮都原样交给程序
+    for exe in [r"C:\app\paint.exe", r"C:\app\notepad.exe"] {
+        t.under("X", Some(exe));
+        t.to(960, 540);
+        assert_eq!((t.down(B::Right), t.up(B::Right)), (Verdict::Pass, Verdict::Pass), "{exe} 单击");
+        assert_eq!(t.down(B::Right), Verdict::Pass, "{exe} 拖拽");
+        assert_eq!(t.wheel(1), Verdict::Pass, "{exe} 滚轮");
+        t.drag(960, 700);
+        assert_eq!(t.up(B::Right), Verdict::Pass);
+    }
+    assert_eq!(t.lines(), 0, "不画轨迹");
+    assert!(t.log.borrow().labels.is_empty(), "不提示未识别");
+    assert!(t.replays().is_empty(), "没有扣下，也就没有补发");
+
+    // 同一个程序里有手势的中键照常；从没有手势的程序换到有手势的程序照常
+    t.to(960, 540);
+    t.down(B::Middle);
+    t.drag(960, 700);
+    t.up(B::Middle);
+    t.under("X", Some(r"C:\app\chrome.exe"));
+    t.to(960, 540);
+    assert_eq!(t.down(B::Right), Verdict::Swallow);
+    t.drag(960, 700);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["mid", "down"]);
+}
+
+/// 右键只出现在组合里时照常触发：开头是右键的要捕获，“边 + 右键”“左键 + 右键”走各自的路径（#283）。
+#[test]
+fn button_combos_still_work_without_plain_strokes() {
+    let left = press(PatternKey::Mouse(B::Left));
+    let mut t = T::with_config(only_chrome(vec![bind("right_left", vec![RIGHT, left.clone()])]));
+    t.down(B::Right);
+    t.down(B::Left);
+    t.up(B::Left);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["right_left"]);
+    drop(t);
+
+    let mut t = T::with_config(only_chrome(vec![bind("edge_right", vec![Step::Edge { edge: TOP }, RIGHT]), bind("left_right", vec![left, RIGHT])]));
+    assert_eq!(t.down(B::Right), Verdict::Pass, "单独的右键没有手势");
+    t.up(B::Right);
+    t.down(B::Left);
+    t.down(B::Right);
+    t.up(B::Right);
+    t.up(B::Left);
+    t.dwell(960, 0);
+    t.down(B::Right);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["left_right", "edge_right"]);
+}
+
+/// 左键 + E 之后又点了接不上的右键：右键交给程序，这次的左键手势照旧作废（#204、#283）。
+#[test]
+fn passed_button_still_voids_a_started_left_hold() {
+    let left = press(PatternKey::Mouse(B::Left));
+    let mut cfg = only_chrome(vec![bind("left_e", vec![left.clone(), press(PatternKey::Keyboard(0x45))]), bind("left_right", vec![left, RIGHT])]);
+    cfg.scopes.push(Scope { id: "other".into(), app: Some(AppMatch::new("other.exe")), bindings: vec![bind("down", vec![RIGHT, trace(&DOWN)])], ..cfg.scopes[1].clone() });
+    let mut t = T::with_config(cfg);
+    t.down(B::Left);
+    assert_eq!(t.e.handle(InputEvent::KeyDown(0x45)), Verdict::Swallow);
+    for _ in 0..2 {
+        assert_eq!((t.down(B::Right), t.up(B::Right)), (Verdict::Pass, Verdict::Pass), "再点一次也不算「左键 + 右键」");
+    }
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    assert!(t.executed().is_empty());
+    assert_eq!(t.log.borrow().shown, None, "提示不留在屏幕上");
+}
+
 /// 内置默认手势在真实识别流程里能被画出来（首次运行的用户拿到的就是这一套）。
 #[test]
 fn builtin_defaults_are_drawable() {

@@ -597,8 +597,8 @@ impl Engine {
         if self.settings_canvas.is_some_and(|(l, t, r, b)| (l..r).contains(&x) && (t..b).contains(&y)) && self.host.is_settings_target(&target) {
             return Verdict::Pass;
         }
-        // 用户在这个程序里禁用了手势：完全不拦截
-        if matcher::gestures_off(&self.cfg, target.is_desktop, target.exe.as_deref()) {
+        // 这个程序里没有这个键的手势（含用户禁用了手势）：完全不拦截，也不画轨迹（#283）
+        if !matcher::has_button_gesture(&self.cfg, target.is_desktop, target.exe.as_deref(), btn) {
             return Verdict::Pass;
         }
         crate::log!("{btn:?} 按下 ({x},{y})，开始捕获：{}", target.exe.as_deref().map(matcher::file_name).unwrap_or(&target.class));
@@ -984,6 +984,12 @@ impl Engine {
         let mut presses = hold.presses.clone();
         presses.push(PatternKey::Mouse(btn));
         if !self.left_hold_feasible(&presses) {
+            if presses.len() > 1 {
+                // 已按了键又点了接不上的鼠标键：这次作废，松开左键不执行已按的前缀（#204）
+                self.left_hold = None;
+                self.overlay.clear_label();
+                self.live_label = None;
+            }
             return false;
         }
         let Some(hold) = &mut self.left_hold else {
