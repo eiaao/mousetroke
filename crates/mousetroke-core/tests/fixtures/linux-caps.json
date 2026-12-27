@@ -1,0 +1,13 @@
+[
+  { "action": { "type": "launch_app", "exe": "org.kde.dolphin", "elevate": true, "if_running": "send_keys", "win_class": "test", "win_title": null, "regex": false },
+    "repaired": { "type": "launch_app", "exe": "org.kde.dolphin", "elevate": false, "if_running": "activate", "win_class": null, "win_title": null, "regex": false } },
+  { "action": { "type": "launch_app", "exe": "org.kde.dolphin", "elevate": false, "if_running": "run_again", "win_class": null, "win_title": null, "regex": false } },
+  { "action": { "type": "window_op", "op": "toggle_topmost", "allow_child": false } },
+  { "action": { "type": "window_op", "op": "close", "allow_child": true },
+    "repaired": { "type": "window_op", "op": "close", "allow_child": false } },
+  { "action": { "type": "key_sequence", "keys": "{MOUSE_LEFT}^c{WHEEL_DOWN}", "mode": "mapping", "secured": false },
+    "repaired": { "type": "key_sequence", "keys": "^c", "mode": "down_up", "secured": false } },
+  { "action": { "type": "key_sequence", "keys": "#{TAB}", "mode": "down_up", "secured": false } },
+  { "action": { "type": "shell", "script": "true" } },
+  { "action": { "type": "open_url", "url_template": "https://example.com", "browser": null } }
+]

@@ -1,0 +1,5 @@
+# Mousetroke：允许当前登录的本机用户读取鼠标、创建虚拟鼠标。
+# 风险：该用户运行的任何程序都因此能读取鼠标移动与点击，并能通过 uinput 模拟键盘和鼠标输入。
+# 不包含键盘。文件名须排在 73-seat-late.rules 之前，uaccess 才会生效。
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_MOUSE}=="1", ENV{ID_INPUT_KEYBOARD}!="1", TAG+="uaccess"
+SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess", OPTIONS+="static_node=uinput"

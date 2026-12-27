@@ -1,3 +1,4 @@
+import type { Platform } from "./platform";
 // 与 mousetroke-core::schema 一一对应（snake_case JSON）。
 
 /** 内置的"建议禁用手势"程序。`path` = 本机找到的位置（未安装为 null）。 */
@@ -90,11 +91,12 @@ export interface ActionPreset {
   name_key: string;
   description_key: string;
   aliases_key: string;
-  platform_notes?: { windows: string | null; macos: string | null };
+  platform_notes?: Record<Platform, string | null>;
   params: { name: string; label_key: string; kind: PresetParamKind; visible_when?: { param: string; equals: string } | null; default: { kind: "literal"; value: string } | { kind: "search_engine" } | { kind: "optional" } }[];
   windows: PresetImplementation;
   macos: PresetImplementation;
-  advanced_expansion: { windows: boolean; macos: boolean; reason_key: string };
+  linux: PresetImplementation;
+  advanced_expansion: Record<Platform, boolean> & { reason_key: string };
 }
 export interface ActionCatalog {
   presets: ActionPreset[];
@@ -245,7 +247,7 @@ export interface Settings {
   mac_reverse_wheel?: boolean;
   pause_on_fullscreen?: boolean;
   show_tray: boolean;
-  trail: { show: boolean; width: number; border: number; /** 轨迹外围的光晕（#269），仅 Windows，缺省为开。 */ glow?: boolean; /** 还没对上手势时轨迹显示为灰色（#274），缺省为关。 */ gray_unmatched?: boolean; fade_out: boolean; color_normal: string };
+  trail: { show: boolean; width: number; border: number; /** 轨迹外围的光晕（#269），仅 Windows、Linux，缺省为开。 */ glow?: boolean; /** 还没对上手势时轨迹显示为灰色（#274），缺省为关。 */ gray_unmatched?: boolean; fade_out: boolean; color_normal: string };
   label: { show: boolean; /** 画的过程中显示方向箭头（#152），缺省为开。 */ arrows?: boolean; font_size: number; pos: number; border: number; color_normal: string; /** 结束提示停留毫秒（#204），缺省 600。 */ hold_ms?: number };
   /** WebDAV 配置同步（默认坚果云），只在「导入与导出」里手动上传/下载。 */
   webdav?: WebDav;
@@ -317,7 +319,7 @@ export interface EngineStatus {
 }
 
 export interface InitState {
-  platform: "windows" | "macos";
+  platform: Platform;
   about?: boolean;
   setup?: boolean;
   permissions?: PermissionStatus;

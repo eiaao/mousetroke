@@ -58,6 +58,19 @@ test("Windows display and identities retain their existing behavior", () => {
   assert.equal(keys.actionSummary({ type: "key_sequence", keys: "^c" }), "^c");
 });
 
+test("Linux records the character of the active layout", () => {
+  platform.initPlatform("linux");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyQ", { ctrlKey: true }), key: "a" }), "^a");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyA", { ctrlKey: true }), key: "ф" }), "^a");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyM", { ctrlKey: true }), key: "," }), "^,");
+  assert.equal(keys.comboToKeyseq({ ...event("Comma", { ctrlKey: true, shiftKey: true }), key: "." }), "^.", "法语的句号要按 Shift");
+  assert.equal(keys.comboToKeyseq({ ...event("Slash", { ctrlKey: true, shiftKey: true }), key: "?" }), "^?");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyM", { ctrlKey: true, shiftKey: true }), key: "?" }), "^?", "法语的问号在美式 M 的位置上");
+  assert.equal(keys.comboToKeyseq({ ...event("Digit3", { ctrlKey: true }), key: '"' }), "^3", "数字行仍记数字");
+  platform.initPlatform("windows");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyQ", { ctrlKey: true }), key: "a" }), "^q");
+});
+
 test("macOS records physical keys as shared VK/keyseq values", () => {
   platform.initPlatform("macos");
   assert.equal(keys.codeToVk(event("MetaLeft")), 0x5b);
@@ -96,6 +109,23 @@ test("unsupported imported actions require an explicit repair", () => {
     assert.equal(platform.unsupportedAction(action), !!repaired, JSON.stringify(action));
     assert.deepEqual(platform.supportedAction(action), repaired ?? action);
   }
+});
+
+test("Linux follows the shared capability cases and hides missing features", () => {
+  platform.initPlatform("linux");
+  const cases = JSON.parse(readFileSync(new URL("../../../mousetroke-core/tests/fixtures/linux-caps.json", import.meta.url), "utf8"));
+  for (const { action, repaired } of cases) {
+    assert.equal(platform.unsupportedAction(action), !!repaired, JSON.stringify(action));
+    assert.deepEqual(platform.supportedAction(action), repaired ?? action);
+  }
+  for (const type of ["menu", "lua"]) assert.equal(platform.unsupportedAction({ type, items: [], columns: 1, script: "" }), true);
+  assert.equal(platform.appIdentity("org.kde.dolphin"), "org.kde.dolphin");
+  // 窗口没有路径，按路径存的规则匹配不上
+  assert.equal(platform.appIdentity("/opt/tools/my-app"), "my-app");
+  // 界面文案用 Linux 版本，关于页不提供更新检查
+  assert.match(t("ui.about.subtitle", { version: "1", status: "" }), /Linux/);
+  const about = renderToStaticMarkup(createElement(About, { engine: { running: true, autostart: false, exeFound: true }, onShowGuide() {}, notify() {} }));
+  assert.doesNotMatch(about, /update-check/);
 });
 
 test("macOS About retains project links and enables manual update checks", () => {

@@ -4,6 +4,7 @@ import type { Binding, MouseButton, Step } from "../types";
 import { api, errText } from "../api";
 import { EDGE, arrows, buttonName, buttonPhrase, codeToVk, compose, decompose, isLeftKeyTag, isModifierVk, isSideButton, keyTagName, leadingMods, modChoices, vkName, withMods, type PatternItem, type PatternModel } from "../gesture";
 import { t } from "../i18n";
+import { has } from "../platform";
 import { EdgePicker } from "./EdgePicker";
 import { Recorder } from "./Recorder";
 import { ShapeGlyph, TraceGlyph } from "./Glyph";
@@ -41,7 +42,8 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
   const leftKeys = model.trigger.kind === "button" && model.trigger.button === "left";
   const leftWheel = leftKeys && model.items.some((it) => it.kind === "key" && it.key.startsWith("wheel:"));
   // 紧跟鼠标键的修饰键单独一行勾选，“然后”里只列其余步骤
-  const mods = leadingMods(model);
+  // 读不到键盘的平台上，带来的键盘步骤当普通步骤列出，可以删除
+  const mods = has("keyboard_steps") ? leadingMods(model) : [];
   const toggleMod = (c: number) => set(withMods(model, mods.includes(c) ? mods.filter((m) => m !== c) : [...mods, c]));
   // 侧键的按法（#209）：短按 = 只有侧键（和修饰键）；长按 = 末尾的 long_press；否则加步骤（组合键、手势）
   const side = model.trigger.kind === "button" && isSideButton(model.trigger.button);
@@ -136,7 +138,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
       <div className="field">
         <label className="field-label">{t("ui.pattern.start_label")}</label>
         <div className="segmented" role="radiogroup">
-          {TRIGGERS.map((tr) => (
+          {TRIGGERS.filter((tr) => tr.id !== "edge" || has("edges") || triggerId === "edge").map((tr) => (
             <button key={tr.id} type="button" role="radio" aria-checked={triggerId === tr.id} className={triggerId === tr.id ? "on" : ""} onClick={() => setTrigger(tr.id)}>
               {tr.id === "edge" ? t("ui.pattern.edge_trigger") : buttonPhrase(tr.id as MouseButton, "hold")}
             </button>
@@ -165,7 +167,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
         </div>
       )}
 
-      {model.trigger.kind === "button" && !leftKeys && (
+      {model.trigger.kind === "button" && !leftKeys && has("keyboard_steps") && (
         <div className="field">
           <label className="field-label">{t("ui.pattern.mods_label")}</label>
           <div className="pattern-mods">
@@ -329,7 +331,7 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, key
             </button>
           </div>
           </>}
-          <button
+          {has("keyboard_steps") && <button
             role="menuitem"
             className={capturing ? "capturing" : ""}
             // macOS WebKit 点击按钮不给焦点，须手动聚焦，按键事件才会发到按钮上
@@ -346,7 +348,7 @@ function AddStepMenu({ hasTrace, hasShape, onTrace, onShape, onKey, exclude, key
             }}
           >
             {capturing ? t("ui.pattern.press_key_hint") : t("ui.pattern.hold_key")}
-          </button>
+          </button>}
         </div>
       )}
     </div>

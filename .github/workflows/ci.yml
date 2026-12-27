@@ -86,6 +86,47 @@ jobs:
       - name: Test macOS packaging gates
         run: python -m unittest discover -s scripts -p test_mac_packaging.py
 
+  linux:
+    # 主程序最低要求 Kubuntu 26.04；写死版本，内核测试也依赖它的内核
+    runs-on: ubuntu-26.04
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libxkbcommon-dev fontconfig fonts-dejavu-core \
+            qemu-system-x86 busybox-static
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: test
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # 前端类型检查与单测在 checks 任务里跑；这里只构建供 Tauri 内嵌
+      - name: Build settings UI
+        working-directory: crates/mousetroke-settings/ui
+        run: |
+          npm ci
+          npm run build
+      - name: Test workspace
+        run: cargo test --workspace --locked
+      # 输入守护要独占鼠标，在 QEMU 里用 runner 自己的内核跑；内核文件默认只有 root 能读
+      - name: Test input guard on a real kernel
+        run: |
+          sudo install -m 644 "/boot/vmlinuz-$(uname -r)" "$RUNNER_TEMP/vmlinuz"
+          bash scripts/linux/kernel-test.sh "$RUNNER_TEMP/vmlinuz"
+
   windows-test:
     uses: ./.github/workflows/windows-test.yml
 

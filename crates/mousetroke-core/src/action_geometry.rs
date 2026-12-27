@@ -195,6 +195,7 @@ pub fn layout_target_allowed(platform: crate::caps::Platform, is_desktop: bool, 
     match platform {
         crate::caps::Platform::Windows => !matches!(class, "Progman" | "WorkerW" | "SHELLDLL_DefView" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"),
         crate::caps::Platform::Macos => class != "com.apple.dock" && !(class == "com.apple.finder" && layer != 0),
+        crate::caps::Platform::Linux => class != "plasmashell",
     }
 }
 

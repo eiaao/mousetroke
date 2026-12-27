@@ -1,4 +1,4 @@
-import { isMac } from "../platform";
+import { has, isMac } from "../platform";
 import { useEffect, useRef, useState } from "react";
 import type { PermissionName, PermissionStatus, PresetApp } from "../types";
 import { api, errText } from "../api";
@@ -176,11 +176,11 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
       title: t("ui.guide.p1_title"),
       body: <T k="ui.guide.p1_body" />,
     },
-    {
+    ...(has("edges") ? [{
       art: <EdgeArt />,
       title: t("ui.guide.p2_title"),
       body: <T k="ui.guide.p2_body" />,
-    },
+    }] : []),
     {
       art: <AppsArt presets={presets} />,
       title: t("ui.guide.p3_title"),
@@ -218,9 +218,9 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
       body: (
         <>
           <p>{t("ui.guide.p4_body")}</p>
-          <div className="guide-keys">
+          {has("pause_hotkey") && <div className="guide-keys">
             <Caps keys={pauseHotkey} />
-          </div>
+          </div>}
           <p className="muted">{t("ui.guide.p4_note")}</p>
           {isMac() && <p className="guide-try">{t("mac.setup.try")}</p>}
         </>

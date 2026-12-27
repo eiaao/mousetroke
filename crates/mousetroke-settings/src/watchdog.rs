@@ -21,20 +21,18 @@ macro_rules! log {
     ($($arg:tt)*) => { append(format_args!($($arg)*)) };
 }
 
-#[cfg(any(windows, target_os = "macos"))]
 fn append(line: std::fmt::Arguments) {
     use std::io::Write;
     #[cfg(windows)]
     use mousetroke_win::log::{path, timestamp};
     #[cfg(target_os = "macos")]
     use mousetroke_mac::log::{path, timestamp};
+    #[cfg(target_os = "linux")]
+    use mousetroke_linux::system::{log_path as path, timestamp};
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path()) {
         let _ = writeln!(file, "{} {line}", timestamp());
     }
 }
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn append(_line: std::fmt::Arguments) {}
 
 fn now_ms() -> u64 {
     START.get_or_init(Instant::now).elapsed().as_millis() as u64

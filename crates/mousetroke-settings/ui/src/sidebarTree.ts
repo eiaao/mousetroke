@@ -2,7 +2,7 @@
 // 纯函数，标题与排序语言由调用方传入，便于测试。
 import type { Config, Scope } from "./types";
 import { groupIndexOf, identityKey, isGroup } from "./groups";
-import { appIdentity, isMac } from "./platform";
+import { appIdentity, appsHaveNames } from "./platform";
 import { fileName } from "./gesture";
 import { matchText } from "./pinyin";
 
@@ -17,7 +17,7 @@ export type NavNode =
 
 /** 成员没有作用域时的显示名（与新建程序作用域时的默认名一致）。 */
 export function memberFallbackName(exe: string): string {
-  return isMac() ? exe : fileName(exe).replace(/\.exe$/i, "");
+  return appsHaveNames() ? exe : fileName(exe).replace(/\.exe$/i, "");
 }
 
 /** 程序作用域在配置里的位置（按文件名或 bundle id 认同一程序）。 */

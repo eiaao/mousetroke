@@ -1,4 +1,4 @@
-import { isMac } from "./platform";
+import { currentPlatform, has, isMac } from "./platform";
 import type { Action, AdvancedAction, Binding, Config, KeyTag, MouseButton, Step } from "./types";
 import { isAdvancedAction } from "./types";
 import { presetDefinition, presetName, presetSummary } from "./actions";
@@ -6,7 +6,7 @@ import { currentLang, t } from "./i18n";
 import type { MsgKey } from "./i18n";
 
 /** 键盘事件中录制需要的字段（DOM 与 React 事件通用）。 */
-export type KeyLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey">;
+export type KeyLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey"> & { key?: string };
 
 // ---------------------------------------------------------------- 边角
 
@@ -88,7 +88,11 @@ export function comboToKeyseq(e: KeyLike): string | null {
   const c = e.code;
   if (/^(Shift|Control|Alt|Meta)(Left|Right)$/.test(c)) return null;
   let key: string | null = null;
-  if (/^Key[A-Z]$/.test(c)) key = c.slice(3).toLowerCase();
+  // Linux 按字符在当前布局里找键位，所以记字符：法语键盘的 Ctrl+A 在美式 Q 的位置上
+  const symbol = currentPlatform() === "linux" && (/^[-`=[\]\\;',./]$/.test(e.key ?? "") || (!c.startsWith("Digit") && /^[_:"<>?]$/.test(e.key ?? "")));
+  if (symbol) key = e.key!;
+  else if (currentPlatform() === "linux" && /^[a-z]$/i.test(e.key ?? "")) key = e.key!.toLowerCase();
+  else if (/^Key[A-Z]$/.test(c)) key = c.slice(3).toLowerCase();
   else if (/^Digit[0-9]$/.test(c)) key = c.slice(5);
   else if (/^F([1-9]|1[0-9]|2[0-4])$/.test(c)) key = `{${c}}`;
   else if (/^Numpad[0-9]$/.test(c)) key = `{N${c.slice(6)}}`;
@@ -104,7 +108,7 @@ export function comboToKeyseq(e: KeyLike): string | null {
     key = map[c] ?? null;
   }
   if (!key) return null;
-  const mods = (e.ctrlKey ? "^" : "") + (e.altKey ? "%" : "") + (e.shiftKey ? "+" : "") + (e.metaKey ? "#" : "");
+  const mods = (e.ctrlKey ? "^" : "") + (e.altKey ? "%" : "") + (e.shiftKey && !symbol ? "+" : "") + (e.metaKey ? "#" : ""); // 标点自身要按的 Shift 由播放时补
   return mods + key;
 }
 
@@ -115,7 +119,7 @@ export function keyseqToCaps(keys: string): string[][] {
   let mods: string[] = [];
   const modName: Record<string, string> = isMac()
     ? { "^": t("mac.key.control"), "%": t("mac.key.option"), "+": t("mac.key.shift"), "#": t("mac.key.command") }
-    : { "^": "Ctrl", "%": "Alt", "+": "Shift", "#": "Win" };
+    : { "^": "Ctrl", "%": "Alt", "+": "Shift", "#": currentPlatform() === "linux" ? "Meta" : "Win" };
   const nice = (k: string) => {
     const u = k.toUpperCase();
     const named: Partial<Record<string, MsgKey>> = {
@@ -311,6 +315,7 @@ export function modClass(key: string): number | null {
 /** 修饰键勾选的候选，顺序与引擎 `held_modifiers` 一致（按位置匹配）。
  *  Windows 不提供 Win：按住 Win 再点鼠标，松开时可能弹出开始菜单。 */
 export function modChoices(): number[] {
+  if (!has("keyboard_steps")) return [];
   return isMac() ? [0x11, 0x10, 0x12, 0x5b] : [0x11, 0x10, 0x12];
 }
 
@@ -492,7 +497,7 @@ export function actionDetail(a: Action): ActionDetail | undefined {
       case "launch_app": {
         if (!a.exe) return undefined;
         const args = a.args?.trim() ? ` ${a.args.trim()}` : "";
-        const admin = !isMac() && a.elevate ? ` · ${t("ui.list.detail_admin")}` : "";
+        const admin = has("elevate") && a.elevate ? ` · ${t("ui.list.detail_admin")}` : "";
         return withTip(t("action.launch_app"), appName(a.exe) + args + admin, a.exe + args);
       }
       case "open_url":
@@ -549,7 +554,7 @@ export function actionDetail(a: Action): ActionDetail | undefined {
     case "open.app": {
       const app = param("app");
       if (!app) return unset;
-      const admin = !isMac() && param("elevate") === "true" ? ` · ${t("ui.list.detail_admin")}` : "";
+      const admin = has("elevate") && param("elevate") === "true" ? ` · ${t("ui.list.detail_admin")}` : "";
       return withTip(label, appName(app) + admin, app);
     }
   }

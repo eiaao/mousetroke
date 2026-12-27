@@ -1,4 +1,4 @@
-import { initPlatform, primaryModifier, appIdentity, isMac } from "./platform";
+import { initPlatform, primaryModifier, appIdentity, appsHaveNames, isMac } from "./platform";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
@@ -517,10 +517,10 @@ function Main({ init }: { init: InitState }) {
         const next = { ...c, scopes: [...c.scopes.map((s, i) => (disable && scopes[i]?.id === s.id ? scopes[i] : s)), ...scopes.slice(c.scopes.length)] };
         return intoGroup ? addMembers(next, group, exes) : next;
       }, key);
-      // mac 的程序标识是 bundle id：换成访达里的显示名（与添加合并为一步撤销）
+      // mac 的 bundle id、Linux 的 .desktop 名称：换成系统里的显示名（与添加合并为一步撤销）
       const fallback = (exe: string) => fileName(exe).replace(/\.exe$/i, "");
       const added = scopes.slice(config.scopes.length).filter((s) => !s.name_key && s.app && s.name === fallback(s.app.exe));
-      if (isMac() && added.length) {
+      if (appsHaveNames() && added.length) {
         api.appNames(added.map((s) => s.app!.exe)).then((names) => {
           const rename = new Map(added.flatMap((s) => (names[s.app!.exe] ? [[s.id, names[s.app!.exe]!]] : [])));
           // 查到名字前已撤销添加（或已改名）时不提交空修改，免得清掉重做记录

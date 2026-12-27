@@ -1,5 +1,5 @@
 import type { Action, ActionCatalog, ActionPreset, AdvancedAction } from "./types";
-import { isMac } from "./platform";
+import { currentPlatform, has } from "./platform";
 import { isPresetAction } from "./types";
 import { currentLang, t, type MsgKey } from "./i18n";
 import { matchText } from "./pinyin";
@@ -50,7 +50,7 @@ export function presetName(p: ActionPreset): string {
 }
 
 export function presetKeys(p: ActionPreset): string | undefined {
-  const impl = isMac() ? p.macos : p.windows;
+  const impl = p[currentPlatform()];
   return impl.status === "implemented" && impl.value.type === "keys" && typeof impl.value.value === "string" ? impl.value.value : undefined;
 }
 
@@ -61,13 +61,13 @@ export function actionKeys(action: Action): string | undefined {
 }
 
 export function presetDescription(p: ActionPreset): string {
-  const note = p.platform_notes?.[isMac() ? "macos" : "windows"];
+  const note = p.platform_notes?.[currentPlatform()];
   return [t(p.description_key as MsgKey), note ? t(note as MsgKey) : ""].filter(Boolean).join(" ");
 }
 
 /** 动作名与手势名重复时，用实际执行类型补充信息。 */
 export function presetTypeLabel(p: ActionPreset): string {
-  const impl = isMac() ? p.macos : p.windows;
+  const impl = p[currentPlatform()];
   if (impl.status === "implemented") {
     switch (impl.value.type) {
       case "window": return t("action.window_op");
@@ -83,17 +83,17 @@ export function presetTypeLabel(p: ActionPreset): string {
 
 /** 当前平台的实现状态：implemented / unsupported / pending。 */
 export function presetPlatformStatus(p: ActionPreset): "implemented" | "unsupported" | "pending" {
-  return (isMac() ? p.macos : p.windows).status;
+  return p[currentPlatform()].status;
 }
 
 /** 能执行与能转为高级动作分别由后端给出，原生能力保留为预置动作。 */
 export function presetCanExpand(p: ActionPreset): boolean {
-  return presetPlatformStatus(p) === "implemented" && p.advanced_expansion[isMac() ? "macos" : "windows"];
+  return presetPlatformStatus(p) === "implemented" && p.advanced_expansion[currentPlatform()];
 }
 
 /** 不可用时显示的原因词条键（unsupported/pending）。 */
 export function presetStatusReason(p: ActionPreset): MsgKey | undefined {
-  const impl = isMac() ? p.macos : p.windows;
+  const impl = p[currentPlatform()];
   return impl.status === "implemented" ? undefined : (impl.value.reason_key as MsgKey);
 }
 
@@ -190,7 +190,7 @@ export function pickerInitial(current?: Action, initialId?: string) {
 
 /** 文案检索串（名称、描述、别名各一段，拼音不跨段拼）；快捷键单独按完整组合匹配，不混入子串索引。 */
 export function presetSearchBlob(p: ActionPreset): string[] {
-  const cacheKey = `${currentLang()}|${isMac() ? "mac" : "win"}`;
+  const cacheKey = `${currentLang()}|${currentPlatform()}`;
   if (blobCacheKey !== cacheKey) {
     blobCacheKey = cacheKey;
     blobs = new Map();
@@ -232,7 +232,7 @@ const CATEGORY_KEY = "mousetroke.actpick.category";
 function lastCategory(): PickerCategory {
   try {
     const saved = localStorage.getItem(CATEGORY_KEY) as PickerCategory | null;
-    return saved && CATEGORY_ORDER.includes(saved) ? saved : "common";
+    return saved && CATEGORY_ORDER.includes(saved) && (saved !== "fun" || has("fun")) ? saved : "common";
   } catch {
     return "common";
   }
@@ -253,7 +253,7 @@ export function openPresets(): ActionPreset[] {
 
 /** 某个分类下可见的动作；搜索时忽略分类，匹配所有动作。 */
 export function visiblePresets(category: PickerCategory, query: string): ActionPreset[] {
-  const all = catalog?.presets ?? [];
+  const all = (catalog?.presets ?? []).filter((p) => p.category !== "fun" || has("fun"));
   const q = normalizeQuery(query);
   if (q) return all.filter((p) => matchPreset(p, q));
   if (category === "common") return all.filter((p) => commonIds.has(p.id));
@@ -286,6 +286,12 @@ export function presetParamValues(p: ActionPreset, current?: Action): Record<str
 }
 
 export function visibleParams(p: ActionPreset, values: Record<string, string>): ActionPreset["params"] {
+  // 首版 Linux 只有一种输入方式，不提供选择
+  return applicableParams(p, values).filter((param) => has("text_method") || (param.name !== "method" && param.name !== "paste_delay_ms"));
+}
+
+/** 按其他参数的取值起作用的参数，含本平台不显示的：保存时要留着，配置带回其他平台才不丢。 */
+function applicableParams(p: ActionPreset, values: Record<string, string>): ActionPreset["params"] {
   return p.params.filter((param) => !param.visible_when || values[param.visible_when.param] === param.visible_when.equals);
 }
 
@@ -301,7 +307,7 @@ export function missingRequiredParams(p: ActionPreset, values: Record<string, st
     .map((param) => param.name);
 }
 
-/** 保存时也清理旧配置中的隐藏参数；未知字段和未知动作原样保留。 */
+/** 保存时也清理旧配置中不起作用的参数；未知字段和未知动作原样保留。 */
 export function persistedAction(action: Action): Action {
   if (action.type === "menu" && Array.isArray(action.items)) {
     return { ...action, items: action.items.map((item) => ({ ...item, action: persistedAction(item.action) })) };
@@ -310,7 +316,7 @@ export function persistedAction(action: Action): Action {
   if (!preset || !isPresetAction(action) || !action.params) return action;
   const values = presetParamValues(preset, action);
   const params = { ...action.params };
-  const visible = new Set(visibleParams(preset, values).map((param) => param.name));
+  const visible = new Set(applicableParams(preset, values).map((param) => param.name));
   for (const param of preset.params) if (!visible.has(param.name)) delete params[param.name];
   return { ...action, params };
 }
@@ -318,7 +324,7 @@ export function persistedAction(action: Action): Action {
 /** 路径与网址去掉两端空格；输入文字保留缩进、换行与尾部空格。 */
 export function cleanPresetParams(p: ActionPreset, values: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const param of visibleParams(p, values)) {
+  for (const param of applicableParams(p, values)) {
     const v = param.kind.type === "multiline_text" ? (values[param.name] ?? "") : (values[param.name] ?? "").trim();
     // 未勾选的管理员开关不写入配置
     if (v && !(param.kind.type === "elevate" && v !== "true")) out[param.name] = v;

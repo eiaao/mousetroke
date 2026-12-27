@@ -1,4 +1,4 @@
-import { isMac } from "../platform";
+import { has, isMac } from "../platform";
 import { useEffect, useRef, useState } from "react";
 import type { AppInfo, EngineStatus } from "../types";
 import { api, errText, type Msg } from "../api";
@@ -97,7 +97,7 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
         </button>
       </div>
 
-      <div className="pref-group update-group" aria-busy={busy !== null}>
+      {has("updates") && <div className="pref-group update-group" aria-busy={busy !== null}>
         <div className="pref-row">
           <span className="pref-label">{t("ui.update.version")}<small>{info?.version ?? "…"}{info?.portable && ` · ${t("ui.about.portable")}`}</small></span>
           <button type="button" className="btn small update-check" disabled={busy !== null} onClick={checkUpdate}>
@@ -107,7 +107,7 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
         </div>
         <UpdateStatus update={update} busy={busy} error={error} onInstall={installUpdate}
           onDownload={() => isMac() && !error ? downloadUpdate() : open("releases")} onNotes={() => open("releases")} onIgnore={(v) => ignoreUpdateVersion(v)} />
-      </div>
+      </div>}
 
       <div className="pref-group about-project" role="group" aria-labelledby="about-project-title">
         <h2 id="about-project-title">{t("ui.about.project_group")}</h2>

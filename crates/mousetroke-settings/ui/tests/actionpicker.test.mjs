@@ -252,6 +252,12 @@ test("param form renders by kind and blocks empty required params (1)", () => {
   assert.deepEqual(actions.cleanPresetParams(site, { url: "  https://a.com/  " }), { url: "https://a.com/" });
   assert.deepEqual(actions.cleanPresetParams(typePreset, { text: "  收到 ", method: "paste" }), { text: "  收到 ", method: "paste" });
   assert.deepEqual(actions.cleanPresetParams(typePreset, { text: "  ", method: "type" }), { text: "  ", method: "type" }, "保留字面空白");
+  // Linux 不显示输入方式，但保存时要留着，配置带回其他平台才不丢
+  platform.initPlatform("linux");
+  const typed = { type: "preset", id: "text.type", params: { text: "a", method: "type" } };
+  assert.deepEqual(actions.persistedAction(typed), typed);
+  assert.deepEqual(actions.cleanPresetParams(typePreset, typed.params), typed.params);
+  platform.initPlatform("windows");
 });
 
 test("searching across categories shows a hint (7)", () => {
