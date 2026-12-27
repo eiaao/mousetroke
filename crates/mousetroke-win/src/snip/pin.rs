@@ -45,7 +45,8 @@ unsafe fn run(image: sk::Pixmap, original: sk::Pixmap, (x, y): (i32, i32)) -> Re
     PIN.with(|p| *p.borrow_mut() = Some(Pin { image, original, dib, zoom: 1.0, alpha: 255 }));
     let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
     let _ = ShowWindow(hwnd, SW_SHOW);
-    let _ = SetForegroundWindow(hwnd);
+    // 按手势范围直接钉时本程序不在前台，直接切换会被系统拦下，Esc、Ctrl+C 就用不了
+    activate(hwnd);
     let mut msg = MSG::default();
     while GetMessageW(&mut msg, None, 0, 0).as_bool() {
         let _ = TranslateMessage(&msg);

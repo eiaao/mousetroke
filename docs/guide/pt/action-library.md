@@ -29,7 +29,7 @@ Ao abrir o seletor, o campo de pesquisa recebe o foco. Use as setas para cima e 
 
 ## Captura de tela, reconhecer texto e fixar na tela
 
-Estas três ações só estão disponíveis no Windows. “Captura de tela personalizada” congela a tela inteira; depois de selecionar uma área ou clicar em uma janela, você pode anotar, capturar cores e então copiar ou salvar como PNG. “Reconhecer texto” lê o texto de uma área e o copia. Nas duas ações, a “Seleção inicial” pode ser a área desenhada com um gesto: desenhe um círculo ou um retângulo e, ao soltar, o contorno dele passa a ser a seleção. Se a área for pequena demais, você mesmo faz a seleção.
+Estas três ações só estão disponíveis no Windows. “Captura de tela personalizada” congela a tela inteira; depois de selecionar uma área ou clicar em uma janela, você pode anotar, capturar cores e então copiar ou salvar como PNG. “Reconhecer texto” lê o texto de uma área e o copia. Nas duas ações, a “Seleção inicial” pode ser a área desenhada com um gesto: desenhe um círculo ou um retângulo e, ao soltar, o contorno dele passa a ser a seleção. Se a área for pequena demais, você mesmo faz a seleção. “Capturar e fixar na tela” fixa no lugar, por padrão, a área desenhada pelo gesto, sem abrir a tela de captura; se a área for pequena demais ou o acionamento não desenhar um traço, você mesmo faz a seleção. Também é possível definir a “Seleção inicial” como seleção manual: selecione uma área ou clique em uma janela, e ela é fixada ao soltar o mouse.
 
 Controles da tela de captura:
 
@@ -58,7 +58,7 @@ Uma imagem fixada permanece no local da captura e continua depois que a tela de 
 
 ## Catálogo
 
-As tabelas abaixo são geradas a partir do registro e incluem todas as 116 entradas. ✓ indica que a ação está implementada naquela plataforma; a disponibilidade ainda depende do aplicativo, do hardware e das permissões necessárias.
+As tabelas abaixo são geradas a partir do registro e incluem todas as 117 entradas. ✓ indica que a ação está implementada naquela plataforma; a disponibilidade ainda depende do aplicativo, do hardware e das permissões necessárias.
 
 <!-- action-library:generated:start -->
 
@@ -152,6 +152,7 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 116 entra
 | Capturar e salvar tela<br>`capture.screen` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Ferramentas de captura e gravação<br>`capture.tool` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Captura de tela personalizada<br>`capture.snip` | Selecione uma região ou clique em uma janela, anote ou capture cores e depois copie ou salve como PNG. | Seleção inicial (`selection`): Selecionar manualmente (`snip_manual`) / Área desenhada pelo gesto (ajustável) (`snip_gesture`) / Copiar direto a área desenhada pelo gesto (`snip_gesture_copy`); padrão: Selecionar manualmente<br>Pasta de salvamento rápido (Ctrl+Shift+S; vazio = “Imagens\Mousetroke”) (`folder`): opcional | ✓ | Esta ação só é compatível com Windows. |
+| Capturar e fixar na tela<br>`capture.pin` | Captura a área desenhada pelo gesto e a fixa no mesmo lugar da tela. Você também pode selecionar a área manualmente. | Seleção inicial (`selection`): Fixar direto a área desenhada pelo gesto (`pin_gesture`) / Selecionar manualmente (`snip_manual`); padrão: Fixar direto a área desenhada pelo gesto | ✓ | Esta ação só é compatível com Windows. |
 | Reconhecer texto<br>`capture.ocr` | Reconhece o texto em uma área da tela e o copia. Use a área desenhada pelo gesto ou selecione uma você mesmo. | Seleção inicial (`selection`): Reconhecer direto a área desenhada pelo gesto (`ocr_gesture`) / Área desenhada pelo gesto (ajustável) (`snip_gesture`) / Selecionar manualmente (`snip_manual`); padrão: Reconhecer direto a área desenhada pelo gesto<br>Mecanismo de OCR (`engine`): Automático (WeChat quando disponível) (`ocr_auto`) / Integrado ao Windows (`ocr_system`) / WeChat (usa o componente de OCR do WeChat instalado) (`ocr_wechat`); padrão: Automático (WeChat quando disponível) | ✓ | Esta ação só é compatível com Windows. |
 | Histórico da área de transferência<br>`desktop.clipboard_history` | Abrir o histórico da área de transferência. | — | ✓ | Esta ação só é compatível com Windows. |
 | Emojis e símbolos<br>`desktop.emoji` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |

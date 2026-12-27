@@ -29,7 +29,7 @@ All’apertura del selettore, il campo di ricerca riceve il focus. Usa le frecce
 
 ## Screenshot, riconoscimento del testo e blocco sullo schermo
 
-Queste tre azioni sono disponibili solo su Windows. «Screenshot personalizzato» blocca l’intero schermo; dopo aver selezionato un’area o fatto clic su una finestra puoi annotare, prelevare colori e poi copiare o salvare come PNG. «Riconosci testo» legge il testo di un’area e lo copia. In entrambe le azioni la «Selezione iniziale» può essere l’area disegnata con un gesto: disegna un cerchio o un riquadro e, al rilascio, il suo riquadro di delimitazione diventa la selezione. Se l’area è troppo piccola, la selezioni tu stesso.
+Queste tre azioni sono disponibili solo su Windows. «Screenshot personalizzato» blocca l’intero schermo; dopo aver selezionato un’area o fatto clic su una finestra puoi annotare, prelevare colori e poi copiare o salvare come PNG. «Riconosci testo» legge il testo di un’area e lo copia. In entrambe le azioni la «Selezione iniziale» può essere l’area disegnata con un gesto: disegna un cerchio o un riquadro e, al rilascio, il suo riquadro di delimitazione diventa la selezione. Se l’area è troppo piccola, la selezioni tu stesso. «Cattura e fissa sullo schermo» per impostazione predefinita fissa sul posto l’area disegnata dal gesto, senza aprire la schermata di cattura; se l’area è troppo piccola o l’attivazione non disegna una traccia, la selezioni tu stesso. Puoi anche impostare la «Selezione iniziale» sulla selezione manuale: seleziona un’area o fai clic su una finestra e viene fissata al rilascio del mouse.
 
 Comandi della schermata di cattura:
 
@@ -58,7 +58,7 @@ Un’immagine fissata resta nel punto in cui è stato fatto lo screenshot e rima
 
 ## Catalogo
 
-Le tabelle seguenti sono generate dal registro e includono tutte le 116 voci. ✓ indica che l’azione è implementata sulla piattaforma; la disponibilità dipende comunque dall’app, dall’hardware e dalle autorizzazioni necessarie.
+Le tabelle seguenti sono generate dal registro e includono tutte le 117 voci. ✓ indica che l’azione è implementata sulla piattaforma; la disponibilità dipende comunque dall’app, dall’hardware e dalle autorizzazioni necessarie.
 
 <!-- action-library:generated:start -->
 
@@ -152,6 +152,7 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 116 voci. �
 | Cattura e salva lo schermo<br>`capture.screen` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
 | Strumenti di cattura e registrazione<br>`capture.tool` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
 | Screenshot personalizzato<br>`capture.snip` | Seleziona un’area o fai clic su una finestra, annotala o preleva i colori, poi copiala o salvala come PNG. | Selezione iniziale (`selection`): Seleziona manualmente (`snip_manual`) / Area disegnata dal gesto (modificabile) (`snip_gesture`) / Copia subito l'area disegnata dal gesto (`snip_gesture_copy`); predefinito: Seleziona manualmente<br>Cartella di salvataggio rapido (Ctrl+Shift+S; vuoto = «Immagini\Mousetroke») (`folder`): facoltativo | ✓ | Questa azione è supportata solo su Windows. |
+| Cattura e fissa sullo schermo<br>`capture.pin` | Cattura l’area disegnata dal gesto e la fissa nello stesso punto dello schermo. Puoi anche selezionare l’area manualmente. | Selezione iniziale (`selection`): Fissa subito l’area disegnata dal gesto (`pin_gesture`) / Seleziona manualmente (`snip_manual`); predefinito: Fissa subito l’area disegnata dal gesto | ✓ | Questa azione è supportata solo su Windows. |
 | Riconosci testo<br>`capture.ocr` | Riconosce il testo in un’area dello schermo e lo copia. Puoi usare l’area disegnata dal gesto oppure selezionarne una tu. | Selezione iniziale (`selection`): Riconosci subito l’area disegnata dal gesto (`ocr_gesture`) / Area disegnata dal gesto (modificabile) (`snip_gesture`) / Seleziona manualmente (`snip_manual`); predefinito: Riconosci subito l’area disegnata dal gesto<br>Motore OCR (`engine`): Automatico (WeChat se disponibile) (`ocr_auto`) / Integrato in Windows (`ocr_system`) / WeChat (usa il componente OCR del WeChat installato) (`ocr_wechat`); predefinito: Automatico (WeChat se disponibile) | ✓ | Questa azione è supportata solo su Windows. |
 | Cronologia appunti<br>`desktop.clipboard_history` | Apri la cronologia degli appunti. | — | ✓ | Questa azione è supportata solo su Windows. |
 | Emoji e simboli<br>`desktop.emoji` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |

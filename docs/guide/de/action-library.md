@@ -29,7 +29,7 @@ Beim Öffnen erhält das Suchfeld den Fokus. Mit den Pfeiltasten nach oben und u
 
 ## Screenshot, Text erkennen und auf dem Bildschirm anheften
 
-Diese drei Aktionen gibt es nur unter Windows. „Benutzerdefinierter Screenshot“ friert den ganzen Bildschirm ein; nach dem Aufziehen eines Bereichs oder dem Anklicken eines Fensters können Sie beschriften, Farben aufnehmen und das Ergebnis als PNG kopieren oder speichern. „Text erkennen“ erkennt den Text in einem Bereich und kopiert ihn. Bei beiden Aktionen kann die „Anfangsauswahl“ der Bereich sein, den Sie mit einer Geste zeichnen: Zeichnen Sie einen Kreis oder ein Rechteck, und beim Loslassen wird dessen Umrahmung zur Auswahl. Ist der Bereich zu klein, wählen Sie ihn stattdessen selbst aus.
+Diese drei Aktionen gibt es nur unter Windows. „Benutzerdefinierter Screenshot“ friert den ganzen Bildschirm ein; nach dem Aufziehen eines Bereichs oder dem Anklicken eines Fensters können Sie beschriften, Farben aufnehmen und das Ergebnis als PNG kopieren oder speichern. „Text erkennen“ erkennt den Text in einem Bereich und kopiert ihn. Bei beiden Aktionen kann die „Anfangsauswahl“ der Bereich sein, den Sie mit einer Geste zeichnen: Zeichnen Sie einen Kreis oder ein Rechteck, und beim Loslassen wird dessen Umrahmung zur Auswahl. Ist der Bereich zu klein, wählen Sie ihn stattdessen selbst aus. „Screenshot auf dem Bildschirm anheften“ heftet standardmäßig den von der Geste gezeichneten Bereich direkt an derselben Stelle an, ohne die Screenshot-Ansicht zu öffnen. Ist der Bereich zu klein oder zeichnet der Auslöser keine Spur, wählen Sie ihn selbst aus. Sie können die „Anfangsauswahl“ auch auf eigene Auswahl stellen: Bereich aufziehen oder Fenster anklicken, beim Loslassen der Maus wird angeheftet.
 
 Bedienung im Screenshot-Fenster:
 
@@ -58,7 +58,7 @@ Ein angeheftetes Bild bleibt an der Stelle des Screenshots und bleibt auch nach 
 
 ## Katalog
 
-Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 116 Einträge. ✓ bedeutet, dass die Aktion auf dieser Plattform umgesetzt ist; die Verfügbarkeit hängt weiterhin von App, Hardware und nötigen Berechtigungen ab.
+Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 117 Einträge. ✓ bedeutet, dass die Aktion auf dieser Plattform umgesetzt ist; die Verfügbarkeit hängt weiterhin von App, Hardware und nötigen Berechtigungen ab.
 
 <!-- action-library:generated:start -->
 
@@ -152,6 +152,7 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 1
 | Bildschirm aufnehmen und speichern<br>`capture.screen` | Systemaktion; Verhalten hängt teils von Systemeinstellungen für Kürzel ab. | — | ✓ | ✓ |
 | Bildschirmfoto- und Aufnahme-Werkzeuge<br>`capture.tool` | Systemaktion; Verhalten hängt teils von Systemeinstellungen für Kürzel ab. | — | ✓ | ✓ |
 | Benutzerdefinierter Screenshot<br>`capture.snip` | Bereich auswählen oder Fenster anklicken, mit Anmerkungen versehen oder Farben aufnehmen, dann kopieren oder als PNG speichern. | Anfangsauswahl (`selection`): Selbst auswählen (`snip_manual`) / Von der Geste gezeichneter Bereich (anpassbar) (`snip_gesture`) / Von der Geste gezeichneten Bereich direkt kopieren (`snip_gesture_copy`); Standard: Selbst auswählen<br>Schnellspeicherort (Ctrl+Shift+S; leer = „Bilder\Mousetroke“) (`folder`): optional | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
+| Screenshot auf dem Bildschirm anheften<br>`capture.pin` | Nimmt den von der Geste gezeichneten Bereich auf und heftet ihn an derselben Stelle auf dem Bildschirm an. Sie können den Bereich auch selbst auswählen. | Anfangsauswahl (`selection`): Von der Geste gezeichneten Bereich direkt anheften (`pin_gesture`) / Selbst auswählen (`snip_manual`); Standard: Von der Geste gezeichneten Bereich direkt anheften | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
 | Text erkennen<br>`capture.ocr` | Erkennt den Text in einem Bildschirmbereich und kopiert ihn. Du kannst den von der Geste gezeichneten Bereich verwenden oder selbst einen auswählen. | Anfangsauswahl (`selection`): Von der Geste gezeichneten Bereich direkt erkennen (`ocr_gesture`) / Von der Geste gezeichneter Bereich (anpassbar) (`snip_gesture`) / Selbst auswählen (`snip_manual`); Standard: Von der Geste gezeichneten Bereich direkt erkennen<br>OCR-Engine (`engine`): Automatisch (WeChat, wenn verfügbar) (`ocr_auto`) / In Windows integriert (`ocr_system`) / WeChat (nutzt die Texterkennung des installierten WeChat) (`ocr_wechat`); Standard: Automatisch (WeChat, wenn verfügbar) | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
 | Zwischenablageverlauf<br>`desktop.clipboard_history` | Zwischenablageverlauf öffnen. | — | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
 | Emojis und Symbole<br>`desktop.emoji` | Systemaktion; Verhalten hängt teils von Systemeinstellungen für Kürzel ab. | — | ✓ | ✓ |

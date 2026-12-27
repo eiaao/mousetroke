@@ -29,7 +29,7 @@ Les actions prédéfinies décrivent ce que vous voulez faire, par exemple ferme
 
 ## Capture d’écran, reconnaissance de texte et épinglage
 
-Ces trois actions ne sont disponibles que sous Windows. « Capture d’écran personnalisée » fige tout l’écran ; une fois une zone sélectionnée ou une fenêtre cliquée, vous pouvez annoter, prélever des couleurs, puis copier ou enregistrer en PNG. « Reconnaître le texte » lit le texte d’une zone et le copie. Pour ces deux actions, la « Sélection initiale » peut être la zone dessinée avec un geste : tracez un cercle ou un cadre, et son rectangle englobant devient la sélection au relâchement. Si la zone est trop petite, vous la sélectionnez vous-même.
+Ces trois actions ne sont disponibles que sous Windows. « Capture d’écran personnalisée » fige tout l’écran ; une fois une zone sélectionnée ou une fenêtre cliquée, vous pouvez annoter, prélever des couleurs, puis copier ou enregistrer en PNG. « Reconnaître le texte » lit le texte d’une zone et le copie. Pour ces deux actions, la « Sélection initiale » peut être la zone dessinée avec un geste : tracez un cercle ou un cadre, et son rectangle englobant devient la sélection au relâchement. Si la zone est trop petite, vous la sélectionnez vous-même. « Capturer et épingler à l’écran » épingle par défaut sur place la zone tracée par le geste, sans ouvrir l’interface de capture ; si la zone est trop petite ou si le déclencheur ne trace rien, vous la sélectionnez vous-même. Vous pouvez aussi régler la « Sélection initiale » sur la sélection manuelle : sélectionnez une zone ou cliquez sur une fenêtre, elle est épinglée au relâchement de la souris.
 
 Commandes de l’écran de capture :
 
@@ -58,7 +58,7 @@ Une image épinglée reste à l’emplacement de la capture et subsiste après l
 
 ## Catalogue
 
-Les tableaux ci-dessous sont générés à partir du registre et comprennent les 116 entrées. ✓ signifie que l’action est implémentée sur cette plateforme ; sa disponibilité dépend toujours de l’application, du matériel et des autorisations nécessaires.
+Les tableaux ci-dessous sont générés à partir du registre et comprennent les 117 entrées. ✓ signifie que l’action est implémentée sur cette plateforme ; sa disponibilité dépend toujours de l’application, du matériel et des autorisations nécessaires.
 
 <!-- action-library:generated:start -->
 
@@ -152,6 +152,7 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Capturer et enregistrer l’écran<br>`capture.screen` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
 | Outils de capture et d’enregistrement<br>`capture.tool` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
 | Capture d’écran personnalisée<br>`capture.snip` | Sélectionnez une zone ou cliquez sur une fenêtre, annotez-la ou prélevez des couleurs, puis copiez-la ou enregistrez-la en PNG. | Sélection initiale (`selection`): Sélectionner manuellement (`snip_manual`) / Zone tracée par le geste (ajustable) (`snip_gesture`) / Copier directement la zone tracée par le geste (`snip_gesture_copy`); par défaut : Sélectionner manuellement<br>Dossier d’enregistrement rapide (Ctrl+Shift+S ; vide = « Images\Mousetroke ») (`folder`): facultatif | ✓ | Cette action est uniquement disponible sur Windows. |
+| Capturer et épingler à l’écran<br>`capture.pin` | Capture la zone tracée par le geste et l’épingle au même endroit de l’écran. Vous pouvez aussi sélectionner la zone vous-même. | Sélection initiale (`selection`): Épingler directement la zone tracée par le geste (`pin_gesture`) / Sélectionner manuellement (`snip_manual`); par défaut : Épingler directement la zone tracée par le geste | ✓ | Cette action est uniquement disponible sur Windows. |
 | Reconnaître le texte<br>`capture.ocr` | Reconnaît le texte d’une zone de l’écran et le copie. Utilisez la zone tracée par le geste ou sélectionnez-en une vous-même. | Sélection initiale (`selection`): Reconnaître directement la zone tracée par le geste (`ocr_gesture`) / Zone tracée par le geste (ajustable) (`snip_gesture`) / Sélectionner manuellement (`snip_manual`); par défaut : Reconnaître directement la zone tracée par le geste<br>Moteur d’OCR (`engine`): Automatique (WeChat si disponible) (`ocr_auto`) / Intégré à Windows (`ocr_system`) / WeChat (utilise le composant d’OCR de WeChat installé) (`ocr_wechat`); par défaut : Automatique (WeChat si disponible) | ✓ | Cette action est uniquement disponible sur Windows. |
 | Historique du presse-papiers<br>`desktop.clipboard_history` | Ouvrir l’historique du presse-papiers. | — | ✓ | Cette action est uniquement disponible sur Windows. |
 | Emoji et symboles<br>`desktop.emoji` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
