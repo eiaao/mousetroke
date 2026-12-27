@@ -32,8 +32,12 @@ pub fn resolve_app(path: &str) -> MsgResult<String> {
     }
     if file.is_file() {
         // 窗口报告的是 .desktop 标识，存路径的话手势认不出这个程序
-        let name = file.file_name().and_then(|n| n.to_str());
-        let starts = |e: &desktop::Entry| launch::command_line(e, vec![]).is_some_and(|line| line[0] == path || Some(line[0].as_str()) == name);
+        // 同名的可能是另一个程序：只写了名称的按 PATH 找到实际文件再比
+        let real = file.canonicalize().ok();
+        let search = std::env::var_os("PATH").unwrap_or_default();
+        let resolve = |program: &str| std::env::split_paths(&search).map(|d| d.join(program)).find(|p| p.is_file())?.canonicalize().ok();
+        let same_name = |program: &str| Path::new(program).file_name() == file.file_name();
+        let starts = |e: &desktop::Entry| launch::command_line(e, vec![]).is_some_and(|line| line[0] == path || same_name(&line[0]) && resolve(&line[0]) == real);
         Ok(desktop::all().into_iter().find(|e| !e.hidden && starts(e)).map_or(path.into(), |e| e.id))
     } else { Err(Msg::new(keys::ERROR_UNKNOWN_LOCATION, &[("what", path.into())])) }
 }

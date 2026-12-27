@@ -88,6 +88,11 @@ fn load(id: &str, path: &Path, languages: &[String]) -> Option<Entry> {
     Some(Entry { path: path.into(), ..entry })
 }
 
+/// 程序标识：去掉 .desktop 后缀；有的标识本身就这样结尾（`org.telegram.desktop`），装了的以原样为准。
+pub fn identity(name: &str) -> &str {
+    name.strip_suffix(".desktop").filter(|_| !system::installed(name)).unwrap_or(name)
+}
+
 /// 按标识找：先看文件名，再看窗口类名（`StartupWMClass`）。
 pub fn find(identity: &str) -> Option<Entry> {
     let languages = system::languages();

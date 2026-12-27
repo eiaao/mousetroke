@@ -1,4 +1,5 @@
 //! 动作执行：单独的线程，按触发顺序逐个执行。
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -43,13 +44,15 @@ pub struct Runner {
     pub keymap: Arc<Mutex<String>>,
     /// [`crate::kwin::Event::Activated`] 的内容。
     pub activated: Receiver<(u32, Option<bool>)>,
+    /// 桌面归当前用户使用。锁屏或切走用户后为 false：延时的按键不能落到锁屏界面或别的用户那里。
+    input_allowed: Arc<AtomicBool>,
     keyboard: Option<Keyboard>,
     number: u32,
 }
 
 impl Runner {
-    pub fn new(bridge: Bridge, keymap: Arc<Mutex<String>>, activated: Receiver<(u32, Option<bool>)>) -> Self {
-        Self { bridge, keymap, activated, keyboard: None, number: 0 }
+    pub fn new(bridge: Bridge, keymap: Arc<Mutex<String>>, activated: Receiver<(u32, Option<bool>)>, input_allowed: Arc<AtomicBool>) -> Self {
+        Self { bridge, keymap, activated, input_allowed, keyboard: None, number: 0 }
     }
 
     /// 启动执行线程。`request` 在该线程里调用；每个动作之后调用一次 `done`，好让提示及时显示。
@@ -101,7 +104,7 @@ impl Runner {
             }),
             NativeAction::TypeText { paste_delay_ms, .. } | NativeAction::DateTime { paste_delay_ms, .. } => {
                 let text = action.formatted_text(system::local_now())?;
-                if self.focus(target) {
+                if self.focus(target) && self.input_allowed.load(Ordering::Relaxed) {
                     self.insert_text(&text, *paste_delay_ms, layout)?;
                 }
             }
@@ -178,7 +181,7 @@ impl Runner {
 
     /// 逐字输入；KWin 不允许时改用剪贴板粘贴，剪贴板里的内容还原不了就不动它。
     fn insert_text(&mut self, text: &str, paste_delay_ms: u32, layout: &mut (String, Layout)) -> Result<(), String> {
-        let Err(error) = typing::type_text(text) else { return Ok(()) };
+        let Err(error) = typing::type_text(text, &self.input_allowed) else { return Ok(()) };
         crate::log!("不能逐字输入，改用粘贴: {error}");
         let mut pasted = Ok(());
         let borrowed = clipboard::borrow(text, || {
@@ -205,6 +208,9 @@ impl Runner {
             return Ok(());
         }
         for part in sequence.actions.chunk_by(|a, b| !matches!(a, keyseq::Action::Text(_)) && !matches!(b, keyseq::Action::Text(_))) {
+            if !self.input_allowed.load(Ordering::Relaxed) {
+                return Ok(());
+            }
             match part {
                 [keyseq::Action::Text(text)] => {
                     // 逐字输入与虚拟键盘走不同的路径，先让 KWin 处理完前面的按键
@@ -226,7 +232,7 @@ impl Runner {
             }
         }
         let Some(keyboard) = &mut self.keyboard else { return Err("/dev/uinput is not accessible".into()) };
-        keyboard.play(keys, &layout.1).map_err(|e| e.to_string())
+        keyboard.play(keys, &layout.1, &self.input_allowed).map_err(|e| e.to_string())
     }
 
     /// 与 Windows 一致：按键和文字发给手势起点下的窗口。返回 false 表示窗口已关闭或切换不过去，不能再发。
@@ -242,7 +248,7 @@ impl Runner {
     /// 程序已有窗口时切换过去。`program` 与 [`launch::program`] 相同。
     fn activate_app(&mut self, program: &str) -> bool {
         let name = file_name(program).to_owned();
-        self.activated(|bridge, number| bridge.activate_app(number, name.strip_suffix(".desktop").unwrap_or(&name)))
+        self.activated(|bridge, number| bridge.activate_app(number, crate::desktop::identity(&name)))
     }
 
     fn activated(&mut self, ask: impl FnOnce(&Bridge, u32)) -> bool {

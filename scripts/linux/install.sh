@@ -32,7 +32,7 @@ done
 
 mkdir -p ~/.local/bin
 bin=$(realpath ~/.local/bin)
-data=${XDG_DATA_HOME:-$HOME/.local/share}
+case "${XDG_DATA_HOME:-}" in /*) data=$XDG_DATA_HOME ;; *) data=~/.local/share ;; esac
 # KWin 用 Exec 与程序的实际路径逐字比较来决定授权，所以不能加引号或参数
 case "$bin" in *[!A-Za-z0-9/._@+-]*) fail "安装路径 $bin 含空格或特殊字符，KWin 无法授权输入。" "The path $bin contains spaces or special characters, so KWin cannot grant input access." ;; esac
 

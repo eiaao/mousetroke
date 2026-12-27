@@ -33,7 +33,8 @@ export function primaryModifier(e: { ctrlKey: boolean; metaKey: boolean }) { ret
 export function appIdentity(value: string) {
   if (isMac()) return value;
   const name = value.split(/[\\/]/).pop() ?? value;
-  return platform === "linux" ? name.replace(/\.desktop$/, "") : name;
+  // 标识本身可以这样结尾（org.telegram.desktop），只有文件路径才去后缀
+  return platform === "linux" && value.includes("/") ? name.replace(/\.desktop$/, "") : name;
 }
 
 /** 保留导入的原值并明确提示，用户点击修复后才移除不支持的选项。

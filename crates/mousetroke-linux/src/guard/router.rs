@@ -200,8 +200,8 @@ impl Router {
                 self.held.retain(|h| (h.mouse, h.code) != (mouse, code));
                 self.held.push(Held { mouse, code, asked: ask });
                 self.track_emergency(now);
-                // 上一次的补发机会作废
-                self.swallowed.retain(|s| *s != (mouse, code));
+                // 上一次的补发机会作废，不论是哪个鼠标：引擎不分鼠标，补发时说的总是最近这一次
+                self.swallowed.retain(|s| s.1 != code);
                 if ask {
                     let seq = self.ask(mouse, item, now);
                     self.out.push(Out::Tell(FromGuard::Down { seq, button }));
@@ -316,6 +316,18 @@ mod tests {
         assert_eq!(rig.key(L, true), [emit(L, true)]);
         assert_eq!(rig.key(L, false), [emit(L, false)]);
         assert_eq!(rig.router.deadline(), None);
+    }
+
+    #[test]
+    fn replay_belongs_to_the_latest_mouse() {
+        let mut rig = Rig::new();
+        rig.key(R, true);
+        rig.answer(1, true);
+        rig.key(R, false);
+        rig.router.input(2, Item::Key { code: R, down: true }, rig.now);
+        rig.router.take();
+        rig.answer(2, true);
+        assert_eq!(rig.inject(R, Inject::Down), [Out::Emit(2, key(R, true))]);
     }
 
     #[test]

@@ -3,6 +3,7 @@ use std::cell::{Cell, RefCell};
 use std::os::fd::RawFd;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -66,6 +67,8 @@ struct Shared {
     /// 最近一次按下时光标下的窗口与前台窗口。
     under: RefCell<Option<Window>>,
     active: RefCell<Option<Window>>,
+    /// 引擎取作目标的窗口的标题；组合手势途中 `under` 会换成别的窗口。
+    title: RefCell<String>,
     cursor: Cell<(i32, i32)>,
     /// 引擎要求补发的键；true = 单击，false = 只按下。
     replays: RefCell<Vec<(MouseButton, bool)>>,
@@ -78,11 +81,14 @@ struct LinuxHost(Rc<Shared>);
 
 impl Host for LinuxHost {
     fn screens(&self) -> Vec<mousetroke_core::edge::ScreenRect> {
-        self.0.overlay.borrow().screens().iter().map(|s| (s.x as i32, s.y as i32, s.width as i32, s.height as i32)).collect()
+        // 引擎只用它判断屏幕边角。Linux 不支持边角触发，但从其他平台带来的配置里可能有：给一块光标到不了边的屏幕
+        vec![(-1_000_000, -1_000_000, 2_000_000, 2_000_000)]
     }
     fn target_at(&self, _x: i32, _y: i32) -> Target {
         let none = Target { wid: 0, pid: 0, exe: None, is_desktop: false, class: String::new(), keep_focus: false };
-        self.0.under.borrow().as_ref().map_or(none, Window::target)
+        let under = self.0.under.borrow();
+        self.0.title.replace(under.as_ref().map(|w| w.title.clone()).unwrap_or_default());
+        under.as_ref().map_or(none, Window::target)
     }
     fn ignore_target(&self, target: &Target) -> bool {
         // 面板、托盘弹窗等都属于 plasmashell；各程序打开的菜单也放行，与 Windows 一致；光标下没有窗口时也不拦
@@ -92,7 +98,7 @@ impl Host for LinuxHost {
         target.exe.as_deref() == Some("mousetroke-settings")
     }
     fn window_title(&self, _wid: usize) -> String {
-        self.0.under.borrow().as_ref().map(|w| w.title.clone()).unwrap_or_default()
+        self.0.title.borrow().clone()
     }
     fn fullscreen_target(&self) -> Option<Target> {
         self.0.active.borrow().as_ref().filter(|w| w.fullscreen && !w.desktop && w.class != "plasmashell").map(Window::target)
@@ -160,12 +166,13 @@ fn watch_mask(config: &Config, paused: bool, handedness: Handedness) -> u32 {
     if paused {
         return 0;
     }
-    let left_first = config.all_bindings().any(|b| {
-        !b.disabled && matches!(b.pattern.first(), Some(Step::Press { key: PatternKey::Mouse(MouseButton::Left) }))
-            && !b.pattern.iter().any(|s| matches!(s, Step::Press { key: PatternKey::Keyboard(_) })) // 读不到键盘
-    });
-    let mut buttons = matcher::trigger_buttons(config);
-    if left_first && matcher::left_key_bindings(config) {
+    // 读不到键盘：从其他平台带来的、带键盘步骤的手势永远完成不了，不能为它们拦下鼠标键
+    let mut config = config.clone();
+    for scope in &mut config.scopes {
+        scope.bindings.retain(|b| !b.pattern.iter().any(|s| matches!(s, Step::Press { key: PatternKey::Keyboard(_) })));
+    }
+    let mut buttons = matcher::trigger_buttons(&config);
+    if matcher::left_key_bindings(&config) {
         buttons.push(MouseButton::Left);
     }
     if handedness == Handedness::Mixed {
@@ -229,6 +236,8 @@ struct App {
     locked: bool,
     /// 前台是别的用户或登录界面。
     away: bool,
+    /// 见 [`Runner`]。
+    input_allowed: Arc<AtomicBool>,
     quit: bool,
 }
 
@@ -257,13 +266,15 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
     let keymap = Arc::new(Mutex::new(String::new()));
     let (activated, results) = channel();
     let (to_main, after) = (mailbox.clone(), mailbox.clone());
-    let jobs = Runner::new(bridge.clone(), keymap.clone(), results)
+    let input_allowed = Arc::new(AtomicBool::new(true));
+    let jobs = Runner::new(bridge.clone(), keymap.clone(), results, input_allowed.clone())
         .spawn(move |r| to_main.send(Message::Request(r)), move || after.send(Message::Done))
         .map_err(|e| text_error(&e))?;
     let shared = Rc::new(Shared {
         overlay: Rc::new(RefCell::new(Overlay::new(text, keymap))),
         under: RefCell::default(),
         active: RefCell::default(),
+        title: RefCell::default(),
         cursor: Cell::default(),
         replays: RefCell::default(),
         panel_opened: Cell::default(),
@@ -305,6 +316,7 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         ready: false,
         locked: false,
         away: false,
+        input_allowed,
         quit: false,
     };
     app.update_watch();
@@ -410,9 +422,14 @@ impl App {
     fn update_grab(&mut self) {
         let on = self.ready && !self.locked;
         self.guard.set_grab(on);
+        self.update_input();
         if !on {
             self.session_step(|s, port| s.reset(port));
         }
+    }
+
+    fn update_input(&self) {
+        self.input_allowed.store(self.ready && !self.locked && !self.away, Ordering::Relaxed);
     }
 
     fn update_tray(&self) {
@@ -511,6 +528,7 @@ impl App {
                 if present == self.away {
                     log!("{}", if present { "用户已切回" } else { "用户已切走，停止读取鼠标" });
                     self.away = !present;
+                    self.update_input();
                     self.guard.set_present(present);
                     self.session_step(|s, port| s.reset(port));
                 }
@@ -679,5 +697,12 @@ mod tests {
         assert_eq!(mask(Handedness::Left), left);
         assert_eq!(mask(Handedness::Mixed), 0);
         assert_eq!(watch_mask(&config, true, Handedness::Right), 0);
+        // 从 Windows 带来的“中键 + 键盘”完成不了，中键要留给程序
+        let mut config = config;
+        let mut binding = config.scopes[0].bindings[0].clone();
+        binding.pattern = vec![Step::Press { key: PatternKey::Mouse(MouseButton::Middle) }, Step::Press { key: PatternKey::Keyboard(0x41) }];
+        config.scopes.iter_mut().for_each(|s| s.bindings.clear());
+        config.scopes[0].bindings.push(binding);
+        assert_eq!(watch_mask(&config, false, Handedness::Right), 0);
     }
 }

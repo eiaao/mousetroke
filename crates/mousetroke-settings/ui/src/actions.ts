@@ -287,8 +287,12 @@ export function presetParamValues(p: ActionPreset, current?: Action): Record<str
 
 export function visibleParams(p: ActionPreset, values: Record<string, string>): ActionPreset["params"] {
   // 首版 Linux 只有一种输入方式，不提供选择
-  const params = has("text_method") ? p.params : p.params.filter((param) => param.name !== "method" && param.name !== "paste_delay_ms");
-  return params.filter((param) => !param.visible_when || values[param.visible_when.param] === param.visible_when.equals);
+  return applicableParams(p, values).filter((param) => has("text_method") || (param.name !== "method" && param.name !== "paste_delay_ms"));
+}
+
+/** 按其他参数的取值起作用的参数，含本平台不显示的：保存时要留着，配置带回其他平台才不丢。 */
+function applicableParams(p: ActionPreset, values: Record<string, string>): ActionPreset["params"] {
+  return p.params.filter((param) => !param.visible_when || values[param.visible_when.param] === param.visible_when.equals);
 }
 
 /** 自定义选项下的输入仍需明确填写，不能因字面默认值非空而回落到默认内容。 */
@@ -303,7 +307,7 @@ export function missingRequiredParams(p: ActionPreset, values: Record<string, st
     .map((param) => param.name);
 }
 
-/** 保存时也清理旧配置中的隐藏参数；未知字段和未知动作原样保留。 */
+/** 保存时也清理旧配置中不起作用的参数；未知字段和未知动作原样保留。 */
 export function persistedAction(action: Action): Action {
   if (action.type === "menu" && Array.isArray(action.items)) {
     return { ...action, items: action.items.map((item) => ({ ...item, action: persistedAction(item.action) })) };
@@ -312,7 +316,7 @@ export function persistedAction(action: Action): Action {
   if (!preset || !isPresetAction(action) || !action.params) return action;
   const values = presetParamValues(preset, action);
   const params = { ...action.params };
-  const visible = new Set(visibleParams(preset, values).map((param) => param.name));
+  const visible = new Set(applicableParams(preset, values).map((param) => param.name));
   for (const param of preset.params) if (!visible.has(param.name)) delete params[param.name];
   return { ...action, params };
 }
@@ -320,7 +324,7 @@ export function persistedAction(action: Action): Action {
 /** 路径与网址去掉两端空格；输入文字保留缩进、换行与尾部空格。 */
 export function cleanPresetParams(p: ActionPreset, values: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const param of visibleParams(p, values)) {
+  for (const param of applicableParams(p, values)) {
     const v = param.kind.type === "multiline_text" ? (values[param.name] ?? "") : (values[param.name] ?? "").trim();
     // 未勾选的管理员开关不写入配置
     if (v && !(param.kind.type === "elevate" && v !== "true")) out[param.name] = v;

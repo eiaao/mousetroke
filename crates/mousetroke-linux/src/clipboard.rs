@@ -42,6 +42,16 @@ struct State {
     cancelled: bool,
 }
 
+impl State {
+    /// 旧内容已被替换；持有剪贴板期间会一直收到新的，不销毁就越积越多。
+    fn forget(&mut self, offer: Option<ExtDataControlOfferV1>) {
+        if let Some(offer) = offer {
+            self.offers.remove(&offer.id());
+            offer.destroy();
+        }
+    }
+}
+
 struct Session {
     connection: Connection,
     queue: EventQueue<State>,
@@ -215,8 +225,14 @@ impl Dispatch<ExtDataControlDeviceV1, ()> for State {
         use ext_data_control_device_v1::Event;
         match event {
             Event::DataOffer { id } => drop(state.offers.insert(id.id(), Vec::new())),
-            Event::Selection { id } => state.clipboard = id,
-            Event::PrimarySelection { id } => state.primary = id,
+            Event::Selection { id } => {
+                let old = std::mem::replace(&mut state.clipboard, id);
+                state.forget(old);
+            }
+            Event::PrimarySelection { id } => {
+                let old = std::mem::replace(&mut state.primary, id);
+                state.forget(old);
+            }
             _ => {}
         }
     }

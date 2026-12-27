@@ -6,7 +6,7 @@ import { currentLang, t } from "./i18n";
 import type { MsgKey } from "./i18n";
 
 /** 键盘事件中录制需要的字段（DOM 与 React 事件通用）。 */
-export type KeyLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey">;
+export type KeyLike = Pick<KeyboardEvent, "code" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey"> & { key?: string };
 
 // ---------------------------------------------------------------- 边角
 
@@ -88,7 +88,11 @@ export function comboToKeyseq(e: KeyLike): string | null {
   const c = e.code;
   if (/^(Shift|Control|Alt|Meta)(Left|Right)$/.test(c)) return null;
   let key: string | null = null;
-  if (/^Key[A-Z]$/.test(c)) key = c.slice(3).toLowerCase();
+  // Linux 按字符在当前布局里找键位，所以记字符：法语键盘的 Ctrl+A 在美式 Q 的位置上
+  const symbol = currentPlatform() === "linux" && /^[-`=[\]\\;',./]$/.test(e.key ?? "");
+  if (symbol) key = e.key!;
+  else if (currentPlatform() === "linux" && /^[a-z]$/i.test(e.key ?? "")) key = e.key!.toLowerCase();
+  else if (/^Key[A-Z]$/.test(c)) key = c.slice(3).toLowerCase();
   else if (/^Digit[0-9]$/.test(c)) key = c.slice(5);
   else if (/^F([1-9]|1[0-9]|2[0-4])$/.test(c)) key = `{${c}}`;
   else if (/^Numpad[0-9]$/.test(c)) key = `{N${c.slice(6)}}`;
@@ -104,7 +108,7 @@ export function comboToKeyseq(e: KeyLike): string | null {
     key = map[c] ?? null;
   }
   if (!key) return null;
-  const mods = (e.ctrlKey ? "^" : "") + (e.altKey ? "%" : "") + (e.shiftKey ? "+" : "") + (e.metaKey ? "#" : "");
+  const mods = (e.ctrlKey ? "^" : "") + (e.altKey ? "%" : "") + (e.shiftKey && !symbol ? "+" : "") + (e.metaKey ? "#" : ""); // 标点自身要按的 Shift 由播放时补
   return mods + key;
 }
 

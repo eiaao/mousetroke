@@ -214,14 +214,14 @@ impl Session {
                         // 高精度滚轮一格分多次到达，攒够一格再交给引擎；引擎以向下为正。
                         // 按着左键时没命中的滚轮要交给程序，所以每格开头就问，整格同一结果，不会既滚动又执行
                         if self.held.first() == Some(&MouseButton::Left) {
-                            if self.wheel == 0 || self.wheel.signum() != delta.signum() {
-                                self.wheel = 0;
-                                self.wheel_swallowed = port.engine(InputEvent::Wheel(-delta.signum())) == Verdict::Swallow;
+                            let notch = delta.signum();
+                            let from = if self.wheel.signum() == notch { self.wheel.abs() } else { 0 };
+                            let to = from + delta.abs();
+                            let begun = |amount: i32| (amount + 119) / 120; // 已开头的格数
+                            for _ in begun(from)..begun(to) {
+                                self.wheel_swallowed = port.engine(InputEvent::Wheel(-notch)) == Verdict::Swallow;
                             }
-                            self.wheel += delta;
-                            if self.wheel.abs() >= 120 {
-                                self.wheel = 0;
-                            }
+                            self.wheel = notch * (to % 120);
                             port.verdict(seq, self.wheel_swallowed);
                             continue;
                         }
@@ -343,6 +343,9 @@ mod tests {
             s.guarded(Guarded::Wheel { seq, horizontal: false, delta: 30 }, t, &mut p);
         }
         assert_eq!(p.take(), "down Left 5,5; wheel -1; verdict 2 false; verdict 3 false; verdict 4 false; verdict 5 false");
+        // 一次报两格要执行两次
+        s.guarded(Guarded::Wheel { seq: 6, horizontal: false, delta: 240 }, t, &mut p);
+        assert_eq!(p.take(), "wheel -1; wheel -1; verdict 6 false");
         // 按着左键再按右键：重新询问位置
         s.guarded(down(6, Right), t, &mut p);
         assert_eq!(p.take(), "begin 2");

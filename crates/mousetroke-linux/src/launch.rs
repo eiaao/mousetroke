@@ -14,7 +14,11 @@ fn arguments(text: &str) -> Option<Vec<String>> {
     while let Some(c) = chars.next() {
         match (c, quote) {
             ('\\', None | Some('"')) => {
-                word.push(chars.next()?);
+                let next = chars.next()?;
+                if quote.is_some() && !"\"\\$`".contains(next) {
+                    word.push(c); // 双引号里的反斜杠只对这几个字符起转义作用
+                }
+                word.push(next);
                 started = true;
             }
             (_, Some(q)) if q == c => quote = None,
@@ -108,7 +112,7 @@ fn invalid(what: &str) -> io::Error {
 fn start(program: &str, args: Vec<String>) -> io::Result<()> {
     let entry = match program.strip_suffix(".desktop") {
         Some(id) if program.starts_with('/') => std::fs::read(program).ok().and_then(|t| desktop::parse(id, &String::from_utf8_lossy(&t), &[])),
-        Some(id) => desktop::find(id),
+        Some(_) => desktop::find(desktop::identity(program)),
         None if program.contains('/') => None,
         None => desktop::find(program),
     };
@@ -179,6 +183,10 @@ fn reference_variables(script: &str, vars: &Vars) -> String {
         }
         let mut length = c.len_utf8();
         match (c, quote) {
+            // 注释原样保留，里面的引号不算
+            ('#', None) if out.is_empty() || out.ends_with(|p: char| p.is_whitespace() || ";&|()".contains(p)) => {
+                length = rest.find('\n').unwrap_or(rest.len());
+            }
             ('\\', None | Some('"')) => length += rest[1..].chars().next().map_or(0, char::len_utf8),
             ('\'' | '"', None) => quote = Some(c),
             (_, Some(q)) if q == c => quote = None,
@@ -207,6 +215,7 @@ mod tests {
         assert_eq!(line("\"/opt/a b/run\" --new %U -x", &["https://a.b/?q='"]), ["/opt/a b/run", "--new", "https://a.b/?q='", "-x"]);
         assert_eq!(line("run --title %c %i 100%%", &["f"]), ["run", "--title", "N", "100%", "f"]);
         assert_eq!(arguments(r#"'it'\''s' "a \"b\"" "" c\ d"#).unwrap(), ["it's", "a \"b\"", "", "c d"]);
+        assert_eq!(arguments(r#""\d+" \d"#).unwrap(), [r"\d+", "d"]);
         assert!(arguments("'open").is_none() && arguments("a\\").is_none());
     }
 
@@ -215,7 +224,7 @@ mod tests {
     fn shell_variables_are_never_executed() {
         let hostile = "$(echo x) `echo y` '; echo z; \" \\ 中文\n2";
         let vars: Vars = [("MS_T".to_string(), hostile.to_string())].into_iter().collect();
-        for script in ["printf %s %MS_T%", "printf %s \"%MS_T%\"", "printf %s '%MS_T%'", "printf %s \\\"%MS_T%\\\"", "printf '%s' a%MS_T%b", "printf %s \"$(printf '%s' %MS_T%)\""] {
+        for script in ["printf %s %MS_T%", "printf %s \"%MS_T%\"", "printf %s '%MS_T%'", "printf %s \\\"%MS_T%\\\"", "printf '%s' a%MS_T%b", "printf %s \"$(printf '%s' %MS_T%)\"", "# don't\nprintf %s \"%MS_T%\""] {
             let out = Command::new("bash").arg("-c").arg(reference_variables(script, &vars)).envs(&vars).output().unwrap();
             assert!(String::from_utf8_lossy(&out.stdout).contains(hostile), "{script}: {out:?}");
         }

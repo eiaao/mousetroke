@@ -58,6 +58,17 @@ test("Windows display and identities retain their existing behavior", () => {
   assert.equal(keys.actionSummary({ type: "key_sequence", keys: "^c" }), "^c");
 });
 
+test("Linux records the character of the active layout", () => {
+  platform.initPlatform("linux");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyQ", { ctrlKey: true }), key: "a" }), "^a");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyA", { ctrlKey: true }), key: "ф" }), "^a");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyM", { ctrlKey: true }), key: "," }), "^,");
+  assert.equal(keys.comboToKeyseq({ ...event("Comma", { ctrlKey: true, shiftKey: true }), key: "." }), "^.", "法语的句号要按 Shift");
+  assert.equal(keys.comboToKeyseq({ ...event("Slash", { ctrlKey: true, shiftKey: true }), key: "?" }), "^+/");
+  platform.initPlatform("windows");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyQ", { ctrlKey: true }), key: "a" }), "^q");
+});
+
 test("macOS records physical keys as shared VK/keyseq values", () => {
   platform.initPlatform("macos");
   assert.equal(keys.codeToVk(event("MetaLeft")), 0x5b);

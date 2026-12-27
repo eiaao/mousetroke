@@ -1,5 +1,6 @@
 //! 用虚拟键盘发送按键序列。字符键按当前键盘布局找位置：法语布局的 Ctrl+A 要按在美式 Q 的位置上。
 use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use mousetroke_core::keymap::vk_to_evdev;
@@ -80,8 +81,12 @@ impl Keyboard {
         Virtual::keyboard().map(Self)
     }
 
-    pub fn play(&mut self, actions: &[Action], layout: &Layout) -> io::Result<()> {
+    /// `allowed` 变为 false（锁屏、切走用户）后，剩下的按键不再发送；已按下的照常抬起。
+    pub fn play(&mut self, actions: &[Action], layout: &Layout, allowed: &AtomicBool) -> io::Result<()> {
         for action in actions {
+            if !allowed.load(Ordering::Relaxed) {
+                break;
+            }
             match action {
                 Action::SleepMs(ms) => std::thread::sleep(Duration::from_millis(*ms as u64)),
                 Action::Key { key: Key::Vk(vk), mods, repeat } => {
@@ -98,7 +103,7 @@ impl Keyboard {
                             held.push(m);
                         }
                     }
-                    let strokes = held.iter().map(|c| (*c, 1)).chain((0..*repeat).flat_map(|_| [(code, 1), (code, 0)])).chain(held.iter().rev().map(|c| (*c, 0)));
+                    let strokes = held.iter().map(|c| (*c, 1)).chain((0..*repeat).take_while(|_| allowed.load(Ordering::Relaxed)).flat_map(|_| [(code, 1), (code, 0)])).chain(held.iter().rev().map(|c| (*c, 0)));
                     for (code, value) in strokes {
                         self.0.emit(&[RawEvent { kind: 1, code, value }])?;
                         std::thread::sleep(KEY_GAP);

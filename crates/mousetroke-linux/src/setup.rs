@@ -28,13 +28,15 @@ fn accessible(path: &Path, mode: libc::c_int) -> bool {
     unsafe { libc::access(path.as_ptr(), mode) == 0 }
 }
 
-/// 读不了某个鼠标，或不能创建虚拟鼠标。
+/// 读不了某个鼠标，或不能创建虚拟鼠标。没插鼠标时看规则装了没有：uinput 可能是别的软件（如 Steam）开放的，插上鼠标仍会读不了。
 pub fn missing() -> bool {
     let events = fs::read_dir("/sys/class/input").into_iter().flatten().flatten();
-    let blocked = |name: &str| !accessible(&Path::new("/dev/input").join(name), libc::R_OK);
+    let mice: Vec<_> = events.map(|e| (e.file_name(), e.path()))
+        .filter(|(name, path)| name.to_string_lossy().starts_with("event") && is_mouse(&path.join("device/capabilities")))
+        .collect();
     !accessible(Path::new("/dev/uinput"), libc::W_OK)
-        || events.map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
-            .any(|(name, path)| name.starts_with("event") && is_mouse(&path.join("device/capabilities")) && blocked(&name))
+        || mice.iter().any(|(name, _)| !accessible(&Path::new("/dev/input").join(name), libc::R_OK))
+        || mice.is_empty() && !Path::new("/etc/udev/rules.d/70-mousetroke.rules").exists()
 }
 
 /// 与守护（guard/device.rs）的判断一致：有左键和相对移动，不是键盘，没有绝对坐标。内核按从高到低列出 64 位的字。

@@ -5,7 +5,7 @@ use mousetroke_core::matcher::file_name;
 /// 大小写保持原样，比较沿用 [`mousetroke_core::matcher::exe_matches`]。
 pub fn app_identity(desktop_file: &str, class: &str, exe: Option<&str>) -> Option<String> {
     let desktop = file_name(desktop_file.trim());
-    let desktop = desktop.strip_suffix(".desktop").unwrap_or(desktop);
+    let desktop = crate::desktop::identity(desktop);
     [desktop, class.trim(), exe.map(file_name).unwrap_or_default()].into_iter().find(|s| !s.is_empty()).map(str::to_owned)
 }
 

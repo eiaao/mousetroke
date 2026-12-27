@@ -5,10 +5,13 @@ set -euo pipefail
 say() { case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in zh*) echo "$1" ;; *) echo "$2" ;; esac; }
 
 [ "$(id -u)" != 0 ] || { say "请用普通用户运行，不要加 sudo。" "Run this as your normal user, without sudo." >&2; exit 1; }
-data=${XDG_DATA_HOME:-$HOME/.local/share}
-config=${XDG_CONFIG_HOME:-$HOME/.config}
-state=${XDG_STATE_HOME:-$HOME/.local/state}
-cache=${XDG_CACHE_HOME:-$HOME/.cache}
+# 与程序一致，不认相对路径：否则会删到当前文件夹里的东西
+absolute() { case "$1" in /*) echo "$1" ;; *) echo "$2" ;; esac; }
+data=$(absolute "${XDG_DATA_HOME:-}" ~/.local/share)
+config=$(absolute "${XDG_CONFIG_HOME:-}" ~/.config)
+state=$(absolute "${XDG_STATE_HOME:-}" ~/.local/state)
+cache=$(absolute "${XDG_CACHE_HOME:-}" ~/.cache)
+runtime=$(absolute "${XDG_RUNTIME_DIR:-}" "/run/user/$(id -u)")
 
 ~/.local/bin/mousetroke quit 2>/dev/null || true
 pkill -u "$(id -u)" -x mousetroke-sett || true # 进程名最多 15 个字符
@@ -16,7 +19,7 @@ rm -f ~/.local/bin/mousetroke ~/.local/bin/mousetroke-settings \
   "$data/applications/org.mousetroke.Mousetroke.desktop" "$data/applications/mousetroke-settings.desktop" \
   "$data/icons/hicolor/256x256/apps/org.mousetroke.Mousetroke.png" \
   "$config/autostart/org.mousetroke.Mousetroke.desktop"
-rm -rf "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mousetroke"
+rm -rf "$runtime/mousetroke"
 if command -v kbuildsycoca6 >/dev/null; then kbuildsycoca6 >/dev/null 2>&1 || true; fi
 
 if [ "${1:-}" = --purge ]; then

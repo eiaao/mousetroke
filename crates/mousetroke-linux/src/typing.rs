@@ -1,5 +1,6 @@
 //! 直接输入文字：KWin 的 fake_input 逐字输入，不碰剪贴板；不可用时临时借用剪贴板粘贴。
 use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use wayland_client::globals::{registry_queue_init, GlobalListContents};
@@ -46,7 +47,8 @@ fn input_method_active() -> bool {
 }
 
 /// 逐字输入。输入法在用、KWin 没有授权（没有安装 .desktop）或版本太旧时返回错误，此时还没有输入任何文字。
-pub fn type_text(text: &str) -> io::Result<()> {
+/// `allowed` 变为 false（锁屏、切走用户）后，剩下的文字不再输入。
+pub fn type_text(text: &str, allowed: &AtomicBool) -> io::Result<()> {
     if input_method_active() {
         return Err(io::Error::other("an input method is active"));
     }
@@ -55,7 +57,7 @@ pub fn type_text(text: &str) -> io::Result<()> {
     let fake: OrgKdeKwinFakeInput = globals.bind(&queue.handle(), 6..=6, ()).map_err(io::Error::other)?;
     fake.authenticate("Mousetroke".into(), "type text for a mouse gesture".into());
     let characters: Vec<char> = text.replace("\r\n", "\n").chars().collect();
-    for batch in characters.chunks(BATCH) {
+    for batch in characters.chunks(BATCH).take_while(|_| allowed.load(Ordering::Relaxed)) {
         for c in batch {
             let keysym = match c {
                 '\n' | '\r' => 0xff0d, // Return

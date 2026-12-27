@@ -2,6 +2,7 @@
 use std::io;
 use std::os::fd::{AsRawFd, OwnedFd, RawFd};
 use std::os::unix::net::UnixStream;
+use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -173,7 +174,8 @@ impl Client {
     fn launch(&mut self, now: Instant, out: &mut Vec<Notice>) {
         let start = || -> io::Result<Link> {
             let (ours, theirs) = UnixStream::pair()?;
-            let child = Command::new(&self.program).args(&self.args).stdin(Stdio::from(OwnedFd::from(theirs))).spawn()?;
+            // 自成进程组：在终端里按 Ctrl+Z 只会停住主程序，守护等不到答复就放开鼠标
+            let child = Command::new(&self.program).args(&self.args).stdin(Stdio::from(OwnedFd::from(theirs))).process_group(0).spawn()?;
             Ok(Link { channel: Channel::new(ours)?, child, next_ping: now + PING_EVERY, waiting_since: None, broken: false })
         };
         match start() {
