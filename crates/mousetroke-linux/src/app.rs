@@ -241,10 +241,13 @@ struct App {
     quit: bool,
 }
 
-/// 运行主程序，直到收到退出命令或信号。`guard_args` 是启动输入守护的参数。
+/// 运行主程序，直到收到退出命令或信号；已在运行时只打开设置。`guard_args` 是启动输入守护的参数。
 pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
     let text_error = |e: &dyn std::fmt::Display| e.to_string();
-    let signals = signal_fd().map_err(|e| text_error(&e))?; // 先于任何线程
+    let signals = signal_fd().map_err(|e| text_error(&e))?; // 先于任何线程，连接 D-Bus 也会开线程
+    if forward("Settings", "")? {
+        return Ok(());
+    }
     // 安全：创建新的描述符，保持到进程结束。
     let wake = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC | libc::EFD_NONBLOCK) };
     if wake < 0 {

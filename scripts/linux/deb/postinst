@@ -1,0 +1,28 @@
+#!/bin/sh
+# 安装或升级后：让鼠标权限规则马上生效，不必重新登录。
+set -e
+[ "$1" = configure ] || exit 0
+say() { case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in zh*) echo "$1" ;; *) echo "$2" ;; esac; }
+
+# 脚本版留下的同名规则会盖住包里的，卸载包以后权限也还在。只删内容相同的，用户改过的不动
+old=/etc/udev/rules.d/70-mousetroke.rules
+if cmp -s "$old" /usr/lib/udev/rules.d/70-mousetroke.rules; then rm -f "$old"; fi
+
+# 先开放 uinput 再开放鼠标，与 mousetroke setup 一致
+modprobe uinput 2>/dev/null || true
+if udevadm control --reload 2>/dev/null; then
+  udevadm trigger --action=change --sysname-match=uinput || true
+  udevadm settle --timeout=10 || true
+  udevadm trigger --action=change --subsystem-match=input || true
+  udevadm settle --timeout=10 || true
+fi
+
+if [ -n "${2:-}" ]; then
+  say "Mousetroke 已更新。更新时它会退出，请从应用程序菜单重新打开。" \
+    "Mousetroke was updated. It was closed during the update; open it again from the application menu."
+else
+  say "Mousetroke 已安装，请从应用程序菜单打开。
+注意：在这台电脑上登录的用户，其运行的任何程序现在都能读取鼠标、模拟鼠标和键盘输入。卸载后撤销。" \
+    "Mousetroke is installed. Open it from the application menu.
+Note: any program run by users logged in at this computer can now read the mouse and simulate mouse and keyboard input. Removing the package revokes this."
+fi

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "版本标签，如 v0.4.4"
+        description: "版本标签，如 v0.4.4。没有 deb 的旧版本（0.4.13 及以前）运行时分支选 v0.4.13 标签"
         required: true
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "标签格式不对：$TAG"; exit 1; }
-          gh release download "$TAG" -D dist -p mousetroke.exe -p mousetroke-portable.zip -p Mousetroke.dmg -p SHA256SUMS.txt
+          gh release download "$TAG" -D dist -p mousetroke.exe -p mousetroke-portable.zip -p Mousetroke.dmg -p mousetroke_amd64.deb -p SHA256SUMS.txt
       - name: Upload to R2
         env:
           GH_TOKEN: ${{ github.token }}

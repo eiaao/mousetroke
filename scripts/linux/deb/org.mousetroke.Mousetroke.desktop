@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mousetroke
+Comment=Mouse gestures
+Comment[zh_CN]=鼠标手势
+Icon=org.mousetroke.Mousetroke
+Exec=/usr/bin/mousetroke
+Categories=Utility;
+StartupNotify=false
+X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input

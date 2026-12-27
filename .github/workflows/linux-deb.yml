@@ -1,0 +1,52 @@
+name: Linux deb
+
+# package.yml 与 release.yml 共用：构建 deb，并在运行器上真的安装、重装、卸载一次。
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # 只支持 Kubuntu 26.04；依赖的软件包按这个系统算出
+    runs-on: ubuntu-26.04
+    env:
+      CARGO_BUILD_JOBS: 4
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev libwebkit2gtk-4.1-dev libxkbcommon-dev
+      # 只有 main 写缓存；标签和 PR 只读
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: package
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mousetroke-settings/ui/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build settings UI
+        working-directory: crates/mousetroke-settings/ui
+        run: |
+          npm ci
+          npm run build
+      - name: Build
+        run: cargo build --release --locked -p mousetroke -p mousetroke-settings
+      - name: Package
+        run: bash scripts/linux/deb.sh
+      - name: Install, reinstall and remove
+        run: sudo bash scripts/linux/deb-test.sh dist/mousetroke_amd64.deb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-release
+          path: dist/mousetroke_amd64.deb
+          retention-days: 7
+          if-no-files-found: error

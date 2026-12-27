@@ -72,6 +72,15 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # 与 mac-dmg 的条件相同；build-dmg 标签也会构建 deb
+  linux-deb:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'build-dmg') ||
+      (github.event.action != 'labeled' &&
+      (startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'build-dmg')))
+    uses: ./.github/workflows/linux-deb.yml
+
   # 标签运行读不到其他标签的缓存，只能读 main 的：由这里为 release.yml 的 windows 准备 release 依赖
   windows-exe:
     if: github.event_name == 'push'

@@ -2,7 +2,7 @@
 # 把一个已发布的版本同步到 Cloudflare R2 镜像（https://dl.mousetroke.com），GitHub 连不上时客户端改从这里更新。
 #
 # 用法：scripts/r2-upload.sh <标签> <目录>
-#   目录里要有 mousetroke.exe、mousetroke-portable.zip、Mousetroke.dmg、SHA256SUMS.txt。
+#   目录里要有 mousetroke.exe、mousetroke-portable.zip、Mousetroke.dmg、mousetroke_amd64.deb、SHA256SUMS.txt。
 #   环境变量：R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY、R2_ENDPOINT（不含桶名）、GH_TOKEN、GH_REPO。
 #
 # 布局：
@@ -17,7 +17,7 @@ tag=${1:?标签}
 dir=${2:?目录}
 bucket=mousetroke-releases
 public=https://dl.mousetroke.com
-files=(mousetroke.exe mousetroke-portable.zip Mousetroke.dmg SHA256SUMS.txt)
+files=(mousetroke.exe mousetroke-portable.zip Mousetroke.dmg mousetroke_amd64.deb SHA256SUMS.txt)
 
 [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "标签格式不对：$tag" >&2; exit 1; }
 cd "$dir"
@@ -33,6 +33,7 @@ content_type() {
     *.exe) echo application/vnd.microsoft.portable-executable ;;
     *.zip) echo application/zip ;;
     *.dmg) echo application/x-apple-diskimage ;;
+    *.deb) echo application/vnd.debian.binary-package ;;
     *.json) echo 'application/json; charset=utf-8' ;;
     *) echo 'text/plain; charset=utf-8' ;;
   esac
@@ -67,7 +68,7 @@ put latest.txt latest.txt 'public, max-age=300'
 nocache="?r=$RANDOM$RANDOM"
 [[ $(curl -fsS "$public/latest.txt$nocache") == "$tag" ]] || { echo "镜像 latest.txt 不对" >&2; exit 1; }
 [[ $(curl -fsS "$public/latest.json$nocache" | jq -r .tag_name) == "$tag" ]] || { echo "镜像 latest.json 不对" >&2; exit 1; }
-for f in mousetroke.exe Mousetroke.dmg; do
+for f in mousetroke.exe Mousetroke.dmg mousetroke_amd64.deb; do
   want=$(awk -v f="$f" '$2 == f || $2 == "*" f { print $1 }' SHA256SUMS.txt)
   got=$(curl -fsS "$public/$tag/$f$nocache" | sha256sum | cut -d' ' -f1)
   [[ $got == "$want" ]] || { echo "镜像 $tag/$f 校验和不符" >&2; exit 1; }
