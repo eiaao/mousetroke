@@ -217,6 +217,12 @@ pub fn gestures_off(cfg: &Config, is_desktop: bool, exe: Option<&str>) -> bool {
     resolve_scopes(cfg, is_desktop, exe).is_empty() && cfg.scopes.iter().any(|s| s.disabled)
 }
 
+/// 目标程序（或桌面）的作用域链里有没有以 `btn` 开头的启用手势；程序被设为“禁用所有手势”时也没有。
+pub fn has_button_gesture(cfg: &Config, is_desktop: bool, exe: Option<&str>, btn: MouseButton) -> bool {
+    resolve_scopes(cfg, is_desktop, exe).iter().flat_map(|s| &s.bindings)
+        .any(|b| !b.disabled && matches!(b.pattern.first(), Some(Step::Press { key: PatternKey::Mouse(k) }) if *k == btn))
+}
+
 /// 在作用域链上依次匹配，返回 (命中绑定, 所在作用域)。
 pub fn match_chain<'a>(scopes: &[&'a Scope], built: &[Step], segs: &[Segment]) -> Option<(&'a Binding, &'a Scope)> {
     scopes.iter().find_map(|s| match_binding(s, built, segs).map(|b| (b, *s)))
