@@ -21,6 +21,11 @@ pub struct Target {
 pub trait Canvas {
     /// 设置轨迹颜色；配置更新或捕获开始/结束时调用。
     fn set_color(&mut self, color: &str);
+    /// 把本次已画的轨迹连同之后要画的都换成 `color`（#274）；输入回调调用，须快速返回。
+    /// 整条轨迹共用一个颜色的平台，设置颜色即可。
+    fn recolor(&mut self, color: &str) {
+        self.set_color(color);
+    }
     /// 设置轨迹宽度；配置更新时调用。
     fn set_width(&mut self, width_px: f64);
     /// 设置轨迹是否带光晕（#269）；配置更新时调用。本来就只画纯色线的平台不用实现。

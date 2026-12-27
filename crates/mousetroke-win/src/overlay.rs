@@ -230,6 +230,37 @@ impl Overlay {
         self.color = parse_argb(color);
     }
 
+    /// 已画的轨迹和之后要画的都换成 `color`（#274）：各像素的透明度不变，只换颜色，光晕的浓淡因此保持原样。
+    /// 新旧颜色的不透明度须相同。标签不受影响。
+    pub fn recolor(&mut self, color: &str) {
+        self.set_color(color);
+        let Some(bounds) = self.content_bounds else { return };
+        let (_, r, g, b) = self.color;
+        let repaint = |v: u32| premul((v >> 24) as u8, r, g, b);
+        let (x0, y0) = (bounds.left.max(0), bounds.top.max(0));
+        let (x1, y1) = (bounds.right.min(self.width), bounds.bottom.min(self.height));
+        for v in &mut self.label_under {
+            *v = repaint(*v);
+        }
+        for y in y0..y1 {
+            for x in x0..x1 {
+                // SAFETY: 坐标已限制在缓冲区内。
+                let p = unsafe { &mut *self.pixels.add(y as usize * self.width as usize + x as usize) };
+                if *p == 0 {
+                    continue;
+                }
+                *p = match self.label_rect {
+                    Some((l, t, rr, bb)) if x >= l && x < rr && y >= t && y < bb => {
+                        let j = ((y - t) * (rr - l) + (x - l)) as usize;
+                        over(self.label_layer[j], self.label_under[j])
+                    }
+                    _ => repaint(*p),
+                };
+            }
+        }
+        self.present_dirty(&bounds, true);
+    }
+
     pub fn set_width(&mut self, width_px: f64) {
         self.width_px = width_px;
     }
@@ -893,6 +924,33 @@ mod tests {
             let sum = off[0] + 2 * off[1..].iter().sum::<u32>();
             assert!((sum as f64 / 255.0 - width).abs() < 0.02, "粗细 {width} 实际 {}", sum as f64 / 255.0);
         }
+    }
+
+    /// 换色（#274）：结果与一开始就用新颜色画的完全一样，光晕和压在标签下面的部分也是；换回来能还原。
+    #[test]
+    fn recolor_matches_fresh_drawing() {
+        let draw = |color: &str| {
+            let mut o = Overlay::new(color, 4.0).expect("overlay");
+            let (vx, vy) = (o.vx, o.vy);
+            o.start_session(vx + 100, vy + 100);
+            for i in 1..20 {
+                o.line_to(vx + 100 + i * 5, vy + 100 + i);
+            }
+            o.draw_label("↓", vx + 150, vy + 105, "#FFFFFF08");
+            o
+        };
+        let pixels = |o: &Overlay| {
+            (60..160).flat_map(|y| (60..260).map(move |x| (x, y)))
+                .map(|(x, y)| unsafe { *o.pixels.add(y * o.width as usize + x) })
+                .collect::<Vec<_>>()
+        };
+        let (mut o, gray) = (draw("#00C2FF20"), draw("#8C8C8C20"));
+        let before = pixels(&o);
+        o.recolor("#8C8C8C20");
+        assert!(pixels(&o) == pixels(&gray) && before != pixels(&gray));
+        assert_eq!(o.label_under, gray.label_under);
+        o.recolor("#00C2FF20");
+        assert!(pixels(&o) == before);
     }
 
     /// 淡出途中画提示（手势执行后的提示）：结束淡出、清掉旧轨迹，提示不跟着淡掉。

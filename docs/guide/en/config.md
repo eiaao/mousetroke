@@ -42,7 +42,9 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 `settings.mac_reverse_wheel` is a boolean, defaulting to `false`, and only takes effect on macOS: it reverses vertical scrolling for regular mouse wheels, and wheel gestures along with it; trackpads and Magic Mouse stay the same. In Settings it is **Reverse mouse wheel direction** under Preferences.
 
-`settings.trail.glow` is a boolean, defaulting to `true`, and only takes effect on Windows: `false` removes the glow around the trail and draws just a plain line at the configured width. In Settings it is **Trail style → Glow**.
+`settings.trail.glow` is a boolean, defaulting to `true`, and only takes effect on Windows: `false` removes the glow around the trail and draws just a plain line at the configured width. In Settings it is **Appearance → Trail → Glow**.
+
+`settings.trail.gray_unmatched` is a boolean, defaulting to `false`: with `true`, the trail is gray while it doesn’t match a gesture and returns to its configured color once it does. In Settings it is **Appearance → Trail → Gray until recognized**.
 
 ## Export, import and restore
 

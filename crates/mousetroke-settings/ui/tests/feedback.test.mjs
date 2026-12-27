@@ -5,7 +5,7 @@ import { createServer } from "vite";
 import { act, createElement } from "react";
 import { JSDOM } from "jsdom";
 
-// 偏好设置 · 画手势时的反馈（#152）：三个图层开关互相独立；一对颜色共用一个不透明度。
+// 偏好设置 · 画手势时的反馈（#152）：三个开关互相独立；轨迹、提示文字各有一种颜色和不透明度。
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
 after(() => server.close());
 const { Prefs } = await server.ssrLoadModule("/src/components/Prefs.tsx");
@@ -36,47 +36,83 @@ async function mountPrefs(get, set) {
 }
 
 const byLabel = (el, label) => el.querySelector(`input[aria-label="${label}"]`);
+const setValue = (input, value) => act(async () => {
+  Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(input, value);
+  input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+});
 
-test("trail, arrows and names switch independently; text style disables only when both texts are off", async () => {
+const openTab = (el, i) => act(async () => el.querySelectorAll('[role="tab"]')[i].click());
+
+test("trail, arrows and names switch independently; each tab disables only its own options", async () => {
   let s = load();
   const view = await mountPrefs(() => s, (v) => { s = v; });
+  const flip = async (label) => {
+    await act(async () => byLabel(view.el, label).click());
+    await view.render();
+  };
+  const opts = () => view.el.querySelector("fieldset.fb-opts");
   try {
-    const [trailCol, textCol] = view.el.querySelectorAll("fieldset.fb-col");
-    await act(async () => byLabel(view.el, t("ui.prefs.show_arrows")).click());
-    await view.render();
-    assert.equal(s.label.arrows, false);
-    assert.equal(s.label.show, true);
-    assert.equal(s.trail.show, true);
-    assert.equal(textCol.disabled, false);
-    await act(async () => byLabel(view.el, t("ui.prefs.show_label")).click());
-    await view.render();
-    assert.equal(s.label.show, false);
-    assert.equal(textCol.disabled, true);
-    assert.equal(trailCol.disabled, false);
-    await act(async () => byLabel(view.el, t("ui.prefs.show_trail")).click());
-    await view.render();
-    assert.equal(s.trail.show, false);
-    assert.equal(trailCol.disabled, true);
+    assert.ok(byLabel(view.el, t("ui.prefs.trail_gray")), "默认就是轨迹标签");
+    await openTab(view.el, 1);
+    await flip(t("ui.prefs.show_arrows"));
+    assert.deepEqual([s.trail.show, s.label.arrows, s.label.show], [true, false, true]);
+    assert.equal(opts().disabled, true);
+    await openTab(view.el, 2);
+    assert.equal(opts().disabled, false);
+    await flip(t("ui.prefs.show_label"));
+    await openTab(view.el, 0);
+    assert.equal(opts().disabled, false);
+    await flip(t("ui.prefs.show_trail"));
+    assert.deepEqual([s.trail.show, s.label.arrows, s.label.show], [false, false, false]);
+    assert.equal(opts().disabled, true);
+    assert.equal(view.el.querySelectorAll('[role="tab"].off').length, 3);
     assert.ok(view.el.textContent.includes(t("ui.prefs.preview_none")));
   } finally { await view.close(); }
 });
 
-test("trail and text each have one colour; opacity changes only that colour's alpha", async () => {
+test("colour editing replaces the toolbar; colour and opacity change independently", async () => {
   let s = load();
   s.label.color_normal = "#FFFFFFE6";
   const view = await mountPrefs(() => s, (v) => { s = v; });
   try {
-    const [trailCol, textCol] = view.el.querySelectorAll("fieldset.fb-col");
-    assert.equal(trailCol.querySelectorAll('input[type="color"]').length, 1);
-    assert.equal(textCol.querySelectorAll('input[type="color"]').length, 1);
-    const slider = textCol.querySelector(`input[type="range"][aria-label="${t("ui.prefs.opacity")}"]`);
-    const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set;
-    await act(async () => {
-      setter.call(slider, "0.5");
-      slider.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
-    });
+    await openTab(view.el, 2);
+    await act(async () => view.el.querySelector(".fb-color").click());
+    assert.equal(view.el.querySelector("fieldset.fb-opts"), null);
+    await setValue(byLabel(view.el, t("ui.prefs.opacity")), "0.5");
+    await view.render();
     assert.equal(s.label.color_normal, "#FFFFFF80");
     assert.equal("color_matched" in s.label, false);
+    await act(async () => view.el.querySelector('.fb-dot[aria-label="#FFC400"]').click());
+    assert.equal(s.label.color_normal, "#FFC40080", "换颜色保留不透明度");
+    await act(async () => view.el.querySelector(".fb-back").click());
+    assert.equal(document.activeElement, view.el.querySelector(".fb-color"), "收起后焦点回到颜色按钮");
+  } finally { await view.close(); }
+});
+
+test("steppers show hand-edited values as they are and write only real edits", async () => {
+  let s = load();
+  s.trail.width = 12.75; // 超出 1–10 的手改值
+  let writes = 0;
+  const view = await mountPrefs(() => s, (v) => { s = v; writes++; });
+  const input = byLabel(view.el, t("ui.prefs.width"));
+  const press = (key) => act(async () => input.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key, bubbles: true })));
+  try {
+    assert.equal(input.value, "12.75");
+    await act(async () => { input.focus(); input.blur(); });
+    await setValue(input, "abc");
+    await press("Enter");
+    assert.equal(writes, 0);
+    assert.equal(input.value, "12.75");
+    await setValue(input, "3,3");
+    await press("Enter");
+    await view.render();
+    assert.equal(s.trail.width, 3.3);
+    await press("ArrowUp");
+    await view.render();
+    assert.equal(s.trail.width, 3.8);
+    await setValue(input, "99");
+    await press("Enter");
+    assert.equal(s.trail.width, 10);
   } finally { await view.close(); }
 });
 
@@ -114,6 +150,25 @@ test("glow switch (#269): on by default, Windows only, and the preview follows i
     await view.render();
     assert.equal(glow(), null);
     assert.deepEqual(lines(), [[4, 1]]);
+  } finally {
+    initPlatform("windows");
+    await view.close();
+  }
+});
+
+test("gray-until-recognized switch (#274): off by default, on both platforms", async () => {
+  let s = load();
+  const view = await mountPrefs(() => s, (v) => { s = v; });
+  const gray = () => byLabel(view.el, t("ui.prefs.trail_gray"));
+  try {
+    assert.equal(gray().checked, false);
+    await act(async () => gray().click());
+    await view.render();
+    assert.equal(s.trail.gray_unmatched, true);
+    assert.equal(gray().checked, true);
+    initPlatform("macos");
+    await view.render();
+    assert.ok(gray());
   } finally {
     initPlatform("windows");
     await view.close();

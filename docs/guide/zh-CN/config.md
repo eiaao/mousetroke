@@ -42,7 +42,9 @@ data=data
 
 `settings.mac_reverse_wheel` 为布尔值，缺省为 `false`，仅 macOS 生效：反转普通鼠标滚轮的竖直方向，滚轮手势也随之反转；触控板和 Magic Mouse 不变。对应“偏好设置 → 反转鼠标滚轮方向”。
 
-`settings.trail.glow` 为布尔值，缺省为 `true`，仅 Windows 生效：设为 `false` 时去掉轨迹外围的光晕，只画设定粗细的纯色线。对应“偏好设置 → 轨迹样式 → 光晕”。
+`settings.trail.glow` 为布尔值，缺省为 `true`，仅 Windows 生效：设为 `false` 时去掉轨迹外围的光晕，只画设定粗细的纯色线。对应“偏好设置 → 外观 → 轨迹 → 光晕”。
+
+`settings.trail.gray_unmatched` 为布尔值，缺省为 `false`：设为 `true` 时，还没对上手势的轨迹显示为灰色，对上后恢复设定的颜色。对应“偏好设置 → 外观 → 轨迹 → 未识别时变灰”。
 
 ## 导出、导入与恢复
 

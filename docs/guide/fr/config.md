@@ -42,7 +42,9 @@ Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `ed
 
 `settings.mac_reverse_wheel` est un booléen valant `false` par défaut, effectif uniquement sous macOS : il inverse le défilement vertical des molettes classiques, ainsi que les gestes à la molette ; le trackpad et la Magic Mouse ne changent pas. Dans les préférences, l’option s’appelle **Inverser le sens de la molette**.
 
-`settings.trail.glow` est un booléen valant `true` par défaut, effectif uniquement sous Windows : avec `false`, le halo autour de la traînée disparaît et seul un trait uni de l’épaisseur configurée est dessiné. Dans les préférences, l’option s’appelle **Style de la traînée → Halo**.
+`settings.trail.glow` est un booléen valant `true` par défaut, effectif uniquement sous Windows : avec `false`, le halo autour de la traînée disparaît et seul un trait uni de l’épaisseur configurée est dessiné. Dans les préférences, l’option s’appelle **Apparence → Traînée → Halo**.
+
+`settings.trail.gray_unmatched` est un booléen valant `false` par défaut : avec `true`, la traînée est grise tant qu’elle ne correspond à aucun geste, puis reprend la couleur configurée. Dans les préférences, l’option s’appelle **Apparence → Traînée → Gris si non reconnu**.
 
 ## Exporter, importer et restaurer
 

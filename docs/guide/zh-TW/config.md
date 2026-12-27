@@ -42,7 +42,9 @@ data=data
 
 `settings.mac_reverse_wheel` 為布林值，預設為 `false`，僅 macOS 生效：反轉一般滑鼠滾輪的垂直方向，滾輪手勢也隨之反轉；觸控板和 Magic Mouse 不變。對應「偏好設定 → 反轉滑鼠滾輪方向」。
 
-`settings.trail.glow` 為布林值，預設為 `true`，僅 Windows 生效：設為 `false` 時去掉軌跡外圍的光暈，只畫設定粗細的純色線。對應「偏好設定 → 軌跡樣式 → 光暈」。
+`settings.trail.glow` 為布林值，預設為 `true`，僅 Windows 生效：設為 `false` 時去掉軌跡外圍的光暈，只畫設定粗細的純色線。對應「偏好設定 → 外觀 → 軌跡 → 光暈」。
+
+`settings.trail.gray_unmatched` 為布林值，預設為 `false`：設為 `true` 時，還沒對上手勢的軌跡顯示為灰色，對上後恢復設定的顏色。對應「偏好設定 → 外觀 → 軌跡 → 未識別時變灰」。
 
 ## 匯出、匯入與還原
 
