@@ -243,6 +243,14 @@ impl Overlay {
         self.previous = Some((x as f64, y as f64));
     }
 
+    /// 已画的轨迹和之后要画的都换成 `color`，立即重画。
+    fn recolor(&mut self, color: [u8; 4]) {
+        self.scene.color = color;
+        if let Some(area) = self.trail_area() {
+            self.damage(area);
+        }
+    }
+
     /// 中点平滑加轻度指数平滑，与 Windows 覆盖层相同。
     fn line_to(&mut self, x: i32, y: i32) {
         let Some(c) = self.previous else { return };
@@ -327,6 +335,10 @@ impl Handle {
 impl Canvas for Handle {
     fn set_color(&mut self, color: &str) {
         self.color = parse_color(color);
+    }
+    fn recolor(&mut self, color: &str) {
+        self.set_color(color);
+        self.overlay.borrow_mut().recolor(self.color);
     }
     fn set_width(&mut self, width_px: f64) {
         self.overlay.borrow_mut().scene.width = width_px;

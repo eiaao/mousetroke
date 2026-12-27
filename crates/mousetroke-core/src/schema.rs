@@ -630,7 +630,7 @@ pub struct Trail {
     pub show: bool,
     pub width: f64,
     pub border: u32,
-    /// 轨迹外围的光晕（#269），仅 Windows；默认开启时不写出。
+    /// 轨迹外围的光晕（#269），仅 Windows、Linux；默认开启时不写出。
     #[serde(skip_serializing_if = "is_true")]
     pub glow: bool,
     /// 还没对上手势时轨迹显示为灰色（#274）；默认关闭，不写出。
