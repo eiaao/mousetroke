@@ -123,17 +123,17 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
     Ok(())
 }
 
-/// 钩子最近一次收到事件的系统 tick（鼠标、键盘共用）。
-/// 共用意味着只丢了鼠标钩子、而用户一直在打字时看不出缺口；一旦有鼠标输入，
-/// 系统输入就比钩子新，缺口出现，约 1 秒后重装。手势本来就要用鼠标，只是恢复晚一点，不会一直失效。
-static LAST_HOOK_TICK: AtomicU32 = AtomicU32::new(0);
+/// 鼠标、键盘钩子各自最近一次收到事件的系统 tick。
+/// 任意一个跟得上系统输入就不算缺口：只丢了鼠标钩子、而用户一直在打字时看不出来；
+/// 停下打字、移动鼠标约 1 秒后重装。
+static LAST_MOUSE_TICK: AtomicU32 = AtomicU32::new(0);
+static LAST_KEY_TICK: AtomicU32 = AtomicU32::new(0);
 
 thread_local! {
-    /// 当前钩子句柄（鼠标, 键盘），只在引擎线程读写。
-    static HOOKS: Cell<Option<(HHOOK, HHOOK)>> = const { Cell::new(None) };
-    static LAST_INSTALL_TICK: Cell<u32> = const { Cell::new(0) };
-    /// 第一次发现"系统输入比钩子新"的时刻；缺口消失时清空。
-    static GAP_SINCE: Cell<Option<u32>> = const { Cell::new(None) };
+    /// 当前钩子句柄，只在引擎线程读写。
+    static MOUSE_HOOK: Cell<Option<HHOOK>> = const { Cell::new(None) };
+    static KEY_HOOK: Cell<Option<HHOOK>> = const { Cell::new(None) };
+    static WATCH: Cell<HookWatch> = const { Cell::new(HookWatch::new()) };
 }
 
 thread_local! {
@@ -164,33 +164,40 @@ fn install_hooks() -> Result<(), String> {
     unsafe {
         let mouse = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), None, 0)
             .map_err(|e| tf(keys::CLI_HOOK_MOUSE_FAILED, &[("err", &e.to_string())]))?;
-        let kbd = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(kbd_proc), None, 0) {
-            Ok(h) => h,
-            Err(e) => {
-                let _ = UnhookWindowsHookEx(mouse);
-                return Err(tf(keys::CLI_HOOK_KBD_FAILED, &[("err", &e.to_string())]));
-            }
-        };
-        HOOKS.set(Some((mouse, kbd)));
+        MOUSE_HOOK.set(Some(mouse));
+        if let Err(e) = install_key_hook() {
+            unhook();
+            return Err(e);
+        }
         let now = GetTickCount();
-        LAST_HOOK_TICK.store(now, Ordering::Relaxed);
-        LAST_INSTALL_TICK.set(now);
+        LAST_MOUSE_TICK.store(now, Ordering::Relaxed);
+        WATCH.set(HookWatch { mouse_install: now, ..WATCH.get() });
+    }
+    Ok(())
+}
+
+fn install_key_hook() -> Result<(), String> {
+    use mousetroke_core::i18n::{keys, tf};
+    unsafe {
+        let key = SetWindowsHookExW(WH_KEYBOARD_LL, Some(kbd_proc), None, 0)
+            .map_err(|e| tf(keys::CLI_HOOK_KBD_FAILED, &[("err", &e.to_string())]))?;
+        KEY_HOOK.set(Some(key));
+        let now = GetTickCount();
+        LAST_KEY_TICK.store(now, Ordering::Relaxed);
+        WATCH.set(HookWatch { key_install: now, ..WATCH.get() });
     }
     Ok(())
 }
 
 fn unhook() {
-    if let Some((mouse, kbd)) = HOOKS.take() {
-        unsafe {
-            let _ = UnhookWindowsHookEx(mouse);
-            let _ = UnhookWindowsHookEx(kbd);
-        }
+    for hook in [MOUSE_HOOK.take(), KEY_HOOK.take()].into_iter().flatten() {
+        let _ = unsafe { UnhookWindowsHookEx(hook) };
     }
 }
 
 /// "系统输入比钩子新"持续这么久 → 判定钩子已被系统摘除（短暂的回调排队不算）。
 const HOOK_SETTLE_MS: u32 = 1000;
-/// 两次重装的最小间隔。
+/// 同一个钩子两次重装的最小间隔。
 const HOOK_RETRY_MS: u32 = 30_000;
 
 /// 系统有比钩子更新的输入（钩子没见到）。tick 为 `GetTickCount` 的 u32 毫秒，按回绕差值比较。
@@ -203,6 +210,69 @@ fn input_unseen(last_hook: u32, last_input: u32) -> bool {
 /// 按缺口出现的时刻计时，而不是按最近一次输入：持续操作不会把重装一直往后推。
 fn hooks_lost(gap_since: u32, now: u32, last_install: u32) -> bool {
     now.wrapping_sub(gap_since) >= HOOK_SETTLE_MS && now.wrapping_sub(last_install) >= HOOK_RETRY_MS
+}
+
+/// 判定为被系统摘除、需要重装的钩子。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Lost {
+    /// 光标动过而鼠标钩子没见到：两个都重装。
+    Mouse,
+    /// 光标没动，没有鼠标钩子丢失的迹象：只重装键盘钩子。
+    /// 重装会排到钩子链最前面，误动鼠标钩子会抢在其他鼠标软件前面收到右键（#273）。
+    Key,
+}
+
+/// 一次定时检查读到的状态；`input`、`mouse`、`key` 为系统输入和两个钩子最近一次的 tick。
+struct Sample {
+    now: u32,
+    input: u32,
+    mouse: u32,
+    key: u32,
+    cursor: (i32, i32),
+    elevated: bool,
+}
+
+/// 钩子丢失的判断状态。
+#[derive(Clone, Copy)]
+struct HookWatch {
+    /// 第一次发现"系统输入比钩子新"的时刻；缺口消失时清空。
+    gap_since: Option<u32>,
+    /// 基准光标位置，以及记录时鼠标钩子的 tick。在定时检查里记，不在回调里记：
+    /// 回调执行时光标可能还没移到新位置。
+    cursor: (i32, i32),
+    mouse_tick: u32,
+    /// 上次检查时管理员窗口在前台。
+    elevated: bool,
+    mouse_install: u32,
+    key_install: u32,
+}
+
+impl HookWatch {
+    const fn new() -> Self {
+        Self { gap_since: None, cursor: (0, 0), mouse_tick: 0, elevated: false, mouse_install: 0, key_install: 0 }
+    }
+
+    fn check(&mut self, s: &Sample) -> Option<Lost> {
+        let ok = s.elevated || !input_unseen(s.mouse, s.input) || !input_unseen(s.key, s.input);
+        // 管理员窗口在前台时，以及离开后的第一次检查，也更新基准：期间的移动钩子本来就收不到，不能算丢失
+        if ok || self.elevated || s.mouse != self.mouse_tick {
+            self.cursor = s.cursor;
+            self.mouse_tick = s.mouse;
+        }
+        self.elevated = s.elevated;
+        if ok {
+            self.gap_since = None;
+            return None;
+        }
+        let gap_since = *self.gap_since.get_or_insert(s.now);
+        let (lost, last_install) =
+            if s.cursor != self.cursor { (Lost::Mouse, self.mouse_install) } else { (Lost::Key, self.key_install) };
+        if !hooks_lost(gap_since, s.now, last_install) {
+            return None;
+        }
+        self.gap_since = None;
+        Some(lost)
+    }
 }
 
 /// 前台是管理员窗口（而本程序不是）时返回其进程号：系统不调用我们的钩子，钩子没见到输入是正常的。
@@ -224,29 +294,45 @@ pub fn check_hooks() {
     if let Some(pid) = elevated {
         crate::engine::warn_if_elevated(pid);
     }
-    let now = unsafe { GetTickCount() };
-    let last_hook = LAST_HOOK_TICK.load(Ordering::Relaxed);
-    if elevated.is_some() || !input_unseen(last_hook, info.dwTime) {
-        GAP_SINCE.set(None);
-        return;
-    }
-    let gap_since = GAP_SINCE.get().unwrap_or(now);
-    GAP_SINCE.set(Some(gap_since));
-    if !hooks_lost(gap_since, now, LAST_INSTALL_TICK.get()) {
-        return;
-    }
-    unhook();
-    GAP_SINCE.set(None);
-    match install_hooks() {
-        Ok(()) => {
-            // 丢钩子时可能正在画手势（松开没收到）：清掉残留的捕获，下一次按下从头开始
-            crate::engine::with_engine(|e| e.cancel_capture());
-            crate::log!("钩子疑似被系统摘除（{}ms 未收到输入），已重新安装", now.wrapping_sub(last_hook))
+    let sample = Sample {
+        now: unsafe { GetTickCount() },
+        input: info.dwTime,
+        mouse: LAST_MOUSE_TICK.load(Ordering::Relaxed),
+        key: LAST_KEY_TICK.load(Ordering::Relaxed),
+        cursor: crate::input::get_cursor_pos(),
+        elevated: elevated.is_some(),
+    };
+    let mut watch = WATCH.get();
+    let lost = watch.check(&sample);
+    WATCH.set(watch);
+    match lost {
+        Some(Lost::Mouse) => {
+            unhook();
+            match install_hooks() {
+                Ok(()) => {
+                    // 丢钩子时可能正在画手势（松开没收到）：清掉残留的捕获，下一次按下从头开始
+                    crate::engine::with_engine(|e| e.cancel_capture());
+                    crate::log!("鼠标钩子疑似被系统摘除（光标移动过，钩子 {}ms 未收到鼠标输入），已重新安装鼠标和键盘钩子", sample.now.wrapping_sub(sample.mouse));
+                }
+                Err(e) => {
+                    WATCH.set(HookWatch { mouse_install: sample.now, key_install: sample.now, ..WATCH.get() });
+                    crate::log!("鼠标钩子疑似被系统摘除，重新安装鼠标和键盘钩子失败：{e}");
+                }
+            }
         }
-        Err(e) => {
-            LAST_INSTALL_TICK.set(now);
-            crate::log!("钩子疑似被系统摘除，重新安装失败：{e}");
+        Some(Lost::Key) => {
+            if let Some(hook) = KEY_HOOK.take() {
+                let _ = unsafe { UnhookWindowsHookEx(hook) };
+            }
+            match install_key_hook() {
+                Ok(()) => crate::log!("键盘钩子疑似被系统摘除（系统有新输入但光标没动，钩子 {}ms 未收到按键），已重新安装键盘钩子", sample.now.wrapping_sub(sample.key)),
+                Err(e) => {
+                    WATCH.set(HookWatch { key_install: sample.now, ..WATCH.get() });
+                    crate::log!("键盘钩子疑似被系统摘除，重新安装键盘钩子失败：{e}");
+                }
+            }
         }
+        None => {}
     }
 }
 
@@ -290,7 +376,7 @@ fn forward(ev: InputEvent, injected: bool, code: i32, wparam: WPARAM, lparam: LP
 }
 
 unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    LAST_HOOK_TICK.store(GetTickCount(), Ordering::Relaxed);
+    LAST_MOUSE_TICK.store(GetTickCount(), Ordering::Relaxed);
     if code < 0 {
         return CallNextHookEx(None, code, wparam, lparam);
     }
@@ -331,7 +417,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
 }
 
 unsafe extern "system" fn kbd_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    LAST_HOOK_TICK.store(GetTickCount(), Ordering::Relaxed);
+    LAST_KEY_TICK.store(GetTickCount(), Ordering::Relaxed);
     if code < 0 {
         return CallNextHookEx(None, code, wparam, lparam);
     }
@@ -406,5 +492,71 @@ mod tests {
         // 跨回绕
         assert!(hooks_lost(u32::MAX - 500, 600, u32::MAX - 40_000));
         assert!(!hooks_lost(u32::MAX - 500, 400, u32::MAX - 40_000));
+    }
+
+    const T: u32 = 100_000;
+
+    /// 钩子在 T 时刻都收到过输入、光标在 (5, 5) 的状态；上次安装已过限频。
+    fn watch() -> HookWatch {
+        let mut w = HookWatch { mouse_install: T - 40_000, key_install: T - 40_000, ..HookWatch::new() };
+        assert_eq!(w.check(&sample(0, 0, (5, 5))), None);
+        w
+    }
+
+    /// T 之后 `now` 毫秒检查，系统最近输入在 T + `input`，两个钩子停在 T。
+    fn sample(now: u32, input: u32, cursor: (i32, i32)) -> Sample {
+        Sample { now: T + now, input: T + input, mouse: T, key: T, cursor, elevated: false }
+    }
+
+    #[test]
+    fn a_still_cursor_leaves_the_mouse_hook_alone() {
+        let mut w = watch();
+        assert_eq!(w.check(&sample(250, 200, (5, 5))), None, "缺口刚出现");
+        assert_eq!(w.check(&sample(1250, 1200, (5, 5))), Some(Lost::Key));
+    }
+
+    #[test]
+    fn a_cursor_moved_behind_the_hook_means_the_mouse_hook_is_lost() {
+        let mut w = watch();
+        assert_eq!(w.check(&sample(250, 200, (9, 5))), None);
+        assert_eq!(w.check(&sample(1250, 1200, (20, 5))), Some(Lost::Mouse));
+    }
+
+    #[test]
+    fn moves_the_mouse_hook_saw_do_not_count_while_the_keyboard_hook_is_lost() {
+        let mut w = watch();
+        assert_eq!(w.check(&sample(250, 200, (5, 5))), None);
+        // 鼠标钩子收到了移动，随后的按键没收到：缺口还在，但基准跟着更新
+        assert_eq!(w.check(&Sample { mouse: T + 900, ..sample(1000, 950, (30, 5)) }), None);
+        assert_eq!(w.check(&Sample { mouse: T + 900, ..sample(1250, 1200, (30, 5)) }), Some(Lost::Key));
+    }
+
+    #[test]
+    fn either_hook_keeping_up_closes_the_gap() {
+        let mut w = watch();
+        assert_eq!(w.check(&sample(250, 200, (5, 5))), None);
+        assert_eq!(w.check(&Sample { key: T + 1200, ..sample(1250, 1200, (5, 5)) }), None);
+        assert_eq!(w.check(&sample(1500, 1400, (5, 5))), None, "缺口重新计时");
+    }
+
+    #[test]
+    fn each_hook_is_reinstalled_at_most_every_30s() {
+        let mut w = HookWatch { key_install: T, ..watch() };
+        assert_eq!(w.check(&sample(250, 200, (5, 5))), None);
+        assert_eq!(w.check(&sample(1250, 1200, (5, 5))), None, "键盘钩子刚装过");
+        assert_eq!(w.check(&sample(1500, 1400, (9, 5))), Some(Lost::Mouse), "不耽误鼠标钩子恢复");
+        let mut w = HookWatch { mouse_install: T, ..watch() };
+        assert_eq!(w.check(&sample(250, 200, (9, 5))), None);
+        assert_eq!(w.check(&sample(29_999, 29_900, (9, 5))), None);
+        assert_eq!(w.check(&sample(30_000, 29_900, (9, 5))), Some(Lost::Mouse));
+    }
+
+    #[test]
+    fn moves_over_an_elevated_window_do_not_count_after_leaving_it() {
+        let mut w = watch();
+        assert_eq!(w.check(&Sample { elevated: true, ..sample(5000, 4900, (300, 5)) }), None);
+        // 上次检查之后又移动过，才离开管理员窗口
+        assert_eq!(w.check(&sample(5250, 5100, (400, 5))), None);
+        assert_eq!(w.check(&sample(6250, 5100, (400, 5))), Some(Lost::Key));
     }
 }
