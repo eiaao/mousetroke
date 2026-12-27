@@ -31,8 +31,9 @@ struct State;
 /// 切到英文状态也不行，KWin 经输入法转发时大写错位、键盘上没有的字符会丢失（KWin 6.6 与 fcitx5 实测）。
 fn input_method_active() -> bool {
     let Ok(connection) = zbus::blocking::Connection::session() else { return false };
-    let get = || -> zbus::Result<bool> {
-        let reply = connection.call_method(Some("org.kde.KWin"), "/VirtualKeyboard", Some("org.freedesktop.DBus.Properties"), "Get", &("org.kde.kwin.VirtualKeyboard", "active"))?;
+    // active 只表示光标在输入框里，没配置输入法时也为真；available 才表示配置了输入法
+    let kwin = |property: &str| -> zbus::Result<bool> {
+        let reply = connection.call_method(Some("org.kde.KWin"), "/VirtualKeyboard", Some("org.freedesktop.DBus.Properties"), "Get", &("org.kde.kwin.VirtualKeyboard", property))?;
         Ok(reply.body().deserialize::<zbus::zvariant::OwnedValue>()?.try_into()?)
     };
     // 不经 KWin、由程序自己连接 fcitx5 的情况。先查名称：直接调用会让 D-Bus 启动没在运行的 fcitx5
@@ -43,7 +44,7 @@ fn input_method_active() -> bool {
         const ACTIVE: i32 = 2;
         Ok(running && connection.call_method(Some(FCITX), "/controller", Some("org.fcitx.Fcitx.Controller1"), "State", &())?.body().deserialize::<i32>()? == ACTIVE)
     };
-    get().unwrap_or(false) || chinese().unwrap_or(false)
+    (kwin("available").unwrap_or(false) && kwin("active").unwrap_or(false)) || chinese().unwrap_or(false)
 }
 
 /// 逐字输入。输入法在用、KWin 没有授权（没有安装 .desktop）或版本太旧时返回错误，此时还没有输入任何文字。

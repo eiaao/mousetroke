@@ -8,7 +8,7 @@ mod protocol;
 mod router;
 mod server;
 
-pub use device::Virtual;
+pub use device::{Virtual, PHYS};
 pub use router::Event as RawEvent;
 pub use client::{Client, Notice};
 pub use protocol::{Button, FromGuard, Inject};

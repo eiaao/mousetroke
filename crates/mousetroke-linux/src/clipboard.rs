@@ -27,7 +27,7 @@ const TEXT_TYPES: [&str; 5] = ["text/plain;charset=utf-8", "UTF8_STRING", "text/
 /// Klipper 看到它就不把这次内容记入历史。
 const PRIVATE: &str = "x-kde-passwordManagerHint";
 
-/// Klipper 在来源程序关闭后补回内容时带的标记：只在剪贴板为空时生效。原样还原会被 KWin 拒绝。
+/// Klipper 在来源程序关闭后补回内容（剪贴板或选中的文字）时带的标记：只在为空时生效。原样还原会被 KWin 拒绝。
 const ONLY_IF_EMPTY: &str = "application/x-kde-onlyReplaceEmpty";
 
 /// 格式与内容。
@@ -131,7 +131,9 @@ fn read_all(fd: OwnedFd) -> io::Result<Vec<u8>> {
 /// 当前选中的文字；没有选中或程序不提供时为 None。
 pub fn selected_text() -> Option<String> {
     let session = Session::open().map_err(|e| crate::log!("无法读取选中的文字: {e}")).ok()?;
-    session.text(session.state.primary.as_ref())
+    // Klipper 补回的是历史里的旧内容，屏幕上并没有选中它
+    let selected = session.state.primary.as_ref().filter(|o| !session.types(o).iter().any(|t| t == ONLY_IF_EMPTY));
+    session.text(selected)
 }
 
 pub fn text() -> Option<String> {

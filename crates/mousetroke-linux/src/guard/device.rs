@@ -20,7 +20,7 @@ const REL_WHEEL_HI_RES: u16 = 11;
 const REL_HWHEEL_HI_RES: u16 = 12;
 
 /// 自己建的虚拟鼠标的 phys 前缀：枚举时据此排除。
-const PHYS: &str = "mousetroke/";
+pub const PHYS: &str = "mousetroke/";
 
 const WRITE: libc::c_ulong = 1;
 const READ: libc::c_ulong = 2;

@@ -8,6 +8,8 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use mousetroke_core::i18n::{keys, t, tf};
 
+use crate::guard::PHYS;
+
 const RULES: &str = include_str!("../assets/70-mousetroke.rules");
 /// 用 sudo 运行的全部内容；先开放 uinput 再开放鼠标：正在运行的守护在鼠标权限变化时重新扫描，那时要已能建虚拟鼠标。
 /// 规则文本从标准输入传入。scripts/linux/uninstall.sh 做相反的事。
@@ -33,6 +35,8 @@ pub fn missing() -> bool {
     let events = fs::read_dir("/sys/class/input").into_iter().flatten().flatten();
     let mice: Vec<_> = events.map(|e| (e.file_name(), e.path()))
         .filter(|(name, path)| name.to_string_lossy().starts_with("event") && is_mouse(&path.join("device/capabilities")))
+        // 自己建的虚拟鼠标不用读；刚建好时系统还没给它授权，算进来会误报
+        .filter(|(_, path)| !fs::read_to_string(path.join("device/phys")).is_ok_and(|p| p.starts_with(PHYS)))
         .collect();
     !accessible(Path::new("/dev/uinput"), libc::W_OK)
         || mice.iter().any(|(name, _)| !accessible(&Path::new("/dev/input").join(name), libc::R_OK))
