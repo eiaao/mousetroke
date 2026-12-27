@@ -188,7 +188,9 @@ impl Server {
         }
     }
 
+    /// 通知发不出去也写完其余事件：停止独占时虚拟鼠标还留着，漏掉抬起就会一直按着。
     fn flush(&mut self) -> io::Result<Option<ExitReason>> {
+        let mut told = Ok(());
         for out in self.router.take() {
             match out {
                 Out::Emit(id, events) => {
@@ -196,11 +198,12 @@ impl Server {
                         slot.output.emit(&events)?;
                     }
                 }
-                Out::Tell(message) => self.channel.send(message)?,
+                Out::Tell(message) if told.is_ok() => told = self.channel.send(message),
+                Out::Tell(_) => {}
                 Out::Quit(reason) => return Ok(Some(reason)),
             }
         }
-        Ok(None)
+        told.map(|()| None)
     }
 
     fn try_grab(&mut self, index: usize, now: Instant) {

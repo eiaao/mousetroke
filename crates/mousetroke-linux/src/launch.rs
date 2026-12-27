@@ -111,7 +111,8 @@ fn invalid(what: &str) -> io::Error {
 
 fn start(program: &str, args: Vec<String>) -> io::Result<()> {
     let entry = match program.strip_suffix(".desktop") {
-        Some(id) if program.starts_with('/') => std::fs::read(program).ok().and_then(|t| desktop::parse(id, &String::from_utf8_lossy(&t), &[])),
+        Some(id) if program.starts_with('/') => std::fs::read(program).ok().and_then(|t| desktop::parse(id, &String::from_utf8_lossy(&t), &[]))
+            .map(|e| desktop::Entry { path: program.into(), ..e }),
         Some(_) => desktop::find(desktop::identity(program)),
         None if program.contains('/') => None,
         None => desktop::find(program),

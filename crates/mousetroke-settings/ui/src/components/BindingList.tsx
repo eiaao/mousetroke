@@ -159,6 +159,11 @@ export function BindingList({
 
   const classes = useMemo(() => scope.bindings.map(classify), [scope.bindings]);
   const tabCount = (t0: ListTab) => classes.filter((c) => c.tab === t0).length;
+  // 边角分类不显示时（平台不支持又没有这类绑定）不能停在上面
+  const edgeHidden = !has("edges") && tabCount("edge") === 0;
+  useEffect(() => {
+    if (edgeHidden && tab === "edge") onTab("gesture");
+  }, [edgeHidden, tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 当前分类下出现过的筛选项及数量（按固定顺序）
   const filters = useMemo(() => {

@@ -114,6 +114,7 @@ impl Router {
         if !swallow {
             self.release_to(pending.mouse, pending.item);
         } else if let Item::Key { code, .. } = pending.item {
+            self.forget_replay(code);
             self.swallowed.push((pending.mouse, code));
         }
         self.drain(now);
@@ -130,7 +131,9 @@ impl Router {
         let Some(index) = self.swallowed.iter().position(|s| s.1 == code) else { return };
         let (mouse, _) = self.swallowed.remove(index);
         self.press(mouse, code);
-        if how == Inject::Click || !self.held.iter().any(|h| h.mouse == mouse && h.code == code) {
+        // 同一个键的下一次按下正在等裁决：补发的是上一次，它的物理键早已抬起
+        let next = self.pending.as_ref().is_some_and(|p| p.mouse == mouse && p.item == Item::Key { code, down: true });
+        if how == Inject::Click || next || !self.held.iter().any(|h| h.mouse == mouse && h.code == code) {
             self.lift(mouse, code);
         }
     }
@@ -200,8 +203,6 @@ impl Router {
                 self.held.retain(|h| (h.mouse, h.code) != (mouse, code));
                 self.held.push(Held { mouse, code, asked: ask });
                 self.track_emergency(now);
-                // 上一次的补发机会作废，不论是哪个鼠标：引擎不分鼠标，补发时说的总是最近这一次
-                self.swallowed.retain(|s| s.1 != code);
                 if ask {
                     let seq = self.ask(mouse, item, now);
                     self.out.push(Out::Tell(FromGuard::Down { seq, button }));
@@ -237,7 +238,14 @@ impl Router {
         }
     }
 
+    /// 新的按下有了结果，上一次的补发机会才作废：快速连点时，上一次的补发会晚于这次按下到达。
+    /// 不论是哪个鼠标：引擎不分鼠标，此后补发说的总是最近这一次。
+    fn forget_replay(&mut self, code: u16) {
+        self.swallowed.retain(|s| s.1 != code);
+    }
+
     fn press(&mut self, mouse: MouseId, code: u16) {
+        self.forget_replay(code);
         if !self.pressed.contains(&(mouse, code)) {
             self.pressed.push((mouse, code));
             self.out.push(Out::Emit(mouse, key(code, true)));
@@ -370,6 +378,22 @@ mod tests {
         rig.answer(1, true);
         rig.key(R, false);
         assert_eq!(rig.inject(R, Inject::Down), [emit(R, true), emit(R, false)]);
+    }
+
+    /// 快速连点：上一次的补发命令晚于下一次按下到达，两次单击都不能丢。
+    #[test]
+    fn late_replay_is_kept_while_the_next_press_waits() {
+        for how in [Inject::Click, Inject::Down] {
+            let mut rig = Rig::new();
+            rig.key(R, true);
+            rig.answer(1, true);
+            rig.key(R, false);
+            assert_eq!(rig.key(R, true), [ask(2, R)]);
+            assert_eq!(rig.inject(R, how), [emit(R, true), emit(R, false)]);
+            assert_eq!(rig.answer(2, true), []);
+            rig.key(R, false);
+            assert_eq!(rig.inject(R, Inject::Click), [emit(R, true), emit(R, false)]);
+        }
     }
 
     /// 引擎提前松开左键（“按住左键 + 键”），之后的物理抬起不能再发一次。

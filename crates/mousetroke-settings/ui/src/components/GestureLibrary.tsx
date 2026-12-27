@@ -108,6 +108,13 @@ export function GestureLibrary({
     // lang：自动名称与画法描述随语言变化
   }, [inTab, activeFilter, query, config, useCount, lang]);
 
+  const tabCount = (tt: LibraryTab) => gestures.filter((g) => categoryOf(g.pattern) === tt).length;
+  // 边角分类不显示时（平台不支持又没有这类手势）不能停在上面
+  const edgeHidden = !has("edges") && tabCount("edge") === 0;
+  useEffect(() => {
+    if (edgeHidden && tab === "edge") onTab("gesture");
+  }, [edgeHidden, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!gestures.length) {
     return (
       <section className="list-pane library" aria-label={t("ui.gestures.title")}>
@@ -135,7 +142,6 @@ export function GestureLibrary({
     );
   }
 
-  const tabCount = (tt: LibraryTab) => gestures.filter((g) => categoryOf(g.pattern) === tt).length;
   return (
     <section className="list-pane library" aria-label={t("ui.gestures.title")}>
       <header className="list-head">

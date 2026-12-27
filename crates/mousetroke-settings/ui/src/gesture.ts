@@ -89,7 +89,7 @@ export function comboToKeyseq(e: KeyLike): string | null {
   if (/^(Shift|Control|Alt|Meta)(Left|Right)$/.test(c)) return null;
   let key: string | null = null;
   // Linux 按字符在当前布局里找键位，所以记字符：法语键盘的 Ctrl+A 在美式 Q 的位置上
-  const symbol = currentPlatform() === "linux" && /^[-`=[\]\\;',./]$/.test(e.key ?? "");
+  const symbol = currentPlatform() === "linux" && (/^[-`=[\]\\;',./]$/.test(e.key ?? "") || (!c.startsWith("Digit") && /^[_:"<>?]$/.test(e.key ?? "")));
   if (symbol) key = e.key!;
   else if (currentPlatform() === "linux" && /^[a-z]$/i.test(e.key ?? "")) key = e.key!.toLowerCase();
   else if (/^Key[A-Z]$/.test(c)) key = c.slice(3).toLowerCase();

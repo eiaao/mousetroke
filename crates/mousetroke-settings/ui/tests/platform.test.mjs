@@ -64,7 +64,9 @@ test("Linux records the character of the active layout", () => {
   assert.equal(keys.comboToKeyseq({ ...event("KeyA", { ctrlKey: true }), key: "ф" }), "^a");
   assert.equal(keys.comboToKeyseq({ ...event("KeyM", { ctrlKey: true }), key: "," }), "^,");
   assert.equal(keys.comboToKeyseq({ ...event("Comma", { ctrlKey: true, shiftKey: true }), key: "." }), "^.", "法语的句号要按 Shift");
-  assert.equal(keys.comboToKeyseq({ ...event("Slash", { ctrlKey: true, shiftKey: true }), key: "?" }), "^+/");
+  assert.equal(keys.comboToKeyseq({ ...event("Slash", { ctrlKey: true, shiftKey: true }), key: "?" }), "^?");
+  assert.equal(keys.comboToKeyseq({ ...event("KeyM", { ctrlKey: true, shiftKey: true }), key: "?" }), "^?", "法语的问号在美式 M 的位置上");
+  assert.equal(keys.comboToKeyseq({ ...event("Digit3", { ctrlKey: true }), key: '"' }), "^3", "数字行仍记数字");
   platform.initPlatform("windows");
   assert.equal(keys.comboToKeyseq({ ...event("KeyQ", { ctrlKey: true }), key: "a" }), "^q");
 });

@@ -543,6 +543,10 @@ impl App {
     fn request(&mut self, request: Request) {
         match request {
             Request::TogglePause => {
+                if !self.engine.is_paused() {
+                    // 暂停后引擎不再处理松开，先清掉进行中的手势和“按住左键”的记录
+                    self.session_step(|session, port| session.reset(port));
+                }
                 self.engine.toggle_paused();
                 log!("手势暂停状态: {}", self.engine.is_paused());
                 self.update_watch();
