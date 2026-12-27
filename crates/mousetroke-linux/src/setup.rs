@@ -11,6 +11,9 @@ use mousetroke_core::i18n::{keys, t, tf};
 use crate::guard::PHYS;
 
 const RULES: &str = include_str!("../assets/70-mousetroke.rules");
+const INSTALLED: &str = "/etc/udev/rules.d/70-mousetroke.rules";
+/// deb 安装包带的同一条规则，由包管理器安装和删除。
+const PACKAGED: &str = "/usr/lib/udev/rules.d/70-mousetroke.rules";
 /// 用 sudo 运行的全部内容；先开放 uinput 再开放鼠标：正在运行的守护在鼠标权限变化时重新扫描，那时要已能建虚拟鼠标。
 /// 规则文本从标准输入传入。scripts/linux/uninstall.sh 做相反的事。
 const INSTALL: &str = "\
@@ -40,7 +43,7 @@ pub fn missing() -> bool {
         .collect();
     !accessible(Path::new("/dev/uinput"), libc::W_OK)
         || mice.iter().any(|(name, _)| !accessible(&Path::new("/dev/input").join(name), libc::R_OK))
-        || mice.is_empty() && !Path::new("/etc/udev/rules.d/70-mousetroke.rules").exists()
+        || mice.is_empty() && ![INSTALLED, PACKAGED].iter().any(|p| Path::new(p).exists())
 }
 
 /// 与守护（guard/device.rs）的判断一致：有左键和相对移动，不是键盘，没有绝对坐标。内核按从高到低列出 64 位的字。
@@ -112,6 +115,11 @@ pub fn notify() {
 pub fn run() -> Result<(), String> {
     if !missing() {
         println!("{}", t(keys::LINUX_SETUP_ALREADY));
+        return Ok(());
+    }
+    // 再往 /etc 写一份，卸载安装包后权限就撤不掉了
+    if Path::new(PACKAGED).exists() {
+        println!("{}", t(keys::LINUX_SETUP_RELOGIN));
         return Ok(());
     }
     println!("{}\n\n{}\n{}\n", t(keys::LINUX_SETUP_EXPLAIN), RULES.trim_end(), INSTALL.trim_start_matches("set -e\n"));

@@ -60,11 +60,7 @@ fn main() {
     }
     let default_config = mousetroke_core::schema::default_config_path();
     i18n::init_from_config(&default_config, &system::languages());
-    let run = |config: std::path::PathBuf| match app::forward("Settings", "") {
-        Ok(true) => Ok(()), // 已在运行：打开设置
-        Ok(false) => app::run(config, &["input-guard"]),
-        Err(e) => Err(e),
-    };
+    let run = |config: std::path::PathBuf| app::run(config, &["input-guard"]);
     let forward = |command: &str| match app::forward(command, "") {
         Ok(true) => Ok(()),
         Ok(false) => Err(tf(keys::CLI_DIAG_ENGINE_RUNNING, &[("state", t(keys::CLI_DIAG_NO))])),

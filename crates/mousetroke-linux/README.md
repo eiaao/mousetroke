@@ -1,19 +1,33 @@
 # Mousetroke Linux（试用阶段）
 
-这是首个 Linux 版本，**还在试用**：只在 Kubuntu 26.04 上测过，没有安装包，需要自己构建。欢迎试用和反馈问题。
+Linux 版**还在试用**：只在 Kubuntu 26.04 上测过。欢迎试用和反馈问题。
 
 ## 系统要求
 
 - Kubuntu 26.04，Plasma 6.6 或更高，**Wayland** 会话，64 位。
 - 不支持 X11 会话，也不支持 GNOME 等其他桌面：窗口信息和窗口操作都来自 KWin。
 
-运行时需要的软件包，Kubuntu 一般只缺第一个：
+## 安装
+
+**先了解鼠标权限的风险，安装就表示同意。** 装好后，任何在这台电脑上登录的用户，其运行的**任何程序**都能读取鼠标动作，也能模拟鼠标和键盘输入，不只是 Mousetroke，也包括不用 Mousetroke 的用户。规则不开放键盘的读取，卸载后撤销。原因见[鼠标权限](#鼠标权限的含义和风险)。不能接受就不要安装。
+
+以前用脚本装过的，先运行一次 `bash scripts/linux/uninstall.sh`（不要加 `--purge`），否则菜单打开的仍是旧版。配置会保留，开机自启要重新打开。
+
+从[最新版本](https://github.com/eiaao/mousetroke/releases/latest)下载 `mousetroke_amd64.deb`（[镜像](https://dl.mousetroke.com/latest/mousetroke_amd64.deb)），并用同页的 `SHA256SUMS.txt` 核对校验值。然后在下载文件夹里运行：
 
 ```bash
-sudo apt install libwebkit2gtk-4.1-0 libxkbcommon0 fontconfig
+sudo apt install ./mousetroke_amd64.deb
 ```
 
-## 构建与安装
+也可以双击文件，在 Discover 里点“安装”。
+
+装好后从应用程序菜单打开 Mousetroke。托盘出现蓝色图标，按住右键画 `↓→` 试试关闭标签页。开机自启在设置里打开。
+
+**更新**：下载新的 deb，再运行同一条命令。更新时 Mousetroke 会退出，要从菜单重新打开。配置会保留。
+
+## 自己构建
+
+自己编译的可以用脚本装到当前用户的目录。已经装了 deb 的不要再用脚本。
 
 需要 Rust（stable）、Node.js 22.22+、Python 3。在仓库根目录运行：
 
@@ -25,26 +39,42 @@ cargo build --release --locked -p mousetroke -p mousetroke-settings
 bash scripts/linux/install.sh
 ```
 
-安装脚本用普通用户运行，不要加 sudo。它把程序装到 `~/.local/bin`，把菜单项和图标装到 `~/.local/share`，然后运行 `mousetroke setup` 授予鼠标权限。只有这一步需要 sudo，运行前会列出全部内容，并等你确认。
+安装脚本用普通用户运行，不要加 sudo。它把程序装到 `~/.local/bin`，把菜单项和图标装到 `~/.local/share`，然后运行 `mousetroke setup` 授予鼠标权限。只有这一步需要 sudo，运行前会列出全部内容，并等你确认。更新时重新构建，再运行一次安装脚本即可，配置会保留。
 
-装好后从应用程序菜单打开 Mousetroke。托盘出现蓝色图标，按住右键画 `↓→` 试试关闭标签页。开机自启在设置里打开。更新时重新构建，再运行一次安装脚本即可，配置会保留。
+想打成 deb，在 Kubuntu 26.04 上再装 `dpkg-dev`，编译后运行 `bash scripts/linux/deb.sh`，文件在 `dist/`。
 
 安装路径不能含空格或特殊字符，否则 KWin 不允许它发送按键，脚本会直接拒绝。
 
 ## 鼠标权限的含义和风险
 
-Wayland 不让程序监听全局鼠标，所以 Mousetroke 直接读取鼠标设备，再用虚拟鼠标把事件转发给桌面。这需要一条系统规则 `/etc/udev/rules.d/70-mousetroke.rules`，允许当前登录的用户读取鼠标、创建虚拟输入设备。
+Wayland 不让程序监听全局鼠标，所以 Mousetroke 直接读取鼠标设备，再用虚拟鼠标把事件转发给桌面。这需要一条系统规则 `70-mousetroke.rules`，允许当前登录的用户读取鼠标、创建虚拟输入设备。安装包把它放在 `/usr/lib/udev/rules.d/`，脚本放在 `/etc/udev/rules.d/`。
 
 **权限给的是用户，不只是 Mousetroke。** 授权后，你运行的任何程序都能读取鼠标动作，也能模拟鼠标和键盘输入。规则不开放键盘的读取。不能接受这一点，就不要安装。
+
+规则对整台电脑生效：坐在电脑前登录的每个用户都会得到权限，切换用户时权限跟着走。只从远程（SSH）登录的用户不会得到。
 
 ## 出问题时
 
 - **鼠标不听使唤**：同时按住左右键 3 秒，Mousetroke 会立即放开鼠标并停用手势。之后从托盘菜单点“恢复手势”，或运行 `mousetroke resume`。
-- **锁屏或切换到别的用户时**：手势自动停用，鼠标由桌面直接使用；解锁或切回后自动恢复。每个用户要各自安装。
+- **锁屏或切换到别的用户时**：手势自动停用，鼠标由桌面直接使用；解锁或切回后自动恢复。装 deb 后每个用户都能打开；用脚本安装的，每个用户要各自安装。
 - **托盘图标是灰色**：手势已暂停，或没有鼠标权限。点开菜单看提示。
 - 日志在 `~/.local/state/mousetroke/mousetroke.log`，配置在 `~/.config/mousetroke/config.json`。
 
 ## 卸载
+
+用安装包装的：
+
+```bash
+sudo apt remove mousetroke
+```
+
+它会删除程序和系统规则，并撤销鼠标权限。每个用户的配置和日志会保留，不再需要时自己删除：
+
+```bash
+rm -rf ~/.config/mousetroke ~/.local/state/mousetroke ~/.config/autostart/org.mousetroke.Mousetroke.desktop
+```
+
+用脚本装的：
 
 ```bash
 bash scripts/linux/uninstall.sh          # 保留配置和日志
@@ -62,7 +92,7 @@ bash scripts/linux/uninstall.sh --purge  # 全部删除
 | 轨迹、光晕、未识别时变灰、方向箭头、手势名称，多屏与分数缩放 | 弹出菜单、Lua 脚本 |
 | 发送按键、输入文字、窗口操作、打开程序和网址、运行命令 | 内置截图与文字识别（可用 Spectacle 截图） |
 | 音量、麦克风、媒体键，切换桌面、概览、锁屏、睡眠 | 屏幕亮度、单个程序的音量 |
-| 托盘、开机自启、导入导出配置 | 检查更新、WebDAV 同步 |
+| 托盘、开机自启、导入导出配置 | 检查更新（到发布页下载新版）、WebDAV 同步 |
 
 从其他平台导入的配置里，不支持的动作会保留，触发时提示“暂不支持”。
 

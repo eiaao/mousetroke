@@ -1,0 +1,18 @@
+Package: mousetroke
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Mousetroke <mousetroke@maiplan.site>
+Installed-Size: @SIZE@
+Depends: @SHLIBS@, kwin-wayland (>= 4:6.6), fontconfig, xdg-utils, acl, procps
+Recommends: wireplumber, libkscreen-bin
+Section: utils
+Priority: optional
+Homepage: https://mousetroke.com/
+Description: Mouse gestures for KDE Plasma on Wayland (trial)
+ Hold a mouse button and draw to close tabs, control windows, send keys and
+ more. Requires Plasma 6.6 or later in a Wayland session.
+ .
+ Installing this package grants a permission to every user logged in at this
+ computer: any program they run can read the mouse and simulate mouse and
+ keyboard input. Reading the keyboard is not included. Removing the package
+ revokes it.

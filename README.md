@@ -116,6 +116,26 @@ Mousetroke from login items in System Settings.
 See the [macOS guide](crates/mousetroke-mac/README.md) for build/sign/DMG commands,
 release secrets, supported actions and the real-Mac acceptance checklist.
 
+## Linux trial
+
+Kubuntu 26.04 only (Plasma 6.6 or later, Wayland, 64-bit). This is a trial with fewer features than
+the Windows version.
+
+**Installing means accepting a mouse permission**: any program run by users logged in at this computer,
+not just Mousetroke, can then read the mouse and simulate mouse and keyboard input. Reading the
+keyboard is not included, and uninstalling revokes the permission. Don't install if you can't accept this.
+
+Download `mousetroke_amd64.deb` from the [latest release](https://github.com/eiaao/mousetroke/releases/latest)
+([mirror](https://dl.mousetroke.com/latest/mousetroke_amd64.deb)) and run this in the download folder:
+
+```bash
+sudo apt install ./mousetroke_amd64.deb
+```
+
+You can also double-click the file and click **Install** in Discover. To update, run the same command with the new file. To uninstall, run `sudo apt remove mousetroke`; your
+settings are kept. If you installed with the script before, uninstall that copy first: see the
+[Linux guide](crates/mousetroke-linux/README.md) (in Chinese), which also lists features and known limits.
+
 ## Security
 
 Shell and Lua actions run with your user rights — only import configurations you trust.

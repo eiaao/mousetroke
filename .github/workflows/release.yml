@@ -1,6 +1,6 @@
 name: Release
 
-# 测试与构建并行；双平台测试、构建全部成功后，只发布一份 Release 与一份 SHA256SUMS.txt。
+# 测试与构建并行；各平台测试、构建全部成功后，只发布一份 Release 与一份 SHA256SUMS.txt。
 on:
   push:
     tags: ["v*"]
@@ -202,8 +202,11 @@ jobs:
           rm -f "$RUNNER_TEMP/mousetroke-release.p12" "$RUNNER_TEMP/mousetroke-keychains.txt" || status=1
           exit "$status"
 
+  linux:
+    uses: ./.github/workflows/linux-deb.yml
+
   publish:
-    needs: [windows-test, windows, macos-test, macos]
+    needs: [windows-test, windows, macos-test, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -217,6 +220,10 @@ jobs:
         with:
           name: macos-release
           path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-release
+          path: dist
       - name: Combined checksums and publish
         working-directory: dist
         env:
@@ -226,9 +233,9 @@ jobs:
         run: |
           printf '%s\n' "$RELEASE_TAG" > latest.txt
           printf '%s\n' "$RELEASE_TAG" | cmp latest.txt -
-          sha256sum mousetroke.exe mousetroke-portable.zip Mousetroke.dmg latest.txt > SHA256SUMS.txt
+          sha256sum mousetroke.exe mousetroke-portable.zip Mousetroke.dmg mousetroke_amd64.deb latest.txt > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
-          gh release create "$RELEASE_TAG" mousetroke.exe mousetroke-portable.zip Mousetroke.dmg latest.txt SHA256SUMS.txt \
+          gh release create "$RELEASE_TAG" mousetroke.exe mousetroke-portable.zip Mousetroke.dmg mousetroke_amd64.deb latest.txt SHA256SUMS.txt \
             --title "Mousetroke $RELEASE_TAG" --notes-file release-notes.md
       # 同步到 Cloudflare R2 镜像（dl.mousetroke.com），GitHub 连不上时客户端改从镜像更新；失败可用 r2-sync 工作流重跑
       - name: Mirror to Cloudflare R2

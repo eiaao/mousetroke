@@ -44,6 +44,20 @@ macOS 测试版提供 [通用 DMG](https://github.com/eiaao/mousetroke/releases/
 
 Mac 卸载：从菜单栏退出，删除应用、`~/Library/Application Support/mousetroke`、`~/Library/Logs/mousetroke`，并在系统设置中移除登录项。构建、签名与验收见 [Mac 指南](crates/mousetroke-mac/README.md)。
 
+## Linux 试用版
+
+只支持 Kubuntu 26.04（Plasma 6.6 或更高、Wayland、64 位），还在试用，功能比 Windows 版少。
+
+**安装就表示同意鼠标权限**：装好后，在这台电脑上登录的用户运行的任何程序都能读取鼠标、模拟鼠标和键盘输入，不只是 Mousetroke。不开放键盘的读取，卸载后撤销。不能接受就不要安装。
+
+从[最新版本](https://github.com/eiaao/mousetroke/releases/latest)下载 `mousetroke_amd64.deb`（[镜像](https://dl.mousetroke.com/latest/mousetroke_amd64.deb)），在下载文件夹里运行：
+
+```bash
+sudo apt install ./mousetroke_amd64.deb
+```
+
+也可以双击文件，在 Discover 里点“安装”。更新时用新文件运行同一条命令；卸载用 `sudo apt remove mousetroke`，配置保留。以前用脚本装过的，先按 [Linux 说明](crates/mousetroke-linux/README.md)卸载旧版。功能与已知限制也在那里。
+
 ## 从源码构建
 
 在 Windows 上需要 Rust（stable，MSVC 工具链）、Node.js 22.22+、Python 3。

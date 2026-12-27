@@ -1,0 +1,16 @@
+#!/bin/sh
+# 卸载后撤销鼠标权限。规则文件此时已经删掉，但给出的访问权限还留在设备文件上。
+set -e
+[ "$1" = remove ] || exit 0
+udevadm control --reload 2>/dev/null || exit 0
+udevadm trigger --action=change --subsystem-match=input || true
+udevadm trigger --action=change --sysname-match=uinput || true
+udevadm settle --timeout=10 || true
+command -v setfacl >/dev/null || exit 0
+for device in /dev/uinput /dev/input/event*; do
+  [ -e "$device" ] || continue
+  info=$(udevadm info -q property -n "$device" || true)
+  case "$device $info" in /dev/uinput*|*ID_INPUT_MOUSE=1*) ;; *) continue ;; esac
+  # 别的软件（如 Steam）的规则仍在授权的，保留
+  case "$info" in *CURRENT_TAGS=*:uaccess:*) ;; *) setfacl -b "$device" || true ;; esac
+done

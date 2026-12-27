@@ -12,6 +12,7 @@ say() { case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in zh*) echo "$1" ;; *) echo
 fail() { say "$1" "$2" >&2; exit 1; }
 
 [ "$(id -u)" != 0 ] || fail "请用普通用户运行，不要加 sudo。" "Run this as your normal user, without sudo."
+[ ! -e /usr/bin/mousetroke ] || fail "已经用安装包装过 Mousetroke。要改用脚本安装，请先运行：sudo apt remove mousetroke" "Mousetroke is already installed from the package. To use this script instead, run this first: sudo apt remove mousetroke"
 here=$(cd "$(dirname "$0")" && pwd)
 from=${1:-$here}
 [ $# -gt 0 ] || [ -x "$here/mousetroke" ] || from=$here/../../target/release
