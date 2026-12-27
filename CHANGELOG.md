@@ -7,12 +7,12 @@ Each version lists its highlights in English, then in Chinese. The release page,
 ### English
 
 - New **Gray until recognized** under **Appearance → Trail**, off by default. The trail is gray while it doesn’t match a gesture and returns to its own color once it does. Thanks to @bysunlits. (#274)
-- Redesigned **Appearance** in Preferences: **Trail**, **Direction arrows** and **Gesture name** are now tabs inside the live preview, with their switches and options right below. You can also type exact values for size and opacity.
+- Redesigned **Appearance** in Preferences: **Trail**, **Direction arrows** and **Gesture name** are now tabs inside the live preview, with their switches and options right below. You can also type exact values for trail width, text size and how long the name stays.
 
 ### 中文
 
 - “外观 → 轨迹”新增“未识别时变灰”，默认关闭。还没对上手势时轨迹是灰色，对上后恢复原来的颜色。感谢 @bysunlits。（#274）
-- 重新设计偏好设置里的“外观”：“轨迹”“方向箭头”“手势名”改为动态预览里的标签，开关和选项就在下方；粗细、大小和不透明度可以直接输入数字。
+- 重新设计偏好设置里的“外观”：“轨迹”“方向箭头”“手势名”改为动态预览里的标签，开关和选项就在下方；轨迹粗细、文字大小和停留时长可以直接输入数字。
 
 ## 0.4.12 — 2026-12-25
 
