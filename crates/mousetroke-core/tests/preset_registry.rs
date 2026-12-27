@@ -137,7 +137,7 @@ fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
                 Implementation::Implemented(_) => {
                     count += 1;
                     let prepared = resolve(preset.id, platform, &params, Lang::EnUs).unwrap();
-                    let can_expand = match platform { Platform::Windows => preset.advanced_expansion.windows, Platform::Macos => preset.advanced_expansion.macos };
+                    let can_expand = match platform { Platform::Windows => preset.advanced_expansion.windows, Platform::Macos => preset.advanced_expansion.macos, Platform::Linux => preset.linux.can_expand() };
                     assert_eq!(can_expand, matches!(prepared, PreparedAction::Advanced(_)));
                     let action = match prepared {
                         PreparedAction::Advanced(action) => action,

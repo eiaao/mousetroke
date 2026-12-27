@@ -5,6 +5,7 @@ import type { Binding, FullscreenPolicy, MouseButton, Scope, Step } from "../typ
 import { actionKeys, presetDefinition, presetTypeLabel } from "../actions";
 import { EDGE, actionDetail, actionSummary, buttonName, decompose, describePattern, edgeName, fileName, hasConflictPattern } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
+import { has } from "../platform";
 import { PatternGlyph } from "./Glyph";
 import { AppIcon, EdgeIcon, EditIcon, GroupIcon, MouseIcon, TrashIcon } from "./Icons";
 import { Caps } from "./KeysInput";
@@ -158,6 +159,11 @@ export function BindingList({
 
   const classes = useMemo(() => scope.bindings.map(classify), [scope.bindings]);
   const tabCount = (t0: ListTab) => classes.filter((c) => c.tab === t0).length;
+  // 边角分类不显示时（平台不支持又没有这类绑定）不能停在上面
+  const edgeHidden = !has("edges") && tabCount("edge") === 0;
+  useEffect(() => {
+    if (edgeHidden && tab === "edge") onTab("gesture");
+  }, [edgeHidden, tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 当前分类下出现过的筛选项及数量（按固定顺序）
   const filters = useMemo(() => {
@@ -426,7 +432,7 @@ export function BindingList({
       <div className={`list-toolbar ${off ? "dimmed" : ""}`}>
         <div className="tabs" role="tablist" aria-label={t("ui.list.tabs_aria")} ref={tabsRef}>
           {pill && <span className="tab-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden />}
-          {(["gesture", "edge"] as const).map((tt) => (
+          {(["gesture", "edge"] as const).filter((tt) => tt === "gesture" || has("edges") || tabCount(tt) > 0).map((tt) => (
             <button
               key={tt}
               type="button"

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Config, GroupTemplate, Scope } from "../types";
 import { api } from "../api";
 import { displayName, t } from "../i18n";
-import { isMac } from "../platform";
+import { appsHaveNames } from "../platform";
 import { fileName } from "../gesture";
 import { groupIndexOf, identityKey, isGroup, otherGroupsOf, shownTemplates } from "../groups";
 import { appScopeIndex } from "../sidebarTree";
@@ -18,17 +18,17 @@ import { InfoTip } from "./Tip";
 
 const nameCache = new Map<string, string | null>();
 
-/** 已取到的显示名（Mac 访达名称）；还没取过或取不到时为空。 */
+/** 已取到的显示名（Mac 访达名称、Linux .desktop 名称）；还没取过或取不到时为空。 */
 export function cachedAppName(exe: string): string | undefined {
   return nameCache.get(exe) ?? undefined;
 }
 
-/** 成员程序的显示名：Windows 用 exe 文件名（去掉 .exe），Mac 用访达里的名称（取不到时用 bundle id）。 */
+/** 成员程序的显示名：Windows 用 exe 文件名（去掉 .exe），Mac 用访达里的名称，Linux 用 .desktop 里的名称（取不到时用标识）。 */
 export function useAppName(exe: string): string {
-  const fallback = isMac() ? exe : fileName(exe).replace(/\.exe$/i, "");
-  const [name, setName] = useState<string | null | undefined>(() => (isMac() ? nameCache.get(exe) : null));
+  const fallback = appsHaveNames() ? exe : fileName(exe).replace(/\.exe$/i, "");
+  const [name, setName] = useState<string | null | undefined>(() => (appsHaveNames() ? nameCache.get(exe) : null));
   useEffect(() => {
-    if (!isMac() || nameCache.has(exe)) return;
+    if (!appsHaveNames() || nameCache.has(exe)) return;
     let live = true;
     api.appNames([exe]).then((r) => {
       nameCache.set(exe, r[exe] ?? null);
@@ -42,14 +42,14 @@ export function useAppName(exe: string): string {
 }
 
 /**
- * 搜索用：一次取齐这些程序的显示名（Mac 访达名称），让没展开过的分组里的程序也能按名称搜到。
+ * 搜索用：一次取齐这些程序的显示名（Mac 访达名称、Linux .desktop 名称），让没展开过的分组里的程序也能按名称搜到。
  * 返回值在取到新名称后变化，用来触发重新过滤。Windows 显示名就是文件名，不用取。
  */
 export function useAppNames(exes: string[], enabled: boolean): number {
   const [tick, setTick] = useState(0);
   const key = exes.join("\n");
   useEffect(() => {
-    if (!enabled || !isMac()) return;
+    if (!enabled || !appsHaveNames()) return;
     const todo = exes.filter((e) => !nameCache.has(e));
     if (!todo.length) return;
     let live = true;

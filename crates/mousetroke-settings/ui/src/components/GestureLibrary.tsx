@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Action, Binding, Config, Gesture, MouseButton, Step } from "../types";
 import { EDGE, actionSummary, buttonName, decompose, describePattern, edgeName, gestureName, hasConflictPattern, ignoreKeyConflicts, isSideButton, leadingMods, modName, patternKey, quote, quoteJoin } from "../gesture";
 import { currentLang, displayName, t } from "../i18n";
+import { has } from "../platform";
 import { categoryOf, gestureById, gestureConflicts, gestureUses, gesturesOf, libraryReady, type BindingRef } from "../library";
 import { PatternGlyph } from "./Glyph";
 import { EdgeIcon, MouseIcon, NavIcon, ScopeIcon } from "./Icons";
@@ -107,6 +108,13 @@ export function GestureLibrary({
     // lang：自动名称与画法描述随语言变化
   }, [inTab, activeFilter, query, config, useCount, lang]);
 
+  const tabCount = (tt: LibraryTab) => gestures.filter((g) => categoryOf(g.pattern) === tt).length;
+  // 边角分类不显示时（平台不支持又没有这类手势）不能停在上面
+  const edgeHidden = !has("edges") && tabCount("edge") === 0;
+  useEffect(() => {
+    if (edgeHidden && tab === "edge") onTab("gesture");
+  }, [edgeHidden, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!gestures.length) {
     return (
       <section className="list-pane library" aria-label={t("ui.gestures.title")}>
@@ -134,7 +142,6 @@ export function GestureLibrary({
     );
   }
 
-  const tabCount = (tt: LibraryTab) => gestures.filter((g) => categoryOf(g.pattern) === tt).length;
   return (
     <section className="list-pane library" aria-label={t("ui.gestures.title")}>
       <header className="list-head">
@@ -149,7 +156,7 @@ export function GestureLibrary({
 
       <div className="list-toolbar">
         <div className="tabs" role="tablist">
-          {(["gesture", "edge"] as const).map((tt) => (
+          {(["gesture", "edge"] as const).filter((tt) => tt === "gesture" || has("edges") || tabCount(tt) > 0).map((tt) => (
             <button key={tt} type="button" role="tab" aria-selected={tab === tt} className={`tab ${tab === tt ? "on" : ""}`} onClick={() => onTab(tt)}>
               {tt === "gesture" ? <MouseIcon /> : <EdgeIcon edge={EDGE.leftTop} />}
               {tt === "gesture" ? t("ui.list.tab_gestures") : t("ui.list.tab_edges")}

@@ -102,7 +102,7 @@ fn broken_configs_are_never_overwritten_or_renamed() {
         assert!(Config::load(&path).is_err());
         let (fallback, warning) = Config::load_or_init(&path, |_| true).unwrap();
         assert!(warning.is_some());
-        assert!(fallback.all_bindings().count() >= 40);
+        assert!(fallback.all_bindings().count() >= if cfg!(target_os = "linux") { 30 } else { 40 });
         assert!(fallback.save_live(&path).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
         assert_eq!(std::fs::read_dir(&dir.0).unwrap().count(), 1);

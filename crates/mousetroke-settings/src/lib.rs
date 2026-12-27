@@ -204,7 +204,7 @@ fn init_state(paths: State<AppPaths>) -> InitState {
         setup: take_setup_request(),
         #[cfg(target_os = "macos")]
         permissions: mac_permissions::get_permissions(),
-        platform: if cfg!(target_os = "macos") { "macos" } else { "windows" },
+        platform: if cfg!(target_os = "macos") { "macos" } else if cfg!(target_os = "linux") { "linux" } else { "windows" },
         config_path: path.to_string_lossy().into_owned(),
         detached_gesture_refs: config.detached_gesture_refs,
         config,
@@ -232,7 +232,7 @@ fn fill_app_names(config: &mut Config) {
 }
 
 /// 一批程序的显示名（新添加的程序用来命名作用域；取不到为 null）。
-#[cfg_attr(windows, tauri::command(async))]
+#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
 #[cfg_attr(target_os = "macos", tauri::command)]
 fn app_names(exes: Vec<String>) -> std::collections::HashMap<String, Option<String>> {
     exes.into_iter().map(|e| {
@@ -337,12 +337,15 @@ struct CssRect {
     h: f64,
 }
 
+#[cfg(not(target_os = "linux"))]
 type ScreenRect = (i32, i32, i32, i32);
 /// 最近一次的画布页面位置，窗口移动或缩放变化时据此重算屏幕位置。
+#[cfg(not(target_os = "linux"))]
 static CANVAS: std::sync::Mutex<Option<CssRect>> = std::sync::Mutex::new(None);
 
 /// 换算画布的屏幕位置并发给引擎；`css` 为 None 时沿用上次的页面位置（窗口移动、缩放变化）。
 /// 不去重：前端定时重报，丢失的消息和重启后的引擎都能自然补上。
+#[cfg(not(target_os = "linux"))]
 fn sync_canvas(window: &WebviewWindow, css: Option<Option<CssRect>>) {
     let mut state = CANVAS.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(css) = css {
@@ -363,8 +366,16 @@ fn sync_canvas(window: &WebviewWindow, css: Option<Option<CssRect>>) {
 
 /// 录制画布挂载、移动或卸载时由前端调用：画布区域内的按键不触发手势。
 #[tauri::command]
+#[cfg(not(target_os = "linux"))]
 fn set_recorder_area(rect: Option<CssRect>, window: WebviewWindow) {
     sync_canvas(&window, Some(rect));
+}
+
+/// Wayland 窗口不知道自己的屏幕位置：连同页面大小一起上报，由主程序推算。
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn set_recorder_area(rect: Option<CssRect>, page: (f64, f64)) {
+    platform::send_canvas(rect.map(|r| [r.x, r.y, r.w, r.h, page.0, page.1]));
 }
 
 /// 「试一下」：在鼠标所在的显示器上播放趣味特效（设置进程自己播，不经过引擎）。
@@ -437,7 +448,7 @@ async fn keys_capture_next() -> Result<Option<platform::keycapture::CapturedKey>
 fn validate_keys(keys: String) -> Option<Msg> {
     let parsed = mousetroke_core::keyseq::parse(&keys, false);
     if parsed.as_ref().is_ok_and(|seq| !caps::keys_supported(seq, caps::Platform::CURRENT)) {
-        return Some(Msg::new(keys::MAC_SETTINGS_KEYS_UNSUPPORTED, &[]));
+        return Some(Msg::new(if cfg!(target_os = "linux") { keys::LINUX_SETTINGS_KEYS_UNSUPPORTED } else { keys::MAC_SETTINGS_KEYS_UNSUPPORTED }, &[]));
     }
     parsed.err().map(|e| {
         let mut params: Vec<(&'static str, String)> = vec![("pos", (e.pos + 1).to_string()), ("reason", e.key.to_string())];
@@ -643,14 +654,14 @@ fn running_apps() -> Vec<RunningApp> {
 }
 
 /// 已安装的程序（Windows：开始菜单快捷方式）。读快捷方式较慢，在线程池里跑。
-#[cfg_attr(windows, tauri::command(async))]
+#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
 #[cfg_attr(target_os = "macos", tauri::command)]
 fn installed_apps() -> Vec<RunningApp> {
     platform::installed_apps()
 }
 
 /// 一批程序的图标（data URL；取不到为 null）。在线程池里跑，不卡界面。
-#[cfg_attr(windows, tauri::command(async))]
+#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
 #[cfg_attr(target_os = "macos", tauri::command)]
 fn app_icons(exes: Vec<String>) -> std::collections::HashMap<String, Option<String>> {
     exes.into_iter().map(|e| {
@@ -676,7 +687,7 @@ struct PresetApp {
 }
 
 /// 内置的"建议禁用手势"程序，并标出本机已安装的。
-#[cfg_attr(windows, tauri::command(async))]
+#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
 #[cfg_attr(target_os = "macos", tauri::command)]
 fn preset_apps() -> Vec<PresetApp> {
     use mousetroke_core::i18n::t;
@@ -712,7 +723,7 @@ struct GroupTemplateMember {
 }
 
 /// 新建分组时推荐的模板，成员带本机安装检测。
-#[cfg_attr(windows, tauri::command(async))]
+#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
 #[cfg_attr(target_os = "macos", tauri::command)]
 fn group_templates() -> Vec<GroupTemplateInfo> {
     mousetroke_core::presets::group_templates_for(caps::Platform::CURRENT)
@@ -734,7 +745,7 @@ pub fn app_installed(identity: &str) -> bool {
 }
 
 /// 一批程序是否在这台电脑上找得到（分组成员灰显“未检测到”用）。
-#[cfg_attr(windows, tauri::command(async))]
+#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
 #[cfg_attr(target_os = "macos", tauri::command)]
 fn apps_installed(exes: Vec<String>) -> std::collections::HashMap<String, bool> {
     exes.into_iter().map(|e| {
@@ -1290,13 +1301,18 @@ pub fn run(config: Option<PathBuf>) {
             let w = app.get_webview_window("main").expect("main 窗口"); // i18n:allow 内部断言
             let _ = w.set_title(t(keys::UI_WINDOW_TITLE));
             // 清除上一个设置进程可能留下的画布位置；窗口移动或缩放变化时重发
-            sync_canvas(&w, Some(None));
-            let moved = w.clone();
-            w.on_window_event(move |e| {
-                if matches!(e, tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }) {
-                    sync_canvas(&moved, None);
-                }
-            });
+            #[cfg(target_os = "linux")]
+            platform::send_canvas(None);
+            #[cfg(not(target_os = "linux"))]
+            {
+                sync_canvas(&w, Some(None));
+                let moved = w.clone();
+                w.on_window_event(move |e| {
+                    if matches!(e, tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }) {
+                        sync_canvas(&moved, None);
+                    }
+                });
+            }
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(1500));
                 let _ = w.show();
@@ -1368,7 +1384,7 @@ mod tests {
         std::fs::write(&path, original).unwrap();
         let (config, exists, error) = config_snapshot(&path);
         assert!(exists && error.is_some());
-        assert!(config.all_bindings().count() >= 40);
+        assert!(config.all_bindings().count() >= if cfg!(target_os = "linux") { 30 } else { 40 });
         assert!(save_config_at(&path, &config).is_err());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);

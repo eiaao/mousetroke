@@ -1,4 +1,4 @@
-import { isMac, unsupportedAction, supportedAction } from "../platform";
+import { currentPlatform, example, has, isMac, unsupportedAction, supportedAction } from "../platform";
 import { useEffect, useRef, useState } from "react";
 import type { Action, ActionPreset, AdvancedAction, MenuItem, PresetAction } from "../types";
 import { isAdvancedAction, isPresetAction } from "../types";
@@ -82,7 +82,7 @@ export function ActionEditor({ action, onChange, depth = 0, autoPick, unselected
       <details className="action-types-fold">
         <summary className="muted">{t("ui.actpick.change_type")}</summary>
         <div className={`action-types ${depth ? "compact" : ""}`} role="radiogroup" aria-label={t("ui.action.type_aria")}>
-          {ACTION_ORDER.filter((tp) => !(depth && tp === "menu")).map((tp) => (
+          {ACTION_ORDER.filter((tp) => !(depth && tp === "menu") && (tp !== "menu" || has("menu")) && (tp !== "lua" || has("lua"))).map((tp) => (
             <button key={tp} type="button" role="radio" aria-checked={action.type === tp} className={action.type === tp ? "on" : ""} onClick={() => switchTo(tp)}>
               {actionName(tp)}
             </button>
@@ -90,8 +90,8 @@ export function ActionEditor({ action, onChange, depth = 0, autoPick, unselected
         </div>
       </details>
       {unsupportedAction(action) && <div className="field-warn" role="alert">
-        <p>{t("mac.ui.action.unsupported")}</p>
-        <button type="button" className="btn small" onClick={() => onChange(supportedAction(action))}>{t("mac.ui.action.repair")}</button>
+        <p>{t(isMac() ? "mac.ui.action.unsupported" : "linux.ui.action.unsupported")}</p>
+        {!unsupportedAction(supportedAction(action)) && <button type="button" className="btn small" onClick={() => onChange(supportedAction(action))}>{t("mac.ui.action.repair")}</button>}
       </div>}
       <ActionFields action={action} onChange={onChange} depth={depth} />
     </div>
@@ -104,7 +104,7 @@ function PresetCard({ action, preset, onChange, depth = 0 }: { action: PresetAct
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const impl = isMac() ? preset.macos : preset.windows;
+  const impl = preset[currentPlatform()];
   const canExpand = presetCanExpand(preset);
   const isFun = preset.category === "fun";
   const preview = () => {
@@ -113,7 +113,7 @@ function PresetCard({ action, preset, onChange, depth = 0 }: { action: PresetAct
   };
   const values = presetParamValues(preset, action);
   // 管理员开关在卡片里直接切换，不进摘要文字；只有 Windows 能提权
-  const elevateParam = isMac() ? undefined : visibleParams(preset, values).find((param) => param.kind.type === "elevate");
+  const elevateParam = !has("elevate") ? undefined : visibleParams(preset, values).find((param) => param.kind.type === "elevate");
   const setElevate = (on: boolean) => {
     const params = { ...(action.params ?? {}) };
     if (on) params[elevateParam!.name] = "true";
@@ -272,7 +272,7 @@ function ActionFields({ action, onChange, depth }: { action: AdvancedAction; onC
       return (
         <div className="fields">
           <div className="segmented wrap" role="radiogroup">
-            {SYSTEM_KEYS.map((k) => (
+            {SYSTEM_KEYS.filter((k) => has("brightness") || !k.key.startsWith("BRIGHTNESS")).map((k) => (
               <button key={k.key} type="button" role="radio" aria-checked={action.key.toUpperCase() === k.key} className={action.key.toUpperCase() === k.key ? "on" : ""} onClick={() => onChange({ ...action, key: k.key })}>
                 {t(k.i18n)}
               </button>
@@ -286,7 +286,7 @@ function ActionFields({ action, onChange, depth }: { action: AdvancedAction; onC
           <div className="field">
             <label className="field-label">{t("ui.action.exe_label")}</label>
             <div className="input-row">
-              <input value={action.exe} spellCheck={false} placeholder={isMac() ? t("mac.ui.action.app_ph") : "C:\Program Files\…\app.exe"} onChange={(e) => onChange({ ...action, exe: e.target.value }, "exe")} />
+              <input value={action.exe} spellCheck={false} placeholder={isMac() ? t("mac.ui.action.app_ph") : example("app")} onChange={(e) => onChange({ ...action, exe: e.target.value }, "exe")} />
               <button type="button" className="btn small" onClick={() => setAppList(true)}>
                 {t("ui.picker.from_list")}
               </button>
@@ -312,7 +312,7 @@ function ActionFields({ action, onChange, depth }: { action: AdvancedAction; onC
               ))}
             </div>
           </div>
-          {!isMac() && <label className="check">
+          {has("elevate") && <label className="check">
             <input type="checkbox" checked={!!action.elevate} onChange={(e) => onChange({ ...action, elevate: e.target.checked })} />
             {t("ui.action.elevate")}
           </label>}
@@ -345,7 +345,7 @@ function ActionFields({ action, onChange, depth }: { action: AdvancedAction; onC
             rows={4}
             spellCheck={false}
             value={action.script}
-            placeholder={isMac() ? t("mac.ui.action.shell_ph") : "taskkill /F /PID %MS_PID%"}
+            placeholder={isMac() ? t("mac.ui.action.shell_ph") : example("shell")}
             onChange={(e) => onChange({ ...action, script: e.target.value }, "script")}
           />
           <VarChips onInsert={(v) => onChange({ ...action, script: insertAt(textRef.current, action.script, v) })} />

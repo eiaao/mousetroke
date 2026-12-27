@@ -24,7 +24,7 @@ export const api = {
   saveConfig: (config: Config) => invoke<void>("save_config", { config: persistedConfig(config) }),
   /** 配置文件在设置窗口之外被改过时返回新内容（#162），否则 null。 */
   reloadIfChanged: () => invoke<Config | null>("reload_if_changed"),
-  setRecorderArea: (rect: { x: number; y: number; w: number; h: number } | null) => invoke<void>("set_recorder_area", { rect }),
+  setRecorderArea: (rect: { x: number; y: number; w: number; h: number } | null) => invoke<void>("set_recorder_area", { rect, page: [window.innerWidth, window.innerHeight] }),
   engineStatus: () => invoke<EngineStatus>("get_engine_status"),
   setUiLang: (tag: string) => invoke<void>("set_ui_lang", { tag }),
   /** 校验结果直接给出已翻译的错误文本；合法返回 null。 */

@@ -44,5 +44,54 @@ fn valid_mac_run_args(args: &[String]) -> bool {
     args.is_empty() || (args.len() == 2 && args[0] == "--config" && !args[1].is_empty())
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(target_os = "linux")]
+fn main() {
+    use mousetroke_core::i18n::{self, keys, t, tf};
+    use mousetroke_linux::{app, guard, setup, system};
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    // 输入守护：从标准输入取得已连接的 socket，不读配置、不写日志文件
+    if args == ["input-guard"] {
+        if let Err(e) = guard::serve_stdin() {
+            eprintln!("mousetroke input-guard: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    let default_config = mousetroke_core::schema::default_config_path();
+    i18n::init_from_config(&default_config, &system::languages());
+    let run = |config: std::path::PathBuf| match app::forward("Settings", "") {
+        Ok(true) => Ok(()), // 已在运行：打开设置
+        Ok(false) => app::run(config, &["input-guard"]),
+        Err(e) => Err(e),
+    };
+    let forward = |command: &str| match app::forward(command, "") {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(tf(keys::CLI_DIAG_ENGINE_RUNNING, &[("state", t(keys::CLI_DIAG_NO))])),
+        Err(e) => Err(e),
+    };
+    let result = match args[..] {
+        [] | ["run"] => run(default_config),
+        ["--config", path] | ["run", "--config", path] if !path.is_empty() => std::path::absolute(path).map_err(|e| e.to_string()).and_then(run),
+        ["setup"] => setup::run(),
+        ["resume"] => forward("Resume"),
+        ["pause"] => forward("Pause"),
+        ["settings"] => forward("Settings"),
+        ["quit"] => forward("Quit"),
+        ["--help" | "-h"] => {
+            println!("{}", tf(keys::LINUX_CLI_HELP, &[("version", env!("CARGO_PKG_VERSION"))]));
+            return;
+        }
+        _ => {
+            eprintln!("{}", tf(keys::CLI_UNKNOWN_COMMAND, &[("cmd", &args.join(" "))]));
+            std::process::exit(2);
+        }
+    };
+    if let Err(e) = result {
+        eprintln!("{}", tf(keys::CLI_RUN_FAILED, &[("err", &e)]));
+        std::process::exit(1);
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn main() {}

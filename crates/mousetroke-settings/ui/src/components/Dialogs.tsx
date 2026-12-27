@@ -1,4 +1,4 @@
-import { appIdentity, isMac } from "../platform";
+import { appIdentity, appsHaveNames, has, isMac } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
@@ -111,7 +111,7 @@ export function AppPicker({
   // 没写 .exe 时自动补上（输到一半的 .e/.ex 也算），逗号、分号或空白分隔可一次添加多个。
   // 写了 .exe 总是给出这一行；没写时只在搜不到任何程序时才给出
   const typed = useMemo(() => {
-    if (isMac()) return { names: [] as string[], explicit: false };
+    if (appsHaveNames()) return { names: [] as string[], explicit: false };
     const seen = new Set<string>();
     // 空格只在 .exe 之后才算分隔，带空格的程序名（Cinema 4D.exe）保持完整
     const tokens = q.replace(/\.exe\s+/gi, ".exe,").split(/[,;\uff0c\uff1b\u3001]+/).map((s) => s.trim()).filter((s) => /^[^\\/:*?|\u0022\u003c\u003e]+$/.test(s));
@@ -208,7 +208,7 @@ export function AppPicker({
             <li key={a.exe}>
               <button type="button" disabled={disable ? isOff(a.exe) : taken(a.exe)} onClick={() => pickOne(a.exe)}>
                 <AppIcon exe={a.exe} size={24} />
-                <strong>{isMac() ? a.title || a.exe : fileName(a.exe)}</strong>
+                <strong>{appsHaveNames() ? a.title || a.exe : fileName(a.exe)}</strong>
                 <span className="muted">
                   {disable && isOff(a.exe) ? t("ui.picker.already_off") : taken(a.exe) ? (memberOf ? t("ui.groups.already_member") : disable ? t("ui.picker.added_switch_off") : t("ui.picker.added")) : a.title}
                 </span>
@@ -288,7 +288,7 @@ export function LaunchAppPicker({ onPick, onClose }: { onPick: (exe: string) => 
           <input className="search" type="search" placeholder={t("ui.picker.search_off")} value={q} onChange={(e) => setQ(e.target.value)} />
           <ul className="app-list">
             {shownRunning.length > 0 && <li className="app-group"><span>{t("ui.picker.running_group")}</span></li>}
-            {shownRunning.map((a) => row(a, isMac() ? a.title || a.exe : fileName(a.exe), a.title))}
+            {shownRunning.map((a) => row(a, appsHaveNames() ? a.title || a.exe : fileName(a.exe), a.title))}
             {shownInstalled.length > 0 && <li className="app-group"><span>{t("ui.picker.installed_group")}</span></li>}
             {shownInstalled.map((a) => row(a, a.title, fileName(a.exe)))}
             {loading && <li className="muted">{t("ui.picker.loading")}</li>}
@@ -461,7 +461,7 @@ export function DataPage({
         </div>
       </div>
 
-      <div className="pref-group">
+      {has("webdav") && <div className="pref-group">
         <h2>{t("ui.sync.title")}</h2>
         <WebDavSettings
           webdav={sync ?? DEFAULT_WEBDAV}
@@ -492,7 +492,7 @@ export function DataPage({
           {hasIncomplete && <p className="field-help">{t("ui.sync.need_finish")}</p>}
           {!syncReady && <p className="field-help">{t("ui.sync.not_configured")}</p>}
         </>}
-      </div>
+      </div>}
 
       {confirmRestore && createPortal(
         <Modal title={t("ui.data.restore_backup")} onClose={() => setConfirmRestore(false)}>
@@ -540,8 +540,8 @@ export function DataPage({
         document.body,
       )}
 
-      {/* StrokesPlus.net 只有 Windows 版，程序规则按 exe 名，Mac 上对不上（#176 审查） */}
-      {!isMac() && <div className="pref-group">
+      {/* StrokesPlus.net 只有 Windows 版，程序规则按 exe 名，其他平台上对不上（#176 审查） */}
+      {has("strokesplus") && <div className="pref-group">
         <h2>{t("ui.data.sp_group")}</h2>
         <p>{t("ui.data.sp_help")}</p>
         <div className="btn-row">

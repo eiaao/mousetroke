@@ -630,7 +630,7 @@ pub struct Trail {
     pub show: bool,
     pub width: f64,
     pub border: u32,
-    /// 轨迹外围的光晕（#269），仅 Windows；默认开启时不写出。
+    /// 轨迹外围的光晕（#269），仅 Windows、Linux；默认开启时不写出。
     #[serde(skip_serializing_if = "is_true")]
     pub glow: bool,
     /// 还没对上手势时轨迹显示为灰色（#274）；默认关闭，不写出。
@@ -1010,6 +1010,17 @@ impl Config {
             }
         } else {
             cfg.scopes.retain(|scope| !scope.app.as_ref().is_some_and(|app| crate::presets::MAC_DISABLE_SUGGESTIONS.iter().any(|(identity, _, _)| app.exe == *identity)));
+        }
+        if platform == crate::caps::Platform::Linux {
+            // 只留真正能用的：没有实现的动作、读不到的键盘和屏幕边缘都不放
+            cfg.scopes.retain(|scope| !matches!(scope.id.as_str(), "explorer" | "cmd" | "desktop"));
+            cfg.settings.pause_hotkey = "^%#p".into();
+            for scope in &mut cfg.scopes {
+                scope.bindings.retain(|b| {
+                    crate::caps::action_supported(&b.action, platform)
+                        && !b.pattern.iter().any(|s| matches!(s, Step::Edge { .. } | Step::Press { key: PatternKey::Keyboard(_) }))
+                });
+            }
         }
         // 新用户自带的程序分组：不放手势、沿用通用手势，行为与没有分组时一致（#148）
         cfg.scopes.extend(crate::presets::group_templates_for(platform).iter().map(Scope::from_template));
@@ -1564,7 +1575,8 @@ mod builtin_tests {
     fn builtin_config_is_complete_and_valid() {
         let cfg = Config::builtin();
         let bindings: Vec<&Binding> = cfg.all_bindings().collect();
-        assert!(bindings.len() >= 40, "内置手势太少：{}", bindings.len());
+        // Linux 只放已实现的动作，没有屏幕边缘和键盘组合
+        assert!(bindings.len() >= if cfg!(target_os = "linux") { 30 } else { 40 }, "内置手势太少：{}", bindings.len());
         for b in &bindings {
             let key = b.name_key.as_deref().unwrap_or_else(|| panic!("{} 缺少 name_key", b.name));
             assert!(crate::i18n::try_t(key).is_some(), "缺少词条 {key}");
