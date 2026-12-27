@@ -29,7 +29,7 @@ The search box receives focus when the picker opens. Use Up/Down to move through
 
 ## Screenshot, recognize text and pin to screen
 
-These three are available only on Windows. “Custom screenshot” freezes the whole screen; after you select an area or click a window you can annotate, pick colors, then copy or save as PNG. “Recognize text” reads the text in an area and copies it. For both actions, the “Initial selection” can be the area you draw with a gesture: draw a circle or box, and its bounding box becomes the selection when you release. If the area is too small, you select one yourself instead.
+These three are available only on Windows. “Custom screenshot” freezes the whole screen; after you select an area or click a window you can annotate, pick colors, then copy or save as PNG. “Recognize text” reads the text in an area and copies it. For both actions, the “Initial selection” can be the area you draw with a gesture: draw a circle or box, and its bounding box becomes the selection when you release. If the area is too small, you select one yourself instead. “Screenshot and pin to screen” by default pins the area drawn by the gesture in place, without opening the screenshot view; if the area is too small or the trigger draws no trail, you select one yourself. You can also set “Initial selection” to select it yourself: select an area or click a window, and it is pinned when you release the mouse.
 
 Controls in the screenshot screen:
 
@@ -58,7 +58,7 @@ A pinned image stays where the screenshot was and remains after the screenshot s
 
 ## Catalogue
 
-The tables below are generated from the registry and include all 116 entries. ✓ means implemented on that platform; availability still depends on the app, hardware and required permissions.
+The tables below are generated from the registry and include all 117 entries. ✓ means implemented on that platform; availability still depends on the app, hardware and required permissions.
 
 <!-- action-library:generated:start -->
 
@@ -152,6 +152,7 @@ The tables below are generated from the registry and include all 116 entries. �
 | Capture and save screen<br>`capture.screen` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Screenshot and recording tools<br>`capture.tool` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Custom screenshot<br>`capture.snip` | Select a region or click a window, annotate it or pick colors, then copy it or save it as PNG. | Initial selection (`selection`): Select it myself (`snip_manual`) / Area drawn by the gesture (adjustable) (`snip_gesture`) / Copy the area drawn by the gesture right away (`snip_gesture_copy`); default Select it myself<br>Quick save folder (Ctrl+Shift+S; empty = Pictures\Mousetroke) (`folder`): optional | ✓ | This action is only supported on Windows. |
+| Screenshot and pin to screen<br>`capture.pin` | Capture the area drawn by the gesture and pin it in place on the screen. You can also select an area yourself. | Initial selection (`selection`): Pin the area drawn by the gesture right away (`pin_gesture`) / Select it myself (`snip_manual`); default Pin the area drawn by the gesture right away | ✓ | This action is only supported on Windows. |
 | Recognize text<br>`capture.ocr` | Recognize the text in an area of the screen and copy it. Use the area drawn by the gesture, or select one yourself. | Initial selection (`selection`): Recognize the area drawn by the gesture right away (`ocr_gesture`) / Area drawn by the gesture (adjustable) (`snip_gesture`) / Select it myself (`snip_manual`); default Recognize the area drawn by the gesture right away<br>OCR engine (`engine`): Automatic (WeChat when available) (`ocr_auto`) / Built into Windows (`ocr_system`) / WeChat (uses the OCR component of your installed WeChat) (`ocr_wechat`); default Automatic (WeChat when available) | ✓ | This action is only supported on Windows. |
 | Clipboard history<br>`desktop.clipboard_history` | Open system clipboard history. | — | ✓ | This action is only supported on Windows. |
 | Emoji and symbols<br>`desktop.emoji` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |

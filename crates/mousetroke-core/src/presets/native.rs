@@ -134,6 +134,8 @@ pub enum NativePreset {
     MicVolume(LevelOp),
     /// 自定义截图（仅 Windows）。
     Snip,
+    /// 截图并钉在屏幕上（仅 Windows）。
+    SnipPin,
     /// 识别文字（仅 Windows）。
     Ocr,
 }
@@ -172,6 +174,8 @@ pub enum NativeAction {
     MicVolume(LevelChange),
     /// 自定义截图：框选、标注、复制或保存。`folder`：快速保存的文件夹，`None` 为“图片\Mousetroke”。
     Snip { folder: Option<String>, selection: SnipSelection },
+    /// 把选区直接钉在屏幕上，不显示工具条。`selection` 的 `GestureCopy` 是按手势范围直接钉，不打开截图界面。
+    SnipPin { selection: SnipSelection },
     /// 识别选区里的文字并复制。`selection` 的 `GestureCopy` 是按手势范围直接识别。
     Ocr { engine: OcrEngine, selection: SnipSelection },
 }
@@ -253,6 +257,7 @@ impl NativeAction {
             Self::Floater(FloaterOp::Toggle) => "mousetroke.floater_toggle",
             Self::Effect(effect) => effect.preset_id(),
             Self::Snip { .. } => "capture.snip",
+            Self::SnipPin { .. } => "capture.pin",
             Self::Ocr { .. } => "capture.ocr",
         }
     }

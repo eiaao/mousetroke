@@ -29,7 +29,7 @@ Al abrir el selector, el foco se sitúa en el campo de búsqueda. Usa las flecha
 
 ## Captura, reconocer texto y fijar en la pantalla
 
-Estas tres acciones solo están disponibles en Windows. «Captura de pantalla personalizada» congela toda la pantalla; tras seleccionar un área o hacer clic en una ventana puedes anotar, tomar colores y luego copiar o guardar como PNG. «Reconocer texto» lee el texto de un área y lo copia. En ambas acciones, la «Selección inicial» puede ser el área que dibujes con un gesto: dibuja un círculo o un recuadro y, al soltar, su marco exterior pasa a ser la selección. Si el área es demasiado pequeña, la seleccionas tú mismo.
+Estas tres acciones solo están disponibles en Windows. «Captura de pantalla personalizada» congela toda la pantalla; tras seleccionar un área o hacer clic en una ventana puedes anotar, tomar colores y luego copiar o guardar como PNG. «Reconocer texto» lee el texto de un área y lo copia. En ambas acciones, la «Selección inicial» puede ser el área que dibujes con un gesto: dibuja un círculo o un recuadro y, al soltar, su marco exterior pasa a ser la selección. Si el área es demasiado pequeña, la seleccionas tú mismo. «Capturar y fijar en la pantalla» fija por defecto en su sitio el área dibujada por el gesto, sin abrir la vista de captura; si el área es demasiado pequeña o el activador no dibuja un trazo, la seleccionas tú mismo. También puedes poner la «Selección inicial» en selección manual: selecciona un área o haz clic en una ventana y se fija al soltar el ratón.
 
 Controles de la pantalla de captura:
 
@@ -58,7 +58,7 @@ Una imagen fijada se queda donde estaba la captura y permanece después de cerra
 
 ## Catálogo
 
-Las tablas siguientes se generan a partir del registro e incluyen las 116 entradas. ✓ indica que la acción está implementada en esa plataforma; su disponibilidad sigue dependiendo de la aplicación, el hardware y los permisos necesarios.
+Las tablas siguientes se generan a partir del registro e incluyen las 117 entradas. ✓ indica que la acción está implementada en esa plataforma; su disponibilidad sigue dependiendo de la aplicación, el hardware y los permisos necesarios.
 
 <!-- action-library:generated:start -->
 
@@ -152,6 +152,7 @@ Las tablas siguientes se generan a partir del registro e incluyen las 116 entrad
 | Capturar y guardar pantalla<br>`capture.screen` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
 | Herramientas de captura y grabación<br>`capture.tool` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
 | Captura de pantalla personalizada<br>`capture.snip` | Selecciona una región o haz clic en una ventana, anótala o toma colores, y luego cópiala o guárdala como PNG. | Selección inicial (`selection`): Seleccionar manualmente (`snip_manual`) / Área dibujada por el gesto (ajustable) (`snip_gesture`) / Copiar directamente el área dibujada por el gesto (`snip_gesture_copy`); predeterminado: Seleccionar manualmente<br>Carpeta de guardado rápido (Ctrl+Shift+S; vacío = «Imágenes\Mousetroke») (`folder`): opcional | ✓ | Esta acción solo es compatible con Windows. |
+| Capturar y fijar en la pantalla<br>`capture.pin` | Captura el área dibujada por el gesto y la fija en el mismo lugar de la pantalla. También puedes seleccionar el área manualmente. | Selección inicial (`selection`): Fijar directamente el área dibujada por el gesto (`pin_gesture`) / Seleccionar manualmente (`snip_manual`); predeterminado: Fijar directamente el área dibujada por el gesto | ✓ | Esta acción solo es compatible con Windows. |
 | Reconocer texto<br>`capture.ocr` | Reconoce el texto de una zona de la pantalla y lo copia. Puedes usar el área dibujada por el gesto o seleccionar una tú mismo. | Selección inicial (`selection`): Reconocer directamente el área dibujada por el gesto (`ocr_gesture`) / Área dibujada por el gesto (ajustable) (`snip_gesture`) / Seleccionar manualmente (`snip_manual`); predeterminado: Reconocer directamente el área dibujada por el gesto<br>Motor de OCR (`engine`): Automático (WeChat si está disponible) (`ocr_auto`) / Integrado en Windows (`ocr_system`) / WeChat (usa el componente de OCR del WeChat instalado) (`ocr_wechat`); predeterminado: Automático (WeChat si está disponible) | ✓ | Esta acción solo es compatible con Windows. |
 | Historial del portapapeles<br>`desktop.clipboard_history` | Abrir el historial del portapapeles. | — | ✓ | Esta acción solo es compatible con Windows. |
 | Emojis y símbolos<br>`desktop.emoji` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |

@@ -76,6 +76,8 @@ pub(super) struct Session {
     pub(super) fonts: Vec<(i32, HFONT)>,
     /// 识别文字动作打开的截图：识别用的引擎；复制（回车、双击）改为识别文字。
     pub(super) ocr: Option<OcrEngine>,
+    /// 选好区域就直接钉在屏幕上，不显示工具条。
+    pub(super) pin: bool,
 }
 
 impl Drop for Session {
@@ -103,7 +105,7 @@ pub(super) fn key_down(vk: u16) -> bool {
 
 impl Session {
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn new(hwnd: HWND, vr: Rect, monitors: Vec<(Rect, f64)>, windows: Vec<Rect>, shot: Vec<u32>, back: Dib, sel: Option<Rect>, folder: Option<String>, ocr: Option<OcrEngine>) -> Self {
+    pub(super) fn new(hwnd: HWND, vr: Rect, monitors: Vec<(Rect, f64)>, windows: Vec<Rect>, shot: Vec<u32>, back: Dib, sel: Option<Rect>, folder: Option<String>, ocr: Option<OcrEngine>, pin: bool) -> Self {
         let mut p = POINT::default();
         unsafe {
             let _ = GetCursorPos(&mut p);
@@ -140,6 +142,7 @@ impl Session {
             finish: None,
             fonts: Vec::new(),
             ocr,
+            pin,
         }
     }
 
@@ -171,6 +174,10 @@ impl Session {
     pub(super) fn set_sel(&mut self, r: Option<Rect>) {
         let old = self.sel.unwrap_or_default();
         self.sel = r;
+        if self.pin && r.is_some() {
+            self.finish = Some(Finish::Pin);
+            return;
+        }
         self.selected = None;
         self.canvas = None;
         self.marks = Marks::default();

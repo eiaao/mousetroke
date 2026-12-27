@@ -50,14 +50,15 @@ const MIN_STROKE_SELECTION: i32 = 10;
 
 /// 开始一次截图；已有截图会话时忽略。`stroke`：触发手势轨迹的外框。
 /// `ocr`：识别文字动作，复制改为用这个引擎识别文字。
-pub(crate) fn start(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, ocr: Option<OcrEngine>) -> Result<(), String> {
+/// `pin`：选好区域（或按手势范围）就直接钉在屏幕上，不显示工具条。
+pub(crate) fn start(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, ocr: Option<OcrEngine>, pin: bool) -> Result<(), String> {
     if ACTIVE.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
     std::thread::Builder::new()
         .name("snip".into())
         .spawn(move || {
-            if let Err(e) = unsafe { run(folder, selection, stroke, ocr) } {
+            if let Err(e) = unsafe { run(folder, selection, stroke, ocr, pin) } {
                 crate::log!("自定义截图失败：{e}");
                 mousetroke_engine::push_toast(tf(keys::SNIP_FAILED, &[("error", &e)]), 2400);
             }
@@ -76,7 +77,7 @@ fn remember(sel: Rect) {
     }
 }
 
-unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, ocr: Option<OcrEngine>) -> Result<(), String> {
+unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, ocr: Option<OcrEngine>, pin: bool) -> Result<(), String> {
     let vr = Rect::new(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
     if vr.is_empty() {
         return Err("Virtual screen is empty".into());
@@ -90,18 +91,19 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
     if let (SnipSelection::GestureCopy, Some(sel)) = (selection, initial) {
         if let Some(image) = draw::crop(&shot, vr.w, Rect::new(sel.x - vr.x, sel.y - vr.y, sel.w, sel.h)) {
             match ocr {
+                _ if pin => pin::pin(image.clone(), image, (sel.x, sel.y)),
                 Some(engine) => output_text(&image, engine),
                 None => output(&image, None),
             }
             remember(sel);
         }
-        crate::log!("自定义截图：按手势范围直接{} {}×{}", if ocr.is_some() { "识别" } else { "复制" }, sel.w, sel.h);
+        crate::log!("自定义截图：按手势范围直接{} {}×{}", if pin { "钉住" } else if ocr.is_some() { "识别" } else { "复制" }, sel.w, sel.h);
         return Ok(());
     }
     let hwnd = create_window(vr)?;
     let back = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create screen buffer")?;
     crate::log!("自定义截图：{}×{}，{} 个显示器，{} 个窗口，抓屏 {} ms", vr.w, vr.h, monitors.len(), windows.len(), started.elapsed().as_millis());
-    SESSION.with(|s| *s.borrow_mut() = Some(Session::new(hwnd, vr, monitors, windows, shot, back, initial, folder, ocr)));
+    SESSION.with(|s| *s.borrow_mut() = Some(Session::new(hwnd, vr, monitors, windows, shot, back, initial, folder, ocr, pin)));
     with(|s| {
         if s.sel.is_none() {
             s.hover = s.pick(s.cursor);
