@@ -18,6 +18,7 @@ ldd "$test" | grep -o '/[^ ]*' | while read -r lib; do mkdir -p "$root$(dirname 
 cat > "$root/init" <<'I'
 #!/bin/busybox sh
 /bin/busybox mount -t devtmpfs d /dev; /bin/busybox mount -t sysfs s /sys; /bin/busybox mount -t proc p /proc
+echo 1 > /proc/sys/kernel/printk # 免得内核消息插进测试输出
 echo BOOTED
 MOUSETROKE_KERNEL_TEST=1 /guard_test
 /bin/busybox poweroff -f
@@ -28,6 +29,13 @@ accel=tcg
 [ -w /dev/kvm ] && accel=kvm
 # 不要 QEMU 自带的 PS/2 鼠标，否则独占数量对不上
 timeout 180 qemu-system-x86_64 -accel $accel -machine q35,i8042=off -m 1024 -smp 2 -nographic -no-reboot \
-  -kernel "$kernel" -initrd "$work/initrd.gz" -append 'console=ttyS0 quiet panic=1' | sed -n '/BOOTED/,$p' | tee "$work/log"
+  -kernel "$kernel" -initrd "$work/initrd.gz" -append 'console=ttyS0 earlyprintk=ttyS0 panic=1' > "$work/log" 2>&1 || true
 # 以测试程序自己打印的汇总行为准，不看退出码
-grep -q "^全部 [0-9]* 项通过" "$work/log"
+if grep -q "^全部 [0-9]* 项通过" "$work/log"; then
+  sed -n '/BOOTED/,$p' "$work/log"
+else
+  # 失败时给出完整的启动过程，不然看不出虚拟机停在哪里
+  cat "$work/log"
+  echo "内核测试没有通过：$kernel，加速 $accel，$(qemu-system-x86_64 --version | head -1)" >&2
+  exit 1
+fi
