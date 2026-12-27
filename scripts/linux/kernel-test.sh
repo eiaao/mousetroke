@@ -28,7 +28,8 @@ chmod +x "$root/init"
 accel=tcg
 [ -w /dev/kvm ] && accel=kvm
 # 不要 QEMU 自带的 PS/2 鼠标，否则独占数量对不上
-timeout 180 qemu-system-x86_64 -accel $accel -machine q35,i8042=off -m 1024 -smp 2 -nographic -no-reboot \
+# 默认的虚拟 CPU 没有 AVX，而 GitHub runner 装的是 amd64v3 软件包，busybox 一启动就崩溃
+timeout 180 qemu-system-x86_64 -accel $accel -cpu max -machine q35,i8042=off -m 1024 -smp 2 -nographic -no-reboot \
   -kernel "$kernel" -initrd "$work/initrd.gz" -append 'console=ttyS0 earlyprintk=ttyS0 panic=1' > "$work/log" 2>&1 || true
 # 以测试程序自己打印的汇总行为准，不看退出码
 if grep -q "^全部 [0-9]* 项通过" "$work/log"; then
