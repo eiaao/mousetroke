@@ -22,7 +22,28 @@ pub fn engine_status() -> EngineStatus {
     EngineStatus { running: kwin::app_running(), autostart: autostart::is_enabled(), exe_found: engine_exe().is_some() }
 }
 
-pub fn setup(_app: &tauri::App) {}
+pub fn setup(app: &tauri::App) {
+    use gtk::prelude::WidgetExt;
+    use tauri::Manager;
+    use tokio::signal::unix::{signal, SignalKind};
+    use webkit2gtk::WebViewExt;
+
+    let window = app.get_webview_window("main").expect("main 窗口"); // i18n:allow 内部断言
+    // 关窗时先结束网页子进程：它自行退出时，退出清理与还在释放显卡资源的线程抢跑，常会段错误并弹出系统的崩溃通知
+    let _ = window.with_webview(|webview| {
+        let webview = webview.inner();
+        if let Some(top) = webview.toplevel() {
+            top.connect_destroy(move |_| webview.terminate_web_process());
+        }
+    });
+    // 升级、卸载安装包和注销时会收到退出信号：与点关闭按钮一样，先保存再关窗
+    tauri::async_runtime::spawn(async move {
+        if let Ok(mut terminate) = signal(SignalKind::terminate()) {
+            terminate.recv().await;
+            let _ = window.close();
+        }
+    });
+}
 pub fn refresh_texts(_window: &tauri::WebviewWindow) {}
 /// 趣味特效首版没有，界面不显示。
 pub fn play_effect(_effect: mousetroke_core::presets::native::FunEffect) {}
