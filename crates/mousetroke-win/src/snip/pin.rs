@@ -332,7 +332,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         WM_KEYDOWN => {
             match wp.0 as u16 {
-                0x1B => on_escape(hwnd),
+                // 第 30 位：按住产生的重复。放弃拖动时按久一点，不能接着把图关掉
+                0x1B if lp.0 & (1 << 30) == 0 => on_escape(hwnd),
                 0x0D => adjust(hwnd, false),
                 0x43 if session::key_down(VK_CONTROL.0) => copy(),
                 _ => {}
