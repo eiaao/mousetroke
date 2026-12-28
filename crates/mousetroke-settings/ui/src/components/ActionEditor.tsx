@@ -2,8 +2,8 @@ import { currentPlatform, example, has, isMac, unsupportedAction, supportedActio
 import { useEffect, useRef, useState } from "react";
 import type { Action, ActionPreset, AdvancedAction, MenuItem, PresetAction } from "../types";
 import { isAdvancedAction, isPresetAction } from "../types";
-import { presetCanExpand, presetDefinition, presetName, presetKeys, presetDescription, presetParamValues, visibleParams } from "../actions";
-import { ACTION_ORDER, SYSTEM_KEYS, WINDOW_OPS, actionName, defaultAction } from "../gesture";
+import { actionKeys, presetCanExpand, presetDefinition, presetName, presetKeys, presetDescription, presetParamValues, visibleParams } from "../actions";
+import { ACTION_ORDER, SYSTEM_KEYS, WINDOW_OPS, actionDetail, actionName, actionSummary, defaultAction } from "../gesture";
 import { currentLang, t, type MsgKey } from "../i18n";
 import { api, errText } from "../api";
 import { Caps, KeysInput } from "./KeysInput";
@@ -387,47 +387,91 @@ function ActionFields({ action, onChange, depth }: { action: AdvancedAction; onC
   }
 }
 
+/** 菜单项名称下面的一行：“动作 · 具体内容”。 */
+function MenuItemAction({ action }: { action: Action }) {
+  if (action.type === "key_sequence" && !action.keys) return <>{t("ui.actpick.unselected")}</>;
+  const preset = presetDefinition(action);
+  const name = isAdvancedAction(action) ? actionName(action.type) : preset ? presetName(preset) : t("preset.status.unknown");
+  const keys = actionKeys(action);
+  if (keys) return <>{name} · <Caps keys={keys} compact /></>;
+  const empty = isAdvancedAction(action) && action.type === "shell" && !action.script.trim();
+  const value = (empty ? "" : actionDetail(action)?.text ?? actionSummary(action)) || t("ui.list.not_set");
+  return <>{value === name ? name : `${name} · ${value}`}</>;
+}
+
 function MenuFields({ action, onChange, depth }: { action: Extract<Action, { type: "menu" }>; onChange: (a: Action, c?: string) => void; depth: number }) {
+  // 菜单项没有标识：编号跟着对象走，修改时传给新对象，展开状态才不会串到别的项（撤销后也对得上）
+  const ids = useRef(new WeakMap<MenuItem, number>());
+  const nextId = useRef(0);
+  const idOf = (it: MenuItem) => {
+    if (!ids.current.has(it)) ids.current.set(it, nextId.current++);
+    return ids.current.get(it)!;
+  };
+  const [opened, setOpened] = useState<number[]>(() => (action.items.length <= 2 ? action.items.map(idOf) : []));
+  const toggle = (id: number) => setOpened((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   const setItems = (items: MenuItem[], c?: string) => onChange({ ...action, items }, c);
+  const update = (i: number, patch: Partial<MenuItem>, c?: string) => {
+    const next = { ...action.items[i], ...patch };
+    ids.current.set(next, idOf(action.items[i]));
+    setItems(action.items.map((x, j) => (j === i ? next : x)), c);
+  };
+  const add = () => {
+    const item: MenuItem = { label: t("ui.action.menu_item", { n: action.items.length + 1 }), action: defaultAction("key_sequence") };
+    setOpened([...opened, idOf(item)]);
+    setItems([...action.items, item]);
+  };
   const move = (i: number, d: number) => {
     const items = [...action.items];
     const [x] = items.splice(i, 1);
     items.splice(i + d, 0, x);
     setItems(items);
   };
+  /** 被删的项连同按钮一起消失：焦点先移到下一项的删除按钮，键盘可以接着操作。 */
+  const remove = (i: number, el: HTMLElement) => {
+    el.closest(".menu-item")?.nextElementSibling?.querySelector<HTMLElement>(".danger")?.focus();
+    setItems(action.items.filter((_, j) => j !== i));
+  };
   return (
     <div className="fields menu-fields">
       {action.items.length === 0 && <p className="muted">{t("ui.action.menu_empty")}</p>}
-      {action.items.map((it, i) => (
-        <details key={i} className="menu-item" open={action.items.length <= 2}>
-          <summary>
-            <input
-              value={it.label}
-              placeholder={t("ui.action.menu_item_ph")}
-              onClick={(e) => e.preventDefault()}
-              onKeyDown={(e) => e.key === " " && e.stopPropagation()}
-              onChange={(e) => setItems(action.items.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)), `menu-label-${i}`)}
-            />
-            <span className="menu-item-tools">
-              <button type="button" className="icon-btn" aria-label={t("ui.action.move_up")} disabled={i === 0} onClick={(e) => (e.preventDefault(), move(i, -1))}>
-                ↑
+      {action.items.map((it, i) => {
+        const id = idOf(it);
+        const open = opened.includes(id);
+        return (
+          <div key={id} className="menu-item">
+            <div className="menu-item-head">
+              {/* 箭头只给鼠标用；键盘和读屏用下面的动作行，免得同一件事停两次 */}
+              <button type="button" className="icon-btn menu-item-arrow" tabIndex={-1} aria-hidden="true" onClick={() => toggle(id)}>
+                <svg className={open ? "open" : ""} width="14" height="14" viewBox="0 0 16 16"><path className="ico-line" d="m6 3 5 5-5 5" /></svg>
               </button>
-              <button type="button" className="icon-btn" aria-label={t("ui.action.move_down")} disabled={i === action.items.length - 1} onClick={(e) => (e.preventDefault(), move(i, 1))}>
-                ↓
-              </button>
-              <button type="button" className="icon-btn danger" aria-label={t("ui.action.delete_item")} onClick={(e) => (e.preventDefault(), setItems(action.items.filter((_, j) => j !== i)))}>
-                ×
-              </button>
-            </span>
-          </summary>
-          <ActionEditor
-            action={it.action}
-            depth={depth + 1}
-            onChange={(a, c) => setItems(action.items.map((x, j) => (j === i ? { ...x, action: a } : x)), c && `menu-${i}-${c}`)}
-          />
-        </details>
-      ))}
-      <button type="button" className="btn small" onClick={() => setItems([...action.items, { label: t("ui.action.menu_item", { n: action.items.length + 1 }), action: defaultAction("key_sequence") }])}>
+              <input
+                value={it.label}
+                placeholder={t("ui.action.menu_item_ph")}
+                onChange={(e) => update(i, { label: e.target.value }, `menu-label-${i}`)}
+              />
+              <span className="menu-item-tools">
+                <button type="button" className="icon-btn" aria-label={t("ui.action.move_up")} disabled={i === 0} onClick={() => move(i, -1)}>
+                  ↑
+                </button>
+                <button type="button" className="icon-btn" aria-label={t("ui.action.move_down")} disabled={i === action.items.length - 1} onClick={() => move(i, 1)}>
+                  ↓
+                </button>
+                <button type="button" className="icon-btn danger" aria-label={t("ui.action.delete_item")} onClick={(e) => remove(i, e.currentTarget)}>
+                  ×
+                </button>
+              </span>
+            </div>
+            <button type="button" className="menu-item-action" aria-expanded={open} data-tip={actionDetail(it.action)?.tip} onClick={() => toggle(id)}>
+              <span className="sr-only">{it.label} </span>
+              <MenuItemAction action={it.action} />
+            </button>
+            <div className="menu-item-body" hidden={!open}>
+              <ActionEditor action={it.action} depth={depth + 1} onChange={(a, c) => update(i, { action: a }, c && `menu-${i}-${c}`)} />
+            </div>
+          </div>
+        );
+      })}
+      <button type="button" className="btn small" onClick={add}>
         {t("ui.action.add_menu_item")}
       </button>
     </div>
