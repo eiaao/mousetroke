@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::schema::Trail;
 
 /// 走完一圈颜色的距离（轨迹坐标，与粗细同单位）。设置界面的预览用同一个值，见 Feedback.tsx。
-pub const CYCLE: f64 = 600.0;
+pub const CYCLE: f64 = 300.0;
 
 /// 一圈颜色 [r, g, b]，首尾相接。
 pub type Palette = [[u8; 3]; 256];
@@ -78,11 +78,11 @@ mod tests {
         let at = |trail: &Trail, distance: f64| palette(trail).unwrap()[position(distance) as usize];
         trail.gradient = Gradient::Duo;
         assert_eq!(at(&trail, 0.0), [0, 0, 255]);
-        assert_eq!(at(&trail, 150.0), [128, 64, 128]);
-        assert_eq!(at(&trail, 300.0), [255, 128, 0]);
-        assert_eq!(at(&trail, 450.0), at(&trail, 150.0), "原路返回");
-        assert_eq!(at(&trail, 600.0), [0, 0, 255]);
+        assert_eq!(at(&trail, 75.0), [128, 64, 128]);
+        assert_eq!(at(&trail, 150.0), [255, 128, 0]);
+        assert_eq!(at(&trail, 225.0), at(&trail, 75.0), "原路返回");
+        assert_eq!(at(&trail, 300.0), [0, 0, 255]);
         trail.gradient = Gradient::Rainbow;
-        assert_eq!([0.0, 200.0, 400.0, 1200.0].map(|d| at(&trail, d)), [[255, 0, 0], [2, 255, 0], [0, 4, 255], [255, 0, 0]]);
+        assert_eq!([0.0, 100.0, 200.0, 600.0].map(|d| at(&trail, d)), [[255, 0, 0], [2, 255, 0], [0, 4, 255], [255, 0, 0]]);
     }
 }

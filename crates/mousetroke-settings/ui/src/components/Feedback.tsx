@@ -21,7 +21,7 @@ const css = (c: string) => {
 };
 
 /** 与引擎一致（mousetroke-core 的 gradient.rs、schema.rs）：渐变走完一圈的距离，双色缺省的第二种颜色。 */
-const CYCLE = 600;
+const CYCLE = 300;
 const COLOR_END = "#FF4D8D";
 
 /** 渐变一圈依次经过的颜色，等距排列、首尾相接；纯色时没有。 */
