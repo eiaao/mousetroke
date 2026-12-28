@@ -25,6 +25,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
+use mousetroke_core::gradient::{self, Palette};
+
 const CLASS_NAME: &str = "MousetrokeOverlay";
 const FADE_TIMER_ID: usize = 1;
 const FADE_FRAMES: u8 = 5;
@@ -66,6 +68,15 @@ pub struct Overlay {
     /// 核心线外再画中层和光晕（#269）；关闭时只画设定粗细的纯色线。
     glow: bool,
     color: (u8, u8, u8, u8),
+    /// 沿轨迹渐变的颜色（#276）；`None` 为纯色。
+    gradient: Option<Box<Palette>>,
+    /// 本次暂时换成了纯色（未识别时变灰）。
+    flat: bool,
+    /// 本次已画的距离，及其在颜色表里的位置。
+    distance: f64,
+    position: u8,
+    /// 每个像素在颜色表里的位置，变灰后据此恢复渐变；只在画的过程中可能换色时分配。
+    positions: Vec<u8>,
     last_present: Option<std::time::Instant>,
     ulw_warned: bool,
     /// 被跳过（节流）的待提交区域并集。
@@ -206,6 +217,11 @@ impl Overlay {
                 width_px,
                 glow: true,
                 color: parse_argb(color_normal),
+                gradient: None,
+                flat: false,
+                distance: 0.0,
+                position: 0,
+                positions: Vec::new(),
                 last_present: None,
                 ulw_warned: false,
                 pending_dirty: None,
@@ -228,19 +244,35 @@ impl Overlay {
 
     pub fn set_color(&mut self, color: &str) {
         self.color = parse_argb(color);
+        self.flat = false;
+    }
+
+    /// 设置渐变；`recolors` 表示画的过程中可能用 [`Self::recolor`] 换色。
+    pub fn set_gradient(&mut self, palette: Option<Box<Palette>>, recolors: bool) {
+        let size = if palette.is_some() && recolors { self.width as usize * self.height as usize } else { 0 };
+        self.positions = vec![0; size];
+        self.gradient = palette;
     }
 
     /// 已画的轨迹和之后要画的都换成 `color`（#274）：各像素的透明度不变，只换颜色，光晕的浓淡因此保持原样。
-    /// 新旧颜色的不透明度须相同。标签不受影响。
-    pub fn recolor(&mut self, color: &str) {
+    /// `gradient` 为真时恢复渐变（没设就是纯色）。新旧颜色的不透明度须相同。标签不受影响。
+    pub fn recolor(&mut self, color: &str, gradient: bool) {
         self.set_color(color);
+        self.flat = !gradient;
         let Some(bounds) = self.content_bounds else { return };
         let (_, r, g, b) = self.color;
-        let repaint = |v: u32| premul((v >> 24) as u8, r, g, b);
+        let palette = self.gradient.as_ref().filter(|_| gradient);
+        let (positions, width) = (&self.positions, self.width);
+        let repaint = |v: u32, x: i32, y: i32| {
+            let [r, g, b] = palette.map_or([r, g, b], |p| p[positions[(y * width + x) as usize] as usize]);
+            premul((v >> 24) as u8, r, g, b)
+        };
         let (x0, y0) = (bounds.left.max(0), bounds.top.max(0));
         let (x1, y1) = (bounds.right.min(self.width), bounds.bottom.min(self.height));
-        for v in &mut self.label_under {
-            *v = repaint(*v);
+        if let Some((l, t, rr, _)) = self.label_rect {
+            for (j, v) in self.label_under.iter_mut().enumerate() {
+                *v = repaint(*v, l + j as i32 % (rr - l), t + j as i32 / (rr - l));
+            }
         }
         for y in y0..y1 {
             for x in x0..x1 {
@@ -254,7 +286,7 @@ impl Overlay {
                         let j = ((y - t) * (rr - l) + (x - l)) as usize;
                         over(self.label_layer[j], self.label_under[j])
                     }
-                    _ => repaint(*p),
+                    _ => repaint(*p, x, y),
                 };
             }
         }
@@ -305,6 +337,7 @@ impl Overlay {
         }
         self.prev = Some(self.to_local(x, y));
         self.mid = None;
+        self.distance = 0.0;
     }
 
     /// 手势中：画到 (x, y) 并脏矩形提交（首次绘制才显示窗口）。
@@ -333,6 +366,12 @@ impl Overlay {
                 u * u * from.0 + 2.0 * u * t * c.0 + t * t * to.0,
                 u * u * from.1 + 2.0 * u * t * c.1 + t * t * to.1,
             );
+            self.position = gradient::position(self.distance);
+            if let Some(palette) = self.gradient.as_ref().filter(|_| !self.flat) {
+                let [r, g, b] = palette[self.position as usize];
+                self.color = (self.color.0, r, g, b);
+            }
+            self.distance += (b.0 - a.0).hypot(b.1 - a.1);
             dirty = union_rect(&dirty, &self.stroke(a, b));
             a = b;
         }
@@ -536,21 +575,30 @@ impl Overlay {
     fn trail_pixel(&mut self, x: i32, y: i32, a: u8) {
         let (_, r, g, b) = self.color;
         let v = premul(a, r, g, b);
+        let i = y as usize * self.width as usize + x as usize;
         unsafe {
-            let p = self.pixels.add(y as usize * self.width as usize + x as usize);
+            let p = self.pixels.add(i);
             if let (Some((l, t, rr, bb)), false) = (self.label_rect, self.label_under.is_empty()) {
                 if x >= l && x < rr && y >= t && y < bb {
                     let j = ((y - t) * (rr - l) + (x - l)) as usize;
                     if a as u32 > self.label_under[j] >> 24 {
                         self.label_under[j] = v;
                         *p = over(self.label_layer[j], v);
+                        self.mark_position(i);
                     }
                     return;
                 }
             }
             if a as u32 > *p >> 24 {
                 *p = v;
+                self.mark_position(i);
             }
+        }
+    }
+
+    fn mark_position(&mut self, i: usize) {
+        if let Some(slot) = self.positions.get_mut(i) {
+            *slot = self.position;
         }
     }
 
@@ -929,8 +977,13 @@ mod tests {
     /// 换色（#274）：结果与一开始就用新颜色画的完全一样，光晕和压在标签下面的部分也是；换回来能还原。
     #[test]
     fn recolor_matches_fresh_drawing() {
-        let draw = |color: &str| {
+        let rainbow = || mousetroke_core::gradient::palette(&mousetroke_core::schema::Trail {
+            gradient: mousetroke_core::gradient::Gradient::Rainbow,
+            ..Default::default()
+        });
+        let draw = |color: &str, palette: Option<Box<Palette>>| {
             let mut o = Overlay::new(color, 4.0).expect("overlay");
+            o.set_gradient(palette, true);
             let (vx, vy) = (o.vx, o.vy);
             o.start_session(vx + 100, vy + 100);
             for i in 1..20 {
@@ -944,13 +997,34 @@ mod tests {
                 .map(|(x, y)| unsafe { *o.pixels.add(y * o.width as usize + x) })
                 .collect::<Vec<_>>()
         };
-        let (mut o, gray) = (draw("#00C2FF20"), draw("#8C8C8C20"));
-        let before = pixels(&o);
-        o.recolor("#8C8C8C20");
-        assert!(pixels(&o) == pixels(&gray) && before != pixels(&gray));
-        assert_eq!(o.label_under, gray.label_under);
-        o.recolor("#00C2FF20");
-        assert!(pixels(&o) == before);
+        let gray = draw("#8C8C8C20", None);
+        for palette in [None, rainbow()] {
+            let mut o = draw("#00C2FF20", palette);
+            let (before, under) = (pixels(&o), o.label_under.clone());
+            o.recolor("#8C8C8C20", false);
+            assert!(pixels(&o) == pixels(&gray) && before != pixels(&gray));
+            assert_eq!(o.label_under, gray.label_under);
+            o.recolor("#00C2FF20", true);
+            assert!(pixels(&o) == before && o.label_under == under);
+        }
+        // 变灰期间画的部分，恢复后也要接着渐变
+        let line = |gray: bool| {
+            let mut o = Overlay::new("#00C2FF20", 4.0).expect("overlay");
+            o.set_gradient(rainbow(), true);
+            let (vx, vy) = (o.vx, o.vy);
+            o.start_session(vx + 80, vy + 100);
+            for i in 1..30 {
+                if gray && i == 10 {
+                    o.recolor("#8C8C8C20", false);
+                }
+                if gray && i == 20 {
+                    o.recolor("#00C2FF20", true);
+                }
+                o.line_to(vx + 80 + i * 5, vy + 100 + i);
+            }
+            pixels(&o)
+        };
+        assert!(line(true) == line(false));
     }
 
     /// 淡出途中画提示（手势执行后的提示）：结束淡出、清掉旧轨迹，提示不跟着淡掉。

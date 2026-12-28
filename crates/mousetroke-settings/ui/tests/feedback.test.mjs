@@ -174,3 +174,40 @@ test("gray-until-recognized switch (#274): off by default, on both platforms", a
     await view.close();
   }
 });
+
+test("gradients (#276): rainbow and two colors live in the trail palette; a plain color turns them off", async () => {
+  let s = load();
+  s.trail.color_normal = "#0000FF80";
+  const view = await mountPrefs(() => s, (v) => { s = v; });
+  const click = async (selector) => {
+    await act(async () => view.el.querySelector(selector).click());
+    await view.render();
+  };
+  const dot = (key) => `button.fb-dot[aria-label="${t(key)}"]`;
+  const stops = () => [...view.el.querySelectorAll("#fb-leg0 stop")].map((e) => e.getAttribute("stop-color"));
+  try {
+    await click(".fb-color");
+    assert.deepEqual(stops(), []);
+    await click(dot("ui.prefs.color_rainbow"));
+    assert.equal(s.trail.gradient, "rainbow");
+    assert.equal(stops().length, 7);
+    assert.equal(byLabel(view.el, t("ui.prefs.color_second")), null);
+    await click(dot("ui.prefs.color_duo"));
+    await setValue(byLabel(view.el, t("ui.prefs.color_first")), "#00ff00");
+    await view.render();
+    await setValue(byLabel(view.el, t("ui.prefs.color_second")), "#ff8000");
+    await view.render();
+    assert.deepEqual([s.trail.gradient, s.trail.color_normal, s.trail.color_end], ["duo", "#00FF0080", "#FF8000"]);
+    assert.deepEqual(stops().map((c) => c.toUpperCase()), ["#00FF00", "#FF8000", "#00FF00"]);
+    await setValue(byLabel(view.el, t("ui.prefs.opacity")), "1");
+    await view.render();
+    assert.equal(s.trail.gradient, "duo", "调不透明度不改样式");
+    await click('.fb-dot[aria-label="#FFC400"]');
+    assert.equal(JSON.parse(JSON.stringify(s.trail)).gradient, undefined);
+    assert.equal(s.trail.color_normal, "#FFC400FF");
+    // 提示文字没有渐变
+    await openTab(view.el, 2);
+    await click(".fb-color");
+    assert.equal(view.el.querySelector(dot("ui.prefs.color_rainbow")), null);
+  } finally { await view.close(); }
+});

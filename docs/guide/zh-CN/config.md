@@ -48,6 +48,8 @@ data=data
 
 `settings.trail.gray_unmatched` 为布尔值，缺省为 `false`：设为 `true` 时，还没对上手势的轨迹显示为灰色，对上后恢复设定的颜色。对应“偏好设置 → 外观 → 轨迹 → 未识别时变灰”。
 
+`settings.trail.gradient` 让轨迹沿路径渐变，可取 `"rainbow"`（彩虹）或 `"duo"`（双色），缺省或其他值为纯色。双色从 `color_normal` 渐变到 `settings.trail.color_end`（`#RRGGBB`，缺省 `#FF4D8D`）再变回来，如此循环；不透明度取自 `color_normal`。对应“偏好设置 → 外观 → 轨迹 → 颜色”。0.4.14 及更早的版本会忽略这两项，保存配置后会丢失。
+
 ## 导出、导入与恢复
 
 “导入与导出 → Mousetroke 配置文件”中点“导出…”，保存 JSON 备份。

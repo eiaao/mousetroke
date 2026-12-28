@@ -48,6 +48,8 @@ Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `ed
 
 `settings.trail.gray_unmatched` est un booléen valant `false` par défaut : avec `true`, la traînée est grise tant qu’elle ne correspond à aucun geste, puis reprend la couleur configurée. Dans les préférences, l’option s’appelle **Apparence → Traînée → Gris si non reconnu**.
 
+`settings.trail.gradient` fait varier la couleur de la traînée le long du tracé : `"rainbow"` (arc-en-ciel) ou `"duo"` (deux couleurs) ; en l’absence de valeur ou avec toute autre valeur, la traînée est unie. Avec deux couleurs, elle passe de `color_normal` à `settings.trail.color_end` (`#RRGGBB`, `#FF4D8D` par défaut), puis revient, en boucle ; l’opacité vient de `color_normal`. Dans les préférences : **Apparence → Traînée → Couleur**. Les versions 0.4.14 et antérieures ignorent ces deux champs et les suppriment à l’enregistrement de la configuration.
+
 ## Exporter, importer et restaurer
 
 Sous **Importer et exporter → Fichier de configuration Mousetroke**, cliquez sur **Exporter…** et enregistrez une sauvegarde JSON.

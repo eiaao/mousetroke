@@ -20,6 +20,20 @@ const css = (c: string) => {
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
+/** 与引擎一致（mousetroke-core 的 gradient.rs、schema.rs）：渐变走完一圈的距离，双色缺省的第二种颜色。 */
+const CYCLE = 300;
+const COLOR_END = "#FF4D8D";
+
+/** 渐变一圈依次经过的颜色，等距排列、首尾相接；纯色时没有。 */
+function gradientStops(s: Settings["trail"]): string[] | null {
+  if (s.gradient === "rainbow") return RAINBOW;
+  if (s.gradient !== "duo") return null;
+  const first = splitColor(s.color_normal)[0];
+  return [first, colorEnd(s), first];
+}
+const colorEnd = (s: Settings["trail"]) => splitColor(s.color_end ?? COLOR_END)[0];
+const RAINBOW = ["#FF0000", "#FFFF00", "#00FF00", "#00FFFF", "#0000FF", "#FF00FF", "#FF0000"];
+
 type Change = (f: (s: Settings) => Settings, coalesce?: string) => void;
 
 // ---------------------------------------------------------------- 预览
@@ -58,6 +72,26 @@ function trailLayers(s: Settings["trail"], alpha: number): [number, number][] {
   });
 }
 
+/** SVG 没有沿路径的渐变：预览的轨迹只有横竖两段，各用一个从已画距离接着走的直线渐变。 */
+function LegGradients({ stops }: { stops: string[] }) {
+  return (
+    <defs>
+      {[0, L1].map((start, i) => {
+        const dir = [Math.sign(PATH[i + 1][0] - PATH[i][0]), Math.sign(PATH[i + 1][1] - PATH[i][1])];
+        const at = (d: number) => [PATH[i][0] + dir[0] * d, PATH[i][1] + dir[1] * d];
+        const [[x1, y1], [x2, y2]] = [at(-start), at(CYCLE - start)];
+        return (
+          <linearGradient key={i} id={`fb-leg${i}`} gradientUnits="userSpaceOnUse" x1={x1} y1={y1} x2={x2} y2={y2} spreadMethod="repeat">
+            {stops.map((c, k) => (
+              <stop key={k} offset={k / (stops.length - 1)} stopColor={c} />
+            ))}
+          </linearGradient>
+        );
+      })}
+    </defs>
+  );
+}
+
 /** 循环播放：画 ↓ 再 →，对上“关闭标签页”后松开。显示规则与引擎一致（engine.rs 的 show_live、end_visuals）。 */
 function Preview({ s }: { s: Settings }) {
   // 预览就是为了看动画，不跟随系统的“减弱动态效果”（Windows 关掉动画效果时 WebView 会报 reduce）
@@ -83,7 +117,9 @@ function Preview({ s }: { s: Settings }) {
 
   const [normalColor, trailAlpha] = splitColor(s.trail.color_normal);
   // 灰色与变灰时机和引擎一致（engine.rs 的 UNMATCHED_RGB、show_live）
-  const trailColor = s.trail.gray_unmatched && f.seg > 0 && !f.matched ? "#8C8C8C" : normalColor;
+  const gray = s.trail.gray_unmatched && f.seg > 0 && !f.matched;
+  const trailColor = gray ? "#8C8C8C" : normalColor;
+  const stops = gray ? null : gradientStops(s.trail);
   // 要保留手势名，或关掉“完成后淡出”时，引擎松开即清空轨迹
   const trailOpacity = !released ? 1 : names || !s.trail.fade_out ? 0 : Math.max(0, 1 - f.sinceRelease / FADE);
   const arrowText = f.seg === 0 ? "" : f.seg === 1 ? "↓" : "↓ →";
@@ -98,9 +134,19 @@ function Preview({ s }: { s: Settings }) {
         <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid meet">
           {showTrail && (
             <g className="fb-trail" opacity={trailOpacity} fill="none" stroke={trailColor} strokeLinecap="round" strokeLinejoin="round">
-              {trailLayers(s.trail, trailAlpha).map(([width, opacity]) => (
-                <polyline key={width} points={f.pts.map((p) => p.join(",")).join(" ")} strokeWidth={width} strokeOpacity={opacity} />
-              ))}
+              {stops && <LegGradients stops={stops} />}
+              {trailLayers(s.trail, trailAlpha).map(([width, opacity]) =>
+                stops ? (
+                  // 两段各用一个渐变；不透明度设在组上，拐角重叠处才不会变深
+                  <g key={width} strokeWidth={width} opacity={opacity}>
+                    {f.pts.slice(1).map((p, i) => (
+                      <polyline key={i} points={`${f.pts[i].join(",")} ${p.join(",")}`} stroke={`url(#fb-leg${i})`} />
+                    ))}
+                  </g>
+                ) : (
+                  <polyline key={width} points={f.pts.map((p) => p.join(",")).join(" ")} strokeWidth={width} strokeOpacity={opacity} />
+                ),
+              )}
             </g>
           )}
           <circle cx={tip[0]} cy={tip[1]} r={5} className="fb-cursor" opacity={released ? 0.35 : 1} />
@@ -199,12 +245,19 @@ function Stepper({ label, value, min, max, step, digits, unit, onChange }: { lab
   );
 }
 
+/** 颜色按钮上的样子：渐变只画一圈的前半，彩虹去掉重复的红色。 */
+function swatch(s: Settings["trail"]): string {
+  const stops = gradientStops(s);
+  return stops ? `linear-gradient(90deg, ${stops.slice(0, s.gradient === "duo" ? 2 : -1).join(", ")})` : css(s.color_normal);
+}
+
 const PRESETS = ["#00C2FF", "#2F80FF", "#8B5CF6", "#FF4D8D", "#FF8A00", "#FFC400", "#22C55E", "#FFFFFF"];
 
 /** 换颜色时就地替换工具条：常用色、自定义颜色、不透明度（#RRGGBBAA 的 AA）。换颜色不动不透明度，反过来也一样，撤销也各算一步。 */
-function Palette({ value, onChange, onClose }: { value: string; onChange: (color: string, part: "c" | "a") => void; onClose: () => void }) {
+function Palette({ value, onChange, onClose, trail, onGradient }: { value: string; onChange: (color: string, part: "c" | "a") => void; onClose: () => void; /** 只有轨迹能选渐变（#276）。 */ trail?: Settings["trail"]; onGradient: (patch: Partial<Settings["trail"]>, coalesce?: string) => void }) {
   const [rgb, a] = splitColor(value);
-  const custom = !PRESETS.includes(rgb.toUpperCase());
+  const solid = !trail || !gradientStops(trail);
+  const custom = solid && !PRESETS.includes(rgb.toUpperCase());
   const customLabel = t("ui.prefs.color_custom");
   const opacity = t("ui.prefs.opacity");
   return (
@@ -213,12 +266,30 @@ function Palette({ value, onChange, onClose }: { value: string; onChange: (color
         ‹ {t("ui.keys.done")}
       </button>
       {PRESETS.map((c) => (
-        <button key={c} type="button" className="fb-dot" aria-label={c} aria-pressed={rgb.toUpperCase() === c} style={{ background: c }} onClick={() => onChange(joinColor(c, a), "c")} />
+        <button key={c} type="button" className="fb-dot" aria-label={c} aria-pressed={solid && rgb.toUpperCase() === c} style={{ background: c }} onClick={() => onChange(joinColor(c, a), "c")} />
       ))}
       <span className={`fb-dot any ${custom ? "on" : ""}`} title={customLabel}>
         <span style={custom ? { background: rgb } : undefined} />
         <input type="color" value={rgb} aria-label={customLabel} onChange={(e) => onChange(joinColor(e.target.value, a), "c")} />
       </span>
+      {trail && (
+        <>
+          <span className="fb-sep" />
+          {(["rainbow", "duo"] as const).map((g) => {
+            const name = t(`ui.prefs.color_${g}`);
+            return <button key={g} type="button" className="fb-dot" aria-label={name} title={name} aria-pressed={trail.gradient === g} style={{ background: swatch({ ...trail, gradient: g }) }} onClick={() => onGradient({ gradient: g })} />;
+          })}
+          {trail.gradient === "duo" &&
+            ([
+              [t("ui.prefs.color_first"), rgb, (c: string) => onGradient({ color_normal: joinColor(c, a) }, "tf")],
+              [t("ui.prefs.color_second"), colorEnd(trail), (c: string) => onGradient({ color_end: c.toUpperCase() }, "te")],
+            ] as const).map(([name, color, set]) => (
+              <span key={name} className="fb-dot fb-end" title={name} style={{ background: color }}>
+                <input type="color" value={color} aria-label={name} onChange={(e) => set(e.target.value)} />
+              </span>
+            ))}
+        </>
+      )}
       <span className="fb-sep" />
       <label className="fb-alpha" title={opacity}>
         <span className="fb-text">{opacity}</span>
@@ -339,7 +410,7 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
           }}
         >
           {coloring ? (
-            <Palette value={color} onChange={(c, part) => (isTrail ? trail({ color_normal: c }, `t${part}`) : label({ color_normal: c }, `l${part}`))} onClose={closeColors} />
+            <Palette value={color} trail={isTrail ? s.trail : undefined} onGradient={trail} onChange={(c, part) => (isTrail ? trail(part === "a" ? { color_normal: c } : { color_normal: c, gradient: undefined }, `t${part}`) : label({ color_normal: c }, `l${part}`))} onClose={closeColors} />
           ) : (
             <>
               <input type="checkbox" className="switch small" aria-label={cur.aria} title={cur.aria} checked={cur.on} onChange={(e) => cur.set(e.target.checked)} />
@@ -351,7 +422,7 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
                   <Stepper label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} digits={0} unit="px" onChange={(v) => label({ font_size: v }, "lfs")} />
                 )}
                 <button type="button" className="fb-color" aria-label={`${cur.name} · ${t("ui.prefs.color")}`} title={t("ui.prefs.color")} onClick={() => setColoring(true)}>
-                  <span className="fb-swatch" style={{ background: css(color) }} />
+                  <span className="fb-swatch" style={{ background: isTrail ? swatch(s.trail) : css(color) }} />
                   <span className="fb-text">{t("ui.prefs.color")}</span>
                 </button>
                 {isTrail && !isMac() && <Chip label={t("ui.prefs.trail_glow")} checked={s.trail.glow ?? true} onChange={(v) => trail({ glow: v })} />}

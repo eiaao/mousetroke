@@ -27,6 +27,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
 use mousetroke_core::edge::{self, ScreenRect};
+use mousetroke_core::gradient;
 use mousetroke_core::matcher::{self, Trigger};
 use mousetroke_core::panel::{Panel, Row};
 use mousetroke_core::recognizer::{self, PathTracker, Segment};
@@ -392,6 +393,7 @@ impl Engine {
         self.overlay.set_color(&cfg.settings.trail.color_normal);
         self.overlay.set_width(cfg.settings.trail.width);
         self.overlay.set_glow(cfg.settings.trail.glow);
+        self.overlay.set_gradient(gradient::palette(&cfg.settings.trail), cfg.settings.trail.gray_unmatched);
         self.overlay.set_label_font_size(cfg.settings.label.font_size);
         self.cfg = cfg;
     }
@@ -485,6 +487,7 @@ impl Engine {
         crate::log!("显示器布局变化，重建覆盖层");
         if let Some(mut o) = self.host.new_canvas(&s.color_normal, s.width) {
             o.set_glow(s.glow);
+            o.set_gradient(gradient::palette(s), s.gray_unmatched);
             self.overlay = o;
         }
         self.refresh_screens();
@@ -1403,9 +1406,9 @@ impl Engine {
         if gray {
             // 手改的配置里颜色可以不带 #
             let alpha = s.color_normal.trim_start_matches('#').get(6..8).unwrap_or("FF");
-            self.overlay.recolor(&format!("{UNMATCHED_RGB}{alpha}"));
+            self.overlay.recolor(&format!("{UNMATCHED_RGB}{alpha}"), false);
         } else {
-            self.overlay.recolor(&s.color_normal);
+            self.overlay.recolor(&s.color_normal, true);
         }
     }
 

@@ -48,6 +48,8 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 
 `settings.trail.gray_unmatched` è booleano, con valore predefinito `false`: con `true` la scia è grigia finché non corrisponde a un gesto, poi riprende il colore configurato. Nelle preferenze l’opzione è **Aspetto → Scia → Grigia se non riconosciuta**.
 
+`settings.trail.gradient` fa cambiare colore alla scia lungo il percorso: `"rainbow"` (arcobaleno) o `"duo"` (due colori); se manca o ha un altro valore, la scia è a tinta unita. Con due colori va da `color_normal` a `settings.trail.color_end` (`#RRGGBB`, predefinito `#FF4D8D`) e ritorna, in ciclo; l’opacità è quella di `color_normal`. Nelle preferenze si trova in **Aspetto → Scia → Colore**. Le versioni 0.4.14 e precedenti ignorano entrambi i campi e li eliminano quando salvano la configurazione.
+
 ## Esportare, importare e ripristinare
 
 Sotto **Importa ed esporta → File di configurazione di Mousetroke**, clicca **Esporta…** e salva un backup JSON.

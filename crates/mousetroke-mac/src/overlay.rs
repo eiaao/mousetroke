@@ -3,6 +3,7 @@ use std::cell::Cell;
 use std::ptr;
 use std::time::{Duration, Instant};
 
+use mousetroke_core::gradient::{self, Palette};
 use mousetroke_engine::Canvas;
 use objc2::{
     define_class, msg_send, rc::Retained, runtime::Bool, MainThreadMarker, MainThreadOnly,
@@ -23,6 +24,8 @@ use geometry::{rgba, Rect};
 
 const FADE: Duration = Duration::from_millis(200);
 const MAX_SEGMENTS: usize = 8192;
+/// 渐变时一圈颜色分成多少组，每组一个图层。
+const GROUPS: usize = 96;
 thread_local! {
     static STARTS: Cell<usize> = const { Cell::new(0) };
     static LINES: Cell<usize> = const { Cell::new(0) };
@@ -81,14 +84,65 @@ fn color(value: &str) -> CFRetained<CGColor> {
     CGColor::new_generic_rgb(r, g, b, a)
 }
 
+/// 一块屏幕上的轨迹。纯色只有一个图层；渐变（#276）按颜色分组，每组一个图层，
+/// 各层画成不透明、由外层统一设不透明度，接头和自交处才不会叠深。
+struct Trail {
+    group: Retained<CALayer>,
+    layers: Vec<(Retained<CAShapeLayer>, CFRetained<CGMutablePath>)>,
+}
+
+impl Trail {
+    fn new(bounds: CGRect) -> Self {
+        let group = CALayer::layer();
+        group.setFrame(bounds);
+        let mut trail = Self { group, layers: Vec::new() };
+        trail.split(1, 1.0);
+        trail
+    }
+
+    /// 换成 `count` 个图层；颜色由之后的 [`Self::paint`] 设置。
+    fn split(&mut self, count: usize, scale: f64) {
+        for (layer, _) in self.layers.drain(..) {
+            layer.removeFromSuperlayer();
+        }
+        for _ in 0..count {
+            let layer = CAShapeLayer::layer();
+            layer.setFrame(self.group.bounds());
+            layer.setFillColor(None);
+            layer.setLineCap(ns_string!("round"));
+            layer.setLineJoin(ns_string!("round"));
+            layer.setContentsScale(scale);
+            self.group.addSublayer(&layer);
+            self.layers.push((layer, CGMutablePath::new()));
+        }
+    }
+
+    /// `palette` 为 `None` 时整条都用 `value` 的颜色；不透明度总是取自 `value`。
+    fn paint(&self, value: &str, palette: Option<&Palette>) {
+        let [r, g, b, a] = rgba(value);
+        let grouped = self.layers.len() > 1;
+        self.group.setOpacity(if grouped { a as f32 } else { 1.0 });
+        for (i, (layer, _)) in self.layers.iter().enumerate() {
+            let [r, g, b] = palette.map_or([r, g, b], |p| p[(i * 256 + 128) / GROUPS].map(|v| v as f64 / 255.0));
+            layer.setStrokeColor(Some(&CGColor::new_generic_rgb(r, g, b, if grouped { 1.0 } else { a })));
+        }
+    }
+
+    fn clear(&mut self) {
+        for (layer, path) in &mut self.layers {
+            layer.setPath(None);
+            *path = CGMutablePath::new();
+        }
+    }
+}
+
 struct ScreenWindow {
     window: Retained<OverlayWindow>,
     frame: Rect,
     root: Retained<CALayer>,
-    trail: Retained<CAShapeLayer>,
+    trail: Trail,
     pill: Retained<CALayer>,
     label: Retained<CATextLayer>,
-    path: CFRetained<CGMutablePath>,
     visible: bool,
 }
 
@@ -127,12 +181,8 @@ impl ScreenWindow {
         view.setLayer(Some(&root));
         view.setWantsLayer(true);
         window.setContentView(Some(&view));
-        let trail = CAShapeLayer::layer();
-        trail.setFrame(bounds);
-        trail.setFillColor(None);
-        trail.setLineCap(ns_string!("round"));
-        trail.setLineJoin(ns_string!("round"));
-        root.addSublayer(&trail);
+        let mut trail = Trail::new(bounds);
+        root.addSublayer(&trail.group);
         let pill = CALayer::layer();
         pill.setBackgroundColor(Some(&color("#14181cc8")));
         pill.setCornerRadius(9.0);
@@ -149,9 +199,10 @@ impl ScreenWindow {
         label.setTruncationMode(ns_string!("end"));
         pill.addSublayer(&label);
         let scale = screen.backingScaleFactor();
-        for layer in [&*root, &*trail, &*pill, &*label] {
+        for layer in [&*root, &*trail.group, &*pill, &*label] {
             layer.setContentsScale(scale);
         }
+        trail.split(1, scale);
         window.orderOut(None);
         Some(Self {
             window,
@@ -160,7 +211,6 @@ impl ScreenWindow {
             trail,
             pill,
             label,
-            path: CGMutablePath::new(),
             visible: false,
         })
     }
@@ -174,15 +224,14 @@ impl ScreenWindow {
 
     /// 只清内容，窗口留到 [`Overlay::hide_idle`] 再收起。
     fn clear(&mut self) {
-        clear_layers(&self.root, &self.trail, &self.pill);
-        self.path = CGMutablePath::new();
+        clear_layers(&self.root, &mut self.trail, &self.pill);
     }
 }
 
-fn clear_layers(root: &CALayer, trail: &CAShapeLayer, pill: &CALayer) {
+fn clear_layers(root: &CALayer, trail: &mut Trail, pill: &CALayer) {
     root.removeAllAnimations();
     root.setOpacity(1.0);
-    trail.setPath(None);
+    trail.clear();
     pill.setHidden(true);
 }
 
@@ -197,7 +246,17 @@ pub struct Overlay {
     windows: Vec<ScreenWindow>,
     virtual_rect: (i32, i32, i32, i32),
     previous: Option<(f64, f64)>,
+    /// 已画到的位置（上一段的中点）。
+    middle: Option<(f64, f64)>,
+    /// 沿轨迹渐变的颜色（#276）；`None` 为纯色。
+    gradient: Option<Box<Palette>>,
+    width: f64,
+    /// 本次已画的距离，及正在画的颜色组。
+    distance: f64,
+    group: usize,
     segments: usize,
+    /// 有新内容待提交的颜色组。
+    changed: [bool; GROUPS],
     dirty: bool,
     fade_pending: bool,
     fade_deadline: Option<Instant>,
@@ -226,7 +285,13 @@ impl Overlay {
                 union.h as i32,
             ),
             previous: None,
+            middle: None,
+            gradient: None,
+            width,
+            distance: 0.0,
+            group: 0,
             segments: 0,
+            changed: [false; GROUPS],
             dirty: false,
             fade_pending: false,
             fade_deadline: None,
@@ -240,7 +305,11 @@ impl Overlay {
 
     fn reset(&mut self) {
         self.previous = None;
+        self.middle = None;
+        self.distance = 0.0;
+        self.group = 0;
         self.segments = 0;
+        self.changed = [false; GROUPS];
         self.dirty = false;
         self.fade_pending = false;
         self.fade_deadline = None;
@@ -249,6 +318,36 @@ impl Overlay {
             screen.clear();
         }
         self.note_activity();
+    }
+
+    /// 渐变时把一段曲线切成约 3 点长的小段，各进所属颜色组的路径；分段与 Windows 相同。
+    fn add_colored(&mut self, from: (f64, f64), control: (f64, f64), to: (f64, f64)) {
+        let length = (control.0 - from.0).hypot(control.1 - from.1) + (to.0 - control.0).hypot(to.1 - control.1);
+        let steps = (length / 3.0).ceil().clamp(1.0, 48.0) as i32;
+        let mut a = from;
+        for i in 1..=steps {
+            let t = i as f64 / steps as f64;
+            let curve = |from: f64, control: f64, to: f64| {
+                (1.0 - t) * (1.0 - t) * from + 2.0 * (1.0 - t) * t * control + t * t * to
+            };
+            let b = (curve(from.0, control.0, to.0), curve(from.1, control.1, to.1));
+            let group = gradient::position(self.distance) as usize * GROUPS / 256;
+            for screen in &self.windows {
+                let path = Some(&*screen.trail.layers[group].1);
+                let (a, b) = (screen.frame.layer_point(a.0, a.1), screen.frame.layer_point(b.0, b.1));
+                // 安全：path 仅由主线程持有；null 表示不附加变换。
+                unsafe {
+                    if group != self.group {
+                        CGMutablePath::move_to_point(path, ptr::null(), a.0, a.1);
+                    }
+                    CGMutablePath::add_line_to_point(path, ptr::null(), b.0, b.1);
+                }
+            }
+            self.group = group;
+            self.changed[group] = true;
+            self.distance += (b.0 - a.0).hypot(b.1 - a.1);
+            a = b;
+        }
     }
 
     fn note_activity(&self) {
@@ -277,11 +376,29 @@ impl Overlay {
 
 impl Canvas for Overlay {
     fn set_color(&mut self, value: &str) {
+        self.recolor(value, true);
+    }
+
+    fn recolor(&mut self, value: &str, gradient: bool) {
         let _tx = Transaction::new();
-        let color = color(value);
+        let palette = self.gradient.as_deref().filter(|_| gradient);
         for screen in &self.windows {
-            screen.trail.setStrokeColor(Some(&color));
+            screen.trail.paint(value, palette);
         }
+    }
+
+    /// 新图层的颜色由下次手势开始时的 [`Self::set_color`] 设置。
+    fn set_gradient(&mut self, palette: Option<Box<Palette>>, _: bool) {
+        {
+            let _tx = Transaction::new();
+            let count = if palette.is_some() { GROUPS } else { 1 };
+            // 图层数没变就留着：热加载时可能还在淡出
+            for screen in self.windows.iter_mut().filter(|s| s.trail.layers.len() != count) {
+                screen.trail.split(count, screen.root.contentsScale());
+            }
+        }
+        self.gradient = palette;
+        self.set_width(self.width);
     }
 
     fn set_width(&mut self, width: f64) {
@@ -291,8 +408,9 @@ impl Canvas for Overlay {
         } else {
             3.0
         };
-        for screen in &self.windows {
-            screen.trail.setLineWidth(width);
+        self.width = width;
+        for (layer, _) in self.windows.iter().flat_map(|s| &s.trail.layers) {
+            layer.setLineWidth(width);
         }
     }
 
@@ -314,7 +432,7 @@ impl Canvas for Overlay {
         for screen in &self.windows {
             let (x, y) = screen.frame.layer_point(x as f64, y as f64);
             // 安全：path 仅由主线程持有；null 表示不附加变换。
-            unsafe { CGMutablePath::move_to_point(Some(&screen.path), ptr::null(), x, y) };
+            unsafe { CGMutablePath::move_to_point(Some(&screen.trail.layers[0].1), ptr::null(), x, y) };
         }
     }
 
@@ -332,22 +450,29 @@ impl Canvas for Overlay {
             previous.1 + (y as f64 - previous.1) * 0.55,
         );
         let midpoint = ((previous.0 + point.0) * 0.5, (previous.1 + point.1) * 0.5);
-        for screen in &self.windows {
-            let control = screen.frame.layer_point(previous.0, previous.1);
-            let to = screen.frame.layer_point(midpoint.0, midpoint.1);
-            // 安全：有效的独占主线程 path；控制点和终点均为窗口内逻辑坐标。
-            unsafe {
-                CGMutablePath::add_quad_curve_to_point(
-                    Some(&screen.path),
-                    ptr::null(),
-                    control.0,
-                    control.1,
-                    to.0,
-                    to.1,
-                )
-            };
+        let from = self.middle.unwrap_or(previous);
+        if self.gradient.is_some() {
+            self.add_colored(from, previous, midpoint);
+        } else {
+            self.changed[0] = true;
+            for screen in &self.windows {
+                let control = screen.frame.layer_point(previous.0, previous.1);
+                let to = screen.frame.layer_point(midpoint.0, midpoint.1);
+                // 安全：有效的独占主线程 path；控制点和终点均为窗口内逻辑坐标。
+                unsafe {
+                    CGMutablePath::add_quad_curve_to_point(
+                        Some(&screen.trail.layers[0].1),
+                        ptr::null(),
+                        control.0,
+                        control.1,
+                        to.0,
+                        to.1,
+                    )
+                };
+            }
         }
         self.previous = Some(point);
+        self.middle = Some(midpoint);
         self.segments += 1;
         self.dirty = true;
     }
@@ -370,9 +495,12 @@ impl Canvas for Overlay {
         let _tx = Transaction::new();
         if self.dirty {
             for screen in &mut self.windows {
-                screen.trail.setPath(Some(&screen.path));
+                for ((layer, path), _) in screen.trail.layers.iter().zip(self.changed).filter(|(_, changed)| *changed) {
+                    layer.setPath(Some(path));
+                }
                 screen.show();
             }
+            self.changed = [false; GROUPS];
             self.dirty = false;
         }
         if self.fade_pending {
@@ -471,7 +599,7 @@ mod tests {
     fn new_session_clears_interrupted_fade() {
         let _tx = Transaction::new();
         let root = CALayer::layer();
-        let trail = CAShapeLayer::layer();
+        let mut trail = Trail::new(CGRect::new(CGPoint::new(0.0, 0.0), CGSize::new(10.0, 10.0)));
         let pill = CALayer::layer();
         let path = CGMutablePath::new();
         // 安全：只创建一段测试路径，空变换指针表示恒等变换。
@@ -479,15 +607,15 @@ mod tests {
             CGMutablePath::move_to_point(Some(&path), ptr::null(), 1.0, 2.0);
             CGMutablePath::add_line_to_point(Some(&path), ptr::null(), 3.0, 4.0);
         }
-        trail.setPath(Some(&path));
+        trail.layers[0].0.setPath(Some(&path));
         root.setOpacity(0.0);
         root.addAnimation_forKey(
             &CABasicAnimation::animationWithKeyPath(Some(ns_string!("opacity"))),
             Some(ns_string!("fade")),
         );
         pill.setHidden(false);
-        clear_layers(&root, &trail, &pill);
-        assert!(trail.path().is_none());
+        clear_layers(&root, &mut trail, &pill);
+        assert!(trail.layers[0].0.path().is_none());
         assert_eq!(root.opacity(), 1.0);
         assert!(root.animationKeys().is_none_or(|keys| keys.is_empty()));
         assert!(pill.isHidden());
@@ -498,7 +626,13 @@ mod tests {
                 virtual_rect: (0, 0, 1, 1),
                 label_font_size: 24.0,
                 previous: None,
+                middle: None,
+                gradient: None,
+                width: 3.0,
+                distance: 0.0,
+                group: 0,
                 segments: 10,
+                changed: [false; GROUPS],
                 dirty: true,
                 fade_pending: pending,
                 fade_deadline: Some(Instant::now() + FADE),

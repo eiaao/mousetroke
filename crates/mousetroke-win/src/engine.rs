@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use mousetroke_core::gradient::Palette;
 use mousetroke_core::matcher;
 use mousetroke_core::presets::native::PreparedAction;
 use mousetroke_core::schema::{Action, Config, MouseButton};
@@ -26,9 +27,12 @@ impl Canvas for Overlay {
     fn set_color(&mut self, color: &str) {
         Overlay::set_color(self, color)
     }
-    fn recolor(&mut self, color: &str) {
+    fn recolor(&mut self, color: &str, gradient: bool) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 8);
-        Overlay::recolor(self, color)
+        Overlay::recolor(self, color, gradient)
+    }
+    fn set_gradient(&mut self, palette: Option<Box<Palette>>, recolors: bool) {
+        Overlay::set_gradient(self, palette, recolors)
     }
     fn set_width(&mut self, width_px: f64) {
         Overlay::set_width(self, width_px)
