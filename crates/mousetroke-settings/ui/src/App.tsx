@@ -61,7 +61,12 @@ export function App() {
 
   // 首帧渲染后再显示窗口，避免白屏闪烁
   useEffect(() => {
-    if (init || fatal) requestAnimationFrame(() => getCurrentWindow().show());
+    if (init || fatal) requestAnimationFrame(async () => {
+      const w = getCurrentWindow();
+      await w.show();
+      // 用手势打开时引擎不在前台，只 show 会被压在当前窗口后面（#298）
+      await w.setFocus();
+    });
   }, [init, fatal]);
 
   if (fatal) return <div className="fatal">{t("ui.app.fatal", { error: fatal })}</div>;

@@ -665,8 +665,11 @@ pub fn launch_app(
 
 /// 仅由预置打开应用的无参数路径调用。
 pub(crate) fn activate_app_by_identity(exe: &str) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, GWL_EXSTYLE, WS_EX_NOACTIVATE};
     let exe = expand_environment(exe);
     let running = crate::targeting::visible_windows().into_iter().find_map(|(hwnd, _)| {
+        // Tauri 等程序有带 WS_VISIBLE 的隐藏辅助窗口；主窗口最小化时它们排在前面，会被误当成主窗口
+        if unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } & WS_EX_NOACTIVATE.0 as isize != 0 { return None; }
         if !app_activation_class_eligible(&crate::targeting::class_name(hwnd)) { return None; }
         let mut pid = 0;
         unsafe { windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(hwnd, Some(&mut pid)); }
