@@ -1572,3 +1572,60 @@ test("send-keys and open actions share one quick row; only one form opens at a t
   assert.equal(row(), null);
   await view.close();
 });
+
+test("menu items show their action and keep their own expanded state through edits (#294)", async () => {
+  setup();
+  const item = (label, action) => ({ label, action });
+  const items = [
+    item("a", { type: "launch_app", exe: "C:\\x\\notepad++.exe" }),
+    item("b", { type: "key_sequence", keys: "" }),
+    item("c", { type: "shell", script: "" }),
+  ];
+  let store;
+  function Harness() {
+    store = useConfigStore({ scopes: [{ id: "g", bindings: [{ ...keys.newBinding(), draft: undefined, action: { type: "menu", columns: 1, items } }] }] });
+    return createElement(ActionEditor, {
+      action: store.config.scopes[0].bindings[0].action,
+      onChange: (action, key) => store.edit((c) => updateBinding(c, 0, 0, (b) => ({ ...b, action })), key),
+    });
+  }
+  const view = await mount(createElement(Harness));
+  const rows = () => [...view.el.querySelectorAll(".menu-item")];
+  const row = (label) => rows().find((r) => r.querySelector("input").value === label);
+  const line = (label) => row(label).querySelector(".menu-item-action");
+  const tool = (label, key) => row(label).querySelector(`[aria-label="${t(key)}"]`);
+  const opened = () => rows().filter((r) => {
+    const open = r.querySelector(".menu-item-action").getAttribute("aria-expanded") === "true";
+    assert.equal(r.querySelector(".menu-item-body").hidden, !open);
+    return open;
+  }).map((r) => r.querySelector("input").value);
+
+  assert.deepEqual(opened(), []);
+  assert.equal(line("a").textContent, `a ${t("action.launch_app")} · notepad++.exe`);
+  assert.equal(line("b").textContent, `b ${t("ui.actpick.unselected")}`);
+  assert.equal(line("c").textContent, `c ${t("action.shell")} · ${t("ui.list.not_set")}`);
+
+  await click(row("a").querySelector("input"));
+  assert.deepEqual(opened(), [], "点名称框不展开");
+  await click(row("b").querySelector(".menu-item-arrow"));
+  await click(line("c"));
+  await click(line("c"));
+  assert.deepEqual(opened(), ["b"]);
+
+  const added = t("ui.action.menu_item", { n: 4 });
+  await click(button(view.el, t("ui.action.add_menu_item")));
+  assert.deepEqual(opened(), ["b", added], "新项自动展开，已展开的不收起");
+  await click(tool("b", "ui.action.move_up"));
+  assert.deepEqual(opened(), ["b", added]);
+  await input(row("b").querySelector("input"), "b2");
+  await input(row("b2").querySelector(".keys-input input"), "^c");
+  assert.deepEqual(opened(), ["b2", added]);
+  assert.match(line("b2").textContent, /Ctrl/);
+  await click(tool("a", "ui.action.delete_item"));
+  assert.equal(document.activeElement, tool("c", "ui.action.delete_item"), "删除后焦点留在列表里");
+  assert.deepEqual(opened(), ["b2", added]);
+  await act(async () => store.undo());
+  assert.deepEqual(rows().map((r) => r.querySelector("input").value), ["b2", "a", "c", added]);
+  assert.deepEqual(opened(), ["b2", added]);
+  await view.close();
+});
