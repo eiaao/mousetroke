@@ -48,6 +48,8 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 `settings.trail.gray_unmatched` is a boolean, defaulting to `false`: with `true`, the trail is gray while it doesn’t match a gesture and returns to its configured color once it does. In Settings it is **Appearance → Trail → Gray until recognized**.
 
+`settings.trail.gradient` makes the trail change color along its path: `"rainbow"` or `"duo"` (two colors); if missing or any other value, the trail is a single color. Two colors goes from `color_normal` to `settings.trail.color_end` (`#RRGGBB`, default `#FF4D8D`) and back, repeating; opacity comes from `color_normal`. In Settings it is **Appearance → Trail → Color**. Versions 0.4.14 and earlier ignore both fields and drop them when saving the configuration.
+
 ## Export, import and restore
 
 Under **Import & export → Mousetroke config file**, click **Export…** and save a JSON backup.

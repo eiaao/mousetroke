@@ -48,6 +48,8 @@ Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=p
 
 `settings.trail.gray_unmatched` é booleano, com padrão `false`: com `true`, o rastro fica cinza enquanto não corresponde a um gesto e volta à cor configurada quando corresponde. Nas preferências, a opção é **Aparência → Rastro → Cinza até reconhecer**.
 
+`settings.trail.gradient` faz o rastro mudar de cor ao longo do percurso: `"rainbow"` (arco-íris) ou `"duo"` (duas cores); se faltar ou tiver outro valor, o rastro tem uma só cor. Com duas cores, vai de `color_normal` a `settings.trail.color_end` (`#RRGGBB`, padrão `#FF4D8D`) e volta, em ciclo; a opacidade vem de `color_normal`. Nas preferências, fica em **Aparência → Rastro → Cor**. As versões 0.4.14 e anteriores ignoram os dois campos e os descartam ao salvar a configuração.
+
 ## Exportar, importar e restaurar
 
 Em **Importar e exportar → Arquivo de configuração do Mousetroke**, clique em **Exportar…** e salve um backup JSON.

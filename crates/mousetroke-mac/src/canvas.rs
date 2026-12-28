@@ -1,9 +1,12 @@
 //! 输入回调只排队；窗口显示、文字测量和 Core Animation 事务全部延至绘制计时器。
+use mousetroke_core::gradient::Palette;
 use mousetroke_engine::Canvas;
 use std::collections::VecDeque;
 
 enum Command {
     Color(String),
+    Recolor(String, bool),
+    Gradient(Option<Box<Palette>>, bool),
     Width(f64),
     LabelFontSize(u32),
     Start(i32, i32),
@@ -48,6 +51,12 @@ impl Canvas for DeferredCanvas {
     fn set_color(&mut self, value: &str) {
         self.push(Command::Color(text(value)));
     }
+    fn recolor(&mut self, value: &str, gradient: bool) {
+        self.push(Command::Recolor(text(value), gradient));
+    }
+    fn set_gradient(&mut self, palette: Option<Box<Palette>>, recolors: bool) {
+        self.push(Command::Gradient(palette, recolors));
+    }
     fn set_width(&mut self, width: f64) {
         self.push(Command::Width(width));
     }
@@ -79,6 +88,8 @@ impl Canvas for DeferredCanvas {
         while let Some(command) = self.queue.pop_front() {
             match command {
                 Command::Color(value) => self.inner.set_color(&value),
+                Command::Recolor(value, gradient) => self.inner.recolor(&value, gradient),
+                Command::Gradient(palette, recolors) => self.inner.set_gradient(palette, recolors),
                 Command::Width(width) => self.inner.set_width(width),
                 Command::LabelFontSize(size) => self.inner.set_label_font_size(size),
                 Command::Start(x, y) => self.inner.start_session(x, y),
@@ -102,6 +113,12 @@ mod tests {
     impl Canvas for Probe {
         fn set_color(&mut self, _: &str) {
             self.0.borrow_mut().push("color");
+        }
+        fn recolor(&mut self, _: &str, _: bool) {
+            self.0.borrow_mut().push("recolor");
+        }
+        fn set_gradient(&mut self, _: Option<Box<Palette>>, _: bool) {
+            self.0.borrow_mut().push("gradient");
         }
         fn set_width(&mut self, _: f64) {
             self.0.borrow_mut().push("width");
@@ -141,9 +158,11 @@ mod tests {
         let mut canvas = DeferredCanvas::new(Box::new(Probe(calls.clone())));
         canvas.set_color("red");
         canvas.set_width(3.0);
+        canvas.set_gradient(None, false);
         canvas.set_label_font_size(32);
         canvas.start_session(1, 2);
         canvas.line_to(3, 4);
+        canvas.recolor("gray", false);
         canvas.draw_label("label", 1, 2, "white");
         canvas.fade_out();
         canvas.clear_label();
@@ -152,7 +171,7 @@ mod tests {
         canvas.tick_fade();
         assert_eq!(
             *calls.borrow(),
-            ["color", "width", "label-size", "start", "line", "label", "fade", "clear", "finish", "tick"]
+            ["color", "width", "gradient", "label-size", "start", "line", "recolor", "label", "fade", "clear", "finish", "tick"]
         );
         for i in 0..10_000 {
             canvas.line_to(i, i);

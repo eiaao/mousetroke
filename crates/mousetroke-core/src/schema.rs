@@ -6,6 +6,8 @@
 use serde::{Deserialize, Serialize};
 use serde::ser::SerializeStruct;
 
+use crate::gradient::Gradient;
+
 // ================================================================ 配置根
 
 /// config.json 根结构。
@@ -645,6 +647,19 @@ pub struct Trail {
     /// "#RRGGBBAA"（6 位视为不透明）。识别成功不另换颜色，
     /// 两个平台都只用这一种（旧配置里的 `color_matched` 解析时忽略）；未对上时变灰见 `gray_unmatched`。
     pub color_normal: String,
+    /// 沿轨迹渐变（#276）；默认纯色，不写出。不透明度始终取自 `color_normal`。
+    #[serde(skip_serializing_if = "Gradient::is_solid")]
+    pub gradient: Gradient,
+    /// 双色渐变的第二种颜色 "#RRGGBB"；没改过时不写出。
+    #[serde(skip_serializing_if = "is_default_color_end")]
+    pub color_end: String,
+}
+
+/// 与设置界面 Feedback.tsx 的 COLOR_END 一致。
+const DEFAULT_COLOR_END: &str = "#FF4D8D";
+
+fn is_default_color_end(color: &str) -> bool {
+    color == DEFAULT_COLOR_END
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -869,6 +884,8 @@ impl Default for Settings {
                 fade_out: true,
                 // #RRGGBBAA：亮青蓝
                 color_normal: "#00C2FFE0".into(),
+                gradient: Gradient::Solid,
+                color_end: DEFAULT_COLOR_END.into(),
             },
             label: Label {
                 show: true,
@@ -1666,6 +1683,20 @@ mod update_schema_tests {
         assert!(!old.settings.trail.gray_unmatched, "旧配置没有这一项时为关闭");
         cfg.settings.trail.gray_unmatched = true;
         assert!(Config::from_json(&cfg.to_json()).unwrap().settings.trail.gray_unmatched);
+    }
+
+    #[test]
+    fn trail_gradient_defaults_solid_unwritten_and_round_trips() {
+        let mut cfg = Config::default();
+        assert!(!cfg.to_json().contains("gradient") && !cfg.to_json().contains("color_end"), "默认纯色时不写出");
+        // 以后版本的新样式不能让整份配置打不开
+        for value in [r#""plasma""#, r#"{"colors":[]}"#] {
+            let newer = Config::from_json(&format!(r#"{{"settings":{{"trail":{{"width":4,"gradient":{value}}}}}}}"#)).unwrap();
+            assert_eq!((newer.settings.trail.gradient, newer.settings.trail.width), (Gradient::Solid, 4.0));
+        }
+        cfg.settings.trail.gradient = Gradient::Duo;
+        cfg.settings.trail.color_end = "#112233".into();
+        assert_eq!(Config::from_json(&cfg.to_json()).unwrap().settings.trail, cfg.settings.trail);
     }
 
     #[test]

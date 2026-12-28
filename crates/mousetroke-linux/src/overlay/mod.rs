@@ -12,6 +12,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use mousetroke_core::gradient::{self, Palette};
 use mousetroke_engine::Canvas;
 
 use crate::kwin::Screen;
@@ -26,8 +27,13 @@ const LINGER: Duration = Duration::from_secs(1);
 /// 要画的内容，与 Wayland 无关。
 #[derive(Default)]
 struct Scene {
-    segments: Vec<((f64, f64), (f64, f64))>,
+    /// 起点、终点，以及起点处已画的距离在颜色表里的位置。
+    segments: Vec<((f64, f64), (f64, f64), u8)>,
     color: [u8; 4],
+    /// 沿轨迹渐变的颜色（#276）；`None` 为纯色。
+    gradient: Option<Box<Palette>>,
+    /// 本次暂时换成了纯色（未识别时变灰）。
+    flat: bool,
     width: f64,
     glow: bool,
     label: Option<Placed>,
@@ -54,9 +60,14 @@ impl Scene {
         for y in t..b {
             pixels[y * width + l..y * width + r].fill(0);
         }
-        let pen = Pen::new(self.width * screen.scale, self.glow, self.color);
+        let mut pen = Pen::new(self.width * screen.scale, self.glow, self.color);
         let local = |(x, y): (f64, f64)| ((x - screen.x) * screen.scale, (y - screen.y) * screen.scale);
-        for (from, to) in &self.segments {
+        let palette = self.gradient.as_ref().filter(|_| !self.flat);
+        for (from, to, position) in &self.segments {
+            if let Some(palette) = palette {
+                let [r, g, b] = palette[*position as usize];
+                pen.color = [self.color[0], r, g, b];
+            }
             pen.stroke(pixels, width, clip, local(*from), local(*to));
         }
         if let Some(placed) = self.label.as_ref().filter(|p| p.screen == screen.name) {
@@ -94,6 +105,8 @@ pub struct Overlay {
     /// 上一个输入点（平滑曲线的控制点）与已画到的位置。
     previous: Option<(f64, f64)>,
     middle: Option<(f64, f64)>,
+    /// 本次已画的距离。
+    distance: f64,
     fade: u8,
     fade_at: Instant,
     empty_since: Option<Instant>,
@@ -112,6 +125,7 @@ impl Overlay {
             font_size: 24,
             previous: None,
             middle: None,
+            distance: 0.0,
             fade: 0,
             fade_at: Instant::now(),
             empty_since: None,
@@ -216,7 +230,7 @@ impl Overlay {
     }
 
     fn trail_area(&self) -> Option<Rect> {
-        self.scene.segments.iter().map(|(a, b)| self.segment_area(*a, *b)).reduce(Rect::union)
+        self.scene.segments.iter().map(|(a, b, _)| self.segment_area(*a, *b)).reduce(Rect::union)
     }
 
     fn segment_area(&self, a: (f64, f64), b: (f64, f64)) -> Rect {
@@ -240,12 +254,15 @@ impl Overlay {
     fn start(&mut self, x: i32, y: i32, color: [u8; 4]) {
         self.clear();
         self.scene.color = color; // 上次淡出时减过透明度
+        self.scene.flat = false;
         self.previous = Some((x as f64, y as f64));
+        self.distance = 0.0;
     }
 
-    /// 已画的轨迹和之后要画的都换成 `color`，立即重画。
-    fn recolor(&mut self, color: [u8; 4]) {
+    /// 已画的轨迹和之后要画的都换成 `color`，或恢复渐变，立即重画。
+    fn recolor(&mut self, color: [u8; 4], gradient: bool) {
         self.scene.color = color;
+        self.scene.flat = !gradient;
         if let Some(area) = self.trail_area() {
             self.damage(area);
         }
@@ -266,7 +283,8 @@ impl Overlay {
             let t = i as f64 / steps as f64;
             let curve = |from: f64, c: f64, to: f64| (1.0 - t) * (1.0 - t) * from + 2.0 * (1.0 - t) * t * c + t * t * to;
             let b = (curve(from.0, c.0, to.0), curve(from.1, c.1, to.1));
-            self.scene.segments.push((a, b));
+            self.scene.segments.push((a, b, gradient::position(self.distance)));
+            self.distance += (b.0 - a.0).hypot(b.1 - a.1);
             self.damage(self.segment_area(a, b));
             a = b;
         }
@@ -336,9 +354,12 @@ impl Canvas for Handle {
     fn set_color(&mut self, color: &str) {
         self.color = parse_color(color);
     }
-    fn recolor(&mut self, color: &str) {
+    fn recolor(&mut self, color: &str, gradient: bool) {
         self.set_color(color);
-        self.overlay.borrow_mut().recolor(self.color);
+        self.overlay.borrow_mut().recolor(self.color, gradient);
+    }
+    fn set_gradient(&mut self, palette: Option<Box<Palette>>, _: bool) {
+        self.overlay.borrow_mut().scene.gradient = palette;
     }
     fn set_width(&mut self, width_px: f64) {
         self.overlay.borrow_mut().scene.width = width_px;

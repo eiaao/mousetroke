@@ -1,3 +1,4 @@
+use mousetroke_core::gradient::Palette;
 use mousetroke_core::schema::{Action, MouseButton};
 use mousetroke_core::vars::Vars;
 
@@ -22,10 +23,11 @@ pub trait Canvas {
     /// 设置轨迹颜色；配置更新或捕获开始/结束时调用。
     fn set_color(&mut self, color: &str);
     /// 把本次已画的轨迹连同之后要画的都换成 `color`（#274）；输入回调调用，须快速返回。
-    /// 整条轨迹共用一个颜色的平台，设置颜色即可。
-    fn recolor(&mut self, color: &str) {
-        self.set_color(color);
-    }
+    /// `gradient` 为真时恢复 [`Self::set_gradient`] 的渐变（没设就是纯色），否则整条都用 `color`。
+    fn recolor(&mut self, color: &str, gradient: bool);
+    /// 设置沿轨迹渐变的颜色（#276），`None` 为纯色；不透明度仍取自轨迹颜色。配置更新时调用。
+    /// `recolors` 表示画的过程中可能换色，恢复渐变所需的内存在这里准备，不在输入回调里分配。
+    fn set_gradient(&mut self, palette: Option<Box<Palette>>, recolors: bool);
     /// 设置轨迹宽度；配置更新时调用。
     fn set_width(&mut self, width_px: f64);
     /// 设置轨迹是否带光晕（#269）；配置更新时调用。本来就只画纯色线的平台不用实现。

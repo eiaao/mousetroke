@@ -48,6 +48,8 @@ Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, w
 
 `settings.trail.gray_unmatched` ist ein boolescher Wert mit Standard `false`: Bei `true` ist die Spur grau, solange sie zu keiner Geste passt, und erhält danach wieder die eingestellte Farbe. In den Einstellungen heißt die Option **Erscheinungsbild → Spur → Grau, bis erkannt**.
 
+`settings.trail.gradient` lässt die Spur entlang ihres Verlaufs die Farbe wechseln: `"rainbow"` (Regenbogen) oder `"duo"` (zweifarbig); fehlt der Wert oder ist er unbekannt, bleibt die Spur einfarbig. Zweifarbig verläuft von `color_normal` zu `settings.trail.color_end` (`#RRGGBB`, Standard `#FF4D8D`) und wieder zurück, fortlaufend; die Deckkraft stammt aus `color_normal`. In den Einstellungen: **Erscheinungsbild → Spur → Farbe**. Version 0.4.14 und älter ignorieren beide Felder und verwerfen sie beim Speichern der Konfiguration.
+
 ## Exportieren, Importieren und Wiederherstellen
 
 Klicken Sie unter **Import und Export → Mousetroke-Konfigurationsdatei** auf **Exportieren…** und speichern Sie ein JSON-Backup.

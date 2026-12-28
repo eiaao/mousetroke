@@ -2444,12 +2444,18 @@ select.lang-select {
   background: var(--panel);
 }
 
-.fb-dot.any input {
+.fb-dot.any input,
+.fb-end input {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   opacity: 0;
+}
+
+/* 双色的两个取色框：方块，与旁边点一下就选中的圆点区分 */
+.fb-end {
+  border-radius: 7px;
 }
 
 .fb-alpha {
@@ -2498,6 +2504,15 @@ select.lang-select {
 
 .fb-bar[data-tight="3"] .fb-step-box button {
   width: 21px;
+}
+
+.fb-bar[data-tight="3"] .fb-dot {
+  width: 22px;
+  height: 22px;
+}
+
+.fb-bar[data-tight="3"] .fb-alpha input {
+  width: 60px;
 }
 
 /* 固定一行高，切换标签时下方不跳动 */
