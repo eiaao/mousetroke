@@ -31,7 +31,7 @@ Essayez le raccourci sur le clavier physique. Les touches sont envoyées à la f
 
 Les séquences de touches Mac sautent les jetons souris/molette, les jetons de touches média/volume, Insert, Print Screen, Break et F21–F24. Utilisez **Média et système** pour les actions média/volume. Les options non prises en charge sont marquées dans l’éditeur ; consultez aussi le journal.
 
-Ctrl+Alt+Suppr est une séquence d’attention sécurisée de Windows et ne peut pas être envoyé comme entrée synthétique ordinaire. Utilisez Ctrl+Shift+Esc pour le Gestionnaire des tâches, Win+L pour verrouiller, ou `shutdown /l` pour se déconnecter. Les détails sont dans la [syntaxe d’envoi de touches](key-sequences.md#pourquoi-ctrlaltsuppr-ne-peut-pas-être-envoyé).
+Ctrl+Alt+Suppr est une séquence d’attention sécurisée de Windows et ne peut pas être envoyé comme entrée synthétique ordinaire. Utilisez Ctrl+Shift+Esc pour le Gestionnaire des tâches, l’action **Verrouiller l’écran** pour verrouiller, ou `shutdown /l` pour se déconnecter. Les détails sont dans la [syntaxe d’envoi de touches](key-sequences.md#pourquoi-ctrlaltsuppr-ne-peut-pas-être-envoyé).
 
 ## La saisie IME ou la sortie de texte est incorrecte
 

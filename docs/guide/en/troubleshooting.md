@@ -31,7 +31,7 @@ Try the shortcut on the physical keyboard. Keys go to the window under the curso
 
 Mac key sequences skip mouse/wheel tokens, media/volume key tokens, Insert, Print Screen, Break and F21–F24. Use **Media & system** for media/volume actions. Unsupported options are marked in the editor; inspect the log too.
 
-Ctrl+Alt+Del is a Windows Secure Attention Sequence and cannot be sent as ordinary synthetic input. Use Ctrl+Shift+Esc for Task Manager, Win+L for locking, or `shutdown /l` to sign out. Details are in [send-keys syntax](key-sequences.md#why-ctrlaltdel-cannot-be-sent).
+Ctrl+Alt+Del is a Windows Secure Attention Sequence and cannot be sent as ordinary synthetic input. Use Ctrl+Shift+Esc for Task Manager, the **Lock screen** action for locking, or `shutdown /l` to sign out. Details are in [send-keys syntax](key-sequences.md#why-ctrlaltdel-cannot-be-sent).
 
 ## IME or text output is wrong
 

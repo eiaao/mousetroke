@@ -116,6 +116,8 @@ pub enum NativePreset {
     DateTime,
     CopyPlain,
     DisplayOff,
+    /// 锁屏（仅 Windows；其他平台用按键或命令）。
+    Lock,
     Sleep,
     TogglePause,
     Settings,
@@ -153,6 +155,8 @@ pub enum NativeAction {
     DateTime { pattern: String, method: TextMethod, paste_delay_ms: u32 },
     CopyPlain,
     DisplayOff,
+    /// 锁屏（仅 Windows）。
+    Lock,
     Sleep,
     TogglePause,
     Settings,
@@ -247,6 +251,7 @@ impl NativeAction {
             Self::DateTime { .. } => "text.datetime",
             Self::CopyPlain => "text.copy_plain",
             Self::DisplayOff => "system.display_off",
+            Self::Lock => "system.lock",
             Self::Sleep => "system.sleep",
             Self::TogglePause => "mousetroke.toggle_pause",
             Self::Settings => "mousetroke.settings",

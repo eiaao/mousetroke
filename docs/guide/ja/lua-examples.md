@@ -226,19 +226,19 @@ Windows は Ctrl+Shift+Esc を使います。Mac はバンドル ID でアクテ
 
 ## 画面をロックする
 
-目的：システムのショートカットで現在のセッションをロックします。
+目的：現在のセッションをロックします。
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac は Control+Command+Q、Windows は Win+L を使います。Ctrl+Alt+Del は通常のキー列として合成できません。
+Mac は Control+Command+Q を使い、Windows はシステムのロック機能を直接呼び出します。Ctrl+Alt+Del は通常のキー列として合成できません。
 
 ## 10 分間ジェスチャーを一時停止する
 

@@ -30,6 +30,7 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>, vars: &mous
         ),
         NativeAction::CopyPlain => preset_text::copy_plain(),
         NativeAction::DisplayOff => preset_power::display_off(),
+        NativeAction::Lock => preset_power::lock(),
         NativeAction::Sleep => preset_power::sleep(),
         NativeAction::TogglePause => {
             if crate::tray::post_engine_cmd(crate::tray::CMD_TOGGLE_PAUSE) {

@@ -31,7 +31,7 @@ Windows 從官方發布頁下載並驗證後，選「其他資訊 → 仍要執�
 
 Mac 按鍵序列會跳過滑鼠／滾輪、媒體／音量鍵、Insert、Print Screen、Break 和 F21–F24。媒體和音量請使用「媒體與系統」動作。不支援的選項會在編輯器提示，也應檢查日誌。
 
-Ctrl+Alt+Del 屬於 Windows 安全注意序列，普通模擬輸入不能傳送。可用 Ctrl+Shift+Esc 開啟工作管理員，Win+L 鎖定螢幕，或 `shutdown /l` 登出。詳見[按鍵語法](key-sequences.md#為什麼不能傳送-ctrlaltdel)。
+Ctrl+Alt+Del 屬於 Windows 安全注意序列，普通模擬輸入不能傳送。可用 Ctrl+Shift+Esc 開啟工作管理員，用預置動作「鎖定螢幕」鎖定，或 `shutdown /l` 登出。詳見[按鍵語法](key-sequences.md#為什麼不能傳送-ctrlaltdel)。
 
 ## 輸入法或輸出文字不正確
 

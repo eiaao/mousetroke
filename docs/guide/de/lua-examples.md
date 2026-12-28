@@ -226,19 +226,19 @@ Windows verwendet Strg+Umschalt+Esc. Der Mac startet Activity Monitor über die 
 
 ## Den Bildschirm sperren
 
-Ziel: die aktuelle Sitzung mit ihrem Systemkürzel sperren.
+Ziel: die aktuelle Sitzung sperren.
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Der Mac verwendet Control+Command+Q. Windows verwendet Win+L; Strg+Alt+Entf lässt sich nicht als gewöhnliche Tastenfolge synthetisieren.
+Der Mac verwendet Control+Command+Q. Windows ruft die Sperrfunktion des Systems direkt auf; Strg+Alt+Entf lässt sich nicht als gewöhnliche Tastenfolge synthetisieren.
 
 ## Gesten für zehn Minuten pausieren
 

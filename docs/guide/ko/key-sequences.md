@@ -108,11 +108,11 @@ Mac은 이 토큰을 파싱하지만 입력 실행 중 마우스와 휠 동작�
 | 화면 영역 캡처 | `#+s` | `#+4` |
 | 바탕 화면 표시 | `#d` | `{F11}` |
 | 작업 관리자 / Activity Monitor | `^+{ESC}` | 앱 열기 사용: `com.apple.ActivityMonitor` |
-| 화면 잠금 | `#l` | `^#q` |
+| 화면 잠금 | **화면 잠금** 동작 사용 | `^#q` |
 
 ## Ctrl+Alt+Del을 보낼 수 없는 이유
 
-Ctrl+Alt+Del은 Windows의 보안 주의 시퀀스(Secure Attention Sequence)입니다. Windows는 이 시퀀스에 대해 일반적인 합성 입력을 무시하므로 `^%{DEL}`로 그 보안 화면을 열 수 없습니다. 작업 관리자에는 `^+{ESC}`를, 잠금에는 `#l`을 사용하거나, 로그아웃(세션 종료)하려면 `shutdown /l`을 담은 **명령 실행** 동작을 사용하세요.
+Ctrl+Alt+Del은 Windows의 보안 주의 시퀀스(Secure Attention Sequence)입니다. Windows는 이 시퀀스에 대해 일반적인 합성 입력을 무시하므로 `^%{DEL}`로 그 보안 화면을 열 수 없습니다. 작업 관리자에는 `^+{ESC}`를, 잠금에는 **화면 잠금** 동작을 사용하거나, 로그아웃(세션 종료)하려면 `shutdown /l`을 담은 **명령 실행** 동작을 사용하세요.
 
 ## 제한과 플랫폼 참고 사항
 

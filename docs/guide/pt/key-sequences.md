@@ -108,11 +108,11 @@ Estes dependem das configurações de atalho do aplicativo de destino e do siste
 | Recortar região da tela | `#+s` | `#+4` |
 | Mostrar a área de trabalho | `#d` | `{F11}` |
 | Gerenciador de Tarefas / Monitor de Atividade | `^+{ESC}` | Usar Abrir um aplicativo: `com.apple.ActivityMonitor` |
-| Bloquear a tela | `#l` | `^#q` |
+| Bloquear a tela | Use a ação **Bloquear tela** | `^#q` |
 
 ## Por que Ctrl+Alt+Del não pode ser enviado
 
-Ctrl+Alt+Del é a Sequência de Atenção Segura do Windows. O Windows ignora entrada sintética comum para essa sequência, então `^%{DEL}` não consegue abrir essa tela de segurança. Use `^+{ESC}` para o Gerenciador de Tarefas, `#l` para bloquear, ou uma ação **Executar um comando** contendo `shutdown /l` para encerrar a sessão (o que encerra a sessão).
+Ctrl+Alt+Del é a Sequência de Atenção Segura do Windows. O Windows ignora entrada sintética comum para essa sequência, então `^%{DEL}` não consegue abrir essa tela de segurança. Use `^+{ESC}` para o Gerenciador de Tarefas, a ação **Bloquear tela** para bloquear, ou uma ação **Executar um comando** contendo `shutdown /l` para encerrar a sessão (o que encerra a sessão).
 
 ## Limites e observações por plataforma
 

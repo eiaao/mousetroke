@@ -108,11 +108,11 @@ Mac 能解析這些記號，但執行按鍵時會跳過滑鼠與滾輪動作，�
 | 區域螢幕擷取 | `#+s` | `#+4` |
 | 顯示桌面 | `#d` | `{F11}` |
 | 工作管理員／活動監視器 | `^+{ESC}` | 使用「開啟程式」：`com.apple.ActivityMonitor` |
-| 鎖定螢幕 | `#l` | `^#q` |
+| 鎖定螢幕 | 使用預置動作「鎖定螢幕」 | `^#q` |
 
 ## 為什麼不能傳送 Ctrl+Alt+Del
 
-Ctrl+Alt+Del 是 Windows 的安全注意序列（Secure Attention Sequence）。Windows 會忽略用於該序列的一般模擬輸入，所以 `^%{DEL}` 無法開啟安全介面。可用 `^+{ESC}` 開啟工作管理員，`#l` 鎖定螢幕；需要登出時，用「執行命令」執行 `shutdown /l`，它會結束目前的工作階段。
+Ctrl+Alt+Del 是 Windows 的安全注意序列（Secure Attention Sequence）。Windows 會忽略用於該序列的一般模擬輸入，所以 `^%{DEL}` 無法開啟安全介面。可用 `^+{ESC}` 開啟工作管理員，用預置動作「鎖定螢幕」鎖定；需要登出時，用「執行命令」執行 `shutdown /l`，它會結束目前的工作階段。
 
 ## 限制與平台說明
 

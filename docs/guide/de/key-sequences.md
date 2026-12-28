@@ -108,11 +108,11 @@ Diese hängen von den Kürzeleinstellungen der Zielanwendung und des Betriebssys
 | Screenshot-Bereich | `#+s` | `#+4` |
 | Desktop anzeigen | `#d` | `{F11}` |
 | Task-Manager / Activity Monitor | `^+{ESC}` | App öffnen verwenden: `com.apple.ActivityMonitor` |
-| Bildschirm sperren | `#l` | `^#q` |
+| Bildschirm sperren | Aktion **Bildschirm sperren** verwenden | `^#q` |
 
 ## Warum Strg+Alt+Entf nicht gesendet werden kann
 
-Strg+Alt+Entf ist die Secure-Attention-Sequence von Windows. Windows ignoriert gewöhnliche synthetische Eingaben für diese Folge, daher kann `^%{DEL}` diesen Sicherheitsbildschirm nicht öffnen. Verwenden Sie `^+{ESC}` für den Task-Manager, `#l` zum Sperren oder eine Aktion **Befehl ausführen** mit `shutdown /l` zum Abmelden (sie beendet die Sitzung).
+Strg+Alt+Entf ist die Secure-Attention-Sequence von Windows. Windows ignoriert gewöhnliche synthetische Eingaben für diese Folge, daher kann `^%{DEL}` diesen Sicherheitsbildschirm nicht öffnen. Verwenden Sie `^+{ESC}` für den Task-Manager, die Aktion **Bildschirm sperren** zum Sperren oder eine Aktion **Befehl ausführen** mit `shutdown /l` zum Abmelden (sie beendet die Sitzung).
 
 ## Grenzen und Plattformhinweise
 

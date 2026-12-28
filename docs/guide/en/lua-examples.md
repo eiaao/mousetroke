@@ -226,19 +226,19 @@ Windows uses Ctrl+Shift+Esc. Mac launches Activity Monitor by bundle ID.
 
 ## Lock the screen
 
-Purpose: lock the current session using its system shortcut.
+Purpose: lock the current session.
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac uses Control+Command+Q. Windows uses Win+L; Ctrl+Alt+Del cannot be synthesized as an ordinary key sequence.
+Mac uses Control+Command+Q. Windows calls the system lock function directly; Ctrl+Alt+Del cannot be synthesized as an ordinary key sequence.
 
 ## Pause gestures for ten minutes
 

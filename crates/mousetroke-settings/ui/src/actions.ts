@@ -211,7 +211,8 @@ export function presetSearchBlob(p: ActionPreset): string[] {
 export function matchPreset(p: ActionPreset, query: string): boolean {
   const q = normalizeQuery(query);
   if (!q) return true;
-  const keys = presetKeys(p);
+  // Windows 的锁屏不再靠发送按键，但用户仍会按熟悉的 Win+L 来找
+  const keys = presetKeys(p) ?? (p.id === "system.lock" && currentPlatform() === "windows" ? "#l" : undefined);
   const shortcut = shortcutIdentity(q);
   return presetSearchBlob(p).some((part) => matchText(part, q)) || (!!shortcut && !!keys && shortcutIdentities(keys).includes(shortcut));
 }

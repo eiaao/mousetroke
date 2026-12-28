@@ -226,19 +226,19 @@ Windows 使用 Ctrl+Shift+Esc；Mac 按 bundle id 启动活动监视器。
 
 ## 锁屏
 
-用途：使用系统快捷键锁定当前会话。
+用途：锁定当前会话。
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac 是 Control+Command+Q，Windows 是 Win+L。Ctrl+Alt+Del 不能作为普通模拟按键序列发送。
+Mac 是 Control+Command+Q，Windows 直接调用系统的锁屏功能。Ctrl+Alt+Del 不能作为普通模拟按键序列发送。
 
 ## 暂停十分钟
 

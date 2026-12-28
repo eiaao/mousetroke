@@ -226,19 +226,19 @@ Windows는 Ctrl+Shift+Esc를 사용합니다. Mac은 번들 ID로 Activity Monit
 
 ## 화면 잠금
 
-목적: 시스템 단축키로 현재 세션을 잠급니다.
+목적: 현재 세션을 잠급니다.
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac은 Control+Command+Q를 사용합니다. Windows는 Win+L을 사용하며, Ctrl+Alt+Del은 일반 키 시퀀스로 합성할 수 없습니다.
+Mac은 Control+Command+Q를 사용합니다. Windows는 시스템의 잠금 기능을 직접 호출하며, Ctrl+Alt+Del은 일반 키 시퀀스로 합성할 수 없습니다.
 
 ## 10분 동안 제스처 일시 정지
 

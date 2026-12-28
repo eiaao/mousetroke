@@ -613,6 +613,13 @@ test("shortcut matching compares complete modifier sets and main keys (UI 2)", (
   assert.equal(actions.matchPreset(shifted, "#5"), false);
 });
 
+test("lock screen is still found by Win+L on Windows (#291)", () => {
+  setup();
+  const lock = { ...actions.findPreset("browser.close_tab"), id: "system.lock", aliases_key: "preset.action.system.lock.aliases", windows: { status: "implemented", value: { type: "native", value: { type: "lock" } } } };
+  for (const query of ["win+l", "#l"]) assert.equal(actions.matchPreset(lock, query), true);
+  assert.equal(actions.matchPreset(lock, "ctrl+l"), false);
+});
+
 test("initialId and row activation merge existing params over defaults (C3)", async () => {
   setup();
   const current = { type: "preset", id: "text.type", params: { text: "my current text" } };

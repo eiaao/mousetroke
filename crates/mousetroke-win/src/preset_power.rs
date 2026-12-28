@@ -84,6 +84,11 @@ pub fn display_off() -> Result<(), String> {
     .map_err(|e| format!("Post display-off request: {e}"))
 }
 
+/// 锁屏。模拟 Win+L 不可靠，失败也无从得知（#291）。
+pub fn lock() -> Result<(), String> {
+    unsafe { windows::Win32::System::Shutdown::LockWorkStation() }.map_err(|e| format!("Lock screen: {e}"))
+}
+
 pub fn sleep() -> Result<(), String> {
     static SLEEP_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _lock = SLEEP_LOCK
