@@ -47,3 +47,6 @@ objc2-core-foundation = { version = "=0.3.2", default-features = false, features
 
 [target.'cfg(target_os = "linux")'.dependencies]
 mousetroke-linux = { path = "../mousetroke-linux" }
+gtk = "0.19"
+tokio = { version = "1", features = ["signal"] }
+webkit2gtk = { version = "3.1", features = ["v2_34"] }
