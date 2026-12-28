@@ -678,6 +678,8 @@
   "ui.list.fullscreen_state_allow": "keep enabled",
   "ui.prefs.drag_timeout": "Hold-still time before treating it as a click",
   "ui.prefs.drag_timeout_help": "If the mouse button is held without moving for this long, it counts as a normal right-click / drag.",
+  "ui.prefs.stall_cancel": "Pause mid-gesture before it cancels",
+  "ui.prefs.stall_cancel_help": "Once the trail appears, holding still for this long cancels the gesture, just like pressing Esc.",
   "ui.prefs.long_press": "Side button long-press time",
   "ui.prefs.long_press_help": "Holding a side button still for at least this long before releasing counts as a long press.",
   "ui.prefs.stroke_px": "Stroke sensitivity",

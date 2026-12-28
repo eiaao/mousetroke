@@ -42,6 +42,8 @@ data=data
 
 `settings.scribble_bomb` 为布尔值，缺省为 `true`：手势超过 50 段被取消时在光标处扔一颗炸弹（30 秒内最多一次，前台全屏时不扔）。
 
+`settings.stall_cancel_ms` 为毫秒数，缺省为 `10000`：轨迹出现后停住不动达到这段时间，就取消这次手势。对应“偏好设置 → 画到一半停住多久取消”。设为 `0` 可关闭，只能在配置文件里改。
+
 `settings.mac_reverse_wheel` 为布尔值，缺省为 `false`，仅 macOS 生效：反转普通鼠标滚轮的竖直方向，滚轮手势也随之反转；触控板和 Magic Mouse 不变。对应“偏好设置 → 反转鼠标滚轮方向”。
 
 `settings.trail.glow` 为布尔值，缺省为 `true`，仅 Windows 生效：设为 `false` 时去掉轨迹外围的光晕，只画设定粗细的纯色线。对应“偏好设置 → 外观 → 轨迹 → 光晕”。

@@ -42,6 +42,8 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 
 `settings.scribble_bomb` è booleano, con valore predefinito `true`: quando un gesto supera i 50 segmenti e viene annullato, una bomba viene lanciata sul cursore (al massimo una volta ogni 30 secondi e mai con un’app a schermo intero in primo piano).
 
+`settings.stall_cancel_ms` è un tempo in millisecondi, con valore predefinito `10000`: quando compare la scia, restare fermi per questo tempo annulla il gesto. Nelle preferenze l’opzione è **Pausa a metà gesto prima di annullarlo**. Con `0` si disattiva; è possibile solo nel file di configurazione.
+
 `settings.mac_reverse_wheel` è booleano, con valore predefinito `false`, e ha effetto solo su macOS: inverte lo scorrimento verticale delle normali rotelle del mouse e anche i gesti con la rotella; trackpad e Magic Mouse restano invariati. Nelle preferenze l’opzione è **Inverti la direzione della rotella del mouse**.
 
 `settings.trail.glow` è booleano, con valore predefinito `true`, e ha effetto solo su Windows: con `false` l’alone attorno alla scia sparisce e viene disegnata solo una linea uniforme dello spessore configurato. Nelle preferenze l’opzione è **Aspetto → Scia → Alone**.

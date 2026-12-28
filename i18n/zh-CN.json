@@ -678,6 +678,8 @@
   "ui.list.fullscreen_state_allow": "保持启用",
   "ui.prefs.drag_timeout": "按住多久不动算普通点击",
   "ui.prefs.drag_timeout_help": "按下鼠标键后在这段时间内没有移动，就当作正常的右键/拖拽。",
+  "ui.prefs.stall_cancel": "画到一半停住多久取消",
+  "ui.prefs.stall_cancel_help": "轨迹出现后停住不动达到这段时间，就取消这次手势，和按 Esc 一样。",
   "ui.prefs.long_press": "侧键长按时长",
   "ui.prefs.long_press_help": "侧键按住不动超过这段时间再松开，算长按。",
   "ui.prefs.stroke_px": "笔画灵敏度",

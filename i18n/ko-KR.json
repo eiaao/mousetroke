@@ -661,6 +661,8 @@
   "ui.list.fullscreen_state_allow": "활성 상태 유지",
   "ui.prefs.drag_timeout": "움직이지 않고 있을 때 클릭으로 취급하는 시간",
   "ui.prefs.drag_timeout_help": "이 시간 동안 버튼을 누른 채 움직이지 않으면 일반 오른쪽 클릭·끌기로 취급합니다.",
+  "ui.prefs.stall_cancel": "그리다가 멈춘 뒤 취소까지의 시간",
+  "ui.prefs.stall_cancel_help": "궤적이 나타난 뒤 이 시간 동안 움직이지 않으면 Esc를 누른 것처럼 제스처를 취소합니다.",
   "ui.prefs.long_press": "측면 버튼 길게 누르기 시간",
   "ui.prefs.long_press_help": "측면 버튼을 움직이지 않고 이 시간 이상 누른 뒤 떼면 길게 누르기로 인식합니다.",
   "ui.prefs.stroke_px": "획 감도",

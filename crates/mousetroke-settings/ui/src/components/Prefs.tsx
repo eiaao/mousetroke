@@ -159,6 +159,16 @@ export function Prefs({
           onChange={(v) => onChange((x) => ({ ...x, drag_timeout_ms: v }), "drag")}
         />
         <Slider
+          label={t("ui.prefs.stall_cancel")}
+          help={t("ui.prefs.stall_cancel_help")}
+          value={(s.stall_cancel_ms ?? 10000) / 1000}
+          min={1}
+          max={10}
+          step={0.5}
+          unit=" s"
+          onChange={(v) => onChange((x) => ({ ...x, stall_cancel_ms: v * 1000 }), "stall")}
+        />
+        <Slider
           label={t("ui.prefs.long_press")}
           help={t("ui.prefs.long_press_help")}
           value={s.long_press_ms ?? 500}

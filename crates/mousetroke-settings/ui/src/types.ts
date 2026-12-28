@@ -241,6 +241,8 @@ export interface Settings {
   drag_timeout_hint: boolean;
   /** 没写时引擎按 500ms（默认值不写出）。 */
   long_press_ms?: number;
+  /** 画出轨迹后停住不动超过此时间就取消手势。没写时按 10000ms（默认值不写出），0 = 关闭。 */
+  stall_cancel_ms?: number;
   min_stroke_px: number;
   pause_hotkey: string;
   /** 忽略键（#249）：不分左右的修饰键码，按住时按下鼠标键不触发手势。缺省 = 无。 */

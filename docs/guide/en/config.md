@@ -42,6 +42,8 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 `settings.scribble_bomb` is a boolean, defaulting to `true`: when a gesture passes 50 segments and is canceled, a bomb is thrown at the cursor (at most once every 30 seconds, never while a full-screen app is in front).
 
+`settings.stall_cancel_ms` is a time in milliseconds, defaulting to `10000`: once the trail appears, holding still for this long cancels the gesture. In Settings it is **Pause mid-gesture before it cancels** under Preferences. Set it to `0` to turn this off; that is only possible in the config file.
+
 `settings.mac_reverse_wheel` is a boolean, defaulting to `false`, and only takes effect on macOS: it reverses vertical scrolling for regular mouse wheels, and wheel gestures along with it; trackpads and Magic Mouse stay the same. In Settings it is **Reverse mouse wheel direction** under Preferences.
 
 `settings.trail.glow` is a boolean, defaulting to `true`, and only takes effect on Windows: `false` removes the glow around the trail and draws just a plain line at the configured width. In Settings it is **Appearance → Trail → Glow**.

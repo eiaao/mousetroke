@@ -579,6 +579,9 @@ pub struct Settings {
     /// 侧键按住不动至少这么久(ms)再松开算长按（#209）。默认值不写出。
     #[serde(skip_serializing_if = "is_default_long_press")]
     pub long_press_ms: u32,
+    /// 画出轨迹后停住不动超过此时间(ms)就取消这次手势（#246、#284）。默认值不写出；0 = 关闭，只能手改配置。
+    #[serde(skip_serializing_if = "is_default_stall_cancel")]
+    pub stall_cancel_ms: u32,
     /// 轨迹最小识别距离(px)。
     pub min_stroke_px: u32,
     /// 暂停/恢复热键（keyseq 语法）。
@@ -610,6 +613,12 @@ pub struct Settings {
 }
 
 pub const DEFAULT_LONG_PRESS_MS: u32 = 500;
+
+pub const DEFAULT_STALL_CANCEL_MS: u32 = 10_000;
+
+fn is_default_stall_cancel(ms: &u32) -> bool {
+    *ms == DEFAULT_STALL_CANCEL_MS
+}
 
 fn is_default_long_press(ms: &u32) -> bool {
     *ms == DEFAULT_LONG_PRESS_MS
@@ -866,6 +875,7 @@ impl Default for Settings {
             drag_timeout_ms: 500,
             drag_timeout_hint: true,
             long_press_ms: DEFAULT_LONG_PRESS_MS,
+            stall_cancel_ms: DEFAULT_STALL_CANCEL_MS,
             min_stroke_px: 30,
             pause_hotkey: "#({ESC})".into(),
             ignore_keys: Vec::new(),
@@ -1708,6 +1718,18 @@ mod update_schema_tests {
         assert!(!Config::from_json(&json).unwrap().settings.mac_reverse_wheel, "旧配置没有这一项时为关闭");
         cfg.settings.mac_reverse_wheel = true;
         assert!(Config::from_json(&cfg.to_json()).unwrap().settings.mac_reverse_wheel);
+    }
+
+    #[test]
+    fn stall_cancel_default_is_unwritten_and_other_values_round_trip() {
+        let mut cfg = Config::default();
+        let json = cfg.to_json();
+        assert!(!json.contains("stall_cancel_ms"), "默认值不写出");
+        assert_eq!(Config::from_json(&json).unwrap().settings.stall_cancel_ms, 10_000, "旧配置没有这一项时为 10 秒");
+        for ms in [0, 2000] {
+            cfg.settings.stall_cancel_ms = ms;
+            assert_eq!(Config::from_json(&cfg.to_json()).unwrap().settings.stall_cancel_ms, ms);
+        }
     }
 
     #[test]
