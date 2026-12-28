@@ -42,6 +42,8 @@ Cuando `mousetroke.ini` está junto a `mousetroke.exe` y contiene `edition=porta
 
 `settings.scribble_bomb` es booleano y su valor predeterminado es `true`: cuando un gesto supera los 50 segmentos y se cancela, se lanza una bomba en el cursor (como máximo una vez cada 30 segundos y nunca con una aplicación a pantalla completa en primer plano).
 
+`settings.stall_cancel_ms` es un tiempo en milisegundos y su valor predeterminado es `10000`: cuando aparece el rastro, quedarse quieto durante ese tiempo cancela el gesto. En las preferencias aparece como **Pausa a mitad del gesto antes de cancelarlo**. Con `0` se desactiva; solo se puede hacer en el archivo de configuración.
+
 `settings.mac_reverse_wheel` es booleano, su valor predeterminado es `false` y solo tiene efecto en macOS: invierte el desplazamiento vertical de las ruedas de ratón normales y también los gestos con la rueda; el trackpad y el Magic Mouse no cambian. En las preferencias aparece como **Invertir la dirección de la rueda del ratón**.
 
 `settings.trail.glow` es booleano, su valor predeterminado es `true` y solo tiene efecto en Windows: con `false` se quita el resplandor alrededor del rastro y solo se dibuja una línea lisa del grosor configurado. En las preferencias aparece como **Aspecto → Rastro → Resplandor**.

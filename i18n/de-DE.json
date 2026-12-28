@@ -678,6 +678,8 @@
   "ui.list.fullscreen_state_allow": "aktiv lassen",
   "ui.prefs.drag_timeout": "Wartezeit bis zur Behandlung als Klick",
   "ui.prefs.drag_timeout_help": "Bleibt die Maustaste so lange ohne Bewegung gedrückt, zählt sie als normaler Rechtsklick bzw. normales Ziehen.",
+  "ui.prefs.stall_cancel": "Pause mitten in der Geste bis zum Abbruch",
+  "ui.prefs.stall_cancel_help": "Sobald die Spur erscheint, bricht so langes Stillhalten die Geste ab, genau wie Esc.",
   "ui.prefs.long_press": "Langdruck-Zeit der Seitentasten",
   "ui.prefs.long_press_help": "Eine Seitentaste mindestens so lange ruhig halten und dann loslassen gilt als langer Druck.",
   "ui.prefs.stroke_px": "Empfindlichkeit der Zeichenfolge",

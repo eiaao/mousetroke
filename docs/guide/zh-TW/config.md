@@ -42,6 +42,8 @@ data=data
 
 `settings.scribble_bomb` 為布林值，預設為 `true`：手勢超過 50 段被取消時，在游標處丟一顆炸彈（30 秒內最多一次，前景為全螢幕程式時不丟）。
 
+`settings.stall_cancel_ms` 為毫秒數，預設為 `10000`：軌跡出現後停住不動達到這段時間，就取消這次手勢。對應「偏好設定 → 畫到一半停住多久取消」。設為 `0` 可關閉，只能在設定檔裡改。
+
 `settings.mac_reverse_wheel` 為布林值，預設為 `false`，僅 macOS 生效：反轉一般滑鼠滾輪的垂直方向，滾輪手勢也隨之反轉；觸控板和 Magic Mouse 不變。對應「偏好設定 → 反轉滑鼠滾輪方向」。
 
 `settings.trail.glow` 為布林值，預設為 `true`，僅 Windows 生效：設為 `false` 時去掉軌跡外圍的光暈，只畫設定粗細的純色線。對應「偏好設定 → 外觀 → 軌跡 → 光暈」。

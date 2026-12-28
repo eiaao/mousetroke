@@ -678,6 +678,8 @@
   "ui.list.fullscreen_state_allow": "mantener activos",
   "ui.prefs.drag_timeout": "Tiempo de espera antes de tratarlo como clic",
   "ui.prefs.drag_timeout_help": "Si mantienes el botón pulsado sin moverte durante este tiempo, cuenta como un clic o arrastre normales.",
+  "ui.prefs.stall_cancel": "Pausa a mitad del gesto antes de cancelarlo",
+  "ui.prefs.stall_cancel_help": "Cuando aparece el rastro, quedarse quieto durante este tiempo cancela el gesto, igual que pulsar Esc.",
   "ui.prefs.long_press": "Tiempo de pulsación larga del botón lateral",
   "ui.prefs.long_press_help": "Mantener quieto un botón lateral al menos este tiempo antes de soltarlo cuenta como pulsación larga.",
   "ui.prefs.stroke_px": "Sensibilidad del trazado",

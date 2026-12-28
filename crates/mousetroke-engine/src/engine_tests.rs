@@ -3197,3 +3197,126 @@ fn path_bounds_become_gesture_vars() {
     insert_path_bounds(&mut empty, &[]);
     assert!(empty.is_empty());
 }
+
+// ---------------------------------------------------------------- 画到一半停住就取消（#246、#284）
+
+fn stall_config(ms: u32, bindings: Vec<Binding>) -> Config {
+    let mut cfg = config(false);
+    cfg.settings.stall_cancel_ms = ms;
+    cfg.scopes[0].bindings.extend(bindings);
+    cfg
+}
+
+/// 停住 `ms` 后轮询一次；直接把计时起点往前拨，不真的等。
+fn stall(t: &mut T, ms: u64) {
+    if let Some(cap) = &mut t.e.capture {
+        cap.still.0 -= Duration::from_millis(ms);
+    }
+    t.e.toast_tick();
+}
+
+#[test]
+fn stalling_mid_stroke_cancels_like_escape() {
+    let mut t = T::with_config(stall_config(2000, vec![]));
+    t.down(B::Right);
+    t.drag(960, 700);
+    stall(&mut t, 1900);
+    assert_eq!(t.e.capture.as_ref().unwrap().state, CaptureState::Active, "没到时间不取消");
+    stall(&mut t, 200);
+    assert!(t.log.borrow().finishes > 0 && t.log.borrow().shown.is_none(), "轨迹和提示立即消失");
+    t.drag(960, 900);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert!(t.executed().is_empty() && t.replays().is_empty(), "不执行，也不弹右键菜单");
+    t.down(B::Right);
+    t.drag(960, 1050);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["down"], "下一次手势照常");
+}
+
+#[test]
+fn stall_is_also_checked_on_release_between_polls() {
+    let mut t = T::with_config(stall_config(2000, vec![]));
+    t.down(B::Right);
+    t.drag(960, 700);
+    t.e.capture.as_mut().unwrap().still.0 -= Duration::from_millis(2100);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert!(t.executed().is_empty() && t.replays().is_empty());
+}
+
+#[test]
+fn real_movement_and_keys_restart_the_stall_clock_but_jitter_does_not() {
+    let mut t = T::with_config(stall_config(2000, vec![]));
+    let active = |t: &T| t.e.capture.as_ref().unwrap().state == CaptureState::Active;
+    t.down(B::Right);
+    t.drag(960, 700);
+    stall(&mut t, 1500);
+    t.drag(960, 730);
+    stall(&mut t, 1500);
+    assert!(active(&t), "移动后重新计时");
+    t.wheel(-1);
+    stall(&mut t, 1500);
+    assert!(active(&t), "滚轮后重新计时");
+    t.key(0x4B);
+    stall(&mut t, 1500);
+    assert!(active(&t), "按键后重新计时");
+    for i in 0..10 {
+        t.to(960 + i % 2 * 3, 730);
+    }
+    stall(&mut t, 600);
+    assert!(!active(&t), "手抖几个像素不续命");
+}
+
+#[test]
+fn stall_cancel_defaults_to_ten_seconds_and_zero_turns_it_off() {
+    for (ms, wait, ran) in [(None, 9_000, true), (None, 10_100, false), (Some(0), 60_000, true)] {
+        let mut cfg = config(false);
+        if let Some(ms) = ms {
+            cfg.settings.stall_cancel_ms = ms;
+        }
+        let mut t = T::with_config(cfg);
+        t.down(B::Right);
+        t.drag(960, 700);
+        stall(&mut t, wait);
+        t.up(B::Right);
+        assert_eq!(t.executed().len(), ran as usize, "{ms:?} 停住 {wait}ms");
+    }
+}
+
+#[test]
+fn deliberate_holds_are_never_stall_cancelled() {
+    // 默认就生效：这些按住再久也不能取消
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("long", vec![X1, Step::LongPress]));
+    let mut t = T::with_config(cfg);
+    // 按住右键滚动：没画轨迹时不计时；滚过之后手抖出一小段也不取消
+    t.down(B::Right);
+    stall(&mut t, 60_000);
+    t.wheel(1);
+    t.drag(980, 540);
+    stall(&mut t, 60_000);
+    t.wheel(1);
+    t.up(B::Right);
+    assert_eq!(t.executed(), ["next_tab", "next_tab"]);
+    // 侧键长按：不动，或手抖出一小段
+    for x in [980, 1000] {
+        t.down(B::X1);
+        t.drag(x, 540);
+        t.e.capture.as_mut().unwrap().started -= Duration::from_secs(60);
+        stall(&mut t, 60_000);
+        t.up(B::X1);
+    }
+    assert_eq!(t.executed(), ["next_tab", "next_tab", "long", "long"]);
+    // 按住不动交还给程序拖拽：之后停多久都由程序处理
+    t.down(B::Right);
+    t.e.capture.as_mut().unwrap().started -= Duration::from_secs(1);
+    t.to(1001, 540);
+    t.drag(1100, 540);
+    stall(&mut t, 60_000);
+    assert_eq!(t.up(B::Right), Verdict::Pass);
+    // 贴着边缘但没按键：不计时
+    t.dwell(700, 0);
+    t.drag(800, 0);
+    stall(&mut t, 60_000);
+    t.wheel(-1);
+    assert_eq!(t.executed().last().unwrap(), "vol_up");
+}

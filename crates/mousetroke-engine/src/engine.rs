@@ -129,6 +129,8 @@ struct Capture {
     moved: bool,
     /// 已移动到足以显示轨迹（最小识别距离的一半）。
     show_trail: bool,
+    /// 停住不动从何时、何处算起（停顿取消用，#246）：离开该处超过点击容差，或有按键、滚轮时重新计时。
+    still: (Instant, (i32, i32)),
     state: CaptureState,
     /// 捕获期间执行过动作（连续滚轮等）→ 结束时不补发点击。
     consumed: bool,
@@ -511,6 +513,7 @@ impl Engine {
 
     /// Toast/标签到期轮询（托盘 WM_TIMER 驱动，250ms）。
     pub fn toast_tick(&mut self) {
+        self.cancel_if_stalled();
         let now = Instant::now();
         if self.capture.is_some() {
             self.active_at = Some(now);
@@ -564,6 +567,9 @@ impl Engine {
             return Verdict::Pass;
         }
         if matches!(ev, InputEvent::MouseDown { .. } | InputEvent::Wheel(_) | InputEvent::KeyDown(_)) {
+            if let Some(cap) = &mut self.capture {
+                cap.still.0 = Instant::now();
+            }
             self.resume_edge();
         }
         match ev {
@@ -690,6 +696,7 @@ impl Engine {
     }
 
     fn on_mouse_up(&mut self, btn: MouseButton) -> Verdict {
+        self.cancel_if_stalled(); // 轮询有间隔：到时后、轮询前就松开的也算取消
         if let Some(i) = self.swallowed_buttons.iter().position(|b| *b == btn) {
             self.swallowed_buttons.remove(i);
             return Verdict::Swallow;
@@ -806,6 +813,10 @@ impl Engine {
         let (dx, dy) = ((x - cap.origin.0).abs(), (y - cap.origin.1).abs());
         cap.moved |= dx > slop || dy > slop;
         cap.show_trail |= dx.max(dy) > trail_slop;
+        let (_, at) = cap.still;
+        if (x - at.0).abs().max((y - at.1).abs()) > slop {
+            cap.still = (Instant::now(), (x, y));
+        }
 
         match cap.trigger {
             Trigger::Button(_) => self.track(x, y, true),
@@ -888,17 +899,11 @@ impl Engine {
         }
         // 捕获中按 Esc：取消手势（不执行、不补发）
         if vk == 0x1B {
-            cap.state = CaptureState::Done;
-            cap.consumed = true;
-            if let Trigger::Edge(_) = cap.trigger {
-                if cap.held.is_empty() {
-                    self.end_edge_capture();
-                    return Verdict::Pass;
-                }
+            if matches!(cap.trigger, Trigger::Edge(_)) && cap.held.is_empty() {
+                self.end_edge_capture();
+                return Verdict::Pass;
             }
-            self.overlay.finish();
-            self.overlay.clear_label();
-            self.live_label = None;
+            self.discard_stroke();
             return Verdict::Swallow;
         }
         // 按下触发键前就按住的修饰键：按着不放的自动重复不算新的附加键
@@ -1150,6 +1155,7 @@ impl Engine {
             origin: (x, y),
             moved: false,
             show_trail: false,
+            still: (Instant::now(), (x, y)),
             state: CaptureState::Active,
             consumed: false,
             as_button: None,
@@ -1253,6 +1259,30 @@ impl Engine {
             crate::log!("悬浮按钮的笔画被打断，取消");
             self.abort_capture();
         }
+    }
+
+    /// 放弃画到一半的手势（Esc、停顿超时）：清掉轨迹和提示，不执行；触发键的抬起仍吞掉，不补发点击。
+    fn discard_stroke(&mut self) {
+        let Some(cap) = &mut self.capture else { return };
+        cap.state = CaptureState::Done;
+        cap.consumed = true;
+        self.overlay.finish();
+        self.overlay.clear_label();
+        self.live_label = None;
+    }
+
+    /// 画出轨迹后停住不动超过设定时间：取消这次手势（#246、#284）；0 = 关闭。
+    /// 这些按住不算停顿：滚轮已执行过动作（还可能接着滚）、侧键在等长按、贴着边缘但没按键。
+    fn cancel_if_stalled(&mut self) {
+        let ms = self.cfg.settings.stall_cancel_ms;
+        let Some(cap) = self.capture.as_ref().filter(|_| ms > 0) else { return };
+        let drawing = cap.state == CaptureState::Active && cap.show_trail && !cap.consumed
+            && (matches!(cap.trigger, Trigger::Button(_)) || !cap.held.is_empty());
+        if !drawing || cap.still.0.elapsed() < Duration::from_millis(ms as u64) || (cap.trace_at.is_none() && self.awaiting_long_press(cap)) {
+            return;
+        }
+        crate::log!("画手势途中停住超过 {ms}ms，已取消");
+        self.discard_stroke();
     }
 
     /// 超长笔画立即清除；已吞下的按键仍等到释放，避免把孤立的抬起交给应用。
