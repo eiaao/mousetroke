@@ -129,21 +129,22 @@ function Main({ init }: { init: InitState }) {
   type Follow = { scope?: string; exe?: string; sel?: string };
   const here = useRef<Follow>({});
   const follow = useRef<Follow | null>(null);
+  // 更新对话框打开期间整个界面不可操作（根节点 inert）：改了配置会丢，离开关于页对话框会消失。
+  // inert 管不到窗口级的快捷键和拖入，它们另外看这个标记
+  const [updateDialog, setUpdateDialog] = useState(false);
+  const updateDialogRef = useRef(updateDialog);
+  updateDialogRef.current = updateDialog;
+  useEffect(() => {
+    if (!updateDialog) return;
+    // 对话框关闭、界面恢复后，把焦点放回版本这一行
+    return () => document.querySelector<HTMLElement>(".update-check")?.focus();
+  }, [updateDialog]);
   // 没有可撤销／重做的内容时不记，否则会留到下一次修改时把页面拉回去
-  // 更新对话框显示期间不能撤销、重做或拖入程序：会改到后面的配置，或离开关于页使对话框消失
-  const updating = useRef(false);
-  const onUpdating = useCallback((on: boolean) => {
-    updating.current = on;
-    // 提示条在对话框上层，收起还带“撤销”的
-    if (on) setToast((t) => (t?.action ? null : t));
-  }, []);
   const undo = useCallback(() => {
-    if (updating.current) return;
     if (store.canUndo) follow.current = here.current;
     store.undo();
   }, [store.undo, store.canUndo]); // eslint-disable-line react-hooks/exhaustive-deps
   const redo = useCallback(() => {
-    if (updating.current) return;
     if (store.canRedo) follow.current = here.current;
     store.redo();
   }, [store.redo, store.canRedo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -369,6 +370,7 @@ function Main({ init }: { init: InitState }) {
   // ---- 全局快捷键：撤销/重做（文本框内交给原生）、Esc 关闭编辑面板
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (updateDialogRef.current) return;
       const el = e.target as HTMLElement;
       const typing = el.tagName === "INPUT" || el.tagName === "TEXTAREA";
       if (primaryModifier(e) && !typing) {
@@ -633,7 +635,7 @@ function Main({ init }: { init: InitState }) {
   useEffect(() => {
     const off = getCurrentWebview().onDragDropEvent(async (e) => {
       const p = e.payload;
-      if (updating.current) return;
+      if (updateDialogRef.current) return setDropping(false);
       if (p.type === "enter" || p.type === "over") setDropping(true);
       else if (p.type === "leave") setDropping(false);
       else if (p.type === "drop") {
@@ -648,7 +650,7 @@ function Main({ init }: { init: InitState }) {
           }
         }
         // 解析期间可能刚开始更新
-        if (updating.current) return;
+        if (updateDialogRef.current) return;
         if (ok.length) addAppsRef.current(ok);
         if (bad.length) notify(bad.length === 1 ? bad[0] : t("ui.drop.skipped", { count: bad.length }));
         else if (ok.length > 1) notify(t("ui.drop.added", { count: ok.length }));
@@ -942,7 +944,7 @@ function Main({ init }: { init: InitState }) {
   const conflictNames = sel != null ? (clash.get(sel) ?? []).map((j) => displayName(scope!.bindings[j].name, scope!.bindings[j].name_key)) : [];
 
   return (
-    <div className={`app ${binding || (view.kind === "gestures" && libSelected) ? "with-editor" : ""}`}>
+    <div className={`app ${binding || (view.kind === "gestures" && libSelected) ? "with-editor" : ""}`} inert={updateDialog}>
       <Sidebar
         scopes={config.scopes}
         view={view}
@@ -1068,7 +1070,7 @@ function Main({ init }: { init: InitState }) {
         {view.kind === "stats" && (
           <StatsPage config={config} onOpenBinding={(si, bi) => { setView({ kind: "scope", index: si }); openBinding(bi); }} />
         )}
-        {view.kind === "about" && <About engine={engine} onShowGuide={() => setGuide(true)} onBeforeUpdate={saveBeforeUpdate} onUpdating={onUpdating} notify={(tt) => notify(tt)} />}
+        {view.kind === "about" && <About engine={engine} onShowGuide={() => setGuide(true)} onBeforeUpdate={saveBeforeUpdate} onUpdateDialog={setUpdateDialog} notify={(tt) => notify(tt)} />}
         {view.kind === "data" && (
           <DataPage config={config} configPath={init.configPath} hasIncomplete={hasIncompleteStroke(config)} revision={store.revision} onReplace={replaceConfig} onReplaceDownloaded={replaceDownloaded} onChangeSettings={(f, k) => edit((c) => ({ ...c, settings: f(c.settings) }), k && `settings-${k}`)} notify={(tt) => notify(tt)} />
         )}

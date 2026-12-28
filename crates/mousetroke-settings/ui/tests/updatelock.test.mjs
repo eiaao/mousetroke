@@ -74,14 +74,24 @@ test("undo, redo and dropped apps are ignored while the update dialog is running
   await click(document.querySelector(".update-check"));
   await click(document.querySelector(".update-install"));
   await wait(20);
+  const app = document.querySelector(".app");
+  assert.ok(!app.hasAttribute("inert"));
+  // 开始更新时正拖着文件：离开后提示要消失
+  await drag("enter", ["test.second"]);
+  assert.ok(document.querySelector(".drop-overlay"));
   await send("update-progress", { phase: "connecting", mirror: false });
   assert.ok(dialog());
+  assert.ok(app.hasAttribute("inert"), "后面的界面不可操作");
+  assert.ok(!app.contains(dialog()), "对话框本身可以操作");
+  assert.ok(dialog().contains(document.activeElement));
+  await drag("leave");
+  assert.ok(!document.querySelector(".drop-overlay"), "拖入提示不残留");
   const before = saved;
   await key("z");
   await key("z", { shiftKey: true });
   await key("y");
   await drag("enter", ["test.second"]);
-  assert.equal(document.querySelector(".drop-overlay"), null, "不显示拖入提示");
+  assert.ok(!document.querySelector(".drop-overlay"), "不显示拖入提示");
   await drag("drop", ["test.second"]);
   await wait(450);
   assert.equal(saved, before, "更新期间配置不变");
@@ -90,8 +100,11 @@ test("undo, redo and dropped apps are ignored while the update dialog is running
 
   // 失败后恢复：撤销可用
   await act(async () => install.reject({ key: "update.error.network", params: {} }));
+  assert.ok(app.hasAttribute("inert"), "失败的对话框还开着");
   await click([...dialog().querySelectorAll("button")].find((b) => b.textContent === t("common.close")));
-  assert.equal(dialog(), null);
+  assert.ok(!dialog());
+  assert.ok(!app.hasAttribute("inert"), "关闭后恢复");
+  assert.ok(document.activeElement === document.querySelector(".update-check"), "焦点回到界面里");
   await key("z");
   await wait(450);
   assert.ok(!has("test.first"), "撤销恢复可用");
@@ -101,4 +114,15 @@ test("undo, redo and dropped apps are ignored while the update dialog is running
   await drag("drop", ["test.second"]);
   await wait(450);
   assert.ok(has("test.second"), "拖入恢复可用");
+
+  // 取消后同样恢复
+  await click(about());
+  await click(document.querySelector(".update-check"));
+  await click(document.querySelector(".update-install"));
+  await wait(20);
+  await send("update-progress", { phase: "connecting", mirror: false });
+  assert.ok(app.hasAttribute("inert"));
+  await act(async () => install.reject({ key: "update.error.cancelled", params: {} }));
+  assert.ok(!dialog());
+  assert.ok(!app.hasAttribute("inert"));
 });

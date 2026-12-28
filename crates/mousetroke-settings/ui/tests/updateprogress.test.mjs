@@ -37,7 +37,7 @@ async function mount(platform, { before = async () => true } = {}) {
   const el = document.createElement("div");
   document.body.append(el);
   const root = createRoot(el);
-  await act(async () => root.render(createElement(About, { engine: { running: true }, onShowGuide() {}, onBeforeUpdate: before, onUpdating() {}, notify: (m) => notices.push(m) })));
+  await act(async () => root.render(createElement(About, { engine: { running: true }, onShowGuide() {}, onBeforeUpdate: before, onUpdateDialog() {}, notify: (m) => notices.push(m) })));
   close = async () => { close = null; await act(async () => root.unmount()); el.remove(); };
   await click(el.querySelector(".update-check"));
   return { el, calls, notices, fail: (key) => act(async () => install.reject({ key, params: {} })) };
@@ -128,9 +128,30 @@ test("a failure names the step, reassures only before the swap, and can be retri
   assert.equal(dialog(), null);
 });
 
-test("the update does not start while changes cannot be saved", async () => {
-  const { el, calls } = await mount("macos", { before: async () => false });
+test("the update does not start while changes cannot be saved, and can be started afterwards", async () => {
+  let savable = false;
+  const { el, calls } = await mount("macos", { before: async () => savable });
   await click(el.querySelector(".update-install"));
   assert.ok(!calls.includes("install_update"));
-  assert.ok(el.querySelector(".update-install"));
+  savable = true;
+  await click(el.querySelector(".update-install"));
+  assert.equal(calls.filter((c) => c === "install_update").length, 1, "保存不了时标记要解除");
+});
+
+test("clicking update or retry twice while the save is pending starts one installation", async () => {
+  let saved;
+  const { el, calls, fail } = await mount("macos", { before: () => new Promise((resolve) => { saved = resolve; }) });
+  const installs = () => calls.filter((c) => c === "install_update").length;
+  const twice = async (b) => {
+    await click(b);
+    const first = saved;
+    await click(b);
+    await act(async () => { first(true); saved(true); });
+  };
+  await twice(el.querySelector(".update-install"));
+  assert.equal(installs(), 1);
+  await send({ phase: "connecting", mirror: false });
+  await fail("update.error.network");
+  await twice(button("ui.update.retry"));
+  assert.equal(installs(), 2);
 });

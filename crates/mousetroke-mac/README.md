@@ -402,8 +402,9 @@ Settings shows it in a dialog over the window. Download progress is sent at most
 the total comes from the asset's `size` in the release data and is display-only. Falling back
 to the mirror starts again from connecting. Connecting and downloading can be cancelled, which
 kills curl and waits for cleanup. Closing the settings window cancels the same way, or waits
-for an installation that is already past the download. ⌘Q exits immediately; the next update
-removes what it left behind. Unsaved settings are written before the update starts, and an
+for an installation that is already past the download. ⌘Q exits immediately: the next update
+only clears the leftover `.Mousetroke-update.app`, while temporary files in `$TMPDIR` or a
+mounted update image may remain and need manual cleanup. Unsaved settings are written before the update starts, and an
 unfinished gesture blocks it.
 
 The new binary starts a detached `update-relaunch` helper and acknowledges readiness

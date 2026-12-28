@@ -30,13 +30,13 @@ const KEY_LABELS = {
   kbd_esc: "ui.about.kbd_esc",
 } as const;
 
-export function About({ engine, onShowGuide, onBeforeUpdate, onUpdating, notify }: {
+export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, notify }: {
   engine: EngineStatus;
   onShowGuide: () => void;
   /** 更新会直接退出设置进程：先把没写盘的修改存掉；返回 false 时不开始更新。 */
   onBeforeUpdate: () => Promise<boolean>;
-  /** 进度对话框显示且更新还在进行时为 true：此时不能改配置，也不能离开这一页。 */
-  onUpdating: (updating: boolean) => void;
+  /** 进度对话框打开时为 true：后面的界面整体不可操作，也不能离开这一页。 */
+  onUpdateDialog: (open: boolean) => void;
   notify: (msg: string) => void;
 }) {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -76,14 +76,17 @@ export function About({ engine, onShowGuide, onBeforeUpdate, onUpdating, notify 
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
   // 后端真正开始后才能取消：重试时对话框先显示，太早取消会落空，更新照样继续
   const [canCancel, setCanCancel] = useState(false);
-  const updating = busy === "install" && progress !== null;
+  const dialogOpen = progress !== null;
   useEffect(() => {
-    onUpdating(updating);
-    return () => onUpdating(false);
-  }, [updating, onUpdating]);
+    onUpdateDialog(dialogOpen);
+    return () => onUpdateDialog(false);
+  }, [dialogOpen, onUpdateDialog]);
   const installUpdate = async () => {
-    if (!(await onBeforeUpdate())) return;
-    setBusy("install"); setError(null);
+    if (busy !== null) return;
+    // 先标记再等保存，免得连点两次发起两次安装
+    setBusy("install");
+    if (!(await onBeforeUpdate())) { setBusy(null); return; }
+    setError(null);
     // 从对话框重试：回到第一步，对话框不闪
     if (progress) setProgress({ phase: "connecting", mirror: false });
     setCanCancel(false);
