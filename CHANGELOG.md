@@ -2,6 +2,22 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.14 — 2026-12-27
+
+### English
+
+- New Linux trial version for Kubuntu 26.04 (Plasma 6.6 or later, Wayland, 64-bit), available as a deb package. It has fewer features than the Windows version. Once installed, any program run by users logged in at the computer can read the mouse and simulate mouse and keyboard input; removing the package revokes this. Thanks to @sigaccountXX. (#195)
+- New **Screenshot and pin to screen** action (Windows): draw a gesture around an area and release, and the area is pinned in place. To select the area yourself, change **Initial selection**. Thanks to @2010wukong. (#284)
+- If a mouse button has no available gestures in the current app, it now goes straight to the app: no trail is drawn, and right-dragging or scrolling while holding the right button works as usual. Thanks to @Ukiyo-E. (#283)
+- Fixed Mousetroke sometimes moving ahead of apps such as Quicker while running, which stopped their right-button long press from working (Windows). Thanks to @tangjyan. (#273)
+
+### 中文
+
+- 新增 Linux 试用版，支持 Kubuntu 26.04（Plasma 6.6 或更高、Wayland、64 位），提供 deb 安装包，功能比 Windows 版少。安装后，在这台电脑上登录的用户运行的任何程序都能读取鼠标、模拟鼠标和键盘输入；卸载后撤销。感谢 @sigaccountXX。（#195）
+- 新增动作“截图并钉在屏幕上”（Windows）：画完手势松开，圈出的范围就直接钉在原处。也可以把“初始选区”改为自己框选。感谢 @2010wukong。（#284）
+- 当前程序里某个鼠标键没有可用的手势时，这个键直接交给程序：不画轨迹，右键拖拽、按住右键滚动都照常使用。感谢 @Ukiyo-E。（#283）
+- 修复运行中有时会抢在 Quicker 等软件之前收到鼠标键，导致它们的长按右键失效的问题（Windows）。感谢 @tangjyan。（#273）
+
 ## 0.4.13 — 2026-12-26
 
 ### English
