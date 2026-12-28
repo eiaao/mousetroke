@@ -2,6 +2,24 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.15 — 2026-12-28
+
+### English
+
+- New **Rainbow** and **Two colors** trail colors under **Appearance → Trail**: the color changes along the line as you draw. The default is still a single color. Thanks to @meedfox. (#276)
+- New **Disabled mouse buttons** on app and group pages: selected buttons go straight to the app and never start a gesture. For example, keep the middle button free for rotating the view in CAD. Thanks to @T-Zphxlf. (#290)
+- In the **Show a menu** action, each menu item now shows an expand arrow and its current action, and newly added items open automatically. Thanks to @risk00. (#294)
+- Fixed **Lock screen** doing nothing, and links and web searches possibly not opening while Mousetroke is running as administrator (Windows). Thanks to @HughRyu. (#291)
+- Fixed Preferences sometimes opening behind other windows when opened with a gesture, and some minimized apps not being restored when you switch to them with a gesture (Windows). Thanks to @tangjyan. (#298)
+
+### 中文
+
+- “外观 → 轨迹”的颜色新增“彩虹”和“双色”，颜色会沿着画出的线条变化。默认仍是纯色。感谢 @meedfox。（#276）
+- 程序页和分组页新增“禁用的鼠标键”：选中的键直接交给程序，不触发手势。例如可以把中键留给 CAD 旋转视图。感谢 @T-Zphxlf。（#290）
+- “弹出菜单”动作的每个菜单项会显示展开箭头和当前动作，新添加的项自动展开。感谢 @risk00。（#294）
+- 修复“锁屏”没有反应，以及以管理员身份运行时可能打不开链接和网页搜索的问题（Windows）。感谢 @HughRyu。（#291）
+- 修复用手势打开设置时窗口有时被其他窗口挡住，以及用手势切换到某些已最小化的程序时没有还原的问题（Windows）。感谢 @tangjyan。（#298）
+
 ## 0.4.14 — 2026-12-27
 
 ### English
