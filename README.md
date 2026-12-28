@@ -5,7 +5,7 @@
 **Free, open-source mouse gestures for Windows and macOS (beta).** Hold the right button and draw — `←` goes
 back, `↓→` closes the tab, `↙` minimizes the window. Push the cursor into a screen corner for
 the Start menu, or scroll along the top edge to change the volume. A plain right-click still
-opens the context menu.
+opens the context menu. It uses about 19 MB of memory and almost no CPU when idle.
 
 **[Website](https://mousetroke.com/) · [Download](https://github.com/eiaao/mousetroke/releases/latest) · [简体中文](README.zh-CN.md)**
 
@@ -15,6 +15,8 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 
 ![Mousetroke settings: the Browsers app group with its own gestures](docs/images/settings-en.png)
 
+- Lightweight: about 19 MB of memory, and usually just a few MB in Task Manager; the gesture engine is written in Rust
+  with no browser engine, and the settings window only runs while it is open
 - About 50 built-in gestures, all editable; record your own by drawing it once
 - App groups: browsers, code editors, office and chat apps can each share one set of gestures,
   matched in the order app → group → all apps
@@ -30,7 +32,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Show or hide the trail, the direction arrows and the gesture name separately, with a live preview
 - [Experimental features](docs/guide/en/labs.md) include optional keystroke overlays and a desktop pet with interchangeable gear
 - Pauses automatically for fullscreen games, video and presentations, with global and per-app controls; `Win+Esc` pauses any time
-- About 19 MB of memory; a single exe (≈16 MB) or a portable zip; 11 interface languages
+- A single exe (≈22 MB) or a portable zip; 11 interface languages
 
 ## Install
 
