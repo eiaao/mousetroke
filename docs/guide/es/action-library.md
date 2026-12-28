@@ -54,7 +54,7 @@ Motores de «Reconocer texto»:
 
 El reconocimiento usa la imagen original, sin anotaciones. El resultado se ordena por líneas y se copia al portapapeles, y la notificación muestra el principio. Si no se reconoce texto o el motor no está disponible, el portapapeles no se modifica y solo aparece una notificación. Ni la imagen ni el texto reconocido se escriben en el registro.
 
-Una imagen fijada se queda donde estaba la captura y permanece después de cerrar la pantalla de captura; puedes fijar varias a la vez. Arrastra para mover, usa la rueda para ampliar o reducir, Ctrl+rueda para cambiar la opacidad, doble clic o Esc para cerrar y Ctrl+C para copiar; el menú contextual también ofrece Guardar como, Reconocer texto y Tamaño real.
+Una imagen fijada se queda donde estaba la captura y permanece después de cerrar la pantalla de captura; puedes fijar varias a la vez. Arrastra para mover, arrastra un borde o una esquina o usa la rueda para ampliar o reducir, Ctrl+rueda para cambiar la opacidad, doble clic o Esc para cerrar y Ctrl+C para copiar; el menú contextual también ofrece Guardar como, Reconocer texto y Tamaño real. Para mostrar solo una parte de la imagen, mantén pulsada Shift mientras arrastras un borde o una esquina, o elige Ajustar área visible en el menú contextual y luego arrastra; pulsa Enter o Esc o haz clic fuera de la imagen para terminar. El original se conserva: arrastra hacia fuera para recuperarlo o elige Mostrar imagen completa en el menú contextual. Copiar, Guardar como y Reconocer texto usan solo la parte visible.
 
 ## Catálogo
 

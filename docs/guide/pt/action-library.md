@@ -54,7 +54,7 @@ Mecanismos de “Reconhecer texto”:
 
 O reconhecimento usa a imagem original, sem anotações. O resultado é organizado por linhas e copiado para a área de transferência, e a notificação mostra o início. Se nenhum texto for reconhecido ou o mecanismo não estiver disponível, a área de transferência não é alterada e só aparece uma notificação. Nem a imagem nem o texto reconhecido são gravados no registro.
 
-Uma imagem fixada permanece no local da captura e continua depois que a tela de captura é fechada; você pode fixar várias ao mesmo tempo. Arraste para mover, use a roda para ampliar ou reduzir, Ctrl+roda para mudar a opacidade, clique duplo ou Esc para fechar e Ctrl+C para copiar; o menu de contexto também oferece Salvar como, Reconhecer texto e Tamanho real.
+Uma imagem fixada permanece no local da captura e continua depois que a tela de captura é fechada; você pode fixar várias ao mesmo tempo. Arraste para mover, arraste uma borda ou um canto ou use a roda para ampliar ou reduzir, Ctrl+roda para mudar a opacidade, clique duplo ou Esc para fechar e Ctrl+C para copiar; o menu de contexto também oferece Salvar como, Reconhecer texto e Tamanho real. Para mostrar só uma parte da imagem, segure Shift ao arrastar uma borda ou um canto, ou escolha Ajustar área visível no menu de contexto e depois arraste; pressione Enter ou Esc ou clique fora da imagem para terminar. O original é mantido: arraste para fora para recuperá-lo ou escolha Mostrar imagem completa no menu de contexto. Copiar, Salvar como e Reconhecer texto usam só a parte visível.
 
 ## Catálogo
 

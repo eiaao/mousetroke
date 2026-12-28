@@ -486,29 +486,33 @@ impl Session {
         if self.over_bar(p) {
             return IDC_ARROW;
         }
-        let resize = |Handle(x, y): Handle| match x * y {
-            _ if x == y && x == 0 => IDC_SIZEALL,
-            1 => IDC_SIZENWSE,
-            -1 => IDC_SIZENESW,
-            _ if x == 0 => IDC_SIZENS,
-            _ => IDC_SIZEWE,
-        };
         let text_tool = self.tool == Some(Tool::Text);
         match (self.mode, self.sel) {
-            (Mode::Grab { grip, moved: true, .. }, _) => resize(match grip {
+            (Mode::Grab { grip, moved: true, .. }, _) => handle_cursor(match grip {
                 Some(Grip::Box(h)) => h,
                 _ => Handle::MOVE,
             }),
             (Mode::Adjust { handle: Handle::MOVE, .. }, _) => IDC_SIZEALL,
             (Mode::Selected | Mode::Typing, Some(sel)) => match self.mark_at(p) {
-                Some((_, Some(Grip::Box(h)))) => resize(h),
+                Some((_, Some(Grip::Box(h)))) => handle_cursor(h),
                 Some(_) => IDC_SIZEALL,
                 None if text_tool && sel.contains(p) => IDC_IBEAM,
-                None if self.mode == Mode::Selected && self.tool.is_none() && self.marks.items.is_empty() => model::hit_handle(&sel, p, self.px_at(p.0, p.1, 6.0)).map_or(IDC_CROSS, resize),
+                None if self.mode == Mode::Selected && self.tool.is_none() && self.marks.items.is_empty() => model::hit_handle(&sel, p, self.px_at(p.0, p.1, 6.0)).map_or(IDC_CROSS, handle_cursor),
                 None => IDC_CROSS,
             },
             _ => IDC_CROSS,
         }
+    }
+}
+
+/// 拖动某个部位时的光标。
+pub(super) fn handle_cursor(Handle(x, y): Handle) -> PCWSTR {
+    match x * y {
+        _ if x == y && x == 0 => IDC_SIZEALL,
+        1 => IDC_SIZENWSE,
+        -1 => IDC_SIZENESW,
+        _ if x == 0 => IDC_SIZENS,
+        _ => IDC_SIZEWE,
     }
 }
 

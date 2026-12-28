@@ -54,7 +54,7 @@ Motori di «Riconosci testo»:
 
 Il riconoscimento usa l’immagine originale, senza annotazioni. Il risultato viene ordinato per righe e copiato negli appunti, e la notifica ne mostra l’inizio. Se non viene riconosciuto alcun testo o il motore non è disponibile, gli appunti restano invariati e compare solo una notifica. Né l’immagine né il testo riconosciuto vengono scritti nel registro.
 
-Un’immagine fissata resta nel punto in cui è stato fatto lo screenshot e rimane anche dopo la chiusura della schermata di cattura; puoi fissarne più di una contemporaneamente. Trascina per spostare, usa la rotellina per ingrandire o ridurre, Ctrl+rotellina per cambiare l’opacità, doppio clic o Esc per chiudere e Ctrl+C per copiare; il menu contestuale offre anche Salva con nome, Riconosci testo e Dimensioni effettive.
+Un’immagine fissata resta nel punto in cui è stato fatto lo screenshot e rimane anche dopo la chiusura della schermata di cattura; puoi fissarne più di una contemporaneamente. Trascina per spostare, trascina un bordo o un angolo o usa la rotellina per ingrandire o ridurre, Ctrl+rotellina per cambiare l’opacità, doppio clic o Esc per chiudere e Ctrl+C per copiare; il menu contestuale offre anche Salva con nome, Riconosci testo e Dimensioni effettive. Per mostrare solo una parte dell’immagine, tieni premuto Shift mentre trascini un bordo o un angolo, oppure scegli Regola area visibile nel menu contestuale e poi trascina; premi Enter o Esc o fai clic fuori dall’immagine per terminare. L’originale resta: trascina verso l’esterno per recuperarlo o scegli Mostra immagine intera nel menu contestuale. Copia, Salva con nome e Riconosci testo usano solo la parte visibile.
 
 ## Catalogo
 

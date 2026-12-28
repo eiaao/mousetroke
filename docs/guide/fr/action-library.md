@@ -54,7 +54,7 @@ Moteurs de « Reconnaître le texte » :
 
 La reconnaissance utilise l’image d’origine, sans les annotations. Le résultat est mis en ordre ligne par ligne et copié dans le presse-papiers, et la notification en affiche le début. Si aucun texte n’est reconnu ou si le moteur est indisponible, le presse-papiers reste inchangé et seule une notification s’affiche. Ni l’image ni le texte reconnu ne sont écrits dans le journal.
 
-Une image épinglée reste à l’emplacement de la capture et subsiste après la fermeture de l’écran de capture ; vous pouvez en épingler plusieurs à la fois. Faites glisser pour déplacer, utilisez la molette pour zoomer, Ctrl+molette pour régler l’opacité, double-cliquez ou appuyez sur Esc pour fermer, Ctrl+C pour copier ; le menu contextuel propose aussi Enregistrer sous, Reconnaître le texte et Taille réelle.
+Une image épinglée reste à l’emplacement de la capture et subsiste après la fermeture de l’écran de capture ; vous pouvez en épingler plusieurs à la fois. Faites glisser pour déplacer, faites glisser un bord ou un coin ou utilisez la molette pour zoomer, Ctrl+molette pour régler l’opacité, double-cliquez ou appuyez sur Esc pour fermer, Ctrl+C pour copier ; le menu contextuel propose aussi Enregistrer sous, Reconnaître le texte et Taille réelle. Pour n’afficher qu’une partie de l’image, maintenez Shift en faisant glisser un bord ou un coin, ou choisissez Ajuster la zone visible dans le menu contextuel puis faites glisser ; appuyez sur Enter ou Esc ou cliquez hors de l’image pour terminer. L’original est conservé : faites glisser vers l’extérieur pour le retrouver, ou choisissez Afficher l’image entière dans le menu contextuel. Copier, Enregistrer sous et Reconnaître le texte n’utilisent que la partie visible.
 
 ## Catalogue
 

@@ -27,7 +27,7 @@ use crate::labs::window::Dib;
 use mousetroke_core::i18n::{keys, t, tf};
 use mousetroke_core::ocr::OcrEngine;
 use mousetroke_core::presets::native::SnipSelection;
-use mousetroke_core::snip::{self as model, Button, Caret, CaretMove, Grip, Handle, Mark, Marks, Nudge, Rect, Size, Tool, COLORS};
+use mousetroke_core::snip::{self as model, Button, Caret, CaretMove, Grip, Handle, Mark, Marks, Nudge, PinView, Rect, Size, Tool, COLORS};
 use resvg::tiny_skia as sk;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -37,7 +37,7 @@ use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, S
 use windows::Win32::Graphics::Dwm::{DwmFlush, DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, ReleaseCapture, SetCapture, SetFocus, VK_CONTROL, VK_SHIFT};
 use windows::Win32::UI::WindowsAndMessaging::*;
 

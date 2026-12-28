@@ -1848,6 +1848,8 @@
   "pin.save": "另存新檔…",
   "pin.ocr": "辨識文字",
   "pin.actual_size": "原始大小",
+  "pin.adjust": "調整顯示範圍",
+  "pin.show_full": "顯示完整圖片",
   "pin.close": "關閉",
   "ocr.copied": "已複製辨識的文字：{text}",
   "ocr.empty": "沒有辨識到文字",

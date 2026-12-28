@@ -5,11 +5,13 @@
 
 mod geometry;
 mod marks;
+mod pin;
 mod text;
 mod toolbar;
 
 pub use geometry::*;
 pub use marks::*;
+pub use pin::*;
 pub use text::*;
 pub use toolbar::*;
 

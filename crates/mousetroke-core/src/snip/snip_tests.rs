@@ -276,3 +276,62 @@ fn subtract_and_changed_cover_exactly_the_difference() {
     assert_eq!(area(&changed), 2 * (100 * 80 - 90 * 60));
     assert!(Rect::changed(&a, &a).is_empty());
 }
+
+// ---------------------------------------------------------------- 钉图
+
+/// 400×200 的图钉在 (1000, 500)。
+fn pinned(zoom: f64) -> (PinView, Rect) {
+    PinView::new(400, 200).zoom_at(&Rect::new(1000, 500, 400, 200), zoom, (1000, 500))
+}
+
+/// 整张图左上角在屏幕上的位置。
+fn origin((p, win): (PinView, Rect)) -> (i32, i32) {
+    (win.x - p.shown().x, win.y - p.shown().y)
+}
+
+#[test]
+fn pin_edges_and_corners_leave_the_middle_for_moving() {
+    let at = |x, y| pin_handle((400, 200), (x, y), 1.0);
+    assert_eq!([at(5, 100), at(6, 100), at(394, 100), at(200, 0), at(200, 199)], [Handle(-1, 0), Handle::MOVE, Handle(1, 0), Handle(0, -1), Handle(0, 1)]);
+    assert_eq!([at(0, 0), at(11, 0), at(12, 0), at(399, 190)], [Handle(-1, -1), Handle(-1, -1), Handle(0, -1), Handle(1, 1)]);
+    assert_eq!(pin_handle((400, 200), (8, 100), 1.5), Handle(-1, 0), "热区随显示器缩放");
+    assert_eq!(pin_handle((400, 20), (200, 0), 1.0), Handle::MOVE, "太矮：上下没有热区");
+    assert_eq!(pin_handle((400, 20), (0, 10), 1.0), Handle(-1, 0));
+}
+
+#[test]
+fn pin_crop_keeps_the_picture_still_and_stays_inside_it() {
+    for zoom in [0.1, 0.37, 1.0, 2.5, 5.0] {
+        let (p, win) = pinned(zoom);
+        let (a, r) = p.crop(&win, Handle(-1, -1), (7, 5), 0.1);
+        assert_eq!((r.right(), r.bottom()), (win.right(), win.bottom()), "对边不动 {zoom}");
+        assert_eq!(origin((a, r)), (1000, 500), "内容不动 {zoom}");
+        assert_eq!((r.w, r.h), (a.shown().w, a.shown().h));
+        assert_eq!(a.crop(&r, Handle(-1, -1), (-9999, -9999), 0.1), (p, win), "拉回到原图边界 {zoom}");
+        assert_eq!(a.uncrop(&r), (p, win));
+    }
+    let (p, win) = pinned(2.0);
+    let (a, r) = p.crop(&win, Handle(1, 0), (-100, 30), 1.0);
+    assert_eq!((a.view, r), (Rect::new(0, 0, 350, 200), Rect::new(1000, 500, 700, 400)), "范围按原图像素记");
+    // 拖过头停在最小尺寸（屏幕上 32 逻辑像素），不翻转
+    assert_eq!(p.crop(&win, Handle(1, 0), (-9999, 0), 1.5).1, Rect::new(1000, 500, 48, 400));
+    assert_eq!(p.crop(&win, Handle(-1, 0), (9999, 0), 1.5).1, Rect::new(1752, 500, 48, 400));
+    // 本来就比最小尺寸小：不能再收
+    let small = Rect::new(0, 0, 20, 100);
+    assert_eq!(PinView::new(20, 100).crop(&small, Handle(1, 0), (-10, 0), 1.0).1, small);
+}
+
+#[test]
+fn pin_scales_from_the_opposite_side_within_limits() {
+    let (p, win) = pinned(1.0);
+    assert_eq!(p.scale(&win, Handle(1, 0), (200, 50)), (PinView { zoom: 1.5, ..p }, Rect::new(1000, 500, 600, 300)));
+    assert_eq!(p.scale(&win, Handle(-1, 0), (200, 0)).1, Rect::new(1200, 500, 200, 100));
+    assert_eq!(p.scale(&win, Handle(-1, -1), (-400, -200)).1, Rect::new(600, 300, 800, 400));
+    assert_eq!(p.scale(&win, Handle(0, 1), (0, 9999)).0.zoom, 5.0);
+    assert_eq!(p.scale(&win, Handle(0, 1), (0, -9999)).0.zoom, 0.1);
+    // 收缩后缩放：露出的范围不变
+    let (a, r) = p.crop(&win, Handle(-1, 0), (100, 0), 1.0);
+    let (b, r) = a.scale(&r, Handle(1, 1), (300, 200));
+    assert_eq!((b.view, r), (a.view, Rect::new(1100, 500, 600, 400)));
+    assert_eq!(b.zoom_at(&r, 1.0, (1100, 500)).1, Rect::new(1100, 500, 300, 200));
+}
