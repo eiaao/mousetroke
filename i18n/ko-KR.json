@@ -1819,6 +1819,8 @@
   "pin.save": "다른 이름으로 저장…",
   "pin.ocr": "텍스트 인식",
   "pin.actual_size": "실제 크기",
+  "pin.adjust": "표시 범위 조정",
+  "pin.show_full": "전체 이미지 표시",
   "pin.close": "닫기",
   "ocr.copied": "인식한 텍스트를 복사했습니다: {text}",
   "ocr.empty": "텍스트를 찾지 못했습니다",

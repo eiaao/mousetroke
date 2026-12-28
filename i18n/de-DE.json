@@ -1848,6 +1848,8 @@
   "pin.save": "Speichern unter…",
   "pin.ocr": "Text erkennen",
   "pin.actual_size": "Originalgröße",
+  "pin.adjust": "Sichtbaren Bereich anpassen",
+  "pin.show_full": "Ganzes Bild anzeigen",
   "pin.close": "Schließen",
   "ocr.copied": "Erkannten Text kopiert: {text}",
   "ocr.empty": "Kein Text gefunden",

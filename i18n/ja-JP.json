@@ -1819,6 +1819,8 @@
   "pin.save": "名前を付けて保存…",
   "pin.ocr": "文字を認識",
   "pin.actual_size": "実際のサイズ",
+  "pin.adjust": "表示範囲を調整",
+  "pin.show_full": "画像全体を表示",
   "pin.close": "閉じる",
   "ocr.copied": "認識した文字をコピーしました: {text}",
   "ocr.empty": "文字が見つかりませんでした",

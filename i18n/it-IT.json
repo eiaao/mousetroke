@@ -1848,6 +1848,8 @@
   "pin.save": "Salva con nome…",
   "pin.ocr": "Riconosci testo",
   "pin.actual_size": "Dimensioni effettive",
+  "pin.adjust": "Regola area visibile",
+  "pin.show_full": "Mostra immagine intera",
   "pin.close": "Chiudi",
   "ocr.copied": "Testo riconosciuto copiato: {text}",
   "ocr.empty": "Nessun testo trovato",

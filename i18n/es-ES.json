@@ -1848,6 +1848,8 @@
   "pin.save": "Guardar como…",
   "pin.ocr": "Reconocer texto",
   "pin.actual_size": "Tamaño real",
+  "pin.adjust": "Ajustar área visible",
+  "pin.show_full": "Mostrar imagen completa",
   "pin.close": "Cerrar",
   "ocr.copied": "Texto reconocido copiado: {text}",
   "ocr.empty": "No se encontró texto",

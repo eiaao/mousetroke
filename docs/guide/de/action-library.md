@@ -54,7 +54,7 @@ Die Engines für „Text erkennen“:
 
 Erkannt wird das Originalbild ohne Beschriftungen. Das Ergebnis wird zeilenweise geordnet in die Zwischenablage kopiert, in der Meldung erscheint der Anfang. Wird kein Text erkannt oder ist die Engine nicht verfügbar, bleibt die Zwischenablage unverändert und es erscheint nur eine Meldung. Weder das Bild noch der erkannte Text werden ins Protokoll geschrieben.
 
-Ein angeheftetes Bild bleibt an der Stelle des Screenshots und bleibt auch nach dem Schließen des Screenshot-Fensters bestehen; es lassen sich mehrere gleichzeitig anheften. Ziehen verschiebt, das Mausrad zoomt, Ctrl+Mausrad ändert die Deckkraft, Doppelklick oder Esc schließt, Ctrl+C kopiert; das Kontextmenü bietet außerdem Speichern unter, Text erkennen und Originalgröße.
+Ein angeheftetes Bild bleibt an der Stelle des Screenshots und bleibt auch nach dem Schließen des Screenshot-Fensters bestehen; es lassen sich mehrere gleichzeitig anheften. Ziehen verschiebt, Ziehen an Rand oder Ecke oder das Mausrad zoomt, Ctrl+Mausrad ändert die Deckkraft, Doppelklick oder Esc schließt, Ctrl+C kopiert; das Kontextmenü bietet außerdem Speichern unter, Text erkennen und Originalgröße. Um nur einen Teil des Bildes zu zeigen, ziehen Sie bei gedrückter Shift-Taste an Rand oder Ecke, oder wählen Sie im Kontextmenü „Sichtbaren Bereich anpassen“ und ziehen Sie dann; Enter, Esc oder ein Klick außerhalb des Bildes beendet dies. Das Original bleibt erhalten: Ziehen Sie nach außen, oder wählen Sie im Kontextmenü „Ganzes Bild anzeigen“. Kopieren, Speichern unter und Text erkennen verwenden nur den sichtbaren Teil.
 
 ## Katalog
 

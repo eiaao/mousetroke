@@ -54,7 +54,7 @@ Engines for “Recognize text”:
 
 Recognition uses the original image, without annotations. The result is arranged by line and copied to the clipboard, and the notification shows the first part. If no text is found or the engine is unavailable, the clipboard is left unchanged and only a notification appears. Neither the image nor the recognized text is written to the log.
 
-A pinned image stays where the screenshot was and remains after the screenshot screen closes; you can pin several at once. Drag to move, scroll to zoom, Ctrl+scroll to change opacity, double-click or press Esc to close, Ctrl+C to copy; the right-click menu also offers Save as…, Recognize text and Actual size.
+A pinned image stays where the screenshot was and remains after the screenshot screen closes; you can pin several at once. Drag to move, drag an edge or corner or scroll to zoom, Ctrl+scroll to change opacity, double-click or press Esc to close, Ctrl+C to copy; the right-click menu also offers Save as…, Recognize text and Actual size. To show only part of the image, hold Shift while dragging an edge or corner, or choose Adjust visible area in the right-click menu and then drag; press Enter or Esc or click outside the image to finish. The original is kept: drag outward to bring it back, or choose Show full image in the right-click menu. Copy, Save as… and Recognize text use only the visible part.
 
 ## Catalogue
 
