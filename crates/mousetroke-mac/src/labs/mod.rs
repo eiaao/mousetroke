@@ -12,7 +12,7 @@ use mousetroke_labs::{
     privacy::{excluded, Presentation, Signals},
     runtime::{classify, place, Change, Runtime, IDLE_INTERVAL},
 };
-use objc2::MainThreadMarker;
+use objc2::{rc::autoreleasepool, MainThreadMarker};
 use objc2_app_kit::NSWorkspace;
 use objc2_core_graphics::{CGEvent, CGEventField as Field, CGEventType as Event};
 use objc2_foundation::NSOperationQueue;
@@ -205,29 +205,32 @@ fn run(poll: Arc<Poll>) {
     let mut focus = focus::Focus::default();
     while poll.running() {
         let start = Instant::now();
-        poll.begin();
-        // Inputs arriving after this snapshot must wait for a fresh AX probe.
-        let checked = input::queued();
-        let field = focus.check();
-        let blocked = focus.blocked;
-        let version = GATE.version();
-        let pending = poll.clone();
-        let worker = thread::current();
-        let block = RcBlock::new(move || {
-            let mut delay = IDLE_INTERVAL;
-            if pending.running() {
-                if let Some(mtm) = MainThreadMarker::new() {
-                    STATE.with_borrow_mut(|state| {
-                        if let Some(s) = state {
-                            s.update(mtm, field, blocked, version, start, checked);
-                            delay = s.rt.next_poll();
-                        }
-                    });
+        // No run loop drains this thread: without a pool, every NSOperation lives until it exits.
+        autoreleasepool(|_| {
+            poll.begin();
+            // Inputs arriving after this snapshot must wait for a fresh AX probe.
+            let checked = input::queued();
+            let field = focus.check();
+            let blocked = focus.blocked;
+            let version = GATE.version();
+            let pending = poll.clone();
+            let worker = thread::current();
+            let block = RcBlock::new(move || {
+                let mut delay = IDLE_INTERVAL;
+                if pending.running() {
+                    if let Some(mtm) = MainThreadMarker::new() {
+                        STATE.with_borrow_mut(|state| {
+                            if let Some(s) = state {
+                                s.update(mtm, field, blocked, version, start, checked);
+                                delay = s.rt.next_poll();
+                            }
+                        });
+                    }
                 }
-            }
-            pending.complete(&worker, delay);
+                pending.complete(&worker, delay);
+            });
+            unsafe { NSOperationQueue::mainQueue().addOperationWithBlock(&block) }
         });
-        unsafe { NSOperationQueue::mainQueue().addOperationWithBlock(&block) }
         poll.wait(start);
     }
 }
