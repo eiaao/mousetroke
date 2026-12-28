@@ -3,7 +3,7 @@
 [![CI](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml/badge.svg)](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/eiaao/mousetroke?include_prereleases)](https://github.com/eiaao/mousetroke/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0098d9)
 
 **免费开源的鼠标手势工具，支持 Windows 和 macOS（测试版）。** 按住右键画一笔：`←` 后退，`↓→` 关闭标签页，`↙` 最小化窗口。
-鼠标推到屏幕左下角打开开始菜单，贴着上边滚动滚轮调音量。只是单击右键时，菜单照常弹出。
+鼠标推到屏幕左下角打开开始菜单，贴着上边滚动滚轮调音量。只是单击右键时，菜单照常弹出。常驻内存约 19 MB，空闲时几乎不占 CPU。
 
 **[产品主页](https://mousetroke.com/) · [下载](https://github.com/eiaao/mousetroke/releases/latest) · [English](README.md)**
 
@@ -13,6 +13,7 @@
 
 ![Mousetroke 设置界面：“浏览器”分组和组内手势](docs/images/settings-zh.png)
 
+- 占用小：常驻内存约 19 MB，任务管理器里通常只显示几 MB；手势引擎用 Rust 写成，没有浏览器内核，设置窗口用时才打开
 - 内置五十多个手势，全部可改；在设置里画一遍就能录一个自己的
 - 程序分组：浏览器、代码编辑器、办公、聊天软件可以各用一套手势，匹配顺序是 程序 → 分组 → 所有程序
 - 按程序分别设置，或在远程桌面、3D、设计软件里整体禁用手势
@@ -24,7 +25,7 @@
 - 轨迹、方向箭头、手势名可以分别显示或隐藏，带动态预览
 - [实验性功能](docs/guide/zh-CN/labs.md) 提供按键显示和可自由搭配外设的桌宠，默认关闭
 - 全屏游戏、视频、演示时默认自动暂停，可全局关闭或按程序设置；`Win+Esc` 随时暂停
-- 常驻内存约 19 MB；单个 exe（约 16 MB）或便携版 zip；界面支持 11 种语言
+- 单个 exe（约 22 MB）或便携版 zip；界面支持 11 种语言
 
 ## 安装
 
