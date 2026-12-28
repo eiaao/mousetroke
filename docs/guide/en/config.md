@@ -38,6 +38,8 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 `settings.pause_on_fullscreen` is a boolean, defaulting to `true`. An app scope’s `fullscreen_policy` accepts `"inherit"` (default, follow global), `"allow"` (keep enabled in fullscreen) or `"pause"` (pause in fullscreen). Both settings apply to mouse gestures and screen-edge triggers. Missing fields preserve the previous fullscreen pause behavior.
 
+`disabled_buttons` in an app or group scope lists the mouse buttons that go straight to the app: `"right"`, `"middle"`, `"x1"` and `"x2"`. It is empty by default. Version 0.4.14 and earlier ignore it and drop it when they save the configuration.
+
 `settings.scribble_bomb` is a boolean, defaulting to `true`: when a gesture passes 50 segments and is canceled, a bomb is thrown at the cursor (at most once every 30 seconds, never while a full-screen app is in front).
 
 `settings.mac_reverse_wheel` is a boolean, defaulting to `false`, and only takes effect on macOS: it reverses vertical scrolling for regular mouse wheels, and wheel gestures along with it; trackpads and Magic Mouse stay the same. In Settings it is **Reverse mouse wheel direction** under Preferences.

@@ -53,6 +53,15 @@ function classify(b: Binding): { tab: ListTab; key: string } {
   return t0.kind === "edge" ? { tab: "edge", key: `edge:${t0.edge}` } : { tab: "gesture", key: `btn:${t0.button}` };
 }
 
+/** 可以按程序禁用的鼠标键（#290）；左键按下本来就交给程序，不提供。 */
+const DISABLABLE: MouseButton[] = ["right", "middle", "x1", "x2"];
+
+/** 起手的鼠标键：第一个按下的鼠标键（含“边 + 键”），与 `cheatsheet::sheet` 一致。 */
+function firstButton(b: Binding): MouseButton | undefined {
+  const press = b.pattern.find((s) => s.type === "press" && s.key.startsWith("mouse:"));
+  return press?.type === "press" ? (press.key.slice(6) as MouseButton) : undefined;
+}
+
 export function BindingList({
   scope,
   allScopes,
@@ -76,7 +85,7 @@ export function BindingList({
   clash,
   groupPanel,
   scopeExtra,
-  inGroup,
+  group,
   onIconClick,
 }: {
   scope: Scope;
@@ -109,8 +118,8 @@ export function BindingList({
   groupPanel?: React.ReactNode;
   /** 设置栏里追加的一项（程序页的“所属分组”）。 */
   scopeExtra?: React.ReactNode;
-  /** 程序属于某个分组（“也使用通用手势”的说明改为包含分组）。 */
-  inGroup?: boolean;
+  /** 程序所属的分组（“全屏时”跟随分组；分组禁用的鼠标键在程序页锁定）。 */
+  group?: Scope;
   /** 分组页点图标：打开图标选择。 */
   onIconClick?: () => void;
 }) {
@@ -336,6 +345,14 @@ export function BindingList({
   const isGroupScope = scope.kind === "group";
   const { shown: shownMembers } = useShownMembers(isGroupScope ? (scope.members ?? []).map((m) => m.exe) : [], allScopes);
   const removeKey = scope.kind === "app" ? "ui.list.remove_app" : isGroupScope ? "ui.groups.delete" : isDesktop ? "ui.list.remove_desktop" : "common.delete";
+  // 分组禁用的键：程序不沿用分组，或分组关了手势时不算（与 `matcher::resolve_scopes` 一致）
+  const groupButtons = (group && scope.inherit_global !== false && !group.disabled && group.disabled_buttons) || [];
+  const isBlocked = (b?: MouseButton) => !!b && (groupButtons.includes(b) || !!scope.disabled_buttons?.includes(b));
+  const toggleButton = (b: MouseButton) =>
+    onScopeChange((s) => {
+      const next = DISABLABLE.filter((x) => (x === b) !== !!s.disabled_buttons?.includes(x));
+      return { ...s, disabled_buttons: next.length ? next : undefined };
+    });
   const setOff = (v: boolean) => onScopeChange((s) => ({ ...s, disabled: v ? true : undefined }));
 
   return (
@@ -418,13 +435,43 @@ export function BindingList({
                   onScopeChange((s) => ({ ...s, fullscreen_policy: policy === "inherit" ? undefined : policy }));
                 }}
               >
-                <option value="inherit">{inGroup ? t("ui.groups.fullscreen_inherit") : t("ui.list.fullscreen_inherit", { state: t(pauseOnFullscreen ? "ui.list.fullscreen_state_pause" : "ui.list.fullscreen_state_allow") })}</option>
+                <option value="inherit">{group ? t("ui.groups.fullscreen_inherit") : t("ui.list.fullscreen_inherit", { state: t(pauseOnFullscreen ? "ui.list.fullscreen_state_pause" : "ui.list.fullscreen_state_allow") })}</option>
                 <option value="allow">{t("ui.list.fullscreen_allow")}</option>
                 <option value="pause">{t("ui.list.fullscreen_pause")}</option>
               </select>
             </label>
           )}
           {scopeExtra}
+          {(scope.kind === "app" || isGroupScope) && (
+            <div className="scope-prop scope-prop-wide" role="group" aria-label={t("ui.list.disabled_buttons")}>
+              <span className="scope-prop-text">
+                <b>
+                  {t("ui.list.disabled_buttons")}
+                  <InfoTip text={t(isGroupScope ? "ui.groups.disabled_buttons_help" : "ui.list.disabled_buttons_help")} />
+                </b>
+              </span>
+              <span className="filters">
+                {DISABLABLE.map((b) => {
+                  const locked = !!group && groupButtons.includes(b);
+                  return (
+                    <button
+                      key={b}
+                      type="button"
+                      className={`filter ${isBlocked(b) ? "on" : ""}`}
+                      aria-pressed={isBlocked(b)}
+                      disabled={off}
+                      aria-disabled={locked || undefined}
+                      data-tip={locked ? t("ui.groups.button_disabled_by", { group: scopeTitle(group) }) : undefined}
+                      onClick={locked ? undefined : () => toggleButton(b)}
+                    >
+                      <MouseIcon button={b} />
+                      {buttonName(b)}
+                    </button>
+                  );
+                })}
+              </span>
+            </div>
+          )}
         </div>
       )}
       {groupPanel}
@@ -523,7 +570,7 @@ export function BindingList({
       ) : (
         <ul key={`${tab}-${activeFilter}`} ref={listRef} className={`rows ${off ? "dimmed" : ""} ${canDrag ? "can-drag" : ""} ${dragging ? "dragging" : ""}`} role="listbox" aria-label={t("ui.list.rows_aria")} tabIndex={0} onKeyDown={onListKey}>
           {visible.map(({ b, i }, n) => (
-            <Row key={b.uiId ?? i} n={n} i={i} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)}
+            <Row key={b.uiId ?? i} n={n} i={i} b={b} on={selected === i} menu={!!b.uiId && context?.uiId === b.uiId} clash={clash.has(i)} blocked={isBlocked(firstButton(b))}
               renaming={!!b.uiId && renaming === b.uiId}
               onRenamed={(name) => {
                 setRenaming(null);
@@ -568,7 +615,7 @@ function searchDetail(b: Binding): string {
   return d ? `${d.text}\n${d.tip ?? ""}`.toLowerCase() : "";
 }
 
-function Row({ n, i, b, on, menu, clash, renaming, onRenamed, drop, lifted, drag, onClick, onOpen, onToggle, onContextMenu }: { n: number; i: number; b: Binding; on: boolean; menu: boolean; clash: boolean; renaming: boolean; onRenamed: (name: string | null) => void; drop?: "before" | "after"; lifted?: boolean; drag: React.HTMLAttributes<HTMLLIElement>; onClick: () => void; onOpen: () => void; onToggle: () => void; onContextMenu: (x: number, y: number) => void }) {
+function Row({ n, i, b, on, menu, clash, blocked, renaming, onRenamed, drop, lifted, drag, onClick, onOpen, onToggle, onContextMenu }: { n: number; i: number; b: Binding; on: boolean; menu: boolean; clash: boolean; blocked: boolean; renaming: boolean; onRenamed: (name: string | null) => void; drop?: "before" | "after"; lifted?: boolean; drag: React.HTMLAttributes<HTMLLIElement>; onClick: () => void; onOpen: () => void; onToggle: () => void; onContextMenu: (x: number, y: number) => void }) {
   const name = displayName(b.name, b.name_key);
   const enabled = !b.disabled || !!b.draft;
   const incomplete = !!b.draft && !hasConflictPattern(b.pattern);
@@ -597,6 +644,7 @@ function Row({ n, i, b, on, menu, clash, renaming, onRenamed, drop, lifted, drag
               {t("ui.list.inactive_badge")}
             </span>
           )}
+          {blocked && enabled && !b.draft && <span className="badge">{t("ui.list.button_disabled_badge")}</span>}
           {clash && (
             <span className="badge warn" data-tip={t("ui.list.dup_tip")}>
               {t("ui.list.dup_badge")}

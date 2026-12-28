@@ -2,7 +2,7 @@
 //! 由引擎用面板（见 [`crate::panel`]）显示，点一行即执行该手势的动作。
 
 use crate::i18n::{display_name, t, tf, try_t};
-use crate::schema::{Action, MouseButton, PatternKey, Scope, ScopeKind, Step};
+use crate::schema::{Action, Binding, MouseButton, PatternKey, Scope, ScopeKind, Step};
 
 pub const PRESET_ID: &str = "mousetroke.cheatsheet";
 
@@ -67,14 +67,18 @@ impl Sheet {
     }
 }
 
-/// 按作用域链（见 `matcher::resolve_scopes`）列出可用手势：跳过停用和草稿，
+/// 按作用域链（见 `matcher::resolve_scopes`）列出可用手势：跳过停用、草稿和用禁用的鼠标键起手的（含“边 + 键”），
 /// 后面的作用域里与前面同模式的绑定已被覆盖，不再列出；本身含手势列表的绑定也不列出。
 /// 程序和桌面的作用域只会在链首，算专属。
 pub fn sheet(scopes: &[&Scope]) -> Sheet {
     let mut out = Sheet::default();
     let mut covered: Vec<&[Step]> = Vec::new();
+    let blocked = |b: &Binding| {
+        let first = b.pattern.iter().find_map(|s| if let Step::Press { key: PatternKey::Mouse(k) } = s { Some(*k) } else { None });
+        first.is_some_and(|k| crate::matcher::button_disabled(scopes, k))
+    };
     for scope in scopes {
-        let enabled: Vec<_> = scope.bindings.iter().filter(|b| !b.disabled && !b.draft).collect();
+        let enabled: Vec<_> = scope.bindings.iter().filter(|b| !b.disabled && !b.draft && !blocked(b)).collect();
         let mut entries = Vec::new();
         for b in &enabled {
             let mut nested = false;
@@ -330,7 +334,7 @@ mod tests {
     }
 
     fn scope(kind: ScopeKind, bindings: Vec<Binding>) -> Scope {
-        Scope { id: "s".into(), name: "s".into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, order: None, bindings }
+        Scope { id: "s".into(), name: "s".into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, disabled_buttons: Vec::new(), order: None, bindings }
     }
 
     fn cheatsheet() -> Action {
@@ -382,6 +386,11 @@ mod tests {
         assert!(super::sheet(&[]).is_empty());
         let empty_app = scope(ScopeKind::App, Vec::new());
         assert_eq!(super::sheet(&[&empty_app, &global]).groups[0].kind, GroupKind::Global);
+        // 禁用的鼠标键：以它起手的（含“边 + 键”）不列出，由别的键开头的照列（#290）
+        let middle = Step::Press { key: PatternKey::Mouse(MouseButton::Middle) };
+        let cad = Scope { disabled_buttons: vec![MouseButton::Middle], ..scope(ScopeKind::App, vec![close("Own middle", vec![middle.clone()])]) };
+        let keys = scope(ScopeKind::Global, vec![close("Edge middle", vec![Step::Edge { edge: 2 }, middle.clone()]), close("Right middle", vec![RIGHT, middle])]);
+        assert_eq!(names(&super::sheet(&[&cad, &keys])), [(GroupKind::Global, vec!["Right middle".to_string()])]);
         // 桌面（特殊区域）也算专属
         assert_eq!(labels(super::sheet(&[&scope(ScopeKind::Special, vec![close("Desk", vec![RIGHT])]), &global]).own()), ["Desk"]);
     }

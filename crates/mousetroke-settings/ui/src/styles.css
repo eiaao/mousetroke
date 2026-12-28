@@ -490,6 +490,7 @@ h3 {
   flex-direction: column;
   min-height: 0;
   flex: 1;
+  overflow-y: auto;
 }
 
 .list-head {
@@ -560,6 +561,7 @@ input.title-input:focus {
 /* 程序设置属性栏：使用手势 / 通用手势 / 全屏时 */
 /* 按内容分宽度：开关格窄、下拉格宽，剩余空间均分；放不下时换行 */
 .scope-props {
+  flex-shrink: 0; /* 矮窗口里不能被压扁裁掉，放不下时整页滚动 */
   display: flex;
   flex-wrap: wrap;
   margin: 0 28px 16px;
@@ -583,6 +585,21 @@ input.title-input:focus {
   margin: -1px 0 0 -1px;
   border-top: 1px solid var(--line-soft);
   border-left: 1px solid var(--line-soft);
+}
+
+/* 单独占一行；放不下时按键换到标题下面 */
+.scope-prop-wide {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+}
+
+.scope-prop-wide .filter:disabled {
+  opacity: 0.45;
+}
+
+.scope-prop-wide .filter[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .scope-prop-text {

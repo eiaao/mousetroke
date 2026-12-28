@@ -124,3 +124,47 @@ test("app settings bar updates only that scope", async () => {
     assert.equal(view.el.querySelector(".scope-props"), null);
   } finally { await view.close(); }
 });
+
+test("disabled mouse buttons are set per app or group, and group ones are locked in the app", async () => {
+  const middle = { id: "m", uiId: "m", name: "Mid", pattern: [{ type: "press", key: "mouse:middle" }, { type: "trace", points: [0, 0, 50, 0] }], action: { type: "none" } };
+  const edge = { ...middle, id: "e", uiId: "e", pattern: [{ type: "edge", edge: 2 }, { type: "press", key: "mouse:middle" }] };
+  const right = { ...middle, id: "r", uiId: "r", pattern: [{ type: "press", key: "mouse:right" }, { type: "press", key: "mouse:middle" }] };
+  let scope = { id: "cad", name: "CAD", kind: "app", app: { exe: "cad.exe" }, bindings: [middle, right, edge] };
+  let group, tab = "gesture";
+  const props = () => ({ scope, group, tab, pauseOnFullscreen: true, filter: "all", selected: null, clash: new Map(), onTab() {}, onFilter() {}, onSelect() {}, onAdd() {}, onDelete() {}, onDuplicate() {}, onToggle() {}, onDeleteScope() {}, onScopeChange: (f) => { scope = f(scope); } });
+  const view = await mount(createElement(BindingList, props()));
+  const chip = (b) => [...view.el.querySelectorAll(".scope-prop-wide .filter")].find((el) => el.textContent === t(`button.${b}`));
+  const click = async (b) => { await act(async () => chip(b).click()); await view.render(createElement(BindingList, props())); };
+  const badges = () => [...view.el.querySelectorAll(".row")].filter((el) => el.textContent.includes(t("ui.list.button_disabled_badge"))).length;
+  try {
+    assert.equal(chip("left"), undefined);
+    assert.equal(badges(), 0);
+    await click("x1");
+    await click("middle");
+    assert.deepEqual(scope.disabled_buttons, ["middle", "x1"]);
+    assert.equal(chip("middle").getAttribute("aria-pressed"), "true");
+    assert.equal(badges(), 1, "右键 + 中键不受影响");
+    tab = "edge";
+    await view.render(createElement(BindingList, props()));
+    assert.equal(badges(), 1, "边 + 中键也停");
+    await click("x1");
+    await click("middle");
+    assert.equal(scope.disabled_buttons, undefined);
+
+    // 分组禁用的：显示为选中、点不动；程序不沿用分组时不算
+    group = { id: "g", name: "3D", kind: "group", members: [{ exe: "cad.exe" }], disabled_buttons: ["middle"], bindings: [] };
+    await view.render(createElement(BindingList, props()));
+    assert.equal(chip("middle").getAttribute("aria-disabled"), "true");
+    assert.equal(chip("middle").dataset.tip, t("ui.groups.button_disabled_by", { group: "3D" }));
+    await click("middle");
+    assert.equal(scope.disabled_buttons, undefined);
+    assert.equal(badges(), 1);
+    scope = { ...scope, inherit_global: false };
+    await view.render(createElement(BindingList, props()));
+    assert.equal(chip("middle").getAttribute("aria-pressed"), "false");
+
+    scope = { ...scope, disabled: true };
+    await view.render(createElement(BindingList, props()));
+    assert.equal(chip("right").disabled, true);
+  } finally { await view.close(); }
+});

@@ -38,6 +38,8 @@ Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, w
 
 `settings.pause_on_fullscreen` ist ein boolescher Wert mit Standard `true`. `fullscreen_policy` im App-Bereich akzeptiert `"inherit"` (Standard, globale Einstellung), `"allow"` (im Vollbild aktiv lassen) oder `"pause"` (im Vollbild pausieren). Beide Einstellungen gelten für Mausgesten und Rand-Auslöser. Fehlende Felder erhalten das bisherige Pausenverhalten.
 
+`disabled_buttons` in einem App- oder Gruppenbereich listet die Maustasten auf, die direkt an die App gehen: `"right"`, `"middle"`, `"x1"` und `"x2"`. Standardmäßig ist die Liste leer. Version 0.4.14 und älter ignorieren das Feld und verwerfen es beim Speichern der Konfiguration.
+
 `settings.scribble_bomb` ist ein boolescher Wert mit Standard `true`: Überschreitet eine Geste 50 Segmente und wird abgebrochen, wird am Cursor eine Bombe geworfen (höchstens einmal alle 30 Sekunden und nie, solange eine Vollbild-App im Vordergrund ist).
 
 `settings.mac_reverse_wheel` ist ein boolescher Wert mit Standard `false` und wirkt nur unter macOS: Er kehrt das vertikale Scrollen normaler Mausräder um, Mausrad-Gesten ebenfalls; Trackpads und Magic Mouse bleiben unverändert. In den Einstellungen heißt die Option **Mausradrichtung umkehren**.

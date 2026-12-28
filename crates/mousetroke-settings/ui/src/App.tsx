@@ -976,7 +976,7 @@ function Main({ init }: { init: InitState }) {
             onDeleteScope={() => (memberExe ? removeMember(memberExe) : scope.kind === "group" && scope.bindings.length > 0 ? setConfirmDeleteGroup(true) : deleteScope())}
             clash={clash}
             onIconClick={() => setIconPicking(true)}
-            inGroup={scope.kind === "app" && !!scope.app && groupIndexOf(config, scope.app.exe) >= 0}
+            group={scope.kind === "app" && scope.app ? config.scopes[groupIndexOf(config, scope.app.exe)] : undefined}
             groupPanel={scope.kind === "group" ? (
               <GroupMembers
                 config={config}

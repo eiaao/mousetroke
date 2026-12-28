@@ -38,6 +38,8 @@ data=data
 
 `settings.pause_on_fullscreen` 為布林值，預設為 `true`。程式作用域的 `fullscreen_policy` 可取 `"inherit"`（預設，跟隨全域）、`"allow"`（全螢幕保持啟用）或 `"pause"`（全螢幕暫停）。這兩個設定同時作用於滑鼠手勢和觸發角，舊設定缺欄位時保持原來的全螢幕暫停行為。
 
+程式和群組作用域的 `disabled_buttons` 列出直接交給程式的滑鼠鍵，可取 `"right"`、`"middle"`、`"x1"`、`"x2"`，預設為空。0.4.14 及更早的版本會忽略它，儲存設定後這項設定會遺失。
+
 `settings.scribble_bomb` 為布林值，預設為 `true`：手勢超過 50 段被取消時，在游標處丟一顆炸彈（30 秒內最多一次，前景為全螢幕程式時不丟）。
 
 `settings.mac_reverse_wheel` 為布林值，預設為 `false`，僅 macOS 生效：反轉一般滑鼠滾輪的垂直方向，滾輪手勢也隨之反轉；觸控板和 Magic Mouse 不變。對應「偏好設定 → 反轉滑鼠滾輪方向」。

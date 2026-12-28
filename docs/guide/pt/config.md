@@ -38,6 +38,8 @@ Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=p
 
 `settings.pause_on_fullscreen` é booleano, com padrão `true`. O campo `fullscreen_policy` no escopo do aplicativo aceita `"inherit"` (padrão, seguir ajuste global), `"allow"` (manter ativos) ou `"pause"` (pausar em tela cheia). Ambos se aplicam a gestos do mouse e gatilhos de borda. Campos ausentes preservam o comportamento anterior.
 
+`disabled_buttons`, no escopo de um aplicativo ou grupo, lista os botões do mouse que vão direto para o aplicativo: `"right"`, `"middle"`, `"x1"` e `"x2"`. Por padrão, fica vazio. A versão 0.4.14 e as anteriores o ignoram e o removem ao salvar a configuração.
+
 `settings.scribble_bomb` é booleano, com padrão `true`: quando um gesto passa de 50 segmentos e é cancelado, uma bomba é jogada no cursor (no máximo uma vez a cada 30 segundos e nunca com um aplicativo em tela cheia em primeiro plano).
 
 `settings.mac_reverse_wheel` é booleano, com padrão `false`, e só tem efeito no macOS: inverte a rolagem vertical das rodas de mouse comuns e também os gestos com a roda; o trackpad e o Magic Mouse não mudam. Nas preferências, a opção é **Inverter a direção da roda do mouse**.

@@ -29,7 +29,7 @@ fn binding(id: &str, pattern: Vec<Step>, action: Action) -> Binding {
 }
 
 fn scope(id: &str, kind: ScopeKind, bindings: Vec<Binding>) -> Scope {
-    Scope { id: id.into(), name: id.into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: FullscreenPolicy::Inherit, disabled: false, order: None, bindings }
+    Scope { id: id.into(), name: id.into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: FullscreenPolicy::Inherit, disabled: false, disabled_buttons: Vec::new(), order: None, bindings }
 }
 
 fn app(id: &str, exe: &str, bindings: Vec<Binding>) -> Scope {
