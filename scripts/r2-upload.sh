@@ -55,7 +55,7 @@ fi
 names=$(printf '%s\n' "${files[@]}" | jq -R . | jq -s -c .)
 gh api "repos/$GH_REPO/releases/tags/$tag" | jq --arg base "$public/$tag/" --argjson names "$names" '{
   tag_name, draft, prerelease, html_url, body,
-  assets: [.assets[] | select(.name as $n | $names | index($n)) | {name, browser_download_url: ($base + .name)}]
+  assets: [.assets[] | select(.name as $n | $names | index($n)) | {name, size, browser_download_url: ($base + .name)}]
 }' > latest.json
 [[ $(jq '.assets | length' latest.json) == "${#files[@]}" ]] || { echo "latest.json 的文件数不对" >&2; exit 1; }
 printf '%s\n' "$tag" > latest.txt

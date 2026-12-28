@@ -8,6 +8,10 @@ pub fn initialize(config: PathBuf) {
 pub fn open(about: bool) {
     spawn(if about { Some("--about") } else { None });
 }
+/// 应用内更新重启后：打开关于页并提示已更新。
+pub fn open_updated() {
+    spawn(Some("--updated"));
+}
 pub fn open_setup() {
     spawn(Some("--setup"));
 }

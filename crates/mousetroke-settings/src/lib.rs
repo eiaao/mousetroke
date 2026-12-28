@@ -31,6 +31,8 @@ use tauri::{Emitter, Manager, State, WebviewWindow};
 
 /// 启动参数或其他实例请求打开关于页；界面初始化时取一次，之后改用 show-about 事件。
 static ABOUT: AtomicBool = AtomicBool::new(false);
+/// 应用内更新重启后打开（`--updated`）：界面初始化时取一次，提示已更新。
+static UPDATED: AtomicBool = AtomicBool::new(false);
 #[cfg(target_os = "macos")]
 static SETUP: AtomicBool = AtomicBool::new(false);
 
@@ -80,6 +82,8 @@ struct AppPaths {
 #[serde(rename_all = "camelCase")]
 struct InitState {
     about: bool,
+    /// 刚通过应用内更新重启时为当前版本号。
+    updated: Option<&'static str>,
     #[cfg(target_os = "macos")]
     setup: bool,
     #[cfg(target_os = "macos")]
@@ -200,6 +204,7 @@ fn init_state(paths: State<AppPaths>) -> InitState {
     i18n::set_lang(resolved);
     InitState {
         about: take_about_request(),
+        updated: UPDATED.swap(false, Ordering::AcqRel).then_some(env!("CARGO_PKG_VERSION")),
         #[cfg(target_os = "macos")]
         setup: take_setup_request(),
         #[cfg(target_os = "macos")]
@@ -1177,7 +1182,8 @@ async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> Ms
     #[cfg(target_os = "macos")]
     {
         let config = paths.config.clone();
-        tauri::async_runtime::spawn_blocking(move || platform::update::install(&config)).await
+        let progress = app.clone();
+        tauri::async_runtime::spawn_blocking(move || platform::update::install(&config, &|p| { let _ = progress.emit("update-progress", p); })).await
             .map_err(|_| Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))?
             .map_err(|e| Msg::new(e.key(), &[]))?;
         app.exit(0);
@@ -1188,6 +1194,16 @@ async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> Ms
         let _ = (paths, app);
         Err(Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))
     }
+}
+
+/// 取消正在进行的更新，等清理完再返回（见 `mousetroke_mac::update::cancel`）；关窗前也会调用。
+/// Windows 的更新暂不能中途取消，立即返回。
+#[tauri::command]
+async fn cancel_update() -> MsgResult<()> {
+    #[cfg(target_os = "macos")]
+    tauri::async_runtime::spawn_blocking(platform::update::cancel).await
+        .map_err(|_| Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))?;
+    Ok(())
 }
 
 mod pet_assets;
@@ -1205,7 +1221,9 @@ pub fn run(config: Option<PathBuf>) {
         std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", webview);
     }
     mousetroke_core::i18n::init_from_config(&config, &platform::system_langs());
-    ABOUT.store(std::env::args().any(|s| s == "--about"), Ordering::Release);
+    let updated = std::env::args().any(|s| s == "--updated");
+    UPDATED.store(updated, Ordering::Release);
+    ABOUT.store(updated || std::env::args().any(|s| s == "--about"), Ordering::Release);
     #[cfg(target_os = "macos")]
     SETUP.store(std::env::args().any(|s| s == "--setup"), Ordering::Release);
     let handler: fn(tauri::ipc::Invoke) -> bool = tauri::generate_handler![
@@ -1252,6 +1270,7 @@ pub fn run(config: Option<PathBuf>) {
         app_info,
         check_update,
         install_update,
+        cancel_update,
         download_update,
         take_about_request,
         #[cfg(target_os = "macos")]

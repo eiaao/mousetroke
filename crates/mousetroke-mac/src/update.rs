@@ -7,16 +7,16 @@ mod sha256;
 use std::path::PathBuf;
 use std::sync::mpsc;
 
-pub use install::install;
+pub use install::{cancel, install};
 use mousetroke_core::update::{select_release_for, with_fallback, Automatic, Release, Source, MARKER_CAP};
-pub use mousetroke_core::update::{Check, Error, RELEASES_URL};
+pub use mousetroke_core::update::{Check, Error, Progress, RELEASES_URL};
 pub use relaunch::relaunch;
 
 const CAP: usize = 1024 * 1024;
 
-fn fetch_release(source: &Source) -> Result<Release, Error> {
+fn fetch_release(source: &Source, cancel: &http::Cancel) -> Result<Release, Error> {
     select_release_for(
-        &http::get(source, &source.api, true, CAP)?,
+        &http::get(source, &source.api, true, CAP, cancel)?,
         source,
         crate::update_helpers::PAYLOAD,
     )
@@ -39,14 +39,14 @@ fn check_source(source: &Source, automatic: bool) -> Result<Check, Error> {
     let _ = crate::log::init();
     crate::log!("检查更新：当前 {}，来源 {}", env!("CARGO_PKG_VERSION"), if source.mirror { mousetroke_core::update::MIRROR_HOST } else { "GitHub" });
     let check = || {
-        fetch_release(source).map(|release| {
+        fetch_release(source, &http::Cancel::new()).map(|release| {
             let dmg = release.exe.clone();
             Check::from_release(release, Some(dmg))
         })
     };
     let result = if automatic {
         mousetroke_core::update::automatic_check(
-            || http::get(source, &source.marker_url(), false, MARKER_CAP),
+            || http::get(source, &source.marker_url(), false, MARKER_CAP, &http::Cancel::new()),
             check,
             |message| crate::log!("{message}"),
         )

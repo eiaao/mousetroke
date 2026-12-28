@@ -49,6 +49,12 @@ API 只连接 HTTPS 的 `api.github.com`；下载及其每次跳转只允许 HTT
 断电、杀毒软件锁文件、进程挂起或 UIPI 阻止退出消息等情况仍需在真实桌面回归。
 更新不会请求管理员权限。
 
+安装进度的类型是 `mousetroke-core/src/update.rs` 的 `Progress`，由平台层上报，设置进程转发为 `update-progress` 事件；
+界面收到第一个事件才弹出进度对话框，平台不发事件时只显示原来的转圈。目前只有 macOS 上报，
+流程见 `crates/mousetroke-mac/README.md`。总大小取自发布信息里安装文件的 `size`，只用于显示，
+镜像的 `latest.json` 同样带这个字段（`scripts/r2-upload.sh`）。开始更新前先保存未写盘的设置；
+有没画完的手势时不开始。
+
 ## 本地端到端回归（交互式 Windows 桌面）
 
 以下 PowerShell 命令从此工作树根目录执行；使用独立测试配置，避免修改日常配置。

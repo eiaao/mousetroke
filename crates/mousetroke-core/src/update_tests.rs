@@ -150,6 +150,7 @@ fn api_check(latest: &str) -> Check {
             notes_url: "https://github.com/eiaao/mousetroke/releases/latest".into(),
             body: "### English\n- API notes".into(),
             exe: "https://github.com/payload".into(),
+            size: None,
             sums: "https://github.com/SHA256SUMS.txt".into(),
         },
         Some("https://github.com/payload".into()),
@@ -440,9 +441,39 @@ fn fallback_uses_mirror_only_after_a_github_network_error() {
     assert_eq!(run(Source::production(), &[Ok(1)]), (Ok(1), vec![false]));
     assert_eq!(run(Source::production(), &[Err(Error::Network), Ok(2)]), (Ok(2), vec![false, true]));
     assert_eq!(run(Source::production(), &[Err(Error::Network), Err(Error::Network)]), (Err(Error::Network), vec![false, true]));
+    // 用户取消：不改走镜像
+    assert_eq!(run(Source::production(), &[Err(Error::Cancelled)]), (Err(Error::Cancelled), vec![false]));
     // 校验和不符等不是连不上：不回退
     assert_eq!(run(Source::production(), &[Err(Error::Checksum)]), (Err(Error::Checksum), vec![false]));
     // 本地调试来源不回退
     let local = Source::local("http://127.0.0.1:8770").unwrap();
     assert_eq!(run(local, &[Err(Error::Network)]), (Err(Error::Network), vec![false]));
+}
+
+#[test]
+fn asset_size_is_optional_and_never_blocks_the_update() {
+    let release = |size: serde_json::Value| {
+        let mut json = serde_json::json!({"tag_name":"v1.2.3", "draft":false, "prerelease":false,
+            "html_url":"https://github.com/releases", "assets":[
+            {"name":"Mousetroke.dmg", "browser_download_url":"https://github.com/mac"},
+            {"name":"SHA256SUMS.txt", "size":416, "browser_download_url":"https://github.com/sums"}]});
+        if !size.is_null() {
+            json["assets"][0]["size"] = size;
+        }
+        select_release_for(&serde_json::to_vec(&json).unwrap(), &Source::production(), "Mousetroke.dmg").unwrap().size
+    };
+    assert_eq!(release(16838869.into()), Some(16838869));
+    for unusable in [serde_json::Value::Null, "16838869".into(), (-1).into(), 1.5.into()] {
+        assert_eq!(release(unusable), None);
+    }
+}
+
+#[test]
+fn progress_events_match_the_settings_ui_type() {
+    let json = |p: Progress| serde_json::to_string(&p).unwrap();
+    assert_eq!(json(Progress::Connecting { mirror: true }), r#"{"phase":"connecting","mirror":true}"#);
+    assert_eq!(json(Progress::Downloading { received: 5, total: None, mirror: false }), r#"{"phase":"downloading","received":5,"total":null,"mirror":false}"#);
+    assert_eq!(json(Progress::Verifying), r#"{"phase":"verifying"}"#);
+    assert_eq!(json(Progress::Installing), r#"{"phase":"installing"}"#);
+    assert_eq!(json(Progress::Restarting), r#"{"phase":"restarting"}"#);
 }

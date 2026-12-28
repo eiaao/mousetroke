@@ -67,6 +67,7 @@ pub enum Error {
     Busy,
     Current,
     Signature,
+    Cancelled,
 }
 
 impl Error {
@@ -80,8 +81,22 @@ impl Error {
             Self::Busy => keys::UPDATE_ERROR_BUSY,
             Self::Current => keys::UI_UPDATE_CURRENT,
             Self::Signature => keys::MAC_UPDATE_ERROR_SIGNATURE,
+            Self::Cancelled => keys::UPDATE_ERROR_CANCELLED,
         }
     }
+}
+
+/// 安装进度，由平台层上报、设置进程转发给界面（`update-progress` 事件）。
+/// 平台不上报时界面只显示原来的转圈文案。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "phase", rename_all = "snake_case")]
+pub enum Progress {
+    /// 走镜像时会再来一次，下载进度随之归零。
+    Connecting { mirror: bool },
+    Downloading { received: u64, total: Option<u64>, mirror: bool },
+    Verifying,
+    Installing,
+    Restarting,
 }
 
 /// 严格接受三个十进制分量，拒绝预发布、溢出及尾随字符。
@@ -230,6 +245,8 @@ pub struct Release {
     pub notes_url: String,
     pub body: String,
     pub exe: String,
+    /// 安装文件的字节数，只用于显示进度；发布信息里没有时为 None。
+    pub size: Option<u64>,
     pub sums: String,
 }
 
@@ -247,23 +264,23 @@ pub fn select_release_for(data: &[u8], source: &Source, payload: &str) -> Result
         return Err(Error::Network);
     }
     let assets = v["assets"].as_array().ok_or(Error::Network)?;
-    let asset = |name: &str| -> Result<String, Error> {
+    let asset = |name: &str| -> Result<(String, Option<u64>), Error> {
         let mut found = assets.iter().filter(|a| a["name"].as_str() == Some(name));
-        let url = found
-            .next()
-            .and_then(|a| a["browser_download_url"].as_str())
-            .ok_or(Error::Network)?;
+        let asset = found.next().ok_or(Error::Network)?;
+        let url = asset["browser_download_url"].as_str().ok_or(Error::Network)?;
         if found.next().is_some() || !source.allowed(url, false) {
             return Err(Error::Network);
         }
-        Ok(url.into())
+        Ok((url.into(), asset["size"].as_u64()))
     };
+    let (exe, size) = asset(payload)?;
     Ok(Release {
         latest: tag.trim_start_matches('v').into(),
         notes_url: notes.into(),
         body: v["body"].as_str().unwrap_or_default().into(),
-        exe: asset(payload)?,
-        sums: asset("SHA256SUMS.txt")?,
+        exe,
+        size,
+        sums: asset("SHA256SUMS.txt")?.0,
     })
 }
 

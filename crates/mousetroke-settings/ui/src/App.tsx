@@ -130,11 +130,20 @@ function Main({ init }: { init: InitState }) {
   const here = useRef<Follow>({});
   const follow = useRef<Follow | null>(null);
   // 没有可撤销／重做的内容时不记，否则会留到下一次修改时把页面拉回去
+  // 更新对话框显示期间不能撤销、重做或拖入程序：会改到后面的配置，或离开关于页使对话框消失
+  const updating = useRef(false);
+  const onUpdating = useCallback((on: boolean) => {
+    updating.current = on;
+    // 提示条在对话框上层，收起还带“撤销”的
+    if (on) setToast((t) => (t?.action ? null : t));
+  }, []);
   const undo = useCallback(() => {
+    if (updating.current) return;
     if (store.canUndo) follow.current = here.current;
     store.undo();
   }, [store.undo, store.canUndo]); // eslint-disable-line react-hooks/exhaustive-deps
   const redo = useCallback(() => {
+    if (updating.current) return;
     if (store.canRedo) follow.current = here.current;
     store.redo();
   }, [store.redo, store.canRedo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -306,11 +315,35 @@ function Main({ init }: { init: InitState }) {
     return () => window.removeEventListener("focus", onFocus);
   }, [store.load, notify]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---- 应用内更新前：防抖中尚未写盘的修改先存掉；存不了就不开始，免得重启后丢失
+  const saveBeforeUpdate = async () => {
+    if (loadError || store.revision === lastSaved.current) return true;
+    if (hasIncompleteStroke(config)) {
+      notify(t("ui.update.need_finish"));
+      return false;
+    }
+    try {
+      await api.saveConfig(config);
+      lastSaved.current = store.revision;
+      setSaveState("saved");
+      return true;
+    } catch (e) {
+      setSaveState("error");
+      notify(t("ui.app.save_failed", { error: errText(e) }));
+      return false;
+    }
+  };
+  useEffect(() => {
+    if (init.updated) notify(t("ui.update.done", { version: init.updated }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---- 关闭窗口前（含托盘「退出」）把防抖中尚未写盘的修改存掉
   const pending = useRef({ config, revision: store.revision, loadError });
   pending.current = { config, revision: store.revision, loadError };
   useEffect(() => {
     const off = getCurrentWindow().onCloseRequested(async () => {
+      // 正在更新：先取消并等清理完；已经在安装时等它做完，由更新流程重启
+      await api.cancelUpdate().catch(() => {});
       if (!pending.current.loadError && pending.current.revision !== lastSaved.current && !hasIncompleteStroke(pending.current.config)) {
         await api.saveConfig(pending.current.config).catch(() => {});
       }
@@ -600,6 +633,7 @@ function Main({ init }: { init: InitState }) {
   useEffect(() => {
     const off = getCurrentWebview().onDragDropEvent(async (e) => {
       const p = e.payload;
+      if (updating.current) return;
       if (p.type === "enter" || p.type === "over") setDropping(true);
       else if (p.type === "leave") setDropping(false);
       else if (p.type === "drop") {
@@ -613,6 +647,8 @@ function Main({ init }: { init: InitState }) {
             bad.push(errText(err));
           }
         }
+        // 解析期间可能刚开始更新
+        if (updating.current) return;
         if (ok.length) addAppsRef.current(ok);
         if (bad.length) notify(bad.length === 1 ? bad[0] : t("ui.drop.skipped", { count: bad.length }));
         else if (ok.length > 1) notify(t("ui.drop.added", { count: ok.length }));
@@ -1032,7 +1068,7 @@ function Main({ init }: { init: InitState }) {
         {view.kind === "stats" && (
           <StatsPage config={config} onOpenBinding={(si, bi) => { setView({ kind: "scope", index: si }); openBinding(bi); }} />
         )}
-        {view.kind === "about" && <About engine={engine} onShowGuide={() => setGuide(true)} notify={(tt) => notify(tt)} />}
+        {view.kind === "about" && <About engine={engine} onShowGuide={() => setGuide(true)} onBeforeUpdate={saveBeforeUpdate} onUpdating={onUpdating} notify={(tt) => notify(tt)} />}
         {view.kind === "data" && (
           <DataPage config={config} configPath={init.configPath} hasIncomplete={hasIncompleteStroke(config)} revision={store.revision} onReplace={replaceConfig} onReplaceDownloaded={replaceDownloaded} onChangeSettings={(f, k) => edit((c) => ({ ...c, settings: f(c.settings) }), k && `settings-${k}`)} notify={(tt) => notify(tt)} />
         )}
