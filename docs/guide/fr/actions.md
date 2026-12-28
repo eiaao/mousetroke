@@ -67,7 +67,7 @@ Sous Windows, la luminosité s’ajuste de 10 points de pourcentage via DDC/CI a
 
 ## Afficher un menu
 
-Cliquez sur **+ Ajouter un élément**, saisissez le **Nom de l’élément**, puis choisissez une action dans chaque élément. Utilisez **Monter**, **Descendre** et **Supprimer l’élément** pour l’organiser. Le menu apparaît à la position du geste. L’éditeur n’expose pas de champ de nombre de colonnes et n’offre pas d’autre type de menu dans un élément. Mac prend en charge une seule colonne ; les réglages multi-colonnes sont signalés comme non pris en charge.
+Cliquez sur **+ Ajouter un élément**, saisissez le **Nom de l’élément**, puis choisissez une action dans chaque élément. Cliquez sur la flèche devant un élément, ou sur l’action sous son nom, pour le déplier ou le replier ; les nouveaux éléments se déplient automatiquement. Utilisez **Monter**, **Descendre** et **Supprimer l’élément** pour l’organiser. Le menu apparaît à la position du geste. L’éditeur n’expose pas de champ de nombre de colonnes et n’offre pas d’autre type de menu dans un élément. Mac prend en charge une seule colonne ; les réglages multi-colonnes sont signalés comme non pris en charge.
 
 ## Script Lua
 

@@ -1848,27 +1848,67 @@ select.lang-select {
 .menu-item {
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-m);
-  padding: 6px 8px 10px;
+  padding: 6px 8px;
 }
 
-.menu-item summary {
+.menu-item-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  list-style: none;
-  margin-bottom: 8px;
 }
 
-.menu-item summary::-webkit-details-marker {
-  display: none;
-}
-
-.menu-item summary input {
+.menu-item-head input {
   flex: 1;
+  min-width: 0;
 }
 
-.menu-item:not([open]) summary {
-  margin-bottom: -4px;
+.menu-item-arrow {
+  flex: none;
+  color: var(--ink);
+}
+
+.menu-item-arrow svg {
+  transition: transform 0.15s;
+}
+
+.menu-item-arrow .open {
+  transform: rotate(90deg);
+}
+
+.menu-item-action {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 4px 6px 4px 34px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.menu-item-action:hover {
+  background: var(--line-soft);
+}
+
+/* 每组按键单独排，放不下时只截掉后面的组 */
+.menu-item-action .caps {
+  display: inline;
+}
+
+.menu-item-action .cap-group {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.menu-item-body {
+  padding: 6px 0 4px;
 }
 
 .menu-item-tools {
