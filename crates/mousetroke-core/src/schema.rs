@@ -90,6 +90,9 @@ pub struct Scope {
     /// 在这个程序里禁用所有手势（含通用手势与屏幕边角）：鼠标键原样交给程序。
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub disabled: bool,
+    /// 在这里直接交给程序、不触发手势的鼠标键（#290）；程序与分组取并集，见 [`crate::matcher::button_disabled`]。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disabled_buttons: Vec<MouseButton>,
     /// 侧栏手动排序的序号（分组之间、不在分组里的程序之间）；没排过时按名称排。只影响界面显示。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order: Option<u32>,
@@ -111,6 +114,7 @@ impl Scope {
             inherit_global: true,
             fullscreen_policy: FullscreenPolicy::Inherit,
             disabled: false,
+            disabled_buttons: Vec::new(),
             order: None,
             bindings: Vec::new(),
         }

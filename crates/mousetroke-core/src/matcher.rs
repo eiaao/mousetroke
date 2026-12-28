@@ -217,9 +217,15 @@ pub fn gestures_off(cfg: &Config, is_desktop: bool, exe: Option<&str>) -> bool {
     resolve_scopes(cfg, is_desktop, exe).is_empty() && cfg.scopes.iter().any(|s| s.disabled)
 }
 
-/// 目标程序（或桌面）的作用域链里有没有以 `btn` 开头的启用手势；程序被设为“禁用所有手势”时也没有。
+/// 作用域链上有没有禁用这个鼠标键（#290）：程序与分组取并集，禁用的键直接交给程序。
+pub fn button_disabled(scopes: &[&Scope], btn: MouseButton) -> bool {
+    scopes.iter().any(|s| s.disabled_buttons.contains(&btn))
+}
+
+/// 目标程序（或桌面）的作用域链里有没有以 `btn` 开头的启用手势；程序被设为“禁用所有手势”或禁用了这个键时也没有。
 pub fn has_button_gesture(cfg: &Config, is_desktop: bool, exe: Option<&str>, btn: MouseButton) -> bool {
-    resolve_scopes(cfg, is_desktop, exe).iter().flat_map(|s| &s.bindings)
+    let scopes = resolve_scopes(cfg, is_desktop, exe);
+    !button_disabled(&scopes, btn) && scopes.iter().flat_map(|s| &s.bindings)
         .any(|b| !b.disabled && matches!(b.pattern.first(), Some(Step::Press { key: PatternKey::Mouse(k) }) if *k == btn))
 }
 
@@ -438,7 +444,7 @@ mod tests {
     }
 
     fn scope(kind: ScopeKind, bindings: Vec<Binding>) -> Scope {
-        Scope { id: "s".into(), name: "s".into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, order: None, bindings }
+        Scope { id: "s".into(), name: "s".into(), name_key: None, kind, app: None, special: None, members: Vec::new(), icon: None, inherit_global: true, fullscreen_policy: Default::default(), disabled: false, disabled_buttons: Vec::new(), order: None, bindings }
     }
 
     const RIGHT: Step = Step::Press { key: PatternKey::Mouse(MouseButton::Right) };
@@ -610,6 +616,18 @@ mod tests {
         assert!(gestures_off(&off, false, Some("firefox.exe")));
         assert_eq!(chain(&off, r"C:\Apps\chrome.exe"), ["chrome", "global"]);
         assert!(!gestures_off(&off, false, Some(r"C:\Apps\chrome.exe")));
+        // 禁用的鼠标键：程序与分组取并集，只看还在链上的作用域（#290）
+        let blocked = |cfg: &Config, exe: &str, b| button_disabled(&resolve_scopes(cfg, false, Some(exe)), b);
+        let keys = edit(&|c| { c.scopes[1].disabled_buttons = vec![MouseButton::Middle]; c.scopes[2].disabled_buttons = vec![MouseButton::X1]; });
+        assert!(blocked(&keys, r"C:\Apps\chrome.exe", MouseButton::Middle) && blocked(&keys, r"C:\Apps\chrome.exe", MouseButton::X1));
+        assert!(!blocked(&keys, "firefox.exe", MouseButton::Middle) && blocked(&keys, "firefox.exe", MouseButton::X1));
+        assert!(!blocked(&keys, "notepad.exe", MouseButton::X1));
+        let mut own = keys.clone();
+        own.scopes[1].inherit_global = false;
+        assert!(!blocked(&own, r"C:\Apps\chrome.exe", MouseButton::X1), "程序不沿用分组");
+        // 空的不写盘，设了的往返保留
+        assert!(!base.to_json().contains("disabled_buttons"));
+        assert_eq!(Config::from_json(&keys.to_json()).unwrap().scopes[1].disabled_buttons, [MouseButton::Middle]);
         // 桌面不受分组影响
         assert_eq!(resolve_scopes(&base, true, None).iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["global"]);
     }

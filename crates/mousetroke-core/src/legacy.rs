@@ -209,6 +209,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: false,
+        disabled_buttons: Vec::new(),
         order: None,
         bindings: wg.general.intents.iter().map(convert_intent).collect(),
     });
@@ -225,6 +226,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
             inherit_global: true,
             fullscreen_policy: Default::default(),
             disabled: off(&t.triggers),
+            disabled_buttons: Vec::new(),
             order: None,
             bindings: t.intents.iter().map(convert_intent).collect(),
         });
@@ -240,6 +242,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
             inherit_global: true,
             fullscreen_policy: Default::default(),
             disabled: app_off(t),
+            disabled_buttons: Vec::new(),
             order: None,
             bindings: t.intents.iter().map(convert_intent).collect(),
         });
@@ -256,6 +259,7 @@ pub fn import(gestures_raw: &str, prefs_raw: Option<&str>) -> Result<Config, Str
             inherit_global: true,
             fullscreen_policy: Default::default(),
             disabled: false,
+            disabled_buttons: Vec::new(),
             order: None,
             bindings: intents.iter().map(convert_intent).collect(),
         });

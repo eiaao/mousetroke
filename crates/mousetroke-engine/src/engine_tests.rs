@@ -231,6 +231,7 @@ fn config(with_edge_combo: bool) -> Config {
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: false,
+        disabled_buttons: Vec::new(),
         order: None,
         bindings,
     }];
@@ -1706,6 +1707,7 @@ fn app_with_gestures_disabled_is_left_alone() {
         inherit_global: true,
         fullscreen_policy: Default::default(),
         disabled: true,
+        disabled_buttons: Vec::new(),
         order: None,
         bindings: vec![],
     });
@@ -1771,6 +1773,74 @@ fn buttons_without_gestures_in_the_target_app_are_left_alone() {
     t.drag(960, 700);
     t.up(B::Right);
     assert_eq!(t.executed(), ["mid", "down"]);
+}
+
+/// 所有程序都有中键手势，只在 cad.exe（及分组成员 creo.exe）里禁用中键（#290）。
+#[test]
+fn disabled_buttons_go_straight_to_the_app() {
+    let middle = press(PatternKey::Mouse(B::Middle));
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.extend([
+        bind("mid", vec![middle.clone(), trace(&DOWN)]),
+        bind("mid_wheel", vec![middle.clone(), press(PatternKey::Wheel(1))]),
+        bind("edge_mid", vec![Step::Edge { edge: TOP }, middle.clone()]),
+        bind("right_mid", vec![RIGHT, middle.clone()]),
+    ]);
+    let off = Scope { disabled_buttons: vec![B::Middle], bindings: vec![], ..cfg.scopes[0].clone() };
+    cfg.scopes.push(Scope { id: "cad".into(), kind: ScopeKind::App, app: Some(AppMatch::new("cad.exe")), bindings: vec![bind("own", vec![middle, trace(&DOWN)])], ..off.clone() });
+    cfg.scopes.push(Scope { id: "3d".into(), kind: ScopeKind::Group, members: vec![AppMatch::new("creo.exe")], ..off });
+    let mut t = T::with_config(cfg);
+
+    for exe in [r"C:\app\cad.exe", r"C:\app\creo.exe"] {
+        t.under("X", Some(exe));
+        t.to(960, 540);
+        assert_eq!((t.down(B::Middle), t.up(B::Middle)), (Verdict::Pass, Verdict::Pass), "{exe} 单击");
+        assert_eq!(t.down(B::Middle), Verdict::Pass, "{exe} 拖拽");
+        assert_eq!(t.wheel(1), Verdict::Pass, "{exe} 滚轮");
+        t.drag(960, 700);
+        assert_eq!(t.up(B::Middle), Verdict::Pass);
+        // 贴着屏幕边按下：边缘捕获已经开始，也要交给程序
+        t.dwell(960, 0);
+        assert_eq!((t.down(B::Middle), t.up(B::Middle)), (Verdict::Pass, Verdict::Pass), "{exe} 贴边");
+    }
+    assert_eq!(t.lines(), 0, "不画轨迹");
+    assert!(t.executed().is_empty() && t.replays().is_empty() && t.log.borrow().labels.is_empty());
+
+    // 同一个程序里：右键手势、右键 + 中键、触发角、边 + 滚轮照常
+    t.to(960, 540);
+    t.down(B::Right);
+    t.drag(960, 700);
+    t.up(B::Right);
+    t.down(B::Right);
+    assert_eq!(t.down(B::Middle), Verdict::Swallow);
+    t.up(B::Middle);
+    t.up(B::Right);
+    t.dwell(0, 1079);
+    t.to(960, 540);
+    t.dwell(960, 0);
+    t.wheel(-1);
+    assert_eq!(t.executed(), ["down", "right_mid", "start", "vol_up"]);
+
+    // 其他程序里中键手势照常
+    t.under("X", Some(r"C:\app\chrome.exe"));
+    t.to(960, 540);
+    t.down(B::Middle);
+    t.drag(960, 700);
+    t.up(B::Middle);
+    t.to(960, 540); // 上一次边缘捕获已结束，离开边缘后才重新检测
+    t.dwell(960, 0);
+    t.down(B::Middle);
+    t.up(B::Middle);
+    assert_eq!(t.executed()[4..], ["mid", "edge_mid"]);
+
+    // 在 chrome 上方开始边缘捕获，沿着边移到 cad 上方再按：按 cad 的设置放行
+    t.to(960, 540);
+    t.to(960, 541);
+    t.dwell(960, 0);
+    t.under("X", Some(r"C:\app\cad.exe"));
+    t.to(1000, 0);
+    assert_eq!((t.down(B::Middle), t.up(B::Middle)), (Verdict::Pass, Verdict::Pass));
+    assert_eq!(t.executed().len(), 6);
 }
 
 /// 右键只出现在组合里时照常触发：开头是右键的要捕获，“边 + 右键”“左键 + 右键”走各自的路径（#283）。

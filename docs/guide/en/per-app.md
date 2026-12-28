@@ -51,6 +51,8 @@ The first time a configuration containing groups is saved, the previous one is b
 
 Select the app in the sidebar and turn off **Use gestures**. This disables its own gestures, global gestures and screen-edge triggers. Right, middle and side buttons pass through normally. The stored bindings remain; turning **Use gestures** back on restores them. The trash-can button **Remove this app** at the top right of the app page removes the app-specific scope.
 
+To leave just one button to an app, you don’t have to turn all gestures off. Under **Disabled mouse buttons** on the app or group page, select the right, middle or side buttons. For example, if your CAD app rotates the view with the middle button, disable that button and right-button gestures keep working. A disabled button goes straight to the app: gestures that start with it (global, group and the app’s own) and “screen edge + that button” never run. Gestures that start with another button, such as right + middle, are unaffected. Buttons disabled in a group apply to all its apps and can’t be re-enabled on an app page.
+
 This is useful for remote desktop, virtual machines, 3D modeling, design tools and game editors that use right/middle-button dragging. The picker’s **Suggested to turn off** list shows known apps from these categories that are detected on this computer, and can turn them all off at once.
 
 On Windows, you can also type a program file name such as `photoshop.exe` in the picker’s search box; separate several names with commas or spaces to turn them all off at once. Matching uses the file name, ignores case, and works wherever the program is installed.

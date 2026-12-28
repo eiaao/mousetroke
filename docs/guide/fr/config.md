@@ -38,6 +38,8 @@ Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `ed
 
 `settings.pause_on_fullscreen` est un booléen valant `true` par défaut. Le champ `fullscreen_policy` d’une application accepte `"inherit"` (par défaut, réglage global), `"allow"` (garder actifs) ou `"pause"` (mettre en pause en plein écran). Les deux réglages concernent les gestes de souris et les déclencheurs de bord. L’absence de ces champs conserve le comportement précédent.
 
+`disabled_buttons`, dans la portée d’une application ou d’un groupe, liste les boutons de souris transmis directement à l’application : `"right"`, `"middle"`, `"x1"` et `"x2"`. La liste est vide par défaut. Les versions 0.4.14 et antérieures l’ignorent et la suppriment en enregistrant la configuration.
+
 `settings.scribble_bomb` est un booléen valant `true` par défaut : lorsqu’un geste dépasse 50 segments et est annulé, une bombe est lancée sur le curseur (au plus une fois toutes les 30 secondes, et jamais lorsqu’une application en plein écran est au premier plan).
 
 `settings.mac_reverse_wheel` est un booléen valant `false` par défaut, effectif uniquement sous macOS : il inverse le défilement vertical des molettes classiques, ainsi que les gestes à la molette ; le trackpad et la Magic Mouse ne changent pas. Dans les préférences, l’option s’appelle **Inverser le sens de la molette**.

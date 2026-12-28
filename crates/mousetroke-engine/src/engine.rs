@@ -597,7 +597,7 @@ impl Engine {
         if self.settings_canvas.is_some_and(|(l, t, r, b)| (l..r).contains(&x) && (t..b).contains(&y)) && self.host.is_settings_target(&target) {
             return Verdict::Pass;
         }
-        // 这个程序里没有这个键的手势（含用户禁用了手势）：完全不拦截，也不画轨迹（#283）
+        // 这个程序里没有这个键的手势（含用户禁用了手势或这个键）：完全不拦截，也不画轨迹（#283）
         if !matcher::has_button_gesture(&self.cfg, target.is_desktop, target.exe.as_deref(), btn) {
             return Verdict::Pass;
         }
@@ -653,8 +653,14 @@ impl Engine {
                 // 边缘捕获只吞"能延续某个边缘手势"的按键；否则结束边缘捕获，
                 // 按普通方式处理这次按下（贴着屏幕上沿右键划线照样是普通手势）
                 let first = cap.presses.is_empty() && cap.trace_at.is_none();
+                let idle = cap.held.is_empty();
                 let steps = cap.candidates(Some(PatternKey::Mouse(btn)), false);
-                if (first && !self.pressed_at_edge(x, y)) || !self.feasible(&steps[..1]) {
+                // 鼠标下的程序禁用了的键贴着边按下也交给它（#290）；沿边可能已移到别的窗口，按此刻的窗口算
+                let blocked = idle && {
+                    let t = self.host.target_at(x, y);
+                    matcher::button_disabled(&matcher::resolve_scopes(&self.cfg, t.is_desktop, t.exe.as_deref()), btn)
+                };
+                if blocked || (first && !self.pressed_at_edge(x, y)) || !self.feasible(&steps[..1]) {
                     self.end_edge_capture();
                     return self.try_start_button(btn, x, y);
                 }
@@ -1748,6 +1754,7 @@ impl Engine {
                     inherit_global: true,
                     fullscreen_policy: Default::default(),
                     disabled: true,
+                    disabled_buttons: Vec::new(),
                     order: None,
                     bindings: Vec::new(),
                 });

@@ -172,6 +172,8 @@ export interface Scope {
   order?: number;
   /** 在这个程序里禁用所有手势（含通用手势与屏幕边角）。缺省 = false */
   disabled?: boolean;
+  /** 直接交给程序、不触发手势的鼠标键（#290）；程序与分组取并集。 */
+  disabled_buttons?: MouseButton[];
   bindings: Binding[];
 }
 
