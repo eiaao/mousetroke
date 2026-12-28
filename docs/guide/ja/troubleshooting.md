@@ -31,7 +31,7 @@ Windows：リリースページから公式の実行ファイルを入手し、�
 
 Mac のキー列では、マウス／ホイールトークン、メディア／音量キートークン、Insert、Print Screen、Break、F21～F24 をスキップします。メディア／音量の動作には**メディアとシステム**を使ってください。非対応の項目はエディターで表示され、ログも確認できます。
 
-Ctrl+Alt+Del は Windows の Secure Attention Sequence で、通常の合成入力として送信できません。タスク マネージャーには Ctrl+Shift+Esc、ロックには Win+L、サインアウトには `shutdown /l` を使ってください。詳しくは[キー送信の構文](key-sequences.md#ctrlaltdel-を送れない理由)にあります。
+Ctrl+Alt+Del は Windows の Secure Attention Sequence で、通常の合成入力として送信できません。タスク マネージャーには Ctrl+Shift+Esc、ロックには**画面をロック**の動作、サインアウトには `shutdown /l` を使ってください。詳しくは[キー送信の構文](key-sequences.md#ctrlaltdel-を送れない理由)にあります。
 
 ## IME やテキスト出力が正しくない
 

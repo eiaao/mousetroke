@@ -108,11 +108,11 @@ Dipendono dalle impostazioni delle scorciatoie dell'applicazione di destinazione
 | Screenshot di un'area | `#+s` | `#+4` |
 | Mostra desktop | `#d` | `{F11}` |
 | Gestione attività / Monitoraggio attività | `^+{ESC}` | Usa Aprire un'app: `com.apple.ActivityMonitor` |
-| Blocca lo schermo | `#l` | `^#q` |
+| Blocca lo schermo | Usa l'azione **Blocca schermo** | `^#q` |
 
 ## Perché Ctrl+Alt+Del non può essere inviato
 
-Ctrl+Alt+Del è la Secure Attention Sequence di Windows. Windows ignora l'input sintetico ordinario per questa sequenza, quindi `^%{DEL}` non può aprire quella schermata di sicurezza. Usa `^+{ESC}` per Gestione attività, `#l` per bloccare, oppure un'azione **Eseguire un comando** contenente `shutdown /l` per disconnetterti (il che termina la sessione).
+Ctrl+Alt+Del è la Secure Attention Sequence di Windows. Windows ignora l'input sintetico ordinario per questa sequenza, quindi `^%{DEL}` non può aprire quella schermata di sicurezza. Usa `^+{ESC}` per Gestione attività, l'azione **Blocca schermo** per bloccare, oppure un'azione **Eseguire un comando** contenente `shutdown /l` per disconnetterti (il che termina la sessione).
 
 ## Limiti e note per piattaforma
 

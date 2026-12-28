@@ -108,11 +108,11 @@ Ils dépendent des réglages de raccourcis de l’application de destination et 
 | Capture d’une zone | `#+s` | `#+4` |
 | Afficher le bureau | `#d` | `{F11}` |
 | Gestionnaire des tâches / Activity Monitor | `^+{ESC}` | Utiliser Ouvrir une appli : `com.apple.ActivityMonitor` |
-| Verrouiller l’écran | `#l` | `^#q` |
+| Verrouiller l’écran | Utilisez l’action **Verrouiller l’écran** | `^#q` |
 
 ## Pourquoi Ctrl+Alt+Suppr ne peut pas être envoyé
 
-Ctrl+Alt+Suppr est la séquence d’attention sécurisée de Windows. Windows ignore l’entrée synthétique ordinaire pour cette séquence, donc `^%{DEL}` ne peut pas ouvrir cet écran de sécurité. Utilisez `^+{ESC}` pour le Gestionnaire des tâches, `#l` pour verrouiller, ou une action **Exécuter une commande** contenant `shutdown /l` pour se déconnecter (ce qui met fin à la session).
+Ctrl+Alt+Suppr est la séquence d’attention sécurisée de Windows. Windows ignore l’entrée synthétique ordinaire pour cette séquence, donc `^%{DEL}` ne peut pas ouvrir cet écran de sécurité. Utilisez `^+{ESC}` pour le Gestionnaire des tâches, l’action **Verrouiller l’écran** pour verrouiller, ou une action **Exécuter une commande** contenant `shutdown /l` pour se déconnecter (ce qui met fin à la session).
 
 ## Limites et remarques par plateforme
 

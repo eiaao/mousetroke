@@ -108,11 +108,11 @@ These depend on the destination application's and operating system's shortcut se
 | Screenshot region | `#+s` | `#+4` |
 | Show desktop | `#d` | `{F11}` |
 | Task Manager / Activity Monitor | `^+{ESC}` | Use Open an app: `com.apple.ActivityMonitor` |
-| Lock screen | `#l` | `^#q` |
+| Lock screen | Use the **Lock screen** action | `^#q` |
 
 ## Why Ctrl+Alt+Del cannot be sent
 
-Ctrl+Alt+Del is Windows' Secure Attention Sequence. Windows ignores ordinary synthetic input for this sequence, so `^%{DEL}` cannot open that security screen. Use `^+{ESC}` for Task Manager, `#l` to lock, or a **Run a command** action containing `shutdown /l` to sign out (which ends the session).
+Ctrl+Alt+Del is Windows' Secure Attention Sequence. Windows ignores ordinary synthetic input for this sequence, so `^%{DEL}` cannot open that security screen. Use `^+{ESC}` for Task Manager, the **Lock screen** action to lock, or a **Run a command** action containing `shutdown /l` to sign out (which ends the session).
 
 ## Limits and platform notes
 

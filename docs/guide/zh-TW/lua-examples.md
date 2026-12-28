@@ -226,19 +226,19 @@ Windows 使用 Ctrl+Shift+Esc；Mac 按 bundle id 啟動活動監視器。
 
 ## 鎖定螢幕
 
-用途：使用系統快速鍵鎖定目前工作階段。
+用途：鎖定目前工作階段。
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac 是 Control+Command+Q，Windows 是 Win+L。Ctrl+Alt+Del 不能作為普通模擬按鍵序列傳送。
+Mac 是 Control+Command+Q，Windows 直接呼叫系統的鎖定功能。Ctrl+Alt+Del 不能作為普通模擬按鍵序列傳送。
 
 ## 暫停十分鐘
 

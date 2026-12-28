@@ -226,19 +226,19 @@ Windows usa Ctrl+Shift+Esc. Mac lanza Activity Monitor por ID de bundle.
 
 ## Bloquear la pantalla
 
-Finalidad: bloquear la sesión actual con su atajo del sistema.
+Finalidad: bloquear la sesión actual.
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac usa Control+Command+Q. Windows usa Win+L; Ctrl+Alt+Del no puede sintetizarse como una secuencia de teclas ordinaria.
+Mac usa Control+Command+Q. Windows llama directamente a la función de bloqueo del sistema; Ctrl+Alt+Del no puede sintetizarse como una secuencia de teclas ordinaria.
 
 ## Pausar los gestos durante diez minutos
 

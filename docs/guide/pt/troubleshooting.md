@@ -31,7 +31,7 @@ Experimente o atalho no teclado físico. As teclas vão para a janela que estava
 
 As sequências de teclas no Mac ignoram tokens de mouse/roda, tokens de teclas de mídia/volume, Insert, Print Screen, Break e F21–F24. Use **Mídia e sistema** para ações de mídia/volume. As opções sem suporte estão marcadas no editor; inspecione também o log.
 
-Ctrl+Alt+Del é uma Sequência de Atenção Segura do Windows e não pode ser enviado como entrada sintética comum. Use Ctrl+Shift+Esc para o Gerenciador de Tarefas, Win+L para bloquear, ou `shutdown /l` para encerrar a sessão. Os detalhes estão na [sintaxe de envio de teclas](key-sequences.md#por-que-ctrlaltdel-não-pode-ser-enviado).
+Ctrl+Alt+Del é uma Sequência de Atenção Segura do Windows e não pode ser enviado como entrada sintética comum. Use Ctrl+Shift+Esc para o Gerenciador de Tarefas, a ação **Bloquear tela** para bloquear, ou `shutdown /l` para encerrar a sessão. Os detalhes estão na [sintaxe de envio de teclas](key-sequences.md#por-que-ctrlaltdel-não-pode-ser-enviado).
 
 ## IME ou saída de texto incorreta
 

@@ -226,19 +226,19 @@ Windows использует Ctrl+Shift+Esc. Mac запускает Activity Mon
 
 ## Заблокировать экран
 
-Назначение: заблокировать текущий сеанс системным сочетанием.
+Назначение: заблокировать текущий сеанс.
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac использует Control+Command+Q. Windows использует Win+L; Ctrl+Alt+Del нельзя синтезировать как обычную последовательность клавиш.
+Mac использует Control+Command+Q. Windows напрямую вызывает системную функцию блокировки; Ctrl+Alt+Del нельзя синтезировать как обычную последовательность клавиш.
 
 ## Приостановить жесты на десять минут
 

@@ -226,19 +226,19 @@ Windows usa Ctrl+Shift+Esc. Mac avvia Monitoraggio attività tramite ID bundle.
 
 ## Bloccare lo schermo
 
-Scopo: bloccare la sessione attuale con la sua scorciatoia di sistema.
+Scopo: bloccare la sessione attuale.
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac usa Control+Command+Q. Windows usa Win+L; Ctrl+Alt+Del non si può sintetizzare come sequenza di tasti ordinaria.
+Mac usa Control+Command+Q. Windows chiama direttamente la funzione di blocco del sistema; Ctrl+Alt+Del non si può sintetizzare come sequenza di tasti ordinaria.
 
 ## Mettere in pausa i gesti per dieci minuti
 

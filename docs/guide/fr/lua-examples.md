@@ -226,19 +226,19 @@ Windows utilise Ctrl+Shift+Esc. Mac lance Activity Monitor par identifiant de bu
 
 ## Verrouiller l’écran
 
-Objectif : verrouiller la session actuelle avec son raccourci système.
+Objectif : verrouiller la session actuelle.
 
 ```lua
 function ms_action()
   if package.config:sub(1, 1) == "\\" then
-    ms.keys("#l")
+    ms.run("rundll32.exe", "user32.dll,LockWorkStation")
   else
     ms.keys("^#q")
   end
 end
 ```
 
-Mac utilise Control+Command+Q. Windows utilise Win+L ; Ctrl+Alt+Suppr ne peut pas être synthétisé comme une séquence de touches ordinaire.
+Mac utilise Control+Command+Q. Windows appelle directement la fonction de verrouillage du système ; Ctrl+Alt+Suppr ne peut pas être synthétisé comme une séquence de touches ordinaire.
 
 ## Mettre les gestes en pause pendant dix minutes
 

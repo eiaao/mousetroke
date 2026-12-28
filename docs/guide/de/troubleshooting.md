@@ -31,7 +31,7 @@ Probieren Sie das Kürzel auf der physischen Tastatur. Die Tasten gehen an das F
 
 Mac-Tastenfolgen überspringen Maus-/Rad-Zeichen, Medien-/Lautstärketasten-Zeichen, Insert, Print Screen, Break und F21–F24. Verwenden Sie **Medien und System** für Medien-/Lautstärkeaktionen. Nicht unterstützte Optionen sind im Editor markiert; sehen Sie auch im Protokoll nach.
 
-Strg+Alt+Entf ist eine Secure-Attention-Sequence von Windows und lässt sich nicht als gewöhnliche synthetische Eingabe senden. Verwenden Sie Strg+Umschalt+Esc für den Task-Manager, Win+L zum Sperren oder `shutdown /l` zum Abmelden. Details stehen in [Syntax für Tasten senden](key-sequences.md#warum-strgaltentf-nicht-gesendet-werden-kann).
+Strg+Alt+Entf ist eine Secure-Attention-Sequence von Windows und lässt sich nicht als gewöhnliche synthetische Eingabe senden. Verwenden Sie Strg+Umschalt+Esc für den Task-Manager, die Aktion **Bildschirm sperren** zum Sperren oder `shutdown /l` zum Abmelden. Details stehen in [Syntax für Tasten senden](key-sequences.md#warum-strgaltentf-nicht-gesendet-werden-kann).
 
 ## IME oder Textausgabe ist falsch
 

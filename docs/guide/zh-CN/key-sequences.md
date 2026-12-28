@@ -108,11 +108,11 @@ Mac 能解析这些记号，但执行按键时会跳过鼠标与滚轮动作，�
 | 区域截图 | `#+s` | `#+4` |
 | 显示桌面 | `#d` | `{F11}` |
 | 任务管理器／活动监视器 | `^+{ESC}` | 使用“打开程序”：`com.apple.ActivityMonitor` |
-| 锁屏 | `#l` | `^#q` |
+| 锁屏 | 使用预置动作“锁屏” | `^#q` |
 
 ## 为什么不能发送 Ctrl+Alt+Del
 
-Ctrl+Alt+Del 是 Windows 的安全注意序列（Secure Attention Sequence）。Windows 会忽略用于该序列的普通模拟输入，所以 `^%{DEL}` 无法打开安全界面。可用 `^+{ESC}` 打开任务管理器，`#l` 锁屏；需要注销时，用“运行命令”执行 `shutdown /l`，它会结束当前会话。
+Ctrl+Alt+Del 是 Windows 的安全注意序列（Secure Attention Sequence）。Windows 会忽略用于该序列的普通模拟输入，所以 `^%{DEL}` 无法打开安全界面。可用 `^+{ESC}` 打开任务管理器，用预置动作“锁屏”锁屏；需要注销时，用“运行命令”执行 `shutdown /l`，它会结束当前会话。
 
 ## 限制与平台说明
 

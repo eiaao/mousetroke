@@ -17,6 +17,9 @@ use mousetroke_core::i18n::{keys, t, tf};
 use mousetroke_core::schema::{default_config_path, Config};
 
 pub(super) fn main() {
+    // 给本程序勾选兼容性里的“以管理员身份运行”后，系统会留下这个变量；子进程继承它就也要求提权，
+    // 以普通权限启动程序、打开网址会失败（#291）
+    std::env::remove_var("__COMPAT_LAYER");
     let args: Vec<String> = std::env::args().skip(1).collect();
     // 只有命令行命令附着到调用方的控制台输出结果。引擎和设置界面常驻后台：附着后会占住
     // 启动它的终端窗口（批处理结束了窗口也关不掉），关掉窗口还会连带退出 Mousetroke（#144）

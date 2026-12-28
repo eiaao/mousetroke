@@ -31,7 +31,7 @@ Prova la scorciatoia sulla tastiera fisica. I tasti vanno alla finestra che era 
 
 Le sequenze di tasti su Mac saltano i token mouse/rotella, i token dei tasti multimediali/volume, Insert, Print Screen, Break e F21–F24. Usa **Media e sistema** per le azioni multimediali/volume. Le opzioni non supportate sono contrassegnate nell'editor; controlla anche il log.
 
-Ctrl+Alt+Del è una Secure Attention Sequence di Windows e non si può inviare come input sintetico ordinario. Usa Ctrl+Shift+Esc per Gestione attività, Win+L per bloccare, oppure `shutdown /l` per disconnetterti. I dettagli sono nella [sintassi di invio dei tasti](key-sequences.md#perché-ctrlaltdel-non-può-essere-inviato).
+Ctrl+Alt+Del è una Secure Attention Sequence di Windows e non si può inviare come input sintetico ordinario. Usa Ctrl+Shift+Esc per Gestione attività, l'azione **Blocca schermo** per bloccare, oppure `shutdown /l` per disconnetterti. I dettagli sono nella [sintassi di invio dei tasti](key-sequences.md#perché-ctrlaltdel-non-può-essere-inviato).
 
 ## L'IME o l'output di testo è errato
 

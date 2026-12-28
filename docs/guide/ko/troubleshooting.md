@@ -31,7 +31,7 @@ Windows: 릴리스 페이지에서 공식 실행 파일을 받고, 체크섬을 
 
 Mac 키 시퀀스는 마우스/휠 토큰, 미디어/볼륨 키 토큰, Insert, Print Screen, Break와 F21–F24를 건너뜁니다. 미디어/볼륨 동작에는 **미디어와 시스템**을 사용하세요. 지원되지 않는 옵션은 편집기에 표시되며, 로그도 살펴보세요.
 
-Ctrl+Alt+Del은 Windows 보안 주의 시퀀스이므로 일반적인 합성 입력으로 보낼 수 없습니다. 작업 관리자에는 Ctrl+Shift+Esc를, 잠금에는 Win+L을, 로그아웃에는 `shutdown /l`을 사용하세요. 자세한 내용은 [키 보내기 문법](key-sequences.md#ctrlaltdel을-보낼-수-없는-이유)에 있습니다.
+Ctrl+Alt+Del은 Windows 보안 주의 시퀀스이므로 일반적인 합성 입력으로 보낼 수 없습니다. 작업 관리자에는 Ctrl+Shift+Esc를, 잠금에는 **화면 잠금** 동작을, 로그아웃에는 `shutdown /l`을 사용하세요. 자세한 내용은 [키 보내기 문법](key-sequences.md#ctrlaltdel을-보낼-수-없는-이유)에 있습니다.
 
 ## IME 또는 텍스트 출력이 잘못될 때
 
