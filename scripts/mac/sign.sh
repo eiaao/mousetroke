@@ -17,7 +17,7 @@ verify_universal() {
 sign_mac() {
     local path="$1" identity="${MOUSETROKE_SIGN_ID:-}" keychain="${MOUSETROKE_SIGN_KEYCHAIN:-}"
     local secret="$HOME/.config/mousetroke-dev/keychain-password"
-    local sign_args=() requirement=() fingerprint password identities certificate
+    local sign_args=() requirement=() timestamp=--timestamp=none fingerprint password identities certificate certificates details
     if [[ -z "$identity" && -f "$HOME/Library/Keychains/mousetroke-dev.keychain-db" && -f "$secret" ]]; then
         keychain="$HOME/Library/Keychains/mousetroke-dev.keychain-db"
         password=$(cat "$secret") || return 1
@@ -48,15 +48,24 @@ sign_mac() {
         return 1
     fi
     if [[ "$identity" != - ]]; then
-        # 按实际证书哈希固定 root，而非可重建的证书名称；自签名时 root 即 leaf。
         # identity 可为 SHA-1 或名称，find-identity 的精确行用于解析证书指纹。
         fingerprint=$(awk -v id="$identity" 'index($0, id) {print $2; exit}' <<< "$identities") || return 1
         [[ "$fingerprint" =~ ^[[:xdigit:]]{40}$ ]] || { printf 'Invalid signing certificate fingerprint\n' >&2; return 1; }
-        requirement=(-r "=designated => identifier \"io.github.eiaao.mousetroke\" and certificate root = H\"$fingerprint\"")
+        # 证书类型看证书里的扩展，不看可以随意起的名称。
+        certificates=$(security find-certificate -a -Z -p ${keychain:+"$keychain"}) || return 1
+        certificate=$(awk -v hash="$fingerprint" '/^SHA-1 hash: / {found = ($3 == hash)} found && /^-----BEGIN/, /^-----END/' <<< "$certificates") || return 1
+        details=$(openssl x509 -noout -text <<< "$certificate") || return 1
+        if grep -F '1.2.840.113635.100.6.1.13:' <<< "$details" >/dev/null; then
+            # Developer ID Application：用 codesign 生成的标准指定要求（更新器固定的就是这一条），公证要求安全时间戳。
+            timestamp=--timestamp
+        else
+            # 按实际证书哈希固定 root，而非可重建的证书名称；自签名时 root 即 leaf。
+            requirement=(-r "=designated => identifier \"io.github.eiaao.mousetroke\" and certificate root = H\"$fingerprint\"")
+        fi
         # 按指纹签名，避免重名证书歧义，也支持未加入系统信任的自签名身份。
         identity="$fingerprint"
     fi
-    codesign --force --options runtime --timestamp=none --identifier io.github.eiaao.mousetroke --sign "$identity" \
+    codesign --force --options runtime "$timestamp" --identifier io.github.eiaao.mousetroke --sign "$identity" \
         ${sign_args[@]+"${sign_args[@]}"} ${requirement[@]+"${requirement[@]}"} "$path" || return 1
     codesign --verify --strict --verbose=2 "$path" || return 1
 }

@@ -96,7 +96,16 @@ case "$tool" in
         [[ "$1" != "${FAIL_SECURITY:-.never}" ]] || exit 1
         case "$1" in
             find-identity) printf '1) %s "Fixture"\n' "${MOCK_FINGERPRINT-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA}" ;;
-            find-certificate) printf 'SHA-1 hash: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n' ;;
+            find-certificate)
+                # 前一张是别的证书：必须按指纹取，不能取第一张
+                if [[ " $* " == *' -a '* ]]; then
+                    printf 'SHA-1 hash: %s\n-----BEGIN CERTIFICATE-----\n%s\n-----END CERTIFICATE-----\n' \
+                        BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB "${MOCK_OTHER_CERTIFICATE:-self-signed}" \
+                        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA "${MOCK_CERTIFICATE:-self-signed}"
+                else
+                    printf 'SHA-1 hash: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n'
+                fi
+                ;;
             list-keychains)
                 if [[ $# -eq 3 ]]; then printf '%s\n' "${MOCK_KEYCHAINS:-}"; fi
                 ;;
@@ -105,6 +114,14 @@ case "$tool" in
     openssl)
         [[ "$1" != "${FAIL_OPENSSL:-.never}" ]] || exit 1
         if [[ "$1" == rand ]]; then printf 'fixture-password\n'; fi
+        if [[ "$*" == 'x509 -noout -text' ]]; then
+            certificate=$(cat) || exit 1
+            case "$certificate" in
+                *BEGIN*developer-id*END*) printf '            1.2.840.113635.100.6.1.13: critical\n' ;;
+                *BEGIN*self-signed*END*) printf '            X509v3 Extended Key Usage: critical\n' ;;
+                *) exit 1 ;;
+            esac
+        fi
         ;;
     git)
         if [[ "${!#}" == --git-common-dir ]]; then
@@ -466,7 +483,9 @@ class MacPackagingTests(unittest.TestCase):
 
     def test_signing_query_failures_and_malformed_fingerprints_stop_packaging(self):
         for name, arguments, output in [("bundle", ("--universal",), self.bundle), ("dmg", (), self.image)]:
-            for failure in [dict(FAIL_SECURITY="find-identity"), dict(MOCK_FINGERPRINT="invalid")]:
+            for failure in [dict(FAIL_SECURITY="find-identity"), dict(MOCK_FINGERPRINT="invalid"),
+                            dict(FAIL_SECURITY="find-certificate"), dict(FAIL_OPENSSL="x509"),
+                            dict(MOCK_FINGERPRINT="C" * 40)]:
                 with self.subTest(script=name, failure=failure):
                     self.seed_outputs()
                     self.run_script(name, *arguments, success=False, **failure)
@@ -475,6 +494,20 @@ class MacPackagingTests(unittest.TestCase):
                     self.assertNotIn("hdiutil <verify>", self.log.read_text())
                     if name == "bundle":
                         self.assertNotIn("hdiutil", self.log.read_text())
+
+    def test_signature_options_follow_the_actual_certificate_type(self):
+        def signing():
+            return next(line for line in self.log.read_text().splitlines() if line.startswith("codesign <--force>"))
+
+        app = f"<{self.bundle.as_posix()}>"
+        common = "codesign <--force> <--options> <runtime> <{}> <--identifier> <io.github.eiaao.mousetroke> <--sign> <" + "A" * 40 + ">"
+        # 过渡版仍用自签名证书：参数和要求必须与 0.4.16 逐字相同，否则老版本拒绝更新
+        self.run_script("bundle", "--universal", MOCK_OTHER_CERTIFICATE="developer-id")
+        self.assertEqual(signing(), common.format("--timestamp=none") +
+                         ' <-r> <=designated => identifier "io.github.eiaao.mousetroke" and certificate root = H"' + "A" * 40 + f'"> {app}')
+        self.seed_outputs()
+        self.run_script("bundle", "--universal", MOCK_CERTIFICATE="developer-id")
+        self.assertEqual(signing(), common.format("--timestamp") + f" {app}")
 
     def test_signing_function_propagates_failures_when_called_in_a_condition(self):
         source = '''set -euo pipefail
