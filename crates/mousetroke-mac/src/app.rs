@@ -388,10 +388,11 @@ fn stop(mtm: MainThreadMarker) {
 }
 
 pub fn run() -> Result<i32, String> {
-    run_with_config(None)
+    run_with_config(None, false)
 }
 
-pub fn run_with_config(config: Option<std::path::PathBuf>) -> Result<i32, String> {
+/// `updated`：应用内更新后由重启助手启动，就绪后重新打开设置窗口。
+pub fn run_with_config(config: Option<std::path::PathBuf>, updated: bool) -> Result<i32, String> {
     let mtm = MainThreadMarker::new().ok_or_else(|| t(keys::MAC_ERROR_MAIN_THREAD).to_string())?;
     log::init().map_err(|error| error.to_string())?;
     mousetroke_engine::log::prepare_deferred();
@@ -404,7 +405,7 @@ pub fn run_with_config(config: Option<std::path::PathBuf>) -> Result<i32, String
             .unwrap_or("未知异常"); // i18n:allow 仅供异常日志的非字符串 payload 占位
         crate::log!("Rust panic: {message}，位置={:?}", info.location());
     }));
-    let result = autoreleasepool(|_| run_main(mtm, config));
+    let result = autoreleasepool(|_| run_main(mtm, config, updated));
     std::panic::set_hook(previous_hook);
     // 启动失败也写进日志：从 Finder/open 启动时看不到 stderr。
     if let Err(error) = &result {
@@ -414,7 +415,7 @@ pub fn run_with_config(config: Option<std::path::PathBuf>) -> Result<i32, String
     result
 }
 
-fn run_main(mtm: MainThreadMarker, config_path: Option<std::path::PathBuf>) -> Result<i32, String> {
+fn run_main(mtm: MainThreadMarker, config_path: Option<std::path::PathBuf>, updated: bool) -> Result<i32, String> {
     let selftest = std::env::var_os("MOUSETROKE_SELFTEST").as_deref() == Some(OsStr::new("1"));
     // 安装对话框先于锁、配置写盘和任何权限相关初始化；重启的已安装副本不会被本实例阻挡。
     if !selftest && crate::first_run::handle_install(mtm) {
@@ -496,6 +497,8 @@ fn run_main(mtm: MainThreadMarker, config_path: Option<std::path::PathBuf>) -> R
     let permissions = permissions::check();
     if !selftest && (first_run || !permissions.ready()) {
         crate::settings::open_setup();
+    } else if updated {
+        crate::settings::open_updated();
     }
     crate::log!(
         "权限状态: 辅助功能={}, 输入监控={}",

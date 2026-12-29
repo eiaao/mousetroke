@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -16,6 +17,10 @@ def main():
     parser.add_argument("--version", default="999.0.0")
     parser.add_argument("--port", type=int, default=8770)
     parser.add_argument("--bad-checksum", action="store_true")
+    # 安装文件的下载：限速（KB/s）、发布信息不带大小、发完这么多字节后断开
+    parser.add_argument("--rate", type=int)
+    parser.add_argument("--no-size", action="store_true")
+    parser.add_argument("--drop-after", type=int)
     marker = parser.add_mutually_exclusive_group()
     marker.add_argument("--bad-marker", action="store_true")
     marker.add_argument("--missing-marker", action="store_true")
@@ -35,6 +40,7 @@ def main():
         "assets": [{"name": "SHA256SUMS.txt", "browser_download_url": f"{origin}/SHA256SUMS.txt"}],
     }
     bodies = {}
+    payloads = set()
     sums = []
     if not args.missing_marker:
         body = ("invalid\n" if args.bad_marker else f"v{args.marker_version or args.version}\n").encode()
@@ -47,7 +53,11 @@ def main():
             continue
         payload = path.read_bytes()
         digest = "0" * 64 if args.bad_checksum else hashlib.sha256(payload).hexdigest()
-        release["assets"].append({"name": name, "browser_download_url": f"{origin}/{name}"})
+        asset = {"name": name, "browser_download_url": f"{origin}/{name}"}
+        if not args.no_size:
+            asset["size"] = len(payload)
+        release["assets"].append(asset)
+        payloads.add(f"/{name}")
         bodies[f"/{name}"] = payload
         sums.append(f"{digest} *{name}\n")
     bodies["/repos/eiaao/mousetroke/releases/latest"] = json.dumps(release).encode()
@@ -59,7 +69,20 @@ def main():
             self.send_response(200 if body is not None else 404)
             self.send_header("Content-Length", str(len(body or b"")))
             self.end_headers()
-            self.wfile.write(body or b"")
+            if self.path not in payloads:
+                self.wfile.write(body or b"")
+                return
+            body = body[:args.drop_after]
+            # 每 50 毫秒发一块；不限速时一次发完
+            step = args.rate * 50 if args.rate else len(body)
+            try:
+                for start in range(0, len(body), step):
+                    self.wfile.write(body[start:start + step])
+                    if args.rate:
+                        time.sleep(0.05)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            self.close_connection = True
 
         def log_message(self, *_):
             # 不记录请求路径，避免养成输出下载签名参数的习惯。

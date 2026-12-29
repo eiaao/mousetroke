@@ -322,9 +322,17 @@ export interface EngineStatus {
   exeFound: boolean;
 }
 
+/** 应用内更新的进度事件（`update-progress`），对应 mousetroke-core 的 update::Progress。 */
+export type UpdateProgress =
+  | { phase: "connecting"; mirror: boolean }
+  | { phase: "downloading"; received: number; total: number | null; mirror: boolean }
+  | { phase: "verifying" | "installing" | "restarting" };
+
 export interface InitState {
   platform: Platform;
   about?: boolean;
+  /** 刚通过应用内更新重启时为当前版本号。 */
+  updated?: string | null;
   setup?: boolean;
   permissions?: PermissionStatus;
   configPath: string;

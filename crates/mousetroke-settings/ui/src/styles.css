@@ -3979,6 +3979,19 @@ select.lang-select {
 .update-spinner { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: update-spin .8s linear infinite; flex-shrink: 0; }
 @keyframes update-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .update-spinner { animation: none; } }
+
+/* 更新进度对话框 */
+.update-dialog:focus { box-shadow: var(--shadow-pop); }
+.update-dialog .modal-body p { margin: 0; }
+.update-dialog .modal-foot { flex-wrap: wrap; gap: 8px; min-height: 30px; }
+.update-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.update-size { color: var(--muted); font-variant-numeric: tabular-nums; }
+.update-help { font-size: 12.5px; color: var(--muted); }
+.update-mirror { padding: 8px 12px; border-radius: var(--radius-m); background: var(--trail-soft); font-size: 13px; }
+.update-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.update-bar i { display: block; height: 100%; border-radius: 3px; background: var(--trail); }
+.update-bar.waiting i { width: 34%; margin-left: 33%; animation: update-wait 1.4s ease-in-out infinite alternate; }
+@keyframes update-wait { from { transform: translateX(-97%); } to { transform: translateX(97%); } }
 /* macOS 保留原生标题栏和交通灯，正文使用系统字体，深浅色仍沿用同一套变量。 */
 :root[data-platform="macos"] {
   --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;

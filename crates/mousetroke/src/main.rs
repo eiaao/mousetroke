@@ -21,7 +21,7 @@ fn main() {
             std::process::exit(if result.is_ok() { 0 } else { 1 });
         }
         Some("settings") | Some("--settings") => mousetroke_settings::run(args.get(1).filter(|s| !s.starts_with("--")).map(Into::into)),
-        None | Some("run") | Some("--config") if valid_mac_run_args(&args) => match mousetroke_mac::run_with_config(mac_config_arg(&args)) {
+        None | Some("run") | Some("--config") if valid_mac_run_args(&args) => match mousetroke_mac::run_with_config(mac_config_arg(&args), args.iter().any(|s| s == "--updated")) {
             Ok(code) => std::process::exit(code),
             Err(error) => {
                 eprintln!("{}", tf(keys::CLI_RUN_FAILED, &[("err", &error)]));
@@ -41,6 +41,8 @@ fn mac_config_arg(args: &[String]) -> Option<std::path::PathBuf> {
 #[cfg(target_os = "macos")]
 fn valid_mac_run_args(args: &[String]) -> bool {
     let args = if args.first().is_some_and(|s| s == "run") { &args[1..] } else { args };
+    // 重启助手在更新成功后附加，见 mousetroke-mac 的 update/relaunch.rs
+    let args = args.strip_suffix(&["--updated".to_string()]).unwrap_or(args);
     args.is_empty() || (args.len() == 2 && args[0] == "--config" && !args[1].is_empty())
 }
 
@@ -91,3 +93,23 @@ fn main() {
 
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn main() {}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relaunch_after_update_keeps_the_config_and_accepts_only_the_known_flag() {
+        let args = |s: &str| s.split(' ').filter(|s| !s.is_empty()).map(String::from).collect::<Vec<_>>();
+        // 重启助手实际使用的参数，见 update/relaunch.rs 的 open
+        let relaunch = args("--config /tmp/c.json --updated");
+        assert!(valid_mac_run_args(&relaunch));
+        assert_eq!(mac_config_arg(&relaunch), Some("/tmp/c.json".into()));
+        for ok in ["", "run", "--config /tmp/c.json", "run --config /tmp/c.json"] {
+            assert!(valid_mac_run_args(&args(ok)), "{ok}");
+        }
+        for bad in ["--config", "--config --updated", "--updated --config /tmp/c.json", "--config /tmp/c.json --unknown"] {
+            assert!(!valid_mac_run_args(&args(bad)), "{bad}");
+        }
+    }
+}

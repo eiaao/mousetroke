@@ -76,6 +76,8 @@ export const api = {
   checkUpdate: () => invoke<{ current: string; latest: string; newer: boolean; notes_url: string; notes: string[] }>("check_update"),
   downloadUpdate: () => invoke<void>("download_update"),
   installUpdate: () => invoke<void>("install_update"),
+  /** 取消连接或下载并等清理完；没有在更新时立即返回。 */
+  cancelUpdate: () => invoke<void>("cancel_update"),
   takeAboutRequest: () => invoke<boolean>("take_about_request"),
   /** 需要提示的新版本（不联网），无则为 null。 */
   updateHint: () => invoke<string | null>("update_hint"),

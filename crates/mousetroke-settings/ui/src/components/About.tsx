@@ -1,9 +1,12 @@
 import { has, isMac } from "../platform";
 import { useEffect, useRef, useState } from "react";
-import type { AppInfo, EngineStatus } from "../types";
+import { createPortal } from "react-dom";
+import { listen } from "@tauri-apps/api/event";
+import type { AppInfo, EngineStatus, UpdateProgress } from "../types";
 import { api, errText, type Msg } from "../api";
 import { t } from "../i18n";
 import { StarIcon } from "./Icons";
+import { UpdateDialog } from "./UpdateDialog";
 import { ignoreUpdateVersion, refreshUpdateHint, useUpdateHint } from "../updateHint";
 
 /** 设置界面里的键盘操作（关于页列出，便于发现）。 */
@@ -27,7 +30,15 @@ const KEY_LABELS = {
   kbd_esc: "ui.about.kbd_esc",
 } as const;
 
-export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; onShowGuide: () => void; notify: (msg: string) => void }) {
+export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, notify }: {
+  engine: EngineStatus;
+  onShowGuide: () => void;
+  /** 更新会直接退出设置进程：先把没写盘的修改存掉；返回 false 时不开始更新。 */
+  onBeforeUpdate: () => Promise<boolean>;
+  /** 进度对话框打开时为 true：后面的界面整体不可操作，也不能离开这一页。 */
+  onUpdateDialog: (open: boolean) => void;
+  notify: (msg: string) => void;
+}) {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [update, setUpdate] = useState<Awaited<ReturnType<typeof api.checkUpdate>> | null>(null);
   const [busy, setBusy] = useState<"check" | "install" | null>(null);
@@ -61,13 +72,44 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
     if (hint && !autoChecked.current && busy === null) { autoChecked.current = true; checkUpdate(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hint]);
+  // 收到第一个进度事件才弹出对话框；平台不发事件时只显示原来的转圈
+  const [progress, setProgress] = useState<UpdateProgress | null>(null);
+  // 后端真正开始后才能取消：重试时对话框先显示，太早取消会落空，更新照样继续
+  const [canCancel, setCanCancel] = useState(false);
+  const dialogOpen = progress !== null;
+  useEffect(() => {
+    onUpdateDialog(dialogOpen);
+    return () => onUpdateDialog(false);
+  }, [dialogOpen, onUpdateDialog]);
   const installUpdate = async () => {
-    setBusy("install"); setError(null);
+    if (busy !== null) return;
+    // 先标记再等保存，免得连点两次发起两次安装
+    setBusy("install");
+    if (!(await onBeforeUpdate())) { setBusy(null); return; }
+    setError(null);
+    // 从对话框重试：回到第一步，对话框不闪
+    if (progress) setProgress({ phase: "connecting", mirror: false });
+    setCanCancel(false);
+    let started = false;
+    const off = await listen<UpdateProgress>("update-progress", (e) => {
+      if (!started) setCanCancel(true);
+      started = true;
+      setProgress(e.payload);
+    });
     try { await api.installUpdate(); }
     catch (e) {
+      if ((e as Msg)?.key === "update.error.cancelled") {
+        setProgress(null);
+        notify(errText(e));
+        return;
+      }
       setError(e);
       if (!isMac() && (e as Msg)?.key === "update.error.not_writable") await open("releases");
-    } finally { setBusy(null); }
+    } finally { off(); setBusy(null); }
+  };
+  const cancelUpdate = () => {
+    setCanCancel(false);
+    api.cancelUpdate().catch((e) => notify(errText(e)));
   };
   const downloadUpdate = async () => {
     setBusy("check");
@@ -107,6 +149,10 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
         </div>
         <UpdateStatus update={update} busy={busy} error={error} onInstall={installUpdate}
           onDownload={() => isMac() && !error ? downloadUpdate() : open("releases")} onNotes={() => open("releases")} onIgnore={(v) => ignoreUpdateVersion(v)} />
+        {progress && update && createPortal(
+          <UpdateDialog version={update.latest} progress={progress} error={error} canCancel={canCancel} onCancel={cancelUpdate}
+            onRetry={installUpdate}
+            onDownload={() => open("releases")} onClose={() => setProgress(null)} />, document.body)}
       </div>}
 
       <div className="pref-group about-project" role="group" aria-labelledby="about-project-title">

@@ -37,13 +37,15 @@ fn wait_for_previous(pids: &[u32]) -> Result<(), Error> {
     }
 }
 
-fn open(bundle: &Path, config: &Path) -> Result<(), Error> {
+/// `updated` 只能在启动新版时为 true：回滚启动的旧版可能不认识这个参数，会直接退出。
+fn open(bundle: &Path, config: &Path, updated: bool) -> Result<(), Error> {
     run(
         Command::new("/usr/bin/open")
             .arg("-n")
             .arg(bundle)
             .args(["--args", "--config"])
             .arg(config)
+            .args(updated.then_some("--updated"))
             .stdin(Stdio::null()),
         Error::Restart,
     )
@@ -84,16 +86,16 @@ pub fn relaunch(engine: u32, settings: u32, config: &Path, ready: &Path) -> Resu
                 crate::log!("旧包无法移到废纸篓，回滚并启动旧版");
                 paths.rollback()?;
                 let _ = trash(&paths.staging);
-                open(&paths.bundle, config)?;
+                open(&paths.bundle, config, false)?;
                 return Err(error);
             }
         };
         crate::log!("旧进程已退出，启动新版：{}", paths.bundle.display());
-        if let Err(error) = open(&paths.bundle, config) {
+        if let Err(error) = open(&paths.bundle, config, true) {
             crate::log!("启动新版失败，从废纸篓恢复旧包");
             paths.restore_from(&previous)?;
             let _ = trash(&paths.staging);
-            open(&paths.bundle, config)?;
+            open(&paths.bundle, config, false)?;
             return Err(error);
         }
         crate::log!("更新重启已交给系统，旧包位于：{}", previous.display());

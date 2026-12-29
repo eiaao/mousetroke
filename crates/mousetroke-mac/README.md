@@ -380,7 +380,8 @@ Curl disables curlrc, URL globbing and automatic redirects, requires HTTPS and H
 and caps API/checksum bodies at 1 MiB and DMGs at 64 MiB (including chunked responses).
 API redirects are rejected; each of at most five asset redirects must match the shared
 GitHub host allowlist before connecting. Connect timeout is 10 seconds; total timeout is
-30 seconds for the API and 120 seconds per asset request. Debug builds alone accept the
+30 seconds for the API and 120 seconds for the checksum file. The DMG itself may take up to
+30 minutes and only fails after 30 seconds below 1 KB/s. Debug builds alone accept the
 loopback `MOUSETROKE_UPDATE_BASE` fixture.
 
 The image is attached read-only with no Finder windows. The mounted and staged app must
@@ -391,7 +392,20 @@ The running bundle is resolved from `current_exe`; `/Volumes` and App Translocat
 refused. `ditto` copies into `.Mousetroke-update.app` beside the current bundle; quarantine
 is removed from that copy, then renames switch current → `.Mousetroke-old.app` and staging
 → current. Failed renames or helper startup/quit requests restore the original bundle.
-Pre-existing staging/backup paths are preserved and reported as busy, never overwritten.
+Once the update lock is held, a leftover `.Mousetroke-update.app` can only come from an update
+whose process exited midway: an empty directory is removed, anything else goes to Trash. A
+pre-existing `.Mousetroke-old.app` is preserved and reported as busy, never overwritten.
+
+Installation reports its phase through the `update-progress` event (connecting, downloading,
+verifying, installing, restarting; type `Progress` in `mousetroke-core/src/update.rs`), and
+Settings shows it in a dialog over the window. Download progress is sent at most every 200 ms;
+the total comes from the asset's `size` in the release data and is display-only. Falling back
+to the mirror starts again from connecting. Connecting and downloading can be cancelled, which
+kills curl and waits for cleanup. Closing the settings window cancels the same way, or waits
+for an installation that is already past the download. ⌘Q exits immediately: the next update
+only clears the leftover `.Mousetroke-update.app`, while temporary files in `$TMPDIR` or a
+mounted update image may remain and need manual cleanup. Unsaved settings are written before the update starts, and an
+unfinished gesture blocks it.
 
 The new binary starts a detached `update-relaunch` helper and acknowledges readiness
 before the settings process requests the engine's normal quit path and exits. The helper
@@ -399,7 +413,9 @@ waits up to 30 seconds for both old PIDs, moves the backup to Trash using NSFile
 then calls `open -n` on the same installed path with the existing config. Wait failure
 rolls back without starting a competing engine. Trash failure restores and opens the old
 app; an `open` command failure restores it from the exact returned Trash path and retries
-the old app. Once LaunchServices accepts `open`, later app crashes are outside this
+the old app. Only the new version is opened with `--updated`, which makes its engine reopen
+Settings on About with an “Updated to” notice; a restored old version may not know the flag
+and would exit. Once LaunchServices accepts `open`, later app crashes are outside this
 transaction. If a rollback itself fails, both copies are preserved and the log records
 the error for manual recovery. Errors after settings exits are recorded in the log.
 
@@ -498,10 +514,11 @@ MOUSETROKE_UPDATE_BASE=http://127.0.0.1:8770 "$installed/Contents/MacOS/mousetro
    debug bundle a browser quarantine attribute (`xattr -w com.apple.quarantine
    "0083;$(printf '%x' "$(date +%s)");Safari;" "$installed"`), open it in Finder, and use
    Open Anyway once. Quit it and use the debug launch command above afterward.
-2. Open About → Check for updates → **Update now**. Check the installing spinner, the
+2. Open About → Check for updates → **Update now**. Check the progress dialog, the
    disappearance of settings, one new engine PID and relaunch within 30 seconds. No
-   second Gatekeeper/Open Anyway or permission prompt should appear. Open About again:
-   the running version must be **999.0.0**, setup must remain Ready, and ← must still work.
+   second Gatekeeper/Open Anyway or permission prompt should appear. Settings must reopen
+   on About with “Updated to 999.0.0”: the running version must be **999.0.0**, setup
+   must remain Ready, and ← must still work.
 3. Verify the installed plist and requirement, and inspect attributes and the update log:
 
    ```bash
@@ -525,8 +542,10 @@ MOUSETROKE_UPDATE_BASE=http://127.0.0.1:8770 "$installed/Contents/MacOS/mousetro
    `999.0.1` but the `999.0.0` DMG (version rejection), and an independently signed or
    ad-hoc higher-version bundle (signature rejection). For the unwritable case, remove
    write permission from the dedicated review parent directory, click Update, and restore
-   its permissions afterward; expect the localized error and manual fallback. Existing
-   staging/backup paths must produce Busy and remain intact. Run these attempts from
+   its permissions afterward; expect the localized error and manual fallback. An existing
+   backup path must produce Busy and remain intact. Use `--rate 2000` (KB/s) to watch the
+   progress, `--no-size` for an unknown total and `--drop-after 5000000` for a broken
+   connection; cancel, close the window and press ⌘Q while downloading, then update again. Run these attempts from
    the original debug bundle; the successfully installed release ignores the fixture.
 
 The helper's late timeout/Trash/open failures are logged because settings has already

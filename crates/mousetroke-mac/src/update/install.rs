@@ -1,9 +1,10 @@
 //! 下载与验证先完成，最后才切换 bundle；失败清理仅针对本次创建的文件。
-use super::{fetch_release, http, sha256::sha256, switching, Error, Source, CAP};
+use super::{fetch_release, http, sha256::sha256, switching, Error, Progress, Release, Source, CAP};
 use crate::update_helpers::{
     absent, bundle_root, designated_requirement, UpdatePaths, BUNDLE_ID, PAYLOAD,
 };
 use mousetroke_core::update::{checksum_for, version, with_fallback};
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
@@ -262,9 +263,51 @@ fn engine_pid(bundle: &Path) -> Result<u32, Error> {
 }
 
 static INSTALL: Mutex<()> = Mutex::new(());
+static CANCEL: http::Cancel = http::Cancel::new();
+
+/// 界面刷新下载进度的最短间隔。
+const PROGRESS_EVERY: Duration = Duration::from_millis(200);
+
+/// 取消连接或下载，并等安装流程清理完再返回；已经开始校验或安装时只等它做完。
+/// 没有在更新时立即返回。
+pub fn cancel() {
+    CANCEL.request();
+    drop(INSTALL.lock().unwrap_or_else(|e| e.into_inner()));
+    CANCEL.reset();
+}
+
+/// 预留暂存目录。调用方已持有更新锁，此时还在的暂存副本只可能是上次更新中途退出留下的，先清掉；
+/// 旧版备份不动，仍按忙处理。
+fn reserve(paths: &UpdatePaths) -> Result<Staging, Error> {
+    absent(&paths.old)?;
+    drop(Staging(paths.staging.clone()));
+    absent(&paths.staging)?;
+    // 实际创建目录探测写权限；失败时 UI 显示不可写并提供手动下载。
+    std::fs::create_dir(&paths.staging).map_err(|_| Error::NotWritable)?;
+    Ok(Staging(paths.staging.clone()))
+}
+
+/// 下载安装文件并上报进度，返回前进入校验阶段。校验阶段起不能取消，之前收到的取消都要在这里生效。
+fn download_payload(source: &Source, release: &Release, cancel: &http::Cancel, progress: &dyn Fn(Progress)) -> Result<Vec<u8>, Error> {
+    // 实际比声明的大时，声明不可信，不再显示总大小。
+    let downloading = |received: u64| progress(Progress::Downloading { received, total: release.size.filter(|&size| received <= size), mirror: source.mirror });
+    let reported = Cell::new(Instant::now());
+    downloading(0);
+    let data = http::download(source, &release.exe, 64 * 1024 * 1024, cancel, &|received| {
+        if reported.get().elapsed() >= PROGRESS_EVERY {
+            reported.set(Instant::now());
+            downloading(received);
+        }
+    })?;
+    downloading(data.len() as u64);
+    cancel.check()?;
+    progress(Progress::Verifying);
+    Ok(data)
+}
 
 /// 设置进程的阻塞工作线程调用；只从当前可执行文件解析安装位置，不接受 WebView 路径或 URL。
-pub fn install(config: &Path) -> Result<(), Error> {
+/// `progress` 在各阶段开始时调用，下载期间按 PROGRESS_EVERY 限频。
+pub fn install(config: &Path, progress: &dyn Fn(Progress)) -> Result<(), Error> {
     let _ = crate::log::init();
     let _guard = INSTALL.try_lock().map_err(|_| Error::Busy)?;
     let result = objc2::rc::autoreleasepool(|_| {
@@ -287,15 +330,12 @@ pub fn install(config: &Path) -> Result<(), Error> {
         let paths = UpdatePaths::new(bundle_root(&exe)?)?;
         crate::log!("开始应用内更新：{}", paths.bundle.display());
         let pid = engine_pid(&paths.bundle)?;
-        absent(&paths.old)?;
-        absent(&paths.staging)?;
-        // 实际创建目录探测写权限；失败时 UI 显示不可写并提供手动下载。
-        std::fs::create_dir(&paths.staging).map_err(|_| Error::NotWritable)?;
-        let _staging = Staging(paths.staging.clone());
+        let _staging = reserve(&paths)?;
         // 获取发布信息和下载作为一个整体：GitHub 任一步连不上，整个流程改走镜像
         let (release, requirement, workspace, data) = with_fallback(switching, |source: &Source| {
+            progress(Progress::Connecting { mirror: source.mirror });
             crate::log!("重新获取最新发布信息");
-            let release = fetch_release(source)?;
+            let release = fetch_release(source, &CANCEL)?;
             if version(&release.latest) <= version(env!("CARGO_PKG_VERSION")) {
                 return Err(Error::Current);
             }
@@ -309,13 +349,13 @@ pub fn install(config: &Path) -> Result<(), Error> {
             let requirement = read_requirement(&paths.bundle)?;
             let workspace = Workspace::new()?;
             crate::log!("下载更新校验清单");
-            let sums = http::get(source, &release.sums, false, CAP)?;
+            let sums = http::get(source, &release.sums, false, CAP, &CANCEL)?;
             let expected = checksum_for(
                 std::str::from_utf8(&sums).map_err(|_| Error::Checksum)?,
                 PAYLOAD,
             )?;
             crate::log!("下载更新镜像，上限 64 MiB");
-            let data = http::get(source, &release.exe, false, 64 * 1024 * 1024)?;
+            let data = download_payload(source, &release, &CANCEL, progress)?;
             if sha256(&data)? != expected {
                 return Err(Error::Checksum);
             }
@@ -326,6 +366,7 @@ pub fn install(config: &Path) -> Result<(), Error> {
         std::fs::write(&image, data).map_err(|_| Error::NotWritable)?;
         let mounted = workspace.mount(&image)?;
         validate(&mounted, &release.latest, &requirement)?;
+        progress(Progress::Installing);
         crate::log!("复制到同目录更新暂存包");
         run(
             Command::new("/usr/bin/ditto")
@@ -340,6 +381,7 @@ pub fn install(config: &Path) -> Result<(), Error> {
         if engine_pid(&paths.bundle)? != pid {
             return Err(Error::Restart);
         }
+        progress(Progress::Restarting);
         crate::log!("切换新旧应用包");
         paths.swap()?;
         let handoff = start_helper(&paths, pid, config, &workspace.0.join("ready"));
@@ -399,4 +441,54 @@ fn start_helper(
         let _ = child.wait();
     }
     handoff
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leftover_staging_from_an_interrupted_update_does_not_block_the_next_one() {
+        let dir = std::env::temp_dir().join(format!("mousetroke-reserve-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let paths = UpdatePaths::new(&dir.join("Mousetroke.app")).unwrap();
+        // 进程在下载途中退出：暂存目录留着，守卫没有执行
+        std::fs::create_dir(&paths.staging).unwrap();
+        let staging = reserve(&paths).unwrap();
+        assert!(paths.staging.is_dir());
+        drop(staging);
+        assert!(!paths.staging.exists());
+        // 旧版备份不是我们能判断的残留：保持原样并报忙
+        std::fs::create_dir(&paths.old).unwrap();
+        assert!(matches!(reserve(&paths), Err(Error::Busy)));
+        assert!(paths.old.is_dir());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn cancel_after_the_last_byte_still_stops_before_verification() {
+        use std::io::Write;
+        for cancel_at_end in [false, true] {
+            let source = http::tests::serve(vec![Box::new(|s| s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata").unwrap())]);
+            let release = Release {
+                latest: "999.0.0".into(),
+                notes_url: String::new(),
+                body: String::new(),
+                exe: format!("{}/Mousetroke.dmg", source.local.as_ref().unwrap()),
+                size: Some(4),
+                sums: String::new(),
+            };
+            let cancel = http::Cancel::new();
+            let phases = std::cell::RefCell::new(Vec::new());
+            let result = download_payload(&source, &release, &cancel, &|p| {
+                // 下载已结束、界面还显示着取消按钮的那一刻
+                if cancel_at_end && matches!(p, Progress::Downloading { received: 4, .. }) {
+                    cancel.request();
+                }
+                phases.borrow_mut().push(p);
+            });
+            let verifying = phases.borrow().contains(&Progress::Verifying);
+            assert_eq!((result, verifying), if cancel_at_end { (Err(Error::Cancelled), false) } else { (Ok(b"data".to_vec()), true) });
+        }
+    }
 }
