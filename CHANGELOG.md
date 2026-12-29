@@ -2,6 +2,26 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.16 — 2026-12-28
+
+### English
+
+- Holding still for 10 seconds mid-gesture now cancels it, just like pressing Esc. Change the time (1–10 seconds) with **Pause mid-gesture before it cancels** in Preferences. Thanks to @evoke322 and @AliSwitch. (#246, #284)
+- Pinned screenshots (Windows): drag an edge to resize. To hide part of the image, right-click and choose **Adjust visible area**, or hold Shift while dragging an edge; **Show full image** brings it back. Thanks to @AliSwitch. (#284)
+- In-app updates on Mac now show progress and can be canceled while downloading. Preferences reopens after the restart to confirm the new version. You’ll see this from the next update on.
+- Fixed in-app updates on Mac failing on slow connections, or no longer working after one was interrupted. If updating to this version fails, download it from the website.
+- Fixed memory use growing over time on Mac while the desktop pet or **Keystrokes** is on.
+- Fixed closing Preferences on Linux sometimes causing a crash notification. It may still appear once if Preferences is open while you update to this version.
+
+### 中文
+
+- 手势画到一半停住 10 秒会自动取消，和按 Esc 一样。可以在偏好设置的“画到一半停住多久取消”里改成 1–10 秒。感谢 @evoke322 和 @AliSwitch。（#246、#284）
+- 钉在屏幕上的截图（Windows）：拖边缘可以缩放。想隐藏一部分画面，可以右键选“调整显示范围”，或按住 Shift 拖边缘；“显示完整图片”可以恢复。感谢 @AliSwitch。（#284）
+- Mac 应用内更新会显示进度，下载时可以取消；重启后自动打开设置窗口，提示已更新。从下一次更新开始能看到。
+- 修复 Mac 应用内更新在网速慢时失败，以及中断一次后无法再更新的问题。如果更新到这个版本时失败，请从官网下载安装。
+- 修复 Mac 开着桌宠或“按键显示”时，内存占用一直增长的问题。
+- 修复 Linux 关闭设置窗口时可能弹出崩溃通知的问题。如果更新到这个版本时设置窗口开着，仍可能弹出一次。
+
 ## 0.4.15 — 2026-12-28
 
 ### English
