@@ -1056,6 +1056,7 @@
   "preset.app.unity": "Unity",
   "keyseq.error.near": "{pos} 文字目付近：{reason}",
   "keyseq.error.missing_paren": "')' がありません",
+  "keyseq.error.extra_paren": "')' が余分です。) キーは {)} と書いてください",
   "keyseq.error.missing_brace": "'}' がありません",
   "keyseq.error.bad_arg": "引数が無効です：{arg}",
   "keyseq.error.sleep_needs_ms": "SLEEP にはミリ秒の引数が必要です",

@@ -1078,6 +1078,7 @@
   "preset.app.unity": "Unity",
   "keyseq.error.near": "Near character {pos}: {reason}",
   "keyseq.error.missing_paren": "Missing ')'",
+  "keyseq.error.extra_paren": "Extra ')'; write {)} for the ) key",
   "keyseq.error.missing_brace": "Missing '}'",
   "keyseq.error.bad_arg": "Invalid argument: {arg}",
   "keyseq.error.sleep_needs_ms": "SLEEP needs a milliseconds argument",

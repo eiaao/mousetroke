@@ -1078,6 +1078,7 @@
   "preset.app.unity": "Unity",
   "keyseq.error.near": "第 {pos} 個字元附近：{reason}",
   "keyseq.error.missing_paren": "缺少 ')'",
+  "keyseq.error.extra_paren": "多餘的 ')'，右括號鍵請寫成 {)}",
   "keyseq.error.missing_brace": "缺少 '}'",
   "keyseq.error.bad_arg": "無效參數：{arg}",
   "keyseq.error.sleep_needs_ms": "SLEEP 需要毫秒參數",
