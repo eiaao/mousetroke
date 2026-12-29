@@ -88,6 +88,8 @@ struct InitState {
     setup: bool,
     #[cfg(target_os = "macos")]
     permissions: mac_permissions::PermissionStatus,
+    #[cfg(target_os = "macos")]
+    permission_page: mac_permissions::PermissionPage,
     platform: &'static str,
     config_path: String,
     /// 文件不存在时为默认配置，`config_exists = false`。
@@ -209,6 +211,8 @@ fn init_state(paths: State<AppPaths>) -> InitState {
         setup: take_setup_request(),
         #[cfg(target_os = "macos")]
         permissions: mac_permissions::get_permissions(),
+        #[cfg(target_os = "macos")]
+        permission_page: mac_permissions::PermissionPage::current(),
         platform: if cfg!(target_os = "macos") { "macos" } else if cfg!(target_os = "linux") { "linux" } else { "windows" },
         config_path: path.to_string_lossy().into_owned(),
         detached_gesture_refs: config.detached_gesture_refs,

@@ -122,19 +122,19 @@ order: 5.5
 
 | 動作 / ID | 用途與適用範圍 | 參數 | Windows | Mac |
 |---|---|---|---|---|
-| 最小化<br>`window.minimize` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
-| 最大化/還原<br>`window.toggle_maximize` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
-| 最大化<br>`window.maximize` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
-| 還原<br>`window.restore` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
-| 關閉視窗<br>`window.close` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
+| 最小化<br>`window.minimize` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
+| 最大化/還原<br>`window.toggle_maximize` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
+| 最大化<br>`window.maximize` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
+| 還原<br>`window.restore` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
+| 關閉視窗<br>`window.close` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
 | 結束程式<br>`app.quit` | 作用於手勢目標視窗。 | — | ✓ | ✓ |
 | 強制結束程式<br>`app.kill` | 作用於手勢目標程式；未儲存的內容會丟失。 | — | ✓ | ✓ |
 | 視窗置頂<br>`window.toggle_topmost` | 切換手勢目標視窗的置頂狀態。 | — | ✓ | 此動作僅支援 Windows。 |
-| 將視窗貼齊左半邊<br>`window.snap_left` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
-| 將視窗貼齊右半邊<br>`window.snap_right` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
-| 視窗置中<br>`window.center` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
-| 移到下一個顯示器<br>`window.next_monitor` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
-| 移到上一個顯示器<br>`window.prev_monitor` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助功能權限。 |
+| 將視窗貼齊左半邊<br>`window.snap_left` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
+| 將視窗貼齊右半邊<br>`window.snap_right` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
+| 視窗置中<br>`window.center` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
+| 移到下一個顯示器<br>`window.next_monitor` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
+| 移到上一個顯示器<br>`window.prev_monitor` | 作用於手勢目標視窗。 | — | ✓ | ✓<br>需要輔助使用權限。 |
 | 隱藏目前程式<br>`app.hide` | 隱藏目前程式。 | — | 此動作僅支援 macOS。 | ✓ |
 
 ### 桌面與系統

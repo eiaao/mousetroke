@@ -14,7 +14,7 @@ const { t } = await server.ssrLoadModule("/src/i18n/index.ts");
 const { About, UpdateStatus } = await server.ssrLoadModule("/src/components/About.tsx");
 const { ActionEditor } = await server.ssrLoadModule("/src/components/ActionEditor.tsx");
 const { initActionCatalog } = await server.ssrLoadModule("/src/actions.ts");
-const { Guide, PermissionRows, permissionsReady } = await server.ssrLoadModule("/src/components/Guide.tsx");
+const { Guide, PermissionArt, PermissionHelp, PermissionRows, PermissionSteps, permissionsReady } = await server.ssrLoadModule("/src/components/Guide.tsx");
 const event = (code, mods = {}) => ({ code, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods });
 
 test("known presets render as a changeable card and future actions stay read-only", () => {
@@ -213,7 +213,7 @@ test("permission setup adds a Mac step and preserves the four Windows steps", ()
 test("permission setup asks only for Accessibility and waits for an active tap", () => {
   platform.initPlatform("macos");
   const status = { accessibility: true, input_monitoring: false };
-  const html = renderToStaticMarkup(createElement(PermissionRows, { status, requesting: null, onGrant() {} }));
+  const html = renderToStaticMarkup(createElement(PermissionRows, { status, onGrant() {} }));
   assert.ok(html.includes(t("mac.setup.accessibility_why")));
   assert.ok(!html.includes(t("mac.setup.input_monitoring_why")));
   assert.ok(html.includes(t("mac.setup.granted")));
@@ -226,11 +226,65 @@ test("permission setup asks only for Accessibility and waits for an active tap",
   }
 });
 
+test("permission page names, steps and illustration follow the macOS version", () => {
+  platform.initPlatform("macos");
+  const steps = (page, waiting = false) => renderToStaticMarkup(createElement(PermissionSteps, { page, waiting }));
+  const expected = {
+    checkbox: ["mac.setup.accessibility", "mac.setup.step_find_checkbox", "mac.setup.step_turn_on_checkbox"],
+    accessibility: ["mac.setup.accessibility", "mac.setup.step_find", "mac.setup.step_turn_on"],
+    device_control: ["mac.setup.device_control", "mac.setup.step_find_device_control", "mac.setup.step_turn_on"],
+    add_app: ["mac.setup.control_mac", "mac.setup.step_find_add_app", "mac.setup.step_turn_on_add_app"],
+  };
+  for (const [permissionPage, [name, find, turnOn]] of Object.entries(expected)) {
+    const html = renderToStaticMarkup(createElement(Guide, { pauseHotkey: "", setup: true, permissionPage, initialPermissions: { accessibility: false, input_monitoring: false }, onDisableApps() {}, onClose() {} }));
+    for (const key of [name, "mac.setup.step_open", find, turnOn, "mac.setup.step_back", "mac.setup.art_label", "mac.setup.pending"]) assert.ok(html.includes(t(key).replace("&", "&amp;")), `${permissionPage}: ${key}`);
+    // 新用户一开始看不到“打开了却没生效”的处理办法。
+    assert.ok(!html.includes(t("mac.setup.stuck_title")));
+    assert.ok(!html.includes(t("mac.setup.waiting")));
+    const art = renderToStaticMarkup(createElement(PermissionArt, { page: permissionPage, on: false }));
+    assert.match(art, /Mousetroke/);
+    assert.equal(/art-check/.test(art), permissionPage === "checkbox");
+    assert.equal(/art-switch/.test(art), permissionPage !== "checkbox");
+    assert.equal(/\+<svg class="art-pointer"/.test(art), permissionPage === "add_app");
+    assert.doesNotMatch(renderToStaticMarkup(createElement(PermissionArt, { page: permissionPage, on: true })), /art-pointer/);
+  }
+  assert.match(t("mac.setup.step_find_checkbox"), /系统偏好设置 → 安全性与隐私 → 隐私 → 辅助功能/);
+  assert.match(t("mac.setup.step_find"), /系统设置 → 隐私与安全性 → 辅助功能/);
+  assert.match(t("mac.setup.step_find_device_control"), /系统设置 → 隐私与安全 → 设备控制和数据访问/);
+  assert.match(t("mac.setup.step_find_add_app"), /系统设置 → 隐私与安全性 → .*System & App Protection Override.*可能和这里说的不同/);
+  assert.match(t("mac.setup.step_turn_on_add_app"), /直接打开即可.*“\+”.*控制哪些应用/);
+  assert.match(steps("accessibility"), /aria-current="step"><span class="permission-step-mark" aria-hidden="true">1</);
+  assert.match(steps("accessibility", true), /class="done"><span class="permission-step-mark" aria-hidden="true">✓<.*aria-current="step"><span class="permission-step-mark" aria-hidden="true">2</);
+});
+
+test("waiting status and the stale-permission fix are shown progressively", () => {
+  const row = (extra) => renderToStaticMarkup(createElement(PermissionRows, { page: "device_control", status: { accessibility: false, input_monitoring: false }, onGrant() {}, ...extra }));
+  assert.ok(row({}).includes(t("mac.setup.pending")));
+  const waiting = row({ waiting: true });
+  assert.ok(waiting.includes(t("mac.setup.waiting")));
+  assert.ok(!waiting.includes(t("mac.setup.pending")));
+  assert.doesNotMatch(waiting, /disabled=""/);
+  assert.ok(!row({ waiting: true, status: { accessibility: true, input_monitoring: true } }).includes(t("mac.setup.waiting")));
+  const help = (stuck, page = "device_control") => renderToStaticMarkup(createElement(PermissionHelp, { page, stuck }));
+  assert.doesNotMatch(help(false), /open=""/);
+  assert.match(help(true), /class="permission-help stuck" open=""/);
+  // 先分清开关是什么状态；只有已经打开仍不生效才删除重加。
+  const items = (html) => [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
+  assert.deepEqual(items(help(true)).map((li) => li.includes("删除")), [false, false, true]);
+  assert.match(items(help(true))[0], /还没打开/);
+  assert.match(items(help(true))[1], /列表里没有.*“\+”/);
+  assert.match(items(help(true))[2], /已经打开/);
+  // 11–12 是勾选，全程不提开关和“系统设置”。
+  const checkbox = help(true, "checkbox") + renderToStaticMarkup(createElement(PermissionSteps, { page: "checkbox", waiting: true })) + row({ page: "checkbox", waiting: true });
+  assert.match(checkbox, /还没勾选.*已经勾选/);
+  assert.doesNotMatch(checkbox, /开关|系统设置/);
+});
+
 test("Input Monitoring fallback remains actionable even when preflight succeeds but tap fails", () => {
   for (const input_monitoring of [false, true]) {
     const html = renderToStaticMarkup(createElement(PermissionRows, {
       status: { accessibility: true, input_monitoring, engine_ready: false },
-      showInputMonitoring: true, requesting: null, onGrant() {},
+      showInputMonitoring: true, onGrant() {},
     }));
     assert.equal((html.match(/<button/g) ?? []).length, 2);
     assert.equal((html.match(/disabled=""/g) ?? []).length, 1);

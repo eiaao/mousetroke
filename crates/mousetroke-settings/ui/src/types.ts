@@ -335,6 +335,7 @@ export interface InitState {
   updated?: string | null;
   setup?: boolean;
   permissions?: PermissionStatus;
+  permissionPage?: PermissionPage;
   configPath: string;
   config: Config;
   configExists: boolean;
@@ -355,6 +356,9 @@ export interface PermissionStatus {
   input_monitoring: boolean;
   engine_ready?: boolean | null;
 }
+
+/** 辅助功能授权页的样子，由后端按 macOS 版本判断。 */
+export type PermissionPage = "checkbox" | "accessibility" | "device_control" | "add_app";
 
 export type PermissionName = "accessibility" | "input_monitoring";
 
