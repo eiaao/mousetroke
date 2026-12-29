@@ -1078,6 +1078,7 @@
   "preset.app.unity": "Unity",
   "keyseq.error.near": "Vers le caractère {pos} : {reason}",
   "keyseq.error.missing_paren": "')' manquante",
+  "keyseq.error.extra_paren": "')' en trop ; pour la touche ), écrivez {)}",
   "keyseq.error.missing_brace": "'}' manquant",
   "keyseq.error.bad_arg": "Argument invalide : {arg}",
   "keyseq.error.sleep_needs_ms": "SLEEP exige une durée en millisecondes",

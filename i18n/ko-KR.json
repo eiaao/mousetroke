@@ -1056,6 +1056,7 @@
   "preset.app.unity": "Unity",
   "keyseq.error.near": "{pos}번째 문자 근처: {reason}",
   "keyseq.error.missing_paren": "')'가 없습니다",
+  "keyseq.error.extra_paren": "')'가 더 있습니다. ) 키는 {)}로 쓰세요",
   "keyseq.error.missing_brace": "'}'가 없습니다",
   "keyseq.error.bad_arg": "잘못된 인수: {arg}",
   "keyseq.error.sleep_needs_ms": "SLEEP에는 밀리초 인수가 필요합니다",

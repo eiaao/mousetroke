@@ -1078,6 +1078,7 @@
   "preset.app.unity": "Unity",
   "keyseq.error.near": "Bei Zeichen {pos}: {reason}",
   "keyseq.error.missing_paren": "')' fehlt",
+  "keyseq.error.extra_paren": "Überzählige ')'; für die Taste ) {)} schreiben",
   "keyseq.error.missing_brace": "'}' fehlt",
   "keyseq.error.bad_arg": "Ungültiges Argument: {arg}",
   "keyseq.error.sleep_needs_ms": "SLEEP braucht ein Argument in Millisekunden",

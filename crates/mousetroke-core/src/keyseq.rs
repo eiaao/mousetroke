@@ -91,6 +91,10 @@ pub fn parse(input: &str, text_by_default: bool) -> Result<KeySeq, KeySeqError> 
         pos: 0,
     };
     let (actions, _) = p.parse_group(text_by_default)?;
+    // 顶层只会停在没有对应左括号的 ')'
+    if p.peek().is_some() {
+        return Err(p.err(keys::KEYSEQ_ERROR_EXTRA_PAREN, &[]));
+    }
     Ok(KeySeq { actions })
 }
 
@@ -497,5 +501,37 @@ mod tests {
     fn unknown_key_is_error() {
         assert!(parse("{NOT_A_KEY}", false).is_err());
         assert!(parse("{SLEEP}", false).is_err());
+    }
+
+    #[test]
+    fn extra_paren_is_error() {
+        for (input, pos) in [("^(c)){ENTER}", 4), ("a)b", 1), (")abc", 0)] {
+            let err = parse(input, false).unwrap_err();
+            assert_eq!((err.key, err.pos), (keys::KEYSEQ_ERROR_EXTRA_PAREN, pos), "{input}");
+        }
+        assert_eq!(keys("^(c){ENTER}").len(), 2);
+        assert_eq!(keys("^(%(q))").len(), 1);
+        assert_eq!(
+            keys("a{)}b"),
+            vec![
+                Action::Key { key: Key::Vk(b'A' as u16), mods: vec![], repeat: 1 },
+                Action::Key { key: Key::Vk(b'0' as u16), mods: vec![ModKey::Shift], repeat: 1 },
+                Action::Key { key: Key::Vk(b'B' as u16), mods: vec![], repeat: 1 },
+            ]
+        );
+    }
+
+    #[test]
+    fn extra_paren_is_error_in_text_mode() {
+        let err = parse(":) hello", true).unwrap_err();
+        assert_eq!((err.key, err.pos), (keys::KEYSEQ_ERROR_EXTRA_PAREN, 1));
+        assert_eq!(
+            parse(":{)} hello", true).unwrap().actions,
+            vec![
+                Action::Text(":".into()),
+                Action::Key { key: Key::Vk(b'0' as u16), mods: vec![ModKey::Shift], repeat: 1 },
+                Action::Text(" hello".into()),
+            ]
+        );
     }
 }

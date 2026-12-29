@@ -1122,6 +1122,7 @@
   "preset.app.unity": "Unity",
   "keyseq.error.near": "Около символа {pos}: {reason}",
   "keyseq.error.missing_paren": "Не хватает ')'",
+  "keyseq.error.extra_paren": "Лишняя ')'; для клавиши ) пишите {)}",
   "keyseq.error.missing_brace": "Не хватает '}'",
   "keyseq.error.bad_arg": "Недопустимый аргумент: {arg}",
   "keyseq.error.sleep_needs_ms": "SLEEP требует аргумент в миллисекундах",
