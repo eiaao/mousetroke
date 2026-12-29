@@ -27,6 +27,8 @@ pub fn hidden() -> bool {
     HIDDEN.load(Acquire)
 }
 pub fn toggle_hidden() {
+    // Keys taken while the pet was hidden were not checked for it.
+    input::GATE.invalidate();
     HIDDEN.fetch_xor(true, AcqRel);
     input::MOVE.store(false, Release);
 }
