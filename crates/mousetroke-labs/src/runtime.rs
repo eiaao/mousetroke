@@ -51,6 +51,8 @@ pub struct Runtime {
     pub caps: Caps,
     pub reduced: bool,
     pub drag: bool,
+    /// The focused window is a web page whose password fields are not checked.
+    pub unchecked: bool,
     pub key_dirty: bool,
     pub pet_dirty: bool,
     mac: bool,
@@ -74,6 +76,7 @@ impl Runtime {
             caps: Caps::new(),
             reduced: false,
             drag: false,
+            unchecked: false,
             key_dirty: true,
             pet_dirty: true,
             mac,
@@ -86,6 +89,13 @@ impl Runtime {
             idle_dirty: true,
             redraw: false,
         }
+    }
+
+    /// Whether any surface shows ordinary characters.
+    pub fn every_key(&self) -> bool {
+        let cfg = &self.cfg;
+        cfg.keyviz.enabled && cfg.keyviz.mode == KeyvizMode::All
+            || cfg.pet.enabled && !controls::hidden() && cfg.pet_key_mode() == KeyvizMode::All
     }
 
     /// Called on the window owner. Returns true when the previous focus
@@ -279,6 +289,7 @@ impl Runtime {
             self.clear();
             self.version = version
         }
+        self.model.unchecked = self.unchecked;
         let now = self.start.elapsed().as_millis() as u64;
         let show_pet = self.cfg.pet.enabled && !controls::hidden();
         if resumed || self.skin.is_none() {
@@ -286,9 +297,15 @@ impl Runtime {
         }
         let mut change = std::mem::take(&mut self.redraw);
         let mut key_change = false;
+        // Keys typed in a web page wait for the browser before they get here.
+        let limit = if self.unchecked { 500 } else { 250 };
         for _ in 0..checked.min(256) {
             let Some(e) = input::pop() else { break };
-            if e.version != version || !GATE.accepts(version) || e.at.elapsed().as_millis() > 250 {
+            if e.version != version || !GATE.accepts(version) || e.at.elapsed().as_millis() > limit
+            {
+                // This may be the release of a modifier. Do not let the next
+                // letter pass as a shortcut.
+                self.model.release_all();
                 continue;
             }
             let at = (e.at.saturating_duration_since(self.start).as_millis() as u64).min(now);

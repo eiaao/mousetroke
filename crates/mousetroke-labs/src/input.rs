@@ -9,10 +9,10 @@ use mousetroke_core::{
 use std::{
     cell::RefCell,
     sync::{
-        atomic::{AtomicBool, Ordering::*},
-        OnceLock,
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::*},
+        LazyLock, OnceLock,
     },
-    time::Instant,
+    time::{Duration, Instant},
 };
 pub static ENABLED: AtomicBool = AtomicBool::new(false);
 pub static PAUSED: AtomicBool = AtomicBool::new(false);
@@ -20,6 +20,11 @@ pub static MOVE: AtomicBool = AtomicBool::new(false);
 pub static GATE: Gate = Gate::new();
 static ALLOW: AtomicBool = AtomicBool::new(false);
 static QUEUE: OnceLock<ArrayQueue<Event>> = OnceLock::new();
+/// Key-downs currently queued, counted before the push.
+static TYPED: AtomicUsize = AtomicUsize::new(0);
+static START: LazyLock<Instant> = LazyLock::new(Instant::now);
+/// When the last click, Tab or Enter came, in milliseconds since START.
+static MOVED: AtomicU64 = AtomicU64::new(0);
 #[derive(Clone, Copy, Default)]
 pub struct Key {
     pub vk: u16,
@@ -106,8 +111,8 @@ pub fn stop() {
     GATE.invalidate();
     MOVE.store(false, Release);
     ACTIONS.with_borrow_mut(Vec::clear);
-    if let Some(q) = QUEUE.get() {
-        while q.pop().is_some() {}
+    if QUEUE.get().is_some() {
+        while pop().is_some() {}
     }
 }
 pub fn toggle() {
@@ -122,8 +127,29 @@ pub fn request_move() {
 pub fn queued() -> usize {
     QUEUE.get().map_or(0, ArrayQueue::len)
 }
+/// Whether a key-down is waiting. Read it after `queued`, so that it covers
+/// every event in that snapshot.
+pub fn typed() -> bool {
+    TYPED.load(Acquire) != 0
+}
+/// The focus may just have moved inside the window.
+pub fn focus_moved() {
+    MOVED.store(START.elapsed().as_millis() as u64, Release);
+}
+pub fn since_focus_moved() -> Duration {
+    START
+        .elapsed()
+        .saturating_sub(Duration::from_millis(MOVED.load(Acquire)))
+}
+fn key_down(kind: &Kind) -> bool {
+    matches!(kind, Kind::Key(k) if k.down)
+}
 pub fn pop() -> Option<Event> {
-    QUEUE.get()?.pop()
+    let event = QUEUE.get()?.pop()?;
+    if key_down(&event.kind) {
+        TYPED.fetch_sub(1, AcqRel);
+    }
+    Some(event)
 }
 pub fn allowed_source(injected: bool) -> bool {
     !injected || ALLOW.load(Relaxed)
@@ -132,14 +158,26 @@ pub fn send(kind: Kind, injected: bool) {
     if injected && !ALLOW.load(Relaxed) {
         return;
     }
+    if matches!(kind, Kind::Button(_, true))
+        || matches!(kind, Kind::Key(k) if k.down && matches!(k.vk, 0x09 | 0x0d))
+    {
+        focus_moved();
+    }
     let Some(version) = GATE.ticket() else { return };
     if let Some(q) = QUEUE.get() {
-        let _ = q.push(Event {
+        let down = key_down(&kind);
+        if down {
+            TYPED.fetch_add(1, AcqRel);
+        }
+        let event = Event {
             version,
             at: Instant::now(),
             kind,
             injected,
-        });
+        };
+        if q.push(event).is_err() && down {
+            TYPED.fetch_sub(1, AcqRel);
+        }
     }
 }
 /// Host::execute exposes the prepared action, not the binding. Never send its

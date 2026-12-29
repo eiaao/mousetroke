@@ -933,12 +933,21 @@ fn delayed_focus_never_replays_or_resurrects_frames() {
     input::send(Kind::Wheel(120), false);
     rt.tick(resumed, 1.5, 1.5, input::queued());
     assert!(rt.pet.click_until > 0 && rt.pet.wheel_until > 0);
+    // Only a waiting key-down asks a browser about its focus.
+    input::send(Kind::Wheel(120), false);
+    input::send(Kind::Key(key(false)), false);
+    assert!(!input::typed());
+    input::send(press, false);
+    assert!(input::typed());
+    rt.tick(resumed, 1.5, 1.5, input::queued());
+    assert!(!input::typed());
     for _ in 0..1000 {
         input::send(press, false);
     }
     assert_eq!(input::queued(), 256);
     input::stop();
     assert_eq!(input::queued(), 0);
+    assert!(!input::typed());
     assert!(!rt.valid());
 }
 
