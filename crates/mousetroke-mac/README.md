@@ -321,12 +321,44 @@ hdiutil verify target/mac/Mousetroke.dmg
 )
 ```
 
+`sign.sh` reads the certificate itself to pick the signing mode. A Developer ID Application
+certificate gets codesign's standard designated requirement and a secure timestamp; any other
+certificate gets the pinned requirement below. Releases still use the self-signed identity.
+
 Expect `arm64 x86_64` (order may differ). The designated requirement must retain
 `identifier "io.github.eiaao.mousetroke" and certificate root = H"<same SHA-1>"`
 across independently rebuilt versions. This explicitly avoids a requirement based on the
 binary's changing code hash. SHA-1 here identifies the certificate, not the asset checksum.
 Keep the app in the same Applications path. Certificate changes, moving the app or macOS
 policy changes may still require granting permissions again; verify on both macOS 27 and 11.
+
+Measured on macOS 27 with isolated test bundles: updates within one certificate keep the
+Accessibility grant, in either signing mode. Moving from the self-signed certificate to
+Developer ID invalidates it while System Settings still shows the switch on, and toggling that
+switch does not help; the old record has to go. So when the user clicks **Grant…** without
+access, the app starts a child process that checks access afresh, verifies the app's own
+signature with the updater's rules, and runs `/usr/bin/tccutil reset Accessibility
+io.github.eiaao.mousetroke`; then the app requests access as usual. **Only verified Developer ID
+builds clear the record.** Self-signed, development and ad-hoc builds share the bundle ID with
+the release, so clearing from them could delete a grant the installed release still uses.
+
+The child has two seconds in total; on timeout it and the tools it started are killed. A
+process clears successfully at most once; after a failure the next click tries again. Failures
+are only logged and never block the request. Attribution matters too: an app started with
+`open`, Finder or the updater holds its own grant (`__CFBundleIdentifier` is this bundle), while
+running `Contents/MacOS/mousetroke` normally from a terminal uses the terminal's grant, so
+clicking **Grant…** there does not clear the app's record.
+
+This was exercised on macOS 27.0 only. If access is still missing, or on systems where clearing
+does not work, remove Mousetroke from the Accessibility list and click **Grant…** again. Input
+Monitoring is not reset: it recovered together with Accessibility, and no stale record of its
+own was observed.
+
+The change of certificate needs an updater that knows both identities. Mac versions with in-app
+updates up to now (0.2.1 to 0.4.16) reject a Developer ID build with a signature error and keep
+the installed app; those users install the new version manually once. Never ship the 0.4.16
+updater signed with Developer ID: it cannot recognize its own signature and can no longer update
+in the app.
 
 `dmg.sh` uses **dmgbuild 1.6.5** (Python 3.9+) to create `target/mac/Mousetroke.dmg` in
 UDZO format, volume name **Mousetroke**. Its 640×400 Finder window has 128-point app and
@@ -386,8 +418,15 @@ loopback `MOUSETROKE_UPDATE_BASE` fixture.
 
 The image is attached read-only with no Finder windows. The mounted and staged app must
 match our bundle ID, the release version, and `CFBundleExecutable`; deep strict signature
-verification across all architectures and the running app's certificate-pinned designated
-requirement must pass. The new app must also declare that same designated requirement.
+verification across all architectures must pass, and the app must hold one of two identities:
+the self-signed one (identifier plus `certificate root` hash) or this project's Developer ID
+Application (Apple anchor, Developer ID intermediate and Application leaf extensions, team
+`RY3KT7LYMP`, identifier). Every architecture must declare exactly that designated requirement
+and `codesign -R` must confirm it, because strict verification alone does not check the
+declaration. Allowed moves are same root → same root, self-signed → Developer ID, and
+Developer ID → Developer ID; nothing moves back. Mounted and staged copies must resolve to the
+same identity. The rules live in `Identity` (`src/update_helpers.rs`); the ignored test
+`real_certificates_follow_the_transition_rules` exercises them with certificates from the keychain.
 The running bundle is resolved from `current_exe`; `/Volumes` and App Translocation are
 refused. `ditto` copies into `.Mousetroke-update.app` beside the current bundle; quarantine
 is removed from that copy, then renames switch current → `.Mousetroke-old.app` and staging
@@ -422,8 +461,8 @@ the error for manual recovery. Errors after settings exits are recorded in the l
 Temporary downloads are removed and attached volumes are detached on every exit path,
 including partial attach failures. If both normal and forced detach fail, the temporary
 mount is logged and retained for manual ejection rather than deleting mounted contents.
-App copies are only moved to Trash, never recursively deleted. The old signature identity
-and installed path preserve TCC grants; in-app downloads avoid browser quarantine and
+App copies are only moved to Trash, never recursively deleted. An unchanged signing
+identity and installed path preserve TCC grants; in-app downloads avoid browser quarantine and
 the second Gatekeeper prompt. **Download manually** remains available for an unwritable
 folder or any failure; browser downloads may still require Open Anyway.
 The daily worker follows `settings.update_check` and its live reload. It saves the attempt

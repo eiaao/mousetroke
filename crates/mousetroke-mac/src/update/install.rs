@@ -1,7 +1,7 @@
 //! 下载与验证先完成，最后才切换 bundle；失败清理仅针对本次创建的文件。
 use super::{fetch_release, http, sha256::sha256, switching, Error, Progress, Release, Source, CAP};
 use crate::update_helpers::{
-    absent, bundle_root, designated_requirement, UpdatePaths, BUNDLE_ID, PAYLOAD,
+    absent, architectures, bundle_root, Identity, UpdatePaths, BUNDLE_ID, PAYLOAD,
 };
 use mousetroke_core::update::{checksum_for, version, with_fallback};
 use std::cell::Cell;
@@ -175,21 +175,37 @@ fn plist(bundle: &Path, key: &str) -> Result<String, Error> {
         .map_err(|_| Error::Signature)
 }
 
-fn read_requirement(bundle: &Path) -> Result<String, Error> {
-    let output = run(
-        Command::new("/usr/bin/codesign")
-            .args(["-d", "-r-"])
-            .arg(bundle),
-        Error::Signature,
-    )?;
-    designated_requirement(&format!(
-        "{}\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    ))
+/// 核实签名并返回身份：全部架构严格验签，每个架构声明同一身份，且实际证书满足该身份的固定要求。
+pub(crate) fn identity(bundle: &Path) -> Result<Identity, Error> {
+    let codesign = |args: &[&str]| {
+        let output = run(
+            Command::new("/usr/bin/codesign").args(args).arg(bundle),
+            Error::Signature,
+        )?;
+        // codesign 把要求写到标准输出，其余信息写到标准错误
+        Ok(format!(
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        ))
+    };
+    codesign(&["--verify", "--deep", "--strict", "--all-architectures"])?;
+    let description = codesign(&["-dv"])?;
+    let mut declared = architectures(&description)?
+        .into_iter()
+        .map(|architecture| Identity::declared(&codesign(&["-d", "-r-", "--architecture", architecture])?));
+    let identity = declared.next().ok_or(Error::Signature)??;
+    for other in declared {
+        if other? != identity {
+            return Err(Error::Signature);
+        }
+    }
+    codesign(&["-v", "--all-architectures", &format!("-R={}", identity.requirement())])?;
+    Ok(identity)
 }
 
-fn validate(bundle: &Path, latest: &str, requirement: &str) -> Result<(), Error> {
+/// 验证更新包，返回它的签名身份；`current` 是当前应用的身份。
+fn validate(bundle: &Path, latest: &str, current: &Identity) -> Result<Identity, Error> {
     crate::log!("验证更新包标识、版本与签名：{}", bundle.display());
     if plist(bundle, "CFBundleIdentifier")? != BUNDLE_ID
         || plist(bundle, "CFBundleShortVersionString")? != latest
@@ -199,22 +215,34 @@ fn validate(bundle: &Path, latest: &str, requirement: &str) -> Result<(), Error>
     {
         return Err(Error::Signature);
     }
-    run(
-        Command::new("/usr/bin/codesign")
-            .args(["--verify", "--deep", "--strict", "--all-architectures"])
-            .arg(bundle),
-        Error::Signature,
-    )?;
-    run(
-        Command::new("/usr/bin/codesign")
-            .args(["-v", "--all-architectures", &format!("-R={requirement}")])
-            .arg(bundle),
-        Error::Signature,
-    )?;
-    // 同证书还不够：新包也必须声明相同的证书绑定要求，避免 TCC 因新 DR 变弱而重新授权。
-    if !read_requirement(bundle)?.eq_ignore_ascii_case(requirement) {
+    let target = identity(bundle)?;
+    if !current.accepts(&target) {
+        crate::log!("更新包的签名身份不能接替当前应用：{current:?} → {target:?}");
         return Err(Error::Signature);
     }
+    Ok(target)
+}
+
+/// 验证挂载的包并复制到暂存位置；复制后重新验证，两次必须是同一身份。
+fn stage(
+    mounted: &Path,
+    staging: &Path,
+    latest: &str,
+    current: &Identity,
+    progress: &dyn Fn(Progress),
+) -> Result<(), Error> {
+    let target = validate(mounted, latest, current)?;
+    progress(Progress::Installing);
+    crate::log!("复制到同目录更新暂存包");
+    run(
+        Command::new("/usr/bin/ditto").arg(mounted).arg(staging),
+        Error::Replace,
+    )?;
+    strip_quarantine(staging)?;
+    if validate(staging, latest, current)? != target {
+        return Err(Error::Signature);
+    }
+    crate::log!("签名身份：{current:?} → {target:?}");
     Ok(())
 }
 
@@ -332,21 +360,15 @@ pub fn install(config: &Path, progress: &dyn Fn(Progress)) -> Result<(), Error> 
         let pid = engine_pid(&paths.bundle)?;
         let _staging = reserve(&paths)?;
         // 获取发布信息和下载作为一个整体：GitHub 任一步连不上，整个流程改走镜像
-        let (release, requirement, workspace, data) = with_fallback(switching, |source: &Source| {
+        let (release, current, workspace, data) = with_fallback(switching, |source: &Source| {
             progress(Progress::Connecting { mirror: source.mirror });
             crate::log!("重新获取最新发布信息");
             let release = fetch_release(source, &CANCEL)?;
             if version(&release.latest) <= version(env!("CARGO_PKG_VERSION")) {
                 return Err(Error::Current);
             }
-            run(
-                Command::new("/usr/bin/codesign")
-                    .args(["--verify", "--deep", "--strict", "--all-architectures"])
-                    .arg(&paths.bundle),
-                Error::Signature,
-            )?;
-            crate::log!("读取当前应用的证书绑定签名要求");
-            let requirement = read_requirement(&paths.bundle)?;
+            crate::log!("核实当前应用的签名身份");
+            let current = identity(&paths.bundle)?;
             let workspace = Workspace::new()?;
             crate::log!("下载更新校验清单");
             let sums = http::get(source, &release.sums, false, CAP, &CANCEL)?;
@@ -360,22 +382,12 @@ pub fn install(config: &Path, progress: &dyn Fn(Progress)) -> Result<(), Error> 
                 return Err(Error::Checksum);
             }
             crate::log!("更新 SHA-256 校验成功：{}，来源 {}", release.latest, if source.mirror { mousetroke_core::update::MIRROR_HOST } else { "GitHub" });
-            Ok((release, requirement, workspace, data))
+            Ok((release, current, workspace, data))
         })?;
         let image = workspace.0.join(PAYLOAD);
         std::fs::write(&image, data).map_err(|_| Error::NotWritable)?;
         let mounted = workspace.mount(&image)?;
-        validate(&mounted, &release.latest, &requirement)?;
-        progress(Progress::Installing);
-        crate::log!("复制到同目录更新暂存包");
-        run(
-            Command::new("/usr/bin/ditto")
-                .arg(&mounted)
-                .arg(&paths.staging),
-            Error::Replace,
-        )?;
-        strip_quarantine(&paths.staging)?;
-        validate(&paths.staging, &release.latest, &requirement)?;
+        stage(&mounted, &paths.staging, &release.latest, &current, progress)?;
         workspace.detach()?;
         // 复制期间引擎可能已退出或换了实例；不同 PID 时停止本次交接。
         if engine_pid(&paths.bundle)? != pid {
@@ -489,6 +501,156 @@ mod tests {
             });
             let verifying = phases.borrow().contains(&Progress::Verifying);
             assert_eq!((result, verifying), if cancel_at_end { (Err(Error::Cancelled), false) } else { (Ok(b"data".to_vec()), true) });
+        }
+    }
+
+    const LATEST: &str = "999.0.0";
+
+    fn tool(program: &str, args: &[&str]) {
+        let output = Command::new(program).args(args).output().unwrap();
+        assert!(output.status.success(), "{program} {args:?}: {}", String::from_utf8_lossy(&output.stderr));
+    }
+
+    /// 用真实 codesign 签出的双架构小应用；测试结束时整个目录删掉。
+    struct Fixtures(PathBuf);
+    impl Fixtures {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("mousetroke-{name}-{}", std::process::id()));
+            std::fs::create_dir(&dir).unwrap();
+            let source = dir.join("main.c");
+            std::fs::write(&source, "int main(void) { return 0; }").unwrap();
+            tool("/usr/bin/clang", &["-arch", "arm64", "-arch", "x86_64", source.to_str().unwrap(), "-o", dir.join("binary").to_str().unwrap()]);
+            Self(dir)
+        }
+
+        /// `requirement` 为 None 时由 codesign 生成默认要求。
+        fn sign(&self, name: &str, certificate: &str, identifier: &str, requirement: Option<&str>) -> PathBuf {
+            let bundle = self.0.join(name);
+            std::fs::create_dir_all(bundle.join("Contents/MacOS")).unwrap();
+            std::fs::copy(self.0.join("binary"), bundle.join("Contents/MacOS/mousetroke")).unwrap();
+            let plist = include_str!("../../../../scripts/mac/Info.plist.in").replace("@VERSION@", LATEST);
+            std::fs::write(bundle.join("Contents/Info.plist"), plist).unwrap();
+            let requirement = requirement.map(|r| format!("-r=designated => {r}"));
+            let mut args = vec!["--force", "--timestamp=none", "--identifier", identifier, "--sign", certificate];
+            args.extend(requirement.as_deref());
+            args.push(bundle.to_str().unwrap());
+            tool("/usr/bin/codesign", &args);
+            bundle
+        }
+
+        /// 各取一个架构拼成的包：两片各自签名有效，身份或声明不同。
+        fn mix(&self, name: &str, first: &Path, second: &Path) -> PathBuf {
+            let bundle = self.0.join(name);
+            tool("/usr/bin/ditto", &[first.to_str().unwrap(), bundle.to_str().unwrap()]);
+            let binary = |bundle: &Path| bundle.join("Contents/MacOS/mousetroke").to_str().unwrap().to_string();
+            let slices: Vec<_> = [(first, "arm64"), (second, "x86_64")]
+                .map(|(source, architecture)| {
+                    let slice = self.0.join(architecture).to_str().unwrap().to_string();
+                    tool("/usr/bin/lipo", &[&binary(source), "-thin", architecture, "-output", &slice]);
+                    slice
+                })
+                .into();
+            tool("/usr/bin/lipo", &["-create", &slices[0], &slices[1], "-output", &binary(&bundle)]);
+            bundle
+        }
+    }
+    impl Drop for Fixtures {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn adhoc_bundles_are_rejected_even_when_they_declare_an_accepted_identity() {
+        let fixtures = Fixtures::new("adhoc");
+        assert_eq!(identity(&fixtures.sign("plain.app", "-", BUNDLE_ID, None)), Err(Error::Signature));
+        // 严格验签不核对声明的要求，只有 -R 能识破
+        for (name, claimed) in [
+            ("claims-developer-id.app", Identity::DeveloperId),
+            ("claims-self-signed.app", Identity::SelfSigned("a".repeat(40))),
+        ] {
+            let bundle = fixtures.sign(name, "-", BUNDLE_ID, Some(&claimed.requirement()));
+            tool("/usr/bin/codesign", &["--verify", "--deep", "--strict", "--all-architectures", bundle.to_str().unwrap()]);
+            assert_eq!(identity(&bundle), Err(Error::Signature), "{name}");
+        }
+    }
+
+    /// 需要本机钥匙串里的真实证书，三个变量都是 SHA-1 指纹：
+    /// `MOUSETROKE_TEST_SELF_SIGNED`、`MOUSETROKE_TEST_DEVELOPER_ID`（本团队）、
+    /// `MOUSETROKE_TEST_APPLE_DEVELOPMENT`（本团队，但不是 Developer ID）。
+    #[test]
+    #[ignore = "需要本机的签名证书"]
+    fn real_certificates_follow_the_transition_rules() {
+        let certificate = |name: &str| std::env::var(name).unwrap();
+        let [old_certificate, new_certificate, development] = [
+            "MOUSETROKE_TEST_SELF_SIGNED",
+            "MOUSETROKE_TEST_DEVELOPER_ID",
+            "MOUSETROKE_TEST_APPLE_DEVELOPMENT",
+        ]
+        .map(certificate);
+        let fixtures = Fixtures::new("certificates");
+        let old = Identity::SelfSigned(old_certificate.to_lowercase());
+        let new = Identity::DeveloperId;
+        let standard = new.requirement();
+        let old_bundle = fixtures.sign("old.app", &old_certificate, BUNDLE_ID, Some(&old.requirement()));
+        // 不指定要求：codesign 生成的默认要求必须就是程序内固定的那一条
+        let new_bundle = fixtures.sign("new.app", &new_certificate, BUNDLE_ID, None);
+        assert_eq!(identity(&old_bundle), Ok(old.clone()));
+        assert_eq!(identity(&new_bundle), Ok(new.clone()));
+
+        let check = |bundle: &Path, current: &Identity| validate(bundle, LATEST, current);
+        assert_eq!(check(&old_bundle, &old), Ok(old.clone()));
+        assert_eq!(check(&new_bundle, &old), Ok(new.clone()));
+        assert_eq!(check(&new_bundle, &new), Ok(new.clone()));
+        assert_eq!(check(&old_bundle, &new), Err(Error::Signature), "退回自签名");
+        assert_eq!(check(&old_bundle, &Identity::SelfSigned("0".repeat(40))), Err(Error::Signature), "不同的自签根");
+        assert_eq!(validate(&new_bundle, "999.0.1", &old), Err(Error::Signature), "版本不符");
+
+        let wide = format!("identifier \"{BUNDLE_ID}\" and anchor apple generic");
+        let wide = fixtures.sign("wide.app", &new_certificate, BUNDLE_ID, Some(&wide));
+        let claims_old = fixtures.sign("claims-old.app", &new_certificate, BUNDLE_ID, Some(&old.requirement()));
+        let detritus = fixtures.sign("detritus.app", &new_certificate, BUNDLE_ID, None);
+        let finder_info = format!("{:0<64}", "000000000000000004");
+        tool("/usr/bin/xattr", &["-wx", "com.apple.FinderInfo", &finder_info, detritus.join("Contents/MacOS/mousetroke").to_str().unwrap()]);
+        let wide_x86 = fixtures.mix("wide-x86.app", &new_bundle, &wide);
+        // 严格验签和 -R 都接受它，只有逐个架构核对声明才能发现
+        tool("/usr/bin/codesign", &["--verify", "--deep", "--strict", "--all-architectures", &format!("-R={standard}"), wide_x86.to_str().unwrap()]);
+        for (name, bundle) in [
+            ("签名标识不同", fixtures.sign("identifier.app", &new_certificate, "io.github.eiaao.other", Some(&standard))),
+            ("同团队的开发证书", fixtures.sign("development.app", &development, BUNDLE_ID, Some(&standard))),
+            ("自签名谎称 Developer ID", fixtures.sign("claims.app", &old_certificate, BUNDLE_ID, Some(&standard))),
+            ("另一架构是自签名", fixtures.mix("mixed.app", &new_bundle, &old_bundle)),
+            ("另一架构声明的要求更宽（x86_64）", wide_x86),
+            ("另一架构用 Developer ID 签名却声明自签名（x86_64）", fixtures.mix("claims-old-x86.app", &new_bundle, &claims_old)),
+            ("另一架构用 Developer ID 签名却声明自签名（arm64）", fixtures.mix("claims-old-arm.app", &claims_old, &new_bundle)),
+            ("严格验签才拒绝的附加信息", detritus),
+            ("另一架构声明的要求更宽（arm64）", fixtures.mix("wide-arm.app", &wide, &new_bundle)),
+        ] {
+            assert_eq!(check(&bundle, &old), Err(Error::Signature), "{name}");
+            assert_eq!(check(&bundle, &new), Err(Error::Signature), "{name}");
+        }
+
+        let copy = |bundle: &Path, name: &str| {
+            let target = fixtures.0.join(name);
+            tool("/usr/bin/ditto", &[bundle.to_str().unwrap(), target.to_str().unwrap()]);
+            target
+        };
+        let staging = fixtures.0.join("staging.app");
+        assert_eq!(stage(&new_bundle, &staging, LATEST, &old, &|_| {}), Ok(()));
+        assert_eq!(identity(&staging), Ok(new.clone()));
+        // 两次验证之间换成另一个单独看也允许的身份，或换成改过内容的包
+        for (name, swap) in [("identity", true), ("tampered", false)] {
+            let mounted = copy(&old_bundle, &format!("{name}-mounted.app"));
+            let staging = fixtures.0.join(format!("{name}-staging.app"));
+            let result = stage(&mounted, &staging, LATEST, &old, &|_| {
+                if swap {
+                    std::fs::remove_dir_all(&mounted).unwrap();
+                    copy(&new_bundle, &format!("{name}-mounted.app"));
+                } else {
+                    std::fs::write(mounted.join("Contents/extra"), "x").unwrap();
+                }
+            });
+            assert_eq!(result, Err(Error::Signature), "{name}");
         }
     }
 }

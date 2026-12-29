@@ -102,14 +102,25 @@ as a fallback for older macOS versions. Enable it only when asked. Setup can res
 once automatically and offers **Restart Mousetroke** if needed, keeping settings open.
 
 About supports manual update checks, release notes and **Update now**: the app downloads the
-DMG, verifies SHA-256, bundle identity, version and the current certificate's designated
-requirement, then replaces the running bundle and restarts. The old app goes to Trash after
-the engine and settings exit. Failed replacement or restart handoff restores the old bundle.
+DMG, verifies SHA-256, bundle identity, version and signing identity (the current certificate,
+or this project's Developer ID), then replaces the running bundle and restarts. The old app goes
+to Trash after the engine and settings exit. Failed replacement or restart handoff restores the old bundle.
 In-app downloads have no browser quarantine, so updates avoid a second Gatekeeper prompt.
-The signing identity and installation path stay the same to retain permissions.
+Updates signed with the same certificate and installed at the same path keep your permissions.
 **Download manually** remains available if the folder is not writable or updating fails;
 browser downloads may require Open Anyway again. Preferences controls daily checking,
 and a new-version menu item opens About. See the [Mac update acceptance recipe](crates/mousetroke-mac/README.md#in-app-update-acceptance-on-the-mac-mini).
+
+**Planned certificate change.** Releases are still self-signed; a later one will switch to an
+Apple Developer ID certificate. macOS ties permissions to the certificate, so after that one
+update you need to grant Accessibility once more, even though System Settings still shows it as
+on. Click **Grant…** in Mousetroke and turn the switch on. The new version tries to clear the
+outdated entry for you; if access is still missing, select Mousetroke in **System Settings →
+Privacy & Security → Accessibility**, remove it with **–**, then click **Grant…** again. Updates
+after that keep the permission. Mac versions with in-app updates up to now (0.2.1 to 0.4.16) do
+not recognize the new certificate: updating straight to that release reports that the signing
+certificate could not be verified and leaves the installed app unchanged. Use **Download
+manually** and install it once; later in-app updates work normally.
 
 Uninstall: quit from the menu bar, delete `Mousetroke.app`,
 `~/Library/Application Support/mousetroke` and `~/Library/Logs/mousetroke`, then remove

@@ -7,6 +7,7 @@ mod sha256;
 use std::path::PathBuf;
 use std::sync::mpsc;
 
+pub(crate) use install::identity;
 pub use install::{cancel, install};
 use mousetroke_core::update::{select_release_for, with_fallback, Automatic, Release, Source, MARKER_CAP};
 pub use mousetroke_core::update::{Check, Error, Progress, RELEASES_URL};

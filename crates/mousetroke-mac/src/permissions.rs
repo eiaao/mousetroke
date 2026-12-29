@@ -3,6 +3,16 @@ use mousetroke_core::i18n::{keys, t};
 use objc2_app_kit::NSWorkspace;
 use objc2_core_foundation::{CFBoolean, CFDictionary, CFString};
 use objc2_foundation::{NSString, NSURL};
+use std::os::unix::process::CommandExt;
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+use crate::update_helpers::{bundle_root, Identity, BUNDLE_ID};
+
+extern "C" {
+    fn kill(pid: i32, signal: i32) -> i32;
+}
 
 #[link(name = "ApplicationServices", kind = "framework")]
 extern "C" {
@@ -43,22 +53,29 @@ pub fn check() -> Permissions {
 /// 引导、两秒轮询与 tap 禁用处理共用短命同 bundle 进程，绕过 TCC 的正／负进程缓存。
 /// 不读取配置、不请求权限、不创建文件；调用者必须在 tap 回调外调用。
 pub fn check_fresh() -> Option<Permissions> {
-    use std::{process::{Command, Stdio}, time::{Duration, Instant}};
     let mut child = Command::new(std::env::current_exe().ok()?)
         .arg("--permission-status")
+        .process_group(0)
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
         .spawn().ok()?;
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let code = finish_within(&mut child, Duration::from_secs(2))?.code()?;
+    (0..=3).contains(&code).then_some(Permissions {
+        accessibility: code & 1 != 0,
+        input_monitoring: code & 2 != 0,
+    })
+}
+
+/// 限时等子进程结束；超时或查询失败时终止并回收，返回 None。
+/// 子进程须以 `process_group(0)` 启动：它再启动的程序在同一组里，一并终止。
+fn finish_within(child: &mut Child, limit: Duration) -> Option<ExitStatus> {
+    let deadline = Instant::now() + limit;
     loop {
         if let Ok(Some(status)) = child.try_wait() {
-            let code = status.code()?;
-            return (0..=3).contains(&code).then_some(Permissions {
-                accessibility: code & 1 != 0,
-                input_monitoring: code & 2 != 0,
-            });
+            return Some(status);
         }
         if Instant::now() >= deadline {
-            let _ = child.kill();
+            // 安全：子进程尚未回收，PID 和同号的进程组不会被复用；SIGKILL=9。
+            unsafe { kill(-(child.id() as i32), 9) };
             let _ = child.wait();
             return None;
         }
@@ -66,22 +83,124 @@ pub fn check_fresh() -> Option<Permissions> {
     }
 }
 
-/// 两个可执行入口都先处理内部探针，避免开发用设置程序意外递归打开窗口。
+const CLEAR_ARGUMENT: &str = "--clear-stale-accessibility";
+/// 查权限、核实签名和清除合计的上限；期间主线程在等，到点就直接请求授权。
+const CLEAR_LIMIT: Duration = Duration::from_secs(2);
+
+/// 两个可执行入口都先处理内部子进程参数，避免开发用设置程序意外递归打开窗口。
 pub fn exit_if_probe() {
     if std::env::args().skip(1).eq(["--permission-status"]) {
         let status = check();
         std::process::exit(i32::from(status.accessibility) | (i32::from(status.input_monitoring) << 1));
     }
+    if std::env::args().skip(1).eq([CLEAR_ARGUMENT]) {
+        let result = clear_stale(check().accessibility, own_identity, || reset(&mut reset_command()));
+        if let Err(error) = &result {
+            println!("{error}");
+        }
+        std::process::exit(i32::from(result.is_err()));
+    }
+}
+
+/// 清除本应用的辅助功能记录。标识必须给出：省略时 tccutil 会清掉所有应用的授权。
+fn reset_command() -> Command {
+    let mut command = Command::new("/usr/bin/tccutil");
+    command.args(["reset", "Accessibility", BUNDLE_ID]);
+    command
+}
+
+fn reset(command: &mut Command) -> Result<(), String> {
+    let output = command.stdin(Stdio::null()).output().map_err(|error| error.to_string())?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(format!("{}: {}", output.status, String::from_utf8_lossy(&output.stderr).trim()))
+    }
+}
+
+/// 本应用经过核实的签名身份，与更新器用同一套规则。
+fn own_identity() -> Result<Identity, String> {
+    let exe = std::env::current_exe().and_then(|exe| exe.canonicalize()).map_err(|error| error.to_string())?;
+    bundle_root(&exe).and_then(crate::update::identity).map_err(|error| format!("{error:?}"))
+}
+
+/// 在新进程里执行，`trusted` 因此是最新状态，不受引擎进程的缓存影响：刚打开的开关不会被清掉。
+/// 只有 Developer ID 版本才清：需要修复的是从自签名换到它的那一次，而自签名、开发和临时签名的包
+/// 与正式版同标识，清除会删掉正式版仍有效的授权。
+fn clear_stale(
+    trusted: bool,
+    identity: impl FnOnce() -> Result<Identity, String>,
+    reset: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    if trusted {
+        return Err("already granted".into());
+    }
+    let identity = identity()?;
+    if identity != Identity::DeveloperId {
+        return Err(format!("not a Developer ID build: {identity:?}"));
+    }
+    reset()
+}
+
+/// 运行清除用的子进程，最多等 `limit`；失败时带上它输出的原因。
+fn run_clear(command: &mut Command, limit: Duration) -> Result<(), String> {
+    let mut child = command
+        .process_group(0)
+        .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null())
+        .spawn().map_err(|error| error.to_string())?;
+    let status = finish_within(&mut child, limit).ok_or("timed out")?;
+    if status.success() {
+        return Ok(());
+    }
+    let output = child.wait_with_output().map_err(|error| error.to_string())?;
+    Err(format!("{status}: {}", String::from_utf8_lossy(&output.stdout).trim()))
+}
+
+fn clear_in_child() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    run_clear(Command::new(exe).arg(CLEAR_ARGUMENT), CLEAR_LIMIT)
+}
+
+/// 签名证书换过之后，系统设置里的旧条目仍显示已打开，却不再对应本应用，再请求授权也不会更新它。
+/// 所以用户点授权时先清掉本应用的旧记录，再发起请求；没有清除或清除失败都不影响请求。
+///
+/// - `owner`：系统把授权记在哪个应用名下。从终端直接运行时是终端，查到的是终端有没有权限，
+///   清本应用的记录会误删已安装的同一版本仍有效的授权。
+/// - `trusted`：本进程已有权限，不必启动子进程，也就不会阻塞正在处理输入的主线程。
+/// - `cleared`：本进程已经清过。之后的记录都是当前签名写的，再清只会删掉用户正要打开的条目。
+fn request_accessibility(
+    owner: Option<&str>,
+    trusted: bool,
+    cleared: &AtomicBool,
+    clear: impl FnOnce() -> Result<(), String>,
+    prompt: impl FnOnce() -> bool,
+) -> bool {
+    if owner == Some(BUNDLE_ID) && !trusted && !cleared.load(Ordering::Relaxed) {
+        let started = Instant::now();
+        let result = clear();
+        crate::log!("清除本应用的辅助功能旧记录: {result:?}，耗时 {} ms", started.elapsed().as_millis());
+        cleared.store(result.is_ok(), Ordering::Relaxed);
+    }
+    prompt()
 }
 
 /// 两种进程来自同一个已签名 bundle、同一个可执行文件，TCC 使用相同的 designated requirement。
 /// 设置界面的原生命令和菜单回调均在主线程调用，系统弹窗不会在后台线程创建。
 pub fn request(accessibility: bool) -> Result<(), String> {
     let pane = if accessibility {
-        let options = unsafe {
-            CFDictionary::from_slices(&[kAXTrustedCheckOptionPrompt], &[CFBoolean::new(true)])
-        };
-        let granted = unsafe { AXIsProcessTrustedWithOptions(options.as_opaque()) != 0 };
+        static CLEARED: AtomicBool = AtomicBool::new(false);
+        // LaunchServices 启动应用时写入自己的标识，子进程继承，与系统记授权的归属一致。
+        let owner = std::env::var("__CFBundleIdentifier").ok();
+        let granted = request_accessibility(
+            owner.as_deref(),
+            check().accessibility,
+            &CLEARED,
+            clear_in_child,
+            || unsafe {
+                let options = CFDictionary::from_slices(&[kAXTrustedCheckOptionPrompt], &[CFBoolean::new(true)]);
+                AXIsProcessTrustedWithOptions(options.as_opaque()) != 0
+            },
+        );
         crate::log!("用户请求辅助功能权限: {granted}");
         "Privacy_Accessibility"
     } else {
@@ -105,4 +224,90 @@ pub fn request(accessibility: bool) -> Result<(), String> {
         crate::log!("打开权限面板失败: {url}");
     }
     Err(t(keys::MAC_SETTINGS_OPEN_FAILED).into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    /// 走一次点击，返回依次发生的步骤。
+    fn click(owner: Option<&str>, trusted: bool, cleared: &AtomicBool, result: Result<(), String>) -> Vec<&'static str> {
+        let steps = RefCell::new(Vec::new());
+        let step = |name| steps.borrow_mut().push(name);
+        let granted = request_accessibility(owner, trusted, cleared, || { step("clear"); result }, || { step("prompt"); true });
+        assert!(granted);
+        steps.into_inner()
+    }
+
+    #[test]
+    fn a_successful_clear_happens_once_before_the_request() {
+        let cleared = AtomicBool::new(false);
+        // 失败可以在下次点击重试
+        assert_eq!(click(Some(BUNDLE_ID), false, &cleared, Err("failed".into())), ["clear", "prompt"]);
+        assert_eq!(click(Some(BUNDLE_ID), false, &cleared, Ok(())), ["clear", "prompt"]);
+        // 连续点击：条目已是当前签名新建的，不能再清
+        assert_eq!(click(Some(BUNDLE_ID), false, &cleared, Ok(())), ["prompt"]);
+    }
+
+    #[test]
+    fn granted_or_differently_attributed_processes_never_clear() {
+        for (owner, trusted) in [(Some(BUNDLE_ID), true), (None, false), (Some("com.apple.Terminal"), false), (Some("io.github.eiaao.mousetroke.other"), false)] {
+            assert_eq!(click(owner, trusted, &AtomicBool::new(false), Ok(())), ["prompt"], "{owner:?}");
+        }
+    }
+
+    #[test]
+    fn only_a_verified_developer_id_build_without_access_resets() {
+        let resets = |trusted, identity: Result<Identity, String>| {
+            let reset = std::cell::Cell::new(false);
+            let result = clear_stale(trusted, || identity, || { reset.set(true); Ok(()) });
+            assert_eq!(result.is_ok(), reset.get());
+            reset.get()
+        };
+        assert!(resets(false, Ok(Identity::DeveloperId)));
+        assert!(!resets(true, Ok(Identity::DeveloperId)), "刚授权");
+        assert!(!resets(false, Ok(Identity::SelfSigned("a".repeat(40)))), "自签名");
+        assert!(!resets(false, Err("Signature".into())), "核实失败");
+        // 测试程序不在应用包里，核实必须失败
+        assert!(own_identity().is_err());
+        assert!(clear_stale(false, || Ok(Identity::DeveloperId), || Err("failed".into())).is_err());
+    }
+
+    #[test]
+    fn clearing_is_bounded_and_leaves_no_process_behind() {
+        let shell = |script: &str, limit| run_clear(Command::new("/bin/sh").args(["-c", script]), limit);
+        let long = Duration::from_secs(20);
+        assert_eq!(shell("exit 0", long), Ok(()));
+        assert!(shell("echo reason; exit 1", long).unwrap_err().ends_with("reason"));
+        assert!(run_clear(&mut Command::new("/nonexistent"), long).is_err());
+        // 子进程再启动的程序（codesign、tccutil）也要一起终止
+        let file = std::env::temp_dir().join(format!("mousetroke-clear-{}", std::process::id()));
+        let started = Instant::now();
+        let result = shell(&format!("sleep 30 & echo $! > '{}'; wait", file.display()), Duration::from_millis(500));
+        assert_eq!(result, Err("timed out".into()));
+        assert!(started.elapsed() < Duration::from_secs(5));
+        let pid: i32 = std::fs::read_to_string(&file).unwrap().trim().parse().unwrap();
+        std::fs::remove_file(&file).unwrap();
+        // 孙进程由系统回收，稍等片刻
+        let gone = (0..100).any(|_| {
+            std::thread::sleep(Duration::from_millis(20));
+            unsafe { kill(pid, 0) != 0 }
+        });
+        assert!(gone, "{pid}");
+    }
+
+    #[test]
+    fn a_failing_reset_is_reported() {
+        assert!(reset(&mut Command::new("/usr/bin/false")).is_err());
+        assert!(reset(&mut Command::new("/nonexistent")).is_err());
+        assert_eq!(reset(&mut Command::new("/usr/bin/true")), Ok(()));
+    }
+
+    #[test]
+    fn reset_names_the_service_and_this_app_only() {
+        let command = reset_command();
+        assert_eq!(command.get_program(), "/usr/bin/tccutil");
+        assert_eq!(command.get_args().collect::<Vec<_>>(), ["reset", "Accessibility", "io.github.eiaao.mousetroke"]);
+    }
 }
