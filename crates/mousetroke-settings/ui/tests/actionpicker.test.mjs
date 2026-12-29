@@ -247,7 +247,7 @@ test("param form renders by kind and blocks empty required params (1)", () => {
   assert.ok(html.includes(t("preset.choice.type")));
   assert.ok(!html.includes(t("ui.actpick.fill_required")), "刚打开不提示必填（#198）");
   assert.ok(!html.includes(t("ui.actpick.required")), "刚打开不提示必填（#198）");
-  assert.match(html, /class="btn primary small" disabled/, "必填未填时不能确认");
+  assert.match(html, /class="btn primary" disabled/, "必填未填时不能确认");
   // 字符串参数提交前 trim
   assert.deepEqual(actions.cleanPresetParams(site, { url: "  https://a.com/  " }), { url: "https://a.com/" });
   assert.deepEqual(actions.cleanPresetParams(typePreset, { text: "  收到 ", method: "paste" }), { text: "  收到 ", method: "paste" });
@@ -1569,8 +1569,67 @@ test("send-keys and open actions share one quick row; only one form opens at a t
   await click(button(view.el, t("preset.category.open")));
   assert.deepEqual(names(), [t("ui.actpick.send_keys")]);
   await input(view.el.querySelector("input.search"), "网站");
-  assert.equal(row(), null);
+  assert.deepEqual(names(), []);
+  assert.ok(row().textContent.includes(t("ui.actpick.search_all_cats")));
   await view.close();
+});
+
+test("the right pane follows the keyboard, stays on an opened form, and confirms from its own button", async () => {
+  setup();
+  const picked = [];
+  let closed = 0;
+  const view = await mount(createElement(ActionPicker, { onPick: (a) => picked.push(a), onClose: () => { closed += 1; } }));
+  const heading = () => view.el.querySelector(".act-pane h3").textContent;
+  const search = view.el.querySelector("input.search");
+  const name = (id) => t(`preset.action.${id}.name`);
+  const rows = () => [...view.el.querySelectorAll('.act-list [role="option"]')];
+  const move = (el) => act(async () => el.dispatchEvent(new dom.window.MouseEvent("mousemove", { bubbles: true })));
+  try {
+    await click(button(view.el, t("preset.category.text")));
+    assert.equal(heading(), name("text.type"));
+    await key(search, "ArrowDown");
+    assert.equal(heading(), name("text.search"), "右栏跟着当前行");
+    await click(rows()[0].querySelector("button"));
+    assert.ok(view.el.querySelector(".act-pane.act-form textarea"));
+    await move(rows()[1]);
+    assert.equal(heading(), name("text.type"), "配置打开后，鼠标经过别的行不换");
+    assert.equal(rows()[0].getAttribute("aria-selected"), "true");
+    await key(search, "ArrowDown");
+    assert.equal(view.el.querySelector(".act-form"), null, "键盘移走就收起配置");
+    assert.equal(heading(), name("text.search"));
+    // 无参数的动作：右栏的“选用”等于点那一行
+    await click(button(view.el, t("preset.category.browser")));
+    await click(button(view.el.querySelector(".act-pane"), t("ui.actpick.apply")));
+    assert.deepEqual(picked, [{ type: "preset", id: "browser.close_tab" }]);
+    await click(button(view.el.querySelector(".act-pane"), t("common.cancel")));
+    assert.equal(closed, 1);
+    // “高级”是单独的分类
+    await click(button(view.el.querySelector(".act-cats"), t("ui.actpick.cat_advanced")));
+    assert.ok(rows().some((r) => r.textContent === t("action.shell")));
+    assert.equal(heading(), t("action.shell"));
+  } finally { await view.close(); }
+});
+
+test("choices are segmented when short, listed when long or explained, and searchable when many", async () => {
+  setup();
+  const choice = (name, label_keys, value) => ({ name, label_key: "preset.param.engine", kind: { type: "choice", choices: label_keys.map((k) => ({ value: k.split(".").pop(), label_key: k })) }, default: { kind: "literal", value } });
+  const langs = ["zh_cn", "zh_tw", "en_us", "es_es", "fr_fr", "de_de", "ja_jp", "pt_br", "ru_ru"].map((l) => `lang.name.${l}`);
+  const preset = { ...actions.findPreset("open.website"), id: "test.choices", params: [
+    choice("short", ["preset.choice.google", "preset.choice.baidu"], "google"),
+    choice("long", ["preset.choice.snip_manual", "preset.choice.snip_gesture", "preset.choice.snip_gesture_copy"], "snip_manual"),
+    choice("explained", ["preset.choice.ocr_auto", "preset.choice.ocr_wechat"], "ocr_auto"),
+    choice("many", langs, "zh_cn"),
+  ] };
+  actions.initActionCatalog({ ...fixture, presets: [...fixture.presets, preset], defaults: { "test.choices": { short: "google", long: "snip_manual", explained: "ocr_auto", many: "zh_cn" } } });
+  const view = await mount(createElement(ActionPicker, { initialId: "test.choices", onPick() {}, onClose() {} }));
+  const field = (name) => view.el.querySelector(`[data-param="${name}"]`).closest(".segmented, .radio-cards, .combo");
+  try {
+    assert.ok(field("short").classList.contains("segmented"));
+    assert.ok(field("long").classList.contains("radio-cards"));
+    assert.equal(field("explained").querySelector("small").textContent, t("preset.choice.ocr_auto_help"));
+    assert.ok(field("many").classList.contains("combo"));
+    assert.equal(field("many").querySelector("input").value, t("lang.name.zh_cn"));
+  } finally { await view.close(); }
 });
 
 test("menu items show their action and keep their own expanded state through edits (#294)", async () => {

@@ -11,6 +11,8 @@ pub enum OcrEngine {
     System,
     /// 本机微信的识别组件。
     WeChat,
+    /// 用户填的大模型接口（见 [`crate::llm`]），会上传截图；只在用户选了它时使用，自动模式不会选。
+    Llm,
 }
 
 impl OcrEngine {
@@ -18,6 +20,7 @@ impl OcrEngine {
         match value {
             "ocr_system" => OcrEngine::System,
             "ocr_wechat" => OcrEngine::WeChat,
+            "ocr_llm" => OcrEngine::Llm,
             _ => OcrEngine::Auto,
         }
     }

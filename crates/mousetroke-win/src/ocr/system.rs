@@ -10,7 +10,7 @@ pub(super) fn recognize(bgra: &[u8], w: u32, h: u32) -> Result<Vec<Line>, String
     let engine = OcrEngine::TryCreateFromUserProfileLanguages().map_err(|_| super::Unavailable::SystemLanguage.message())?;
     let max = OcrEngine::MaxImageDimension().unwrap_or(0);
     let scale = if w.max(h) * 2 <= max { 2 } else { 1 };
-    let pixels = if scale == 2 { super::upscale2(bgra, w, h) } else { bgra.to_vec() };
+    let pixels = if scale == 2 { super::upscale(bgra, w, h, 2.0).0 } else { bgra.to_vec() };
     let fail = |e: windows::core::Error| format!("Windows OCR: {e}");
     let writer = DataWriter::new().map_err(fail)?;
     writer.WriteBytes(&pixels).map_err(fail)?;

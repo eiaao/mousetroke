@@ -1,6 +1,6 @@
 import { persistedConfig } from "./store";
 import { invoke } from "@tauri-apps/api/core";
-import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, SpPlan, WebDav, ConfigImportPreview } from "./types";
+import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, SpPlan, WebDav, ConfigImportPreview, LlmChoice, LlmModel, LlmView } from "./types";
 import type { UsageStats } from "./stats";
 import { t, type MsgKey } from "./i18n";
 import type { KeyLike } from "./gesture";
@@ -92,6 +92,15 @@ export const api = {
   setAutostart: (on: boolean) => invoke<EngineStatus>("set_autostart", { on }),
   startEngine: () => invoke<EngineStatus>("start_engine"),
   revealConfig: () => invoke<void>("reveal_config"),
+  /** 大模型接口：密钥只写不读，`key` 为空表示沿用这家、这个域名已存的。 */
+  llmGet: () => invoke<LlmView>("llm_get"),
+  llmSave: (choice: LlmChoice, key: string) => invoke<void>("llm_save", { choice, key }),
+  /** 返回模型有没有认对测试图片。 */
+  llmTest: (choice: LlmChoice, key: string) => invoke<boolean>("llm_test", { choice, key }),
+  /** 打开服务商的密钥申请页或隐私说明。 */
+  llmOpen: (vendor: string, page: "key" | "privacy") => invoke<void>("llm_open", { vendor, page }),
+  /** 从服务商读能看图的模型，从新到旧。 */
+  llmModels: (choice: LlmChoice, key: string) => invoke<LlmModel[]>("llm_models", { choice, key }),
   /** 用界面里当前的地址与账号测试连接，不需要先保存。 */
   webdavTest: (webdav: WebDav) => invoke<void>("webdav_test", { webdav }),
   /** 上传整份配置（含偏好设置）。 */

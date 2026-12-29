@@ -246,6 +246,12 @@ const OCR_PARAMS: &[Param] = &[
     Param { name: "selection", label_key: "preset.param.snip_selection", kind: ParamKind::Choice { choices: choices!["ocr_gesture", "snip_gesture", "snip_manual"] }, default: ParamDefault::Literal("ocr_gesture"), visible_when: None },
     Param { name: "engine", label_key: "preset.param.ocr_engine", kind: ParamKind::Choice { choices: choices!["ocr_auto", "ocr_system", "ocr_wechat"] }, default: ParamDefault::Literal("ocr_auto"), visible_when: None },
 ];
+const READ_PARAMS: &[Param] = &[
+    Param { name: "engine", label_key: "preset.param.ocr_engine", kind: ParamKind::Choice { choices: choices!["ocr_auto", "ocr_wechat", "ocr_system", "ocr_llm"] }, default: ParamDefault::Literal("ocr_auto"), visible_when: None },
+    TRANSLATE_PARAMS[0],
+    TRANSLATE_PARAMS[1],
+    Param { name: "search_engine", label_key: "preset.param.engine", kind: ParamKind::Choice { choices: choices!["bing", "google", "baidu", "duckduckgo"] }, default: ParamDefault::SearchEngine, visible_when: None },
+];
 const WINDOWS_ONLY: Implementation = Implementation::Unsupported { reason_key: "preset.status.windows_only" };
 const MAC_ONLY: Implementation = Implementation::Unsupported { reason_key: "preset.status.mac_only" };
 
@@ -335,6 +341,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("capture.snip", Desktop, native(NativePreset::Snip), WINDOWS_ONLY, SNIP_PARAMS),
     preset!("capture.pin", Desktop, native(NativePreset::SnipPin), WINDOWS_ONLY, PIN_PARAMS),
     preset!("capture.ocr", Desktop, native(NativePreset::Ocr), WINDOWS_ONLY, OCR_PARAMS),
+    preset!("capture.read", Desktop, native(NativePreset::ReadText), WINDOWS_ONLY, READ_PARAMS),
     preset!("desktop.clipboard_history", Desktop, keys("#v"), WINDOWS_ONLY),
     preset!("desktop.emoji", Desktop, keys("#."), keys("^#{SPACE}")),
     preset!("desktop.notifications", Desktop, keys("#n"), WINDOWS_ONLY),
@@ -471,7 +478,7 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
     let mut values = preset.default_params(ui_lang);
     values.extend(params.clone());
     if let Expansion::Native(native) = expansion {
-        return resolve_native(native, &values).map(PreparedAction::Native);
+        return resolve_native(native, &values, ui_lang).map(PreparedAction::Native);
     }
     Ok(PreparedAction::Advanced(match expansion {
         Expansion::Native(_) => unreachable!(),
@@ -490,32 +497,16 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
         Expansion::Website => url_action(required(&values, "url")?),
         Expansion::Search => {
             let url = match required(&values, "engine")? {
-                "bing" => "https://www.bing.com/search?q=%MS_SELECTED_TEXT%",
-                "google" => "https://www.google.com/search?q=%MS_SELECTED_TEXT%",
-                "baidu" => "https://www.baidu.com/s?wd=%MS_SELECTED_TEXT%",
-                "duckduckgo" => "https://duckduckgo.com/?q=%MS_SELECTED_TEXT%",
                 "custom" => {
                     let url = required(&values, "url")?;
                     if !url.contains("%MS_SELECTED_TEXT%") || !(url.starts_with("https://") || url.starts_with("http://")) { return Err(invalid("url")); }
                     url
                 }
-                _ => return Err(invalid("engine")),
+                engine => search_url(engine).ok_or_else(|| invalid("engine"))?,
             };
             Action::OpenUrl { url_template: url.into(), browser: None, search: true }
         }
-        Expansion::Translate => {
-            let target = required(&values, "target_language")?;
-            let lang = if target == "ui" { ui_lang } else { Lang::from_tag(target).ok_or_else(|| invalid("target_language"))? };
-            let lang = if lang == Lang::QpsPloc { Lang::EnUs } else { lang };
-            let primary = lang.tag().split('-').next().unwrap_or("en");
-            let url = match required(&values, "service")? {
-                "google" => format!("https://translate.google.com/?sl=auto&tl={}&text=%MS_SELECTED_TEXT%&op=translate", match lang { Lang::ZhCn => "zh-CN", Lang::ZhTw => "zh-TW", _ => primary }),
-                "deepl" => format!("https://www.deepl.com/translator#auto/{}/%MS_SELECTED_TEXT%", if lang == Lang::ZhTw { "zh-Hant" } else { primary }),
-                "bing" => format!("https://www.bing.com/translator?from=auto-detect&to={}&text=%MS_SELECTED_TEXT%", match lang { Lang::ZhCn => "zh-Hans", Lang::ZhTw => "zh-Hant", _ => primary }),
-                _ => return Err(invalid("service")),
-            };
-            url_action(url)
-        }
+        Expansion::Translate => url_action(translation(&values, ui_lang)?.1),
         Expansion::OpenPath => {
             let path = required(&values, "path")?;
             // 现有 LaunchApp 直接运行可执行文件；文件关联交给 Explorer / open。
@@ -552,7 +543,33 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
     }))
 }
 
-fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction, PresetError> {
+/// 搜索引擎的网址模板。
+fn search_url(engine: &str) -> Option<&'static str> {
+    Some(match engine {
+        "bing" => "https://www.bing.com/search?q=%MS_SELECTED_TEXT%",
+        "google" => "https://www.google.com/search?q=%MS_SELECTED_TEXT%",
+        "baidu" => "https://www.baidu.com/s?wd=%MS_SELECTED_TEXT%",
+        "duckduckgo" => "https://duckduckgo.com/?q=%MS_SELECTED_TEXT%",
+        _ => return None,
+    })
+}
+
+/// 翻译成哪种语言，以及翻译网页的网址模板。
+fn translation(values: &Params, ui_lang: Lang) -> Result<(Lang, String), PresetError> {
+    let target = required(values, "target_language")?;
+    let lang = if target == "ui" { ui_lang } else { Lang::from_tag(target).ok_or_else(|| invalid("target_language"))? };
+    let lang = if lang == Lang::QpsPloc { Lang::EnUs } else { lang };
+    let primary = lang.tag().split('-').next().unwrap_or("en");
+    let url = match required(values, "service")? {
+        "google" => format!("https://translate.google.com/?sl=auto&tl={}&text=%MS_SELECTED_TEXT%&op=translate", match lang { Lang::ZhCn => "zh-CN", Lang::ZhTw => "zh-TW", _ => primary }),
+        "deepl" => format!("https://www.deepl.com/translator#auto/{}/%MS_SELECTED_TEXT%", if lang == Lang::ZhTw { "zh-Hant" } else { primary }),
+        "bing" => format!("https://www.bing.com/translator?from=auto-detect&to={}&text=%MS_SELECTED_TEXT%", match lang { Lang::ZhCn => "zh-Hans", Lang::ZhTw => "zh-Hant", _ => primary }),
+        _ => return Err(invalid("service")),
+    };
+    Ok((lang, url))
+}
+
+fn resolve_native(native: NativePreset, values: &Params, ui_lang: Lang) -> Result<NativeAction, PresetError> {
     let method = || match required(values, "method")? {
         "paste" => Ok(TextMethod::Paste),
         "type" => Ok(TextMethod::Type),
@@ -626,6 +643,15 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
                 _ => return Err(invalid("selection")),
             },
         },
+        NativePreset::ReadText => {
+            let (language, translate_url) = translation(values, ui_lang)?;
+            NativeAction::ReadText {
+                engine: crate::ocr::OcrEngine::from_param(required(values, "engine")?),
+                translate_url,
+                search_url: search_url(required(values, "search_engine")?).ok_or_else(|| invalid("search_engine"))?.into(),
+                language,
+            }
+        }
         NativePreset::Ocr => NativeAction::Ocr {
             engine: crate::ocr::OcrEngine::from_param(values.get("engine").and_then(Value::as_str).unwrap_or("ocr_auto")),
             selection: match values.get("selection").and_then(Value::as_str).unwrap_or("ocr_gesture") {

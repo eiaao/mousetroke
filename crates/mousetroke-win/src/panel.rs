@@ -105,7 +105,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
 }
 
 /// 应用是否使用深色模式；旧系统没有这个值，按浅色。
-fn dark() -> bool {
+pub(crate) fn dark() -> bool {
     let (mut value, mut size) = (1u32, 4u32);
     let read = unsafe {
         RegGetValueW(

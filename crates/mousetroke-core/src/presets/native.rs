@@ -1,6 +1,7 @@
 //! 原生预设的执行目标；不写入配置，也不冒充高级动作。
 use crate::{
     action_datetime::{self, LocalDateTime},
+    i18n::Lang,
     ocr::OcrEngine,
     schema::Action,
 };
@@ -140,6 +141,8 @@ pub enum NativePreset {
     SnipPin,
     /// 识别文字（仅 Windows）。
     Ocr,
+    /// 圈出文字，先显示再处理（仅 Windows）。
+    ReadText,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -182,6 +185,9 @@ pub enum NativeAction {
     SnipPin { selection: SnipSelection },
     /// 识别选区里的文字并复制。`selection` 的 `GestureCopy` 是按手势范围直接识别。
     Ocr { engine: OcrEngine, selection: SnipSelection },
+    /// 识别手势圈出的文字，在旁边的面板里显示。网址模板里的 `%MS_SELECTED_TEXT%` 换成识别出的文字；
+    /// `language` 是大模型翻译的目标语言。
+    ReadText { engine: OcrEngine, translate_url: String, search_url: String, language: Lang },
 }
 
 /// 自定义截图的初始选区。
@@ -264,6 +270,7 @@ impl NativeAction {
             Self::Snip { .. } => "capture.snip",
             Self::SnipPin { .. } => "capture.pin",
             Self::Ocr { .. } => "capture.ocr",
+            Self::ReadText { .. } => "capture.read",
         }
     }
 

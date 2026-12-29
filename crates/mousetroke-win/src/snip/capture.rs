@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) unsafe fn monitors() -> Vec<(Rect, f64)> {
+pub(crate) unsafe fn monitors() -> Vec<(Rect, f64)> {
     unsafe extern "system" fn visit(mon: HMONITOR, _: HDC, r: *mut RECT, data: LPARAM) -> windows::core::BOOL {
         let list = &mut *(data.0 as *mut Vec<(Rect, f64)>);
         let r = *r;
@@ -43,11 +43,11 @@ pub(super) unsafe fn visible_windows() -> Vec<Rect> {
     crate::targeting::all_top_windows().into_iter().filter(|&h| shown(h)).map(bounds).filter(|r| !r.is_empty()).collect()
 }
 
-/// 整个虚拟屏截成 BGRA（带 CAPTUREBLT：分层窗口、半透明窗口也截进来）。
+/// 屏幕上的一块（截图时是整个虚拟屏）截成 BGRA（带 CAPTUREBLT：分层窗口、半透明窗口也截进来）。
 ///
 /// 本程序点击穿透的窗口（轨迹、手势名、提示）刚触发时可能还在屏幕上，抓屏这一下排除它们，
 /// 录屏软件平时照常能录到轨迹。系统不支持排除（Windows 10 2004 之前）就等它们淡出。
-pub(super) unsafe fn capture(vr: Rect) -> Result<Vec<u32>, String> {
+pub(crate) unsafe fn capture(vr: Rect) -> Result<Vec<u32>, String> {
     let mut dib = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create capture buffer")?;
     let overlays: Vec<HWND> = crate::targeting::all_top_windows().into_iter().filter(|&h| own(h) && IsWindowVisible(h).as_bool() && click_through(h)).collect();
     let exclude = |affinity| {

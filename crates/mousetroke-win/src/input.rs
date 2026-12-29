@@ -531,20 +531,16 @@ pub fn shell_execute(verb: &str, target: &str, params: &str) -> bool {
     }
 }
 
-/// 用浏览器打开 URL（browser=None 系统默认）。
-pub fn open_url(url: &str, browser: Option<&str>) {
-    match browser {
-        Some(path) if !path.is_empty() => {
-            if !shell_execute("open", path, url) {
-                crate::log!("浏览器启动失败: {path}");
-            }
-        }
-        _ => {
-            if !shell_execute("open", url, "") {
-                crate::log!("打开 URL 失败: {url}");
-            }
-        }
+/// 用浏览器打开 URL（browser=None 系统默认），返回是否成功。网址里可能有用户选中的文字，不写进日志。
+pub fn open_url(url: &str, browser: Option<&str>) -> bool {
+    let ok = match browser {
+        Some(path) if !path.is_empty() => shell_execute("open", path, url),
+        _ => shell_execute("open", url, ""),
+    };
+    if !ok {
+        crate::log!("打开网址失败（浏览器 {}）", browser.unwrap_or("默认"));
     }
+    ok
 }
 
 /// 枚举回调上下文。

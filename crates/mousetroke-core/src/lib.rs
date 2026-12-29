@@ -34,6 +34,7 @@ pub mod config_import;
 pub mod keymap;
 pub mod legacy;
 pub mod library;
+pub mod llm;
 pub mod keyseq;
 pub mod matcher;
 pub mod names;

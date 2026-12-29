@@ -1,14 +1,18 @@
 //! 文字识别：把图像交给所选的引擎，整理成文字。
 //!
 //! 引擎：系统自带（[`system`]）和本机微信的识别组件（[`wechat`]）。“自动”时微信可用就用微信，
-//! 微信识别失败再退回系统自带的。图像和识别出的文字都不写进日志。
+//! 微信识别失败再退回系统自带的。大模型（[`crate::llm`]）只在用户选了时使用。图像和识别出的文字都不写进日志。
 
 mod system;
 mod wechat;
 
 use mousetroke_core::i18n::{keys, t};
+use mousetroke_core::llm::Error;
 use mousetroke_core::ocr::{arrange, OcrEngine};
 use resvg::tiny_skia as sk;
+
+/// 发给大模型的截图，短边至少这么多像素。
+const LLM_MIN_SIDE: u32 = 64;
 
 /// 引擎用不了的原因（给用户看的提示）。
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -31,34 +35,51 @@ impl Unavailable {
 
 /// 识别 BGRA 图像（`w`×`h`）里的文字，按行排好。没有文字时返回空串。
 pub(crate) fn recognize(bgra: &[u8], w: u32, h: u32, engine: OcrEngine) -> Result<String, String> {
-    let started = std::time::Instant::now();
-    let (name, lines) = match engine {
-        OcrEngine::System => ("system", system::recognize(bgra, w, h)?),
-        OcrEngine::WeChat => ("wechat", wechat::recognize(bgra, w, h)?),
-        OcrEngine::Auto if wechat::available() => match wechat::recognize(bgra, w, h) {
-            Ok(lines) => ("wechat", lines),
-            Err(e) => {
-                crate::log!("文字识别：微信识别失败（{e}），改用系统自带的");
-                ("system", system::recognize(bgra, w, h)?)
-            }
-        },
-        OcrEngine::Auto => ("system", system::recognize(bgra, w, h)?),
-    };
-    crate::log!("文字识别：{name}，{w}×{h}，{} 行，{} ms", lines.len(), started.elapsed().as_millis());
-    Ok(arrange(lines))
+    recognize_with(bgra, w, h, engine, &Default::default()).map(|(text, _)| text)
 }
 
-/// 双线性放大到两倍（BGRA 各通道一样处理）。
-fn upscale2(bgra: &[u8], w: u32, h: u32) -> Vec<u8> {
-    let (Some(size), Some(mut out)) = (sk::IntSize::from_wh(w, h), sk::Pixmap::new(w * 2, h * 2)) else { return bgra.to_vec() };
-    let Some(src) = sk::Pixmap::from_vec(bgra.to_vec(), size) else { return bgra.to_vec() };
+/// 同 [`recognize`]，另外返回实际用的引擎。`cancel` 只对大模型有效。
+pub(crate) fn recognize_with(bgra: &[u8], w: u32, h: u32, engine: OcrEngine, cancel: &crate::http::Cancel) -> Result<(String, OcrEngine), String> {
+    let started = std::time::Instant::now();
+    if engine == OcrEngine::Llm {
+        // 有的服务不收太小的图：短边不足 64 像素时先等比放大
+        let scale = (LLM_MIN_SIDE as f32 / w.min(h).max(1) as f32).max(1.0);
+        let image = if scale > 1.0 { upscale(bgra, w, h, scale) } else { (bgra.to_vec(), w, h) };
+        let result = crate::llm::load().settings().and_then(|s| crate::llm::recognize(&s, &png(&image.0, image.1, image.2).map_err(|_| Error::BadReply)?, cancel));
+        crate::log!("文字识别：大模型，{w}×{h}，{}，{} ms", result.as_ref().map_or_else(|e| format!("{e:?}"), |_| "成功".into()), started.elapsed().as_millis());
+        return result.map(|text| (text, OcrEngine::Llm)).map_err(|e| e.message());
+    }
+    let (used, lines) = match engine {
+        OcrEngine::System => (OcrEngine::System, system::recognize(bgra, w, h)?),
+        OcrEngine::WeChat => (OcrEngine::WeChat, wechat::recognize(bgra, w, h)?),
+        OcrEngine::Auto if wechat::available() => match wechat::recognize(bgra, w, h) {
+            Ok(lines) => (OcrEngine::WeChat, lines),
+            Err(e) => {
+                crate::log!("文字识别：微信识别失败（{e}），改用系统自带的");
+                (OcrEngine::System, system::recognize(bgra, w, h)?)
+            }
+        },
+        OcrEngine::Auto | OcrEngine::Llm => (OcrEngine::System, system::recognize(bgra, w, h)?),
+    };
+    crate::log!("文字识别：{used:?}，{w}×{h}，{} 行，{} ms", lines.len(), started.elapsed().as_millis());
+    Ok((arrange(lines), used))
+}
+
+/// 双线性等比放大（BGRA 各通道一样处理），返回放大后的图和尺寸。
+fn upscale(bgra: &[u8], w: u32, h: u32, scale: f32) -> (Vec<u8>, u32, u32) {
+    let (w2, h2) = ((w as f32 * scale).ceil() as u32, (h as f32 * scale).ceil() as u32);
+    let same = || (bgra.to_vec(), w, h);
+    let (Some(size), Some(mut out)) = (sk::IntSize::from_wh(w, h), sk::Pixmap::new(w2, h2)) else { return same() };
+    let Some(src) = sk::Pixmap::from_vec(bgra.to_vec(), size) else { return same() };
+    // 先铺白底：放大后边上那排像素是半透明的
+    out.fill(sk::Color::WHITE);
     let paint = sk::PixmapPaint { quality: sk::FilterQuality::Bilinear, ..Default::default() };
-    out.draw_pixmap(0, 0, src.as_ref(), &paint, sk::Transform::from_scale(2.0, 2.0), None);
-    out.take()
+    out.draw_pixmap(0, 0, src.as_ref(), &paint, sk::Transform::from_scale(w2 as f32 / w as f32, h2 as f32 / h as f32), None);
+    (out.take(), w2, h2)
 }
 
 /// 编成 PNG（BGRA 转回 RGBA）。
-fn png(bgra: &[u8], w: u32, h: u32) -> Result<Vec<u8>, String> {
+pub(crate) fn png(bgra: &[u8], w: u32, h: u32) -> Result<Vec<u8>, String> {
     let mut rgba = bgra.to_vec();
     rgba.chunks_exact_mut(4).for_each(|p| p.swap(0, 2));
     let pm = sk::Pixmap::from_vec(rgba, sk::IntSize::from_wh(w, h).ok_or("Empty image")?).ok_or("Bad image size")?;
@@ -91,6 +112,14 @@ mod tests {
         }
         let bytes = dib.px().iter().flat_map(|p| (p | 0xFF00_0000).to_le_bytes()).collect();
         (bytes, w, h)
+    }
+
+    #[test]
+    fn small_images_are_enlarged_in_proportion() {
+        let (w, h) = (200u32, 40u32);
+        let (out, w2, h2) = upscale(&[0x20, 0x40, 0x60, 0xFF].repeat((w * h) as usize), w, h, 1.6);
+        assert_eq!((w2, h2, out.len()), (320, 64, 320 * 64 * 4));
+        assert_eq!(out[(32 * 320 + 160) * 4..][..4], [0x20, 0x40, 0x60, 0xFF], "颜色不变");
     }
 
     #[test]

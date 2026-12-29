@@ -1167,10 +1167,16 @@ impl Config {
     }
 }
 
-/// UTC 时间戳，避免依赖平台时区 API；公历换算以 400 年为周期。
+/// UTC 时间戳，避免依赖平台时区 API。
 fn backup_timestamp(now: std::time::SystemTime) -> Result<String, String> {
     let seconds = now.duration_since(std::time::UNIX_EPOCH).map_err(|e| e.to_string())?.as_secs();
-    let days = i64::try_from(seconds / 86400).map_err(|e| e.to_string())? + 719468;
+    let (year, month, date) = civil_date(i64::try_from(seconds / 86400).map_err(|e| e.to_string())?);
+    Ok(format!("{year:04}{month:02}{date:02}-{:02}{:02}{:02}", seconds / 3600 % 24, seconds / 60 % 60, seconds % 60))
+}
+
+/// 1970-01-01 起的天数换成年、月、日；公历换算以 400 年为周期。
+pub(crate) fn civil_date(days: i64) -> (i64, i64, i64) {
+    let days = days + 719468;
     let era = days / 146097;
     let day = days - era * 146097;
     let year_in_era = (day - day / 1460 + day / 36524 - day / 146096) / 365;
@@ -1178,8 +1184,7 @@ fn backup_timestamp(now: std::time::SystemTime) -> Result<String, String> {
     let month_index = (5 * day_of_year + 2) / 153;
     let date = day_of_year - (153 * month_index + 2) / 5 + 1;
     let month = month_index + if month_index < 10 { 3 } else { -9 };
-    let year = year_in_era + era * 400 + i64::from(month <= 2);
-    Ok(format!("{year:04}{month:02}{date:02}-{:02}{:02}{:02}", seconds / 3600 % 24, seconds / 60 % 60, seconds % 60))
+    (year_in_era + era * 400 + i64::from(month <= 2), month, date)
 }
 
 impl Serialize for Config {

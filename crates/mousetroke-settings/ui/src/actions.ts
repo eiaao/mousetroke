@@ -225,7 +225,7 @@ export const PRESET_CATEGORIES = ["browser", "edit", "text", "window", "desktop"
 /** 选择器分类："常用" + 注册表分类 + "高级"。 */
 export type PickerCategory = "common" | (typeof PRESET_CATEGORIES)[number] | "advanced";
 
-export const CATEGORY_ORDER: PickerCategory[] = ["common", ...PRESET_CATEGORIES];
+export const CATEGORY_ORDER: PickerCategory[] = ["common", ...PRESET_CATEGORIES, "advanced"];
 
 const CATEGORY_KEY = "mousetroke.actpick.category";
 

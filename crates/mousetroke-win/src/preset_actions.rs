@@ -54,6 +54,9 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>, vars: &mous
         NativeAction::Snip { folder, selection } => crate::snip::start(folder, selection, gesture_rect(vars), None, false),
         NativeAction::SnipPin { selection } => crate::snip::start(None, selection, gesture_rect(vars), None, true),
         NativeAction::Ocr { engine, selection } => crate::snip::start(None, selection, gesture_rect(vars), Some(engine), false),
+        NativeAction::ReadText { engine, translate_url, search_url, language } => {
+            crate::read::start(crate::read::Options { engine, translate_url, search_url, language }, gesture_rect(vars))
+        }
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())

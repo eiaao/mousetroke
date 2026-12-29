@@ -206,3 +206,12 @@ pub mod webdav {
         Err(Error::Disabled)
     }
 }
+
+/// 大模型识别文字只在 Windows 上有，界面不显示这一项。
+pub mod llm {
+    use mousetroke_core::llm::{vendors::Model, Error, Store};
+    pub fn load() -> Store { Store::default() }
+    pub fn save(_: &Store) -> Result<(), String> { Err("This feature is Windows-only".into()) }
+    pub fn test(_: &Store) -> Result<bool, Error> { Err(Error::NotSet) }
+    pub fn models(_: &Store) -> Result<Vec<Model>, Error> { Err(Error::NotSet) }
+}

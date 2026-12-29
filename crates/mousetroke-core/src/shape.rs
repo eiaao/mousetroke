@@ -185,6 +185,27 @@ pub fn encode(points: &[(f64, f64)]) -> Vec<i32> {
     points.iter().flat_map(|&(x, y)| [(x * 1000.0).round() as i32, (y * 1000.0).round() as i32]).collect()
 }
 
+/// 画成一圈（圆、扁圈都算）：首尾靠近、围出的面积占外框一半以上。返回外框短边长度，单位同输入。
+/// 椭圆占外框 0.785，三角形 0.5。外框顺着圈的长轴量：扁圈歪一点，正着量的外框会高出很多。
+pub fn loop_size(path: &[(f64, f64)]) -> Option<f64> {
+    const MAX_GAP: f64 = 0.35;
+    const MIN_FILL: f64 = 0.55;
+    let (first, last) = (path.first()?, path.last()?);
+    let n = path.len() as f64;
+    let (cx, cy) = (path.iter().map(|p| p.0).sum::<f64>() / n, path.iter().map(|p| p.1).sum::<f64>() / n);
+    let (xx, yy, xy) = path.iter().map(|p| (p.0 - cx, p.1 - cy)).fold((0.0, 0.0, 0.0), |s, (x, y)| (s.0 + x * x, s.1 + y * y, s.2 + x * y));
+    let (sin, cos) = ((2.0 * xy).atan2(xx - yy) / 2.0).sin_cos();
+    let side = |ax: f64, ay: f64| {
+        let (lo, hi) = path.iter().map(|p| (p.0 - cx) * ax + (p.1 - cy) * ay).fold((f64::MAX, f64::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
+        hi - lo
+    };
+    let (w, h) = (side(cos, sin), side(-sin, cos));
+    // 以起点为原点算有向面积，收尾处按直线补上
+    let area = path.windows(2).map(|p| (p[0].0 - first.0) * (p[1].1 - first.1) - (p[1].0 - first.0) * (p[0].1 - first.1)).sum::<f64>().abs() / 2.0;
+    let gap = (last.0 - first.0).hypot(last.1 - first.1);
+    (w > 0.0 && h > 0.0 && gap <= MAX_GAP * w.hypot(h) && area >= MIN_FILL * w * h).then_some(w.min(h))
+}
+
 fn valid_encoding(encoded: &[i32]) -> bool {
     encoded.len() == SAMPLE_POINTS * 2 && encoded.iter().all(|v| (-1000..=1000).contains(v))
 }

@@ -6,7 +6,7 @@
 //! `session` 状态与鼠标键盘，`edit` 标注画布与编辑，`render` 屏幕浮层，`draw` 用 SVG 画标注和工具条，
 //! `text` 文字排版与输入法，`capture` 抓屏，`output` 剪贴板、保存与识别文字，`pin` 钉图。
 
-mod capture;
+pub(crate) mod capture;
 mod draw;
 mod edit;
 mod output;
@@ -167,7 +167,7 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
 
 /// 切到前台并拿到键盘焦点。截图在后台线程里开窗，系统的前台锁会拦下直接切换
 /// （不点一下鼠标，Esc 等按键都还发给原来的程序），所以先挂到当前前台线程的输入队列上再切。
-unsafe fn activate(hwnd: HWND) {
+pub(crate) unsafe fn activate(hwnd: HWND) {
     use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     let fg_thread = GetWindowThreadProcessId(GetForegroundWindow(), None);
     let me = GetCurrentThreadId();

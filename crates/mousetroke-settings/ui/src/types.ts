@@ -431,3 +431,54 @@ export interface ConfigImportPreview {
   incoming: Config;
   plan: { scopes: ConfigImportScope[]; default_selected: string[] };
 }
+
+/** 大模型服务商目录里的一个模型（见 `llm-vendors.json`）。 */
+export interface LlmModel {
+  id: string;
+  name: string;
+  /** `2026-12-04` 或 `2026-12`。 */
+  released?: string;
+  preview?: boolean;
+  /** 下线日期。 */
+  retires?: string;
+  /** 专门识字的模型。 */
+  ocr?: boolean;
+  free?: boolean;
+}
+
+export interface LlmVendor {
+  id: string;
+  name: string;
+  name_en: string;
+  group: "cn" | "cloud" | "global" | "local";
+  common?: boolean;
+  /** 别名，只用来搜索。 */
+  search?: string;
+  /** 接口地址，`{名称}` 由 `fields` 里的输入替换。 */
+  base: string;
+  fields?: ("resource" | "deployment" | "region" | "account_id")[];
+  key_url?: string;
+  /** 官方怎么说训练用途。 */
+  training: "no" | "may" | "varies" | "unknown" | "local";
+  privacy_url?: string;
+  /** 能从接口读模型列表；没有 `vision` 表示服务商没有标明哪些能看图。 */
+  api?: { public?: boolean; vision?: string };
+  /** 推荐的模型。 */
+  default?: string;
+  models: LlmModel[];
+}
+
+export interface LlmChoice {
+  vendor: string;
+  model: string;
+  /** 接口地址，只用于自定义和本机的服务。 */
+  url: string;
+  fields: Record<string, string>;
+}
+
+export interface LlmView {
+  vendors: LlmVendor[];
+  choice: LlmChoice | null;
+  /** 存过密钥的服务商，以及密钥所属的域名。 */
+  saved: Record<string, string>;
+}
