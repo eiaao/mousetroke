@@ -1,12 +1,14 @@
 import { has, isMac } from "../platform";
 import { useEffect, useRef, useState } from "react";
-import type { PermissionName, PermissionStatus, PresetApp } from "../types";
+import type { PermissionName, PermissionPage, PermissionStatus, PresetApp } from "../types";
 import { api, errText } from "../api";
-import { T, displayName, t } from "../i18n";
+import { T, displayName, t, type MsgKey } from "../i18n";
 import { AppIcon } from "./Icons";
 import { Caps } from "./KeysInput";
 
 const SEEN_KEY = "mousetroke.guide.seen";
+/** 点“授权…”后多久仍未生效才突出显示处理办法：留够找到开关、输完密码的时间。 */
+const STUCK_MS = 45_000;
 
 /** 是否还没看过使用引导（本机浏览器存储；读不到时当作看过，不打扰）。 */
 export function guideUnseen(): boolean {
@@ -25,23 +27,28 @@ function markSeen() {
   }
 }
 
+/** 最近一次点“授权…”的进展；没有请求或已有结果时为 null。每次请求是一个新对象，迟到的回执据此认出自己已经过期。 */
+type GrantRequest = { permission: PermissionName; phase: "sending" | "waiting" | "stuck" } | { permission: PermissionName; phase: "failed"; error: string };
+
 /**
  * 使用引导：四步，每步一个循环播放的小动画。
  * 第三步列出本机找到的"建议禁用"程序（默认勾选），完成时一并禁用。
  */
-export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisableApps, onClose }: { pauseHotkey: string; setup?: boolean; initialPermissions?: PermissionStatus; onDisableApps: (apps: PresetApp[]) => void; onClose: () => void }) {
+export function Guide({ pauseHotkey, setup = false, permissionPage = "accessibility", initialPermissions, onDisableApps, onClose }: { pauseHotkey: string; setup?: boolean; permissionPage?: PermissionPage; initialPermissions?: PermissionStatus; onDisableApps: (apps: PresetApp[]) => void; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [presets, setPresets] = useState<PresetApp[] | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [permissions, setPermissions] = useState(initialPermissions);
   const [permissionStep, setPermissionStep] = useState(() => isMac() && (setup || !!initialPermissions && !permissionsReady(initialPermissions)));
-  const [permissionError, setPermissionError] = useState<string | null>(null);
+  const [restartError, setRestartError] = useState<string | null>(null);
   const [pollError, setPollError] = useState<string | null>(null);
   const autoRestarted = useRef(false);
   const mounted = useRef(true);
   const [restartAttempted, setRestartAttempted] = useState(false);
-  const [requesting, setRequesting] = useState<PermissionName | null>(null);
+  const [request, setRequest] = useState<GrantRequest | null>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const [restartOffered, setRestartOffered] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [showInputMonitoring, setShowInputMonitoring] = useState(false);
@@ -49,6 +56,18 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
   const ready = !!permissions && permissionsReady(permissions) && !restarting;
   const needsInputMonitoring = granted && !ready && (permissions?.input_monitoring === false || permissions?.engine_ready === false);
   const canRestart = granted && permissions?.input_monitoring === true;
+  // 查不到最新状态时不提示“没有变化”，上一次的结果可能已经过时。
+  const stuck = request?.phase === "stuck" && !pollError;
+  const waiting = request?.phase === "waiting" || request?.phase === "stuck";
+  const permissionError = (request?.phase === "failed" ? request.error : null) ?? restartError ?? pollError;
+
+  /** 收下最新的权限结果；已授权就结束对应的请求，清掉它留下的等待和错误。 */
+  const accept = (status: PermissionStatus) => {
+    setPermissions(status);
+    setPollError(null);
+    if (permissionsReady(status)) { setRequest(null); setRestartError(null); }
+    else if (status.accessibility) setRequest((r) => (r?.permission === "accessibility" ? null : r));
+  };
 
   useEffect(() => {
     mounted.current = true;
@@ -60,9 +79,9 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
     let disposed = false;
     api.getPermissions().then((status) => {
       if (disposed) return;
-      setPermissions(status);
+      accept(status);
       if (!permissionsReady(status)) { setPermissionStep(true); setStep(0); }
-    }, (error) => { if (!disposed) setPermissionError(errText(error)); });
+    }, (error) => { if (!disposed) setPollError(errText(error)); });
     return () => { disposed = true; };
   }, []);
 
@@ -74,7 +93,7 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
     const poll = async () => {
       try {
         const status = await api.getPermissions();
-        if (!disposed) { setPermissions(status); setPollError(null); }
+        if (!disposed) accept(status);
       } catch (error) {
         if (!disposed) setPollError(errText(error));
       }
@@ -83,6 +102,18 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
     void poll();
     return () => { disposed = true; clearTimeout(timer); };
   }, [permissionStep]);
+
+  useEffect(() => {
+    if (request?.phase !== "waiting") return;
+    const timer = setTimeout(() => setRequest({ ...request, phase: "stuck" }), STUCK_MS);
+    return () => clearTimeout(timer);
+  }, [request]);
+
+  useEffect(() => {
+    if (!permissionStep || step !== 0) return;
+    // 回车应触发当前该做的事：没授权时是“授权…”，授权后那个按钮会禁用，焦点交给“下一步”。
+    (granted ? nextButton.current : dialog.current?.querySelector<HTMLElement>(".permission-row button"))?.focus();
+  }, [permissionStep, granted]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setShowInputMonitoring(false);
@@ -100,7 +131,7 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
       setRestartAttempted(true);
       setRestarting(true);
       try { await api.restartEngine(); }
-      catch (error) { if (mounted.current) setPermissionError(errText(error)); }
+      catch (error) { if (mounted.current) setRestartError(errText(error)); }
       finally { if (mounted.current) setRestarting(false); }
     }, 2300);
     return () => clearTimeout(timer);
@@ -122,16 +153,21 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
   }, [permissionStep, step, ready]);
 
   const grant = async (permission: PermissionName) => {
-    setRequesting(permission);
-    setPermissionError(null);
-    try { await api.requestPermission(permission); }
-    catch (error) { setPermissionError(errText(error)); }
-    finally { setRequesting(null); }
+    if (request?.phase === "sending") return;
+    const sent: GrantRequest = { permission, phase: "sending" };
+    const settle = (next: GrantRequest | null) => setRequest((r) => (r === sent ? next : r));
+    setRequest(sent);
+    setRestartError(null);
+    try {
+      await api.requestPermission(permission);
+      settle(permission === "accessibility" ? { permission, phase: "waiting" } : null);
+    }
+    catch (error) { settle({ permission, phase: "failed", error: errText(error) }); }
   };
   const restart = async () => {
     setRestarting(true);
     try { await api.restartEngine(); setRestartOffered(false); }
-    catch (error) { setPermissionError(errText(error)); }
+    catch (error) { setRestartError(errText(error)); }
     finally { setRestarting(false); }
   };
 
@@ -228,13 +264,16 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
     },
   ];
   if (permissionStep) pages.unshift({
-    art: <div className="permission-symbol" aria-hidden>{ready ? "✓" : "⚿"}</div>,
+    art: ready ? <div className="permission-symbol" aria-hidden>✓</div> : <PermissionArt page={permissionPage} on={granted} />,
     title: t("mac.setup.permissions"),
     body: <>
-      <p className="permission-intro">{t("mac.setup.intro")}</p>
-      <PermissionRows status={permissions} showInputMonitoring={showInputMonitoring && needsInputMonitoring} requesting={requesting} onGrant={(permission) => void grant(permission)} />
-      {(permissionError || pollError) && <p className="error" role="alert">{permissionError || pollError}</p>}
-      <p className="muted permission-later">{t("mac.setup.later")}</p>
+      <PermissionRows page={permissionPage} waiting={waiting} status={permissions} showInputMonitoring={showInputMonitoring && needsInputMonitoring} onGrant={(permission) => void grant(permission)} />
+      {permissionError && <p className="error" role="alert">{permissionError}</p>}
+      {!granted && <>
+        {waiting && <PermissionHelp page={permissionPage} stuck={stuck} />}
+        <PermissionSteps page={permissionPage} waiting={waiting} />
+      </>}
+      {!waiting && <p className="muted permission-later">{t("mac.setup.later")}</p>}
     </>,
   });
   const STEPS = pages.length;
@@ -243,7 +282,7 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
 
   return (
     <div className="modal-backdrop guide-backdrop">
-      <div className={`guide${permissionStep && step === 0 ? " guide-permissions" : ""}`} role="dialog" aria-modal aria-label={t("ui.guide.aria")}>
+      <div ref={dialog} className={`guide${permissionStep && step === 0 ? ` guide-permissions${stuck ? " stuck" : ""}` : ""}`} role="dialog" aria-modal aria-label={t("ui.guide.aria")}>
         <div className="guide-art" key={`art-${step}`}>
           {page.art}
         </div>
@@ -252,7 +291,7 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
           <h2>{page.title}</h2>
           {permissionStep && granted && <p className={ready ? "permission-ready" : "permission-starting"} role="status">{ready ? "✓ " : ""}{t(ready ? "mac.setup.ready" : "mac.setup.starting")}</p>}
           {restartOffered && <div className="permission-restart"><p>{t("mac.setup.restart_hint")}</p><button type="button" className="btn" disabled={restarting} onClick={() => void restart()}>{t("mac.setup.restart")}</button></div>}
-          {(permissionError || pollError) && step !== 0 && <p className="error" role="alert">{permissionError || pollError}</p>}
+          {permissionError && step !== 0 && <p className="error" role="alert">{permissionError}</p>}
           {page.body}
         </div>
         <footer className="guide-foot">
@@ -264,7 +303,7 @@ export function Guide({ pauseHotkey, setup = false, initialPermissions, onDisabl
           <button type="button" className="btn subtle" onClick={step === 0 ? skip : () => go(step - 1)}>
             {step === 0 ? t("ui.guide.skip") : t("ui.guide.prev")}
           </button>
-          <button type="button" className="btn primary" onClick={last ? finish : () => go(step + 1)} autoFocus>
+          <button ref={nextButton} type="button" className={permissionStep && step === 0 && !granted ? "btn" : "btn primary"} onClick={last ? finish : () => go(step + 1)} autoFocus={!permissionStep}>
             {last ? (chosen.size ? t("ui.guide.finish_disable", { count: chosen.size }) : t("ui.guide.finish")) : t("ui.guide.next")}
           </button>
         </footer>
@@ -278,7 +317,7 @@ export function permissionsReady(status: PermissionStatus): boolean {
 }
 
 /** 默认只请求辅助功能；持续缺少监听时追加兜底授权，可访问名称包含对应权限。 */
-export function PermissionRows({ status, showInputMonitoring = false, requesting, onGrant }: { status?: PermissionStatus; showInputMonitoring?: boolean; requesting: PermissionName | null; onGrant: (permission: PermissionName) => void }) {
+export function PermissionRows({ page = "accessibility", waiting = false, status, showInputMonitoring = false, onGrant }: { page?: PermissionPage; waiting?: boolean; status?: PermissionStatus; showInputMonitoring?: boolean; onGrant: (permission: PermissionName) => void }) {
   const rows: PermissionName[] = ["accessibility"];
   if (showInputMonitoring) rows.push("input_monitoring");
   return <div className="permission-rows">
@@ -286,17 +325,53 @@ export function PermissionRows({ status, showInputMonitoring = false, requesting
       // tap 安装失败时即使预检为 true，兜底按钮仍须允许用户打开系统面板。
       const granted = permission === "accessibility" && (status?.accessibility ?? false);
       const checking = !status || permission === "input_monitoring" && status.input_monitoring;
-      const name = t(permission === "accessibility" ? "mac.setup.accessibility" : "mac.setup.input_monitoring");
+      const name = t(permission === "accessibility" ? PAGE_TEXT[page].name : "mac.setup.input_monitoring");
+      const awaiting = permission === "accessibility" && waiting && !granted;
       return <div className="permission-row" key={permission}>
         <div>
           <strong>{name}</strong>
           <p>{t(permission === "accessibility" ? "mac.setup.accessibility_why" : "mac.setup.input_monitoring_why")}</p>
-          <span className={granted ? "permission-granted" : "muted"} role="status">{granted ? `✓ ${t("mac.setup.granted")}` : t(checking ? "mac.setup.checking" : "mac.setup.pending")}</span>
+          <span className={granted ? "permission-granted" : awaiting ? "permission-waiting" : "muted"} role="status">{granted ? `✓ ${t("mac.setup.granted")}` : t(awaiting ? PAGE_TEXT[page].waiting : checking ? "mac.setup.checking" : "mac.setup.pending")}</span>
         </div>
-        <button type="button" className="btn" disabled={granted || requesting !== null} aria-label={t("mac.setup.grant_named", { permission: name })} onClick={() => onGrant(permission)}>{t("mac.setup.grant")}</button>
+        <button type="button" className={granted || awaiting ? "btn" : "btn primary"} disabled={granted} aria-label={t("mac.setup.grant_named", { permission: name })} onClick={() => onGrant(permission)}>{t("mac.setup.grant")}</button>
       </div>;
     })}
   </div>;
+}
+
+/** 各系统版本的授权页名称和步骤。 */
+const SWITCH_TEXT = { waiting: "mac.setup.waiting", stillOff: "mac.setup.stuck_off", stillOn: "mac.setup.stuck_on" } as const;
+const PAGE_TEXT: Record<PermissionPage, { name: MsgKey; find: MsgKey; turnOn: MsgKey; waiting: MsgKey; stillOff: MsgKey; stillOn: MsgKey }> = {
+  checkbox: { name: "mac.setup.accessibility", find: "mac.setup.step_find_checkbox", turnOn: "mac.setup.step_turn_on_checkbox", waiting: "mac.setup.waiting_checkbox", stillOff: "mac.setup.stuck_off_checkbox", stillOn: "mac.setup.stuck_on_checkbox" },
+  accessibility: { name: "mac.setup.accessibility", find: "mac.setup.step_find", turnOn: "mac.setup.step_turn_on", ...SWITCH_TEXT },
+  device_control: { name: "mac.setup.device_control", find: "mac.setup.step_find_device_control", turnOn: "mac.setup.step_turn_on", ...SWITCH_TEXT },
+  add_app: { name: "mac.setup.control_mac", find: "mac.setup.step_find_add_app", turnOn: "mac.setup.step_turn_on_add_app", ...SWITCH_TEXT },
+};
+
+export function PermissionSteps({ page, waiting }: { page: PermissionPage; waiting: boolean }) {
+  const steps: MsgKey[] = ["mac.setup.step_open", PAGE_TEXT[page].find, PAGE_TEXT[page].turnOn, "mac.setup.step_back"];
+  const current = waiting ? 1 : 0;
+  return <ol className="permission-steps">
+    {steps.map((key, i) => <li key={key} className={i < current ? "done" : ""} aria-current={i === current ? "step" : undefined}>
+      <span className="permission-step-mark" aria-hidden>{i < current ? "✓" : i + 1}</span>
+      <span>{t(key)}</span>
+    </li>)}
+  </ol>;
+}
+
+/**
+ * 迟迟没有生效时的处理办法，等得久了才展开并突出。界面不知道开关是什么状态，由用户按看到的情况选；
+ * 删除重加只用于开关已打开仍不生效（系统可能留着旧签名的记录）。
+ */
+export function PermissionHelp({ page, stuck }: { page: PermissionPage; stuck: boolean }) {
+  return <details className={`permission-help${stuck ? " stuck" : ""}`} open={stuck}>
+    <summary>{t("mac.setup.stuck_title")}</summary>
+    <ul>
+      <li><T k={PAGE_TEXT[page].stillOff} /></li>
+      <li><T k="mac.setup.stuck_missing" /></li>
+      <li><T k={PAGE_TEXT[page].stillOn} /></li>
+    </ul>
+  </details>;
 }
 
 // ---------------------------------------------------------------- 插图（纯 SVG + CSS 动画，循环播放）
@@ -347,6 +422,33 @@ function AppsArt({ presets }: { presets: PresetApp[] | null }) {
           <span className="art-switch" />
         </div>
       ))}
+    </div>
+  );
+}
+
+/** 模拟系统设置的授权列表；`on` 时停在已打开的样子。步骤文字另有说明，读屏跳过整张图。 */
+export function PermissionArt({ page, on }: { page: PermissionPage; on: boolean }) {
+  const pointer = !on && <svg className="art-pointer" width="16" height="22" viewBox="-1 -1 14 21"><path d="M0 0 L0 15 L4 11 L7 18 L10 17 L7 10 L12 10 Z" /></svg>;
+  const checkbox = page === "checkbox";
+  const add = page === "add_app";
+  return (
+    <div className={`art art-permission${on ? " on" : ""}${add ? " add" : ""}`} aria-hidden>
+      <span className="art-badge">{t("mac.setup.art_label")}</span>
+      <div className="art-row">
+        {checkbox && <span className="art-check" />}
+        <span className="art-app-blank" /><span className="art-line" />
+        {!checkbox && <span className="art-switch still" />}
+      </div>
+      <div className="art-row art-self">
+        {checkbox && <span className="art-check art-target">{pointer}</span>}
+        <svg width="22" height="22" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="var(--trail)" />
+          <polyline points="7,11 13.5,21 19,13 25,21" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <strong>Mousetroke</strong>
+        {!checkbox && <span className="art-target"><span className="art-switch" />{!add && pointer}</span>}
+      </div>
+      <div className="art-row art-buttons"><span className={add ? "art-target" : ""}>+{add && pointer}</span><span>−</span></div>
     </div>
   );
 }
