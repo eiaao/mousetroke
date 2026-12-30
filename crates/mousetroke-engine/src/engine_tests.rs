@@ -2500,6 +2500,19 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     t.down(B::Right);
     t.wheel(-1);
     assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "停留期内再次触发也不闪回");
+    let hide = |t: &mut T, on| t.e.cfg.scopes[0].bindings.iter_mut().for_each(|b| b.hide_label = on);
+    hide(&mut t, true);
+    t.wheel(1);
+    t.e.show_volume(98);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "隐藏提示的手势不更新上一条提示");
+    hide(&mut t, false);
+    t.wheel(-1);
+    push_toast("已复制".into(), 900);
+    t.e.toast_tick();
+    let deadline = t.e.label_deadline;
+    t.e.show_volume(98);
+    assert_eq!(shown(&t).as_deref(), Some("已复制"), "晚到的音量不盖掉普通提示");
+    assert_eq!(t.e.label_deadline, deadline);
     drop(t);
 
     for (x, hide, expected) in [(960, false, Some("音量加")), (2900, true, None)] {

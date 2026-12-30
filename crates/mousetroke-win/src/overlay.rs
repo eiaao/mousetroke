@@ -666,6 +666,7 @@ impl Overlay {
                 let _ = GetTextExtentPoint32W(self.scratch_dc, &full, &mut widest);
                 let _ = GetTextExtentPoint32W(self.scratch_dc, &percent, &mut own);
                 size.cx = bar.end() + widest.cx;
+                size.cy = size.cy.max(own.cy); // 手势名可以为空
                 percent_x = size.cx - own.cx;
             }
             const PAD_X: i32 = 12;
@@ -1008,6 +1009,9 @@ mod tests {
             rects.push(o.label_rect);
         }
         assert!(rects[0].is_some() && rects.iter().all(|r| *r == rects[0]), "{rects:?}");
+        o.draw_hint("", Some(46), x, y, "#FFFFFFFF");
+        let height = |r: Option<(i32, i32, i32, i32)>| r.map(|(_, t, _, b)| b - t);
+        assert_eq!(height(o.label_rect), height(rects[0]), "手势名为空时音量照样画得出来");
         let (empty, full) = (VolumeBar::new(0, 24.0, 72), VolumeBar::new(100, 24.0, 72));
         assert_eq!(empty.at - empty.knob / 2.0, empty.x);
         assert_eq!(full.at + full.knob / 2.0, full.x + full.width);

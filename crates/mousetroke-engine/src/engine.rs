@@ -544,6 +544,7 @@ impl Engine {
         let next = TOASTS.lock().ok().and_then(|mut q| q.drain(..).next_back());
         if let Some((msg, dur)) = next {
             self.label_deadline = Some(now + dur);
+            self.volume = None; // 晚到的音量不能盖掉这条提示
             let (x, y) = self.host.cursor_pos();
             let (lx, ly) = self.host.label_anchor(x, y);
             self.overlay.draw_label(&msg, lx, ly, &self.cfg.settings.label.color_normal);
@@ -1549,6 +1550,7 @@ impl Engine {
     fn show_label(&mut self, b: &Binding, matched: bool) {
         use mousetroke_core::i18n::display_name;
         if !self.cfg.settings.label.show || b.hide_label {
+            self.volume = None; // 这次的音量不能更新到上一条提示上
             return;
         }
         let name = display_name(&b.name, &b.name_key);
