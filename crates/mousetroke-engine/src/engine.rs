@@ -60,15 +60,17 @@ pub fn push_volume(level: u8) {
     }
 }
 
-/// 是否为调音量的系统功能键（不含静音）。
-pub fn is_volume_key(key: &str) -> bool {
-    ["VOLUME_UP", "VOLUME_DOWN", "SOUND_UP", "SOUND_DOWN"].iter().any(|k| key.eq_ignore_ascii_case(k))
-}
-
-fn adjusts_volume(action: &Action) -> bool {
+/// 动作是否就是按音量加 / 减键（不含静音）：预设、系统功能键，或只有音量键的按键序列（如 `{VOLUME_UP 2}`）。
+/// 提示要不要带音量、执行时要不要读音量都看这里（#315）。
+pub fn adjusts_volume(action: &Action) -> bool {
+    use mousetroke_core::keyseq::{parse, Action as KeyAction, Key};
     match action {
         Action::Preset { id, .. } => matches!(id.as_str(), "media.volume_up" | "media.volume_down"),
-        Action::SystemKey { key, .. } => is_volume_key(key),
+        Action::SystemKey { key, .. } => ["VOLUME_UP", "VOLUME_DOWN", "SOUND_UP", "SOUND_DOWN"].iter().any(|k| key.eq_ignore_ascii_case(k)),
+        Action::KeySequence { keys, .. } => parse(keys, false).is_ok_and(|seq| {
+            let volume = |a: &KeyAction| matches!(a, KeyAction::Key { key: Key::Vk(0xAE | 0xAF), mods, .. } if mods.is_empty());
+            !seq.actions.is_empty() && seq.actions.iter().all(volume)
+        }),
         _ => false,
     }
 }

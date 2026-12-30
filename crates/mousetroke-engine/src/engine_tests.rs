@@ -2431,13 +2431,27 @@ fn toast_tick_shows_only_the_newest_toast() {
     assert!(TOASTS.lock().unwrap().is_empty());
 }
 
+/// 预设、系统功能键和只有音量键的按键序列都算调音量；混了别的键、静音不算（#315）。
+#[test]
+fn volume_actions_are_recognized_in_every_form() {
+    let keys = |k: &str| Action::KeySequence { keys: k.into(), mode: Default::default(), secured: false };
+    let preset = |id: &str| Action::Preset { id: id.into(), params: Default::default() };
+    let system = |k: &str| Action::SystemKey { key: k.into(), step: None };
+    for a in [keys("{VOLUME_UP 2}"), keys("{VOLUME_DOWN}{VOLUME_DOWN}"), preset("media.volume_down"), system("VOLUME_UP")] {
+        assert!(adjusts_volume(&a), "{a:?}");
+    }
+    for a in [keys("{VOLUME_MUTE}"), keys("{VOLUME_UP 2}a"), keys("^{VOLUME_UP}"), keys(""), preset("media.mute"), system("MUTE")] {
+        assert!(!adjusts_volume(&a), "{a:?}");
+    }
+}
+
 /// 副屏看不到 Windows 的音量条：手势名后面接上音量，连续调时跟着更新；主屏、隐藏提示、读不到音量时不变（#315）。
 #[test]
 fn volume_label_shows_the_level_off_the_primary_screen() {
     let run = |x: i32, hide: bool| {
         let mut cfg = config(false);
         let mut b = bind("音量加", vec![RIGHT, press(PatternKey::Wheel(-1))]);
-        b.action = Action::Preset { id: "media.volume_up".into(), params: Default::default() };
+        b.action = Action::KeySequence { keys: "{VOLUME_UP 2}".into(), mode: Default::default(), secured: false };
         b.hide_label = hide;
         cfg.scopes[0].bindings.push(b);
         let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
