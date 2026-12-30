@@ -163,7 +163,7 @@ ms.log(text and #text or 0)
 
 `ms.find_win_by_class(pattern: string) -> table | nil`
 
-使用 **Rust 正規表示式**查詢可見的最上層視窗：Windows 符合視窗類別名稱，Mac 符合應用程式的 **bundle ID**（例如 Lua 字串 `^com\\.apple\\.Safari$`）。傳回從 1 開始的陣列，最多 32 項，每項 `{text=标题, hwnd=窗口标识}`；找不到符合項目或正規表示式無效時為空表。預設區分大小寫，可用 `(?i)` 等旗標，不使用 Lua 模式。Mac 透過輔助使用讀取標題，缺少權限傳回 nil 並僅記錄一次日誌；`hwnd` 是 `focus_win` 和視窗狀態 API 接受的 CGWindowID。Mac 僅搜尋目前螢幕上可見的視窗。
+使用 **Rust 正規表示式**查詢可見的最上層視窗：Windows 符合視窗類別名稱，Mac 符合應用程式的 **bundle ID**（例如 Lua 字串 `^com\\.apple\\.Safari$`）。傳回從 1 開始的陣列，最多 32 項，每項 `{text=标题, hwnd=窗口标识}`；找不到符合項目或正規表示式無效時為空表。預設區分大小寫，可用 `(?i)` 等旗標，不使用 Lua 模式。Mac 透過「輔助使用」讀取標題，缺少權限傳回 nil 並僅記錄一次日誌；`hwnd` 是 `focus_win` 和視窗狀態 API 接受的 CGWindowID。Mac 僅搜尋目前螢幕上可見的視窗。
 
 ```lua
 local wins = ms.find_win_by_class("^Notepad$")
