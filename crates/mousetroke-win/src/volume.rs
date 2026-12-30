@@ -50,21 +50,23 @@ const VOLUME_SETTLE: Duration = Duration::from_millis(240);
 static READING: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
 
 /// 发出音量键，再把生效后的主音量交给手势提示（#315，在动作的临时线程上调用）。
-/// 连续调时只有一个线程在读，其余的只把它的截止时间往后推。
+/// 连续调时只有一个线程在读，其余的发完键只把它的截止时间往后推；它刚好读完退出了就接着读。
 pub(crate) fn report_after(press: impl FnOnce()) {
     let reading = || READING.lock().unwrap_or_else(|e| e.into_inner());
-    if reading().replace(Instant::now() + VOLUME_SETTLE).is_some() {
-        return press();
-    }
     let result = with_com(|| unsafe {
         let open = || -> windows::core::Result<(IAudioEndpointVolume, u8)> {
             let volume: IAudioEndpointVolume = devices()?.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None)?;
             let level = percent(volume.GetMasterVolumeLevelScalar()?);
             Ok((volume, level))
         };
-        let opened = open();
+        let idle = reading().is_none();
+        let opened = idle.then(open);
         press(); // 读不到音量也照常调
-        let (volume, mut level) = opened?;
+        // 发完键才算期限；登记和读的线程退出用同一把锁，不会都以为对方在读
+        if reading().replace(Instant::now() + VOLUME_SETTLE).is_some() {
+            return Ok(());
+        }
+        let (volume, mut level) = opened.unwrap_or_else(open)?;
         for round in 1.. {
             std::thread::sleep(Duration::from_millis(15));
             let now = percent(volume.GetMasterVolumeLevelScalar()?);

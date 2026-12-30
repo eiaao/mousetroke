@@ -2431,6 +2431,24 @@ fn toast_tick_shows_only_the_newest_toast() {
     assert!(TOASTS.lock().unwrap().is_empty());
 }
 
+/// 边缘手势执行后鼠标停在边上不动：提示到时间就消失，捕获还在，接着滚动照样触发并重新提示（#315）。
+#[test]
+fn edge_hit_label_expires_while_the_pointer_stays() {
+    let mut cfg = config(false);
+    cfg.settings.label.hold_ms = 300;
+    let mut t = T::with_config(cfg);
+    t.dwell(960, 0);
+    for count in 1..=2 {
+        t.wheel(-1);
+        assert_eq!(t.executed().len(), count);
+        assert_eq!(t.log.borrow().shown.as_deref(), Some("vol_up"));
+        std::thread::sleep(Duration::from_millis(320));
+        t.e.toast_tick();
+        assert_eq!(t.log.borrow().shown, None);
+        assert!(t.e.capture.is_some(), "边缘捕获要保留");
+    }
+}
+
 /// 预设、系统功能键和只有音量键的按键序列都算调音量；混了别的键、静音不算（#315）。
 #[test]
 fn volume_actions_are_recognized_in_every_form() {
@@ -2453,7 +2471,10 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
         let mut b = bind("音量加", vec![RIGHT, press(PatternKey::Wheel(-1))]);
         b.action = Action::KeySequence { keys: "{VOLUME_UP 2}".into(), mode: Default::default(), secured: false };
         b.hide_label = hide;
-        cfg.scopes[0].bindings.push(b);
+        let mut down = bind("音量减", vec![RIGHT, press(PatternKey::Wheel(1))]);
+        down.action = Action::SystemKey { key: "VOLUME_DOWN".into(), step: None };
+        cfg.scopes[0].bindings.retain(|b| b.name != "next_tab");
+        cfg.scopes[0].bindings.extend([b, down]);
         let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
         t.to(x, 540);
         t.down(B::Right);
@@ -2468,6 +2489,11 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     assert_eq!(shown(&t).as_deref(), Some("音量加 46%"));
     t.wheel(-1);
     assert_eq!(shown(&t).as_deref(), Some("音量加 46%"), "等新数字时不闪回手势名");
+    t.wheel(1);
+    assert_eq!(shown(&t).as_deref(), Some("音量减 46%"), "换方向只换手势名");
+    t.e.show_volume(44);
+    assert_eq!(shown(&t).as_deref(), Some("音量减 44%"));
+    t.wheel(-1);
     t.e.show_volume(100);
     t.up(B::Right);
     assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "松开后照常停留");

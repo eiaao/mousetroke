@@ -290,8 +290,8 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
-    /// 当前提示要带音量（#315）：(手势名, 音量)，音量还没读到时为 None。
-    volume: Option<(String, Option<u8>)>,
+    /// 当前提示要带音量（#315）；里层是音量，还没读到时为 None。
+    volume: Option<Option<u8>>,
     /// 本次轨迹当前显示为灰色（#274）。
     trail_gray: bool,
     /// 上次刷新实时名称时的光标位置。
@@ -549,9 +549,12 @@ impl Engine {
             self.overlay.draw_label(&msg, lx, ly, &self.cfg.settings.label.color_normal);
         } else if self.label_deadline.is_some_and(|d| now >= d) {
             self.label_deadline = None;
-            if self.capture.as_ref().is_none_or(|c| c.state == CaptureState::Cancelled) || self.live_label.is_none() {
+            // 边缘捕获执行后还留着，好接着滚动；提示照样到时间就清掉
+            let ended = self.capture.as_ref().is_none_or(|c| c.state == CaptureState::Cancelled || matches!(c.trigger, Trigger::Edge(_)));
+            if ended || self.live_label.is_none() {
                 self.overlay.clear_label();
                 self.live_label = None;
+                self.volume = None;
             }
         }
     }
@@ -1554,10 +1557,9 @@ impl Engine {
         }
         let (x, y) = self.last_pos;
         let volume = matched && adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
-        // 连续调时保留上一个音量，等新的来了再换，不闪回只有手势名的样子
-        let showing = self.live_label.as_deref() == Some(name) || self.label_deadline.is_some();
-        let level = self.volume.take().filter(|(last, _)| showing && last == name).and_then(|(_, level)| level);
-        self.volume = volume.then(|| (name.to_string(), level));
+        // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不忽窄忽宽
+        let showing = self.live_label.is_some() || self.label_deadline.is_some();
+        self.volume = volume.then(|| self.volume.flatten().filter(|_| showing));
         self.live_label = Some(name.to_string());
         self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
         self.redraw_hit_label();
@@ -1568,7 +1570,7 @@ impl Engine {
         if !self.keeps_hit_label() {
             return;
         }
-        let Some((_, shown)) = &mut self.volume else { return };
+        let Some(shown) = &mut self.volume else { return };
         *shown = Some(level.min(100));
         self.label_deadline = Some(Instant::now() + self.hit_label());
         self.redraw_hit_label();
@@ -1603,7 +1605,7 @@ impl Engine {
             let (x, y) = self.label_at;
             let color = self.cfg.settings.label.color_normal.clone();
             match self.volume {
-                Some((_, Some(level))) => self.overlay.draw_volume(&text, level, x, y, &color),
+                Some(Some(level)) => self.overlay.draw_volume(&text, level, x, y, &color),
                 _ => self.overlay.draw_label(&text, x, y, &color),
             }
         }
