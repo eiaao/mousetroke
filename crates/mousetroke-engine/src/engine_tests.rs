@@ -2464,14 +2464,16 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
 
     let mut t = run(2900, false);
     assert_eq!(shown(&t).as_deref(), Some("音量加"), "还没读到（或读不到）音量");
-    push_volume(46);
-    t.e.toast_tick();
+    t.e.show_volume(46);
     assert_eq!(shown(&t).as_deref(), Some("音量加 46%"));
     t.wheel(-1);
     assert_eq!(shown(&t).as_deref(), Some("音量加 46%"), "等新数字时不闪回手势名");
     t.e.show_volume(100);
     t.up(B::Right);
     assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "松开后照常停留");
+    t.down(B::Right);
+    t.wheel(-1);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "停留期内再次触发也不闪回");
     drop(t);
 
     for (x, hide, expected) in [(960, false, Some("音量加")), (2900, true, None)] {

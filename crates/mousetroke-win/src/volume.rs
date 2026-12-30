@@ -1,5 +1,7 @@
 //! 系统主音量、程序自己的音量（音量合成器）和麦克风音量（Core Audio）。
 
+use std::time::{Duration, Instant};
+
 use mousetroke_core::i18n::{keys, t, tf};
 use mousetroke_core::presets::native::LevelChange;
 use windows::core::Interface;
@@ -42,9 +44,18 @@ pub(crate) fn set_master(level: u8) -> Result<(), String> {
     .map_err(|e| format!("Set volume failed: {e}"))
 }
 
-/// 发出音量键，再把生效后的主音量报给手势提示（#315，在动作的临时线程上调用）。
-/// 音量键异步生效：短时间内反复读，变了就报；一直没变（已到 0% 或 100%）最后也报一次。
+/// 音量键异步生效：最后一次按键之后再读这么久。
+const VOLUME_SETTLE: Duration = Duration::from_millis(240);
+/// 正在读音量的线程读到什么时候为止；None = 没有线程在读。
+static READING: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
+
+/// 发出音量键，再把生效后的主音量交给手势提示（#315，在动作的临时线程上调用）。
+/// 连续调时只有一个线程在读，其余的只把它的截止时间往后推。
 pub(crate) fn report_after(press: impl FnOnce()) {
+    let reading = || READING.lock().unwrap_or_else(|e| e.into_inner());
+    if reading().replace(Instant::now() + VOLUME_SETTLE).is_some() {
+        return press();
+    }
     let result = with_com(|| unsafe {
         let open = || -> windows::core::Result<(IAudioEndpointVolume, u8)> {
             let volume: IAudioEndpointVolume = devices()?.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None)?;
@@ -54,18 +65,25 @@ pub(crate) fn report_after(press: impl FnOnce()) {
         let opened = open();
         press(); // 读不到音量也照常调
         let (volume, mut level) = opened?;
-        for _ in 0..8 {
-            std::thread::sleep(std::time::Duration::from_millis(30));
+        for round in 1.. {
+            std::thread::sleep(Duration::from_millis(15));
             let now = percent(volume.GetMasterVolumeLevelScalar()?);
-            if now != level {
+            let mut until = reading();
+            let done = until.is_none_or(|t| Instant::now() >= t);
+            // 已经到头时再按也不会变，不必等到最后才报
+            if done || now != level || (round == 3 && matches!(now, 0 | 100)) {
                 level = now;
-                mousetroke_engine::push_volume(level);
+                crate::tray::post_volume(level);
+            }
+            if done {
+                *until = None;
+                break;
             }
         }
-        mousetroke_engine::push_volume(level);
         Ok(())
     });
     if let Err(e) = result {
+        *reading() = None;
         crate::log!("读取系统音量失败，提示不显示音量: {e}");
     }
 }

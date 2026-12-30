@@ -8,7 +8,7 @@ pub mod log;
 mod slot;
 mod stats;
 
-pub use engine::{adjusts_volume, push_toast, push_volume, Engine, InputEvent, Reload, Verdict, PAUSED};
+pub use engine::{adjusts_volume, push_toast, Engine, InputEvent, Reload, Verdict, PAUSED};
 pub use actions::{prepare_action, report_action_failure};
 pub use host::{Canvas, Host, Target};
 pub use slot::{install, uninstall, with_engine};

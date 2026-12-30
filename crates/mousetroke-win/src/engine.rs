@@ -67,6 +67,10 @@ impl Canvas for Overlay {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 6);
         Overlay::draw_label(self, text, x, y, color)
     }
+    fn draw_volume(&mut self, name: &str, level: u8, x: i32, y: i32, color: &str) {
+        let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 6);
+        Overlay::draw_hint(self, name, Some(level), x, y, color)
+    }
     fn clear_label(&mut self) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 7);
         Overlay::clear_label(self)
