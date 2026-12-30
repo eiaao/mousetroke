@@ -50,6 +50,29 @@ pub fn push_toast(msg: String, duration_ms: u64) {
     }
 }
 
+/// 调整后的系统音量（%），等引擎线程显示；只留最新的。
+static VOLUME: std::sync::Mutex<Option<u8>> = std::sync::Mutex::new(None);
+
+/// 投递音量键生效后的系统音量，接在手势名后面显示（#315，任意线程）。
+pub fn push_volume(level: u8) {
+    if let Ok(mut v) = VOLUME.lock() {
+        *v = Some(level);
+    }
+}
+
+/// 是否为调音量的系统功能键（不含静音）。
+pub fn is_volume_key(key: &str) -> bool {
+    ["VOLUME_UP", "VOLUME_DOWN", "SOUND_UP", "SOUND_DOWN"].iter().any(|k| key.eq_ignore_ascii_case(k))
+}
+
+fn adjusts_volume(action: &Action) -> bool {
+    match action {
+        Action::Preset { id, .. } => matches!(id.as_str(), "media.volume_up" | "media.volume_down"),
+        Action::SystemKey { key, .. } => is_volume_key(key),
+        _ => false,
+    }
+}
+
 /// 边缘驻留时间：进入热区停留这么久才触发（防甩过角落误触）。
 const EDGE_DWELL: Duration = Duration::from_millis(30);
 /// 边缘手势的第一步是按键/滚轮时，光标须贴在边上（px）。往边上一推光标就停在第 0 行；
@@ -275,6 +298,8 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
+    /// 要在后面接上音量的手势名（#315）；None = 最近显示的手势名不带音量。
+    volume_name: Option<String>,
     /// 本次轨迹当前显示为灰色（#274）。
     trail_gray: bool,
     /// 上次刷新实时名称时的光标位置。
@@ -350,6 +375,7 @@ impl Engine {
             edge_triggers: Vec::new(),
             paused: false,
             live_label: None,
+            volume_name: None,
             trail_gray: false,
             live_checked_at: (0, 0),
             vars: Vars::new(),
@@ -521,6 +547,9 @@ impl Engine {
             self.active_at = None;
             crate::log!("空闲，归还工作集");
             self.host.trim_memory();
+        }
+        if let Some(level) = VOLUME.lock().ok().and_then(|mut v| v.take()) {
+            self.show_volume(level);
         }
         // 只显示最新的一条：连续滚轮调亮度时每格一条，逐条排队会越积越久、跟不上（#166）
         let next = TOASTS.lock().ok().and_then(|mut q| q.drain(..).next_back());
@@ -1533,11 +1562,23 @@ impl Engine {
         if !matched && self.live_label.as_deref() == Some(name) {
             return;
         }
+        let (x, y) = self.last_pos;
+        let volume = matched && adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
+        self.volume_name = volume.then(|| name.to_string());
+        // 连续调时保留上一个数字，等新的来了再换，不来回闪
+        let text = self.live_label.take().filter(|t| volume && t.starts_with(name)).unwrap_or_else(|| name.to_string());
         let color = self.cfg.settings.label.color_normal.clone();
-        let (x, y) = self.label_at;
-        self.overlay.draw_label(name, x, y, &color);
-        self.live_label = Some(name.to_string());
-        self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
+        self.show_text(&text, &color, matched.then(|| self.hit_label()));
+    }
+
+    /// 手势名还显示着时，在后面接上调整后的音量，如“音量加 46%”（#315）。
+    fn show_volume(&mut self, level: u8) {
+        let Some(name) = &self.volume_name else { return };
+        if self.keeps_hit_label() && self.live_label.as_ref().is_some_and(|t| t.starts_with(name.as_str())) {
+            let text = format!("{name} {level}%");
+            let color = self.cfg.settings.label.color_normal.clone();
+            self.show_text(&text, &color, Some(self.hit_label()));
+        }
     }
 
     /// 结束一次捕获的视觉：命中 → 命中色淡出；否则淡出/清除并清掉标签。

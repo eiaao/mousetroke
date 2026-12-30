@@ -157,6 +157,9 @@ impl Host for FakeHost {
             self.execute(action, target, vars, pos);
         }
     }
+    fn volume_bar_hidden_at(&self, x: i32, _: i32) -> bool {
+        x >= 1920 // 主屏右边是副屏
+    }
     fn label_anchor(&self, _: i32, _: i32) -> (i32, i32) {
         (960, 864)
     }
@@ -2426,6 +2429,42 @@ fn toast_tick_shows_only_the_newest_toast() {
     t.e.toast_tick();
     assert_eq!(t.log.borrow().labels, ["亮度 60%"]);
     assert!(TOASTS.lock().unwrap().is_empty());
+}
+
+/// 副屏看不到 Windows 的音量条：手势名后面接上音量，连续调时跟着更新；主屏、隐藏提示、读不到音量时不变（#315）。
+#[test]
+fn volume_label_shows_the_level_off_the_primary_screen() {
+    let run = |x: i32, hide: bool| {
+        let mut cfg = config(false);
+        let mut b = bind("音量加", vec![RIGHT, press(PatternKey::Wheel(-1))]);
+        b.action = Action::Preset { id: "media.volume_up".into(), params: Default::default() };
+        b.hide_label = hide;
+        cfg.scopes[0].bindings.push(b);
+        let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+        t.to(x, 540);
+        t.down(B::Right);
+        t.wheel(-1);
+        t
+    };
+    let shown = |t: &T| t.log.borrow().shown.clone();
+
+    let mut t = run(2900, false);
+    assert_eq!(shown(&t).as_deref(), Some("音量加"), "还没读到（或读不到）音量");
+    push_volume(46);
+    t.e.toast_tick();
+    assert_eq!(shown(&t).as_deref(), Some("音量加 46%"));
+    t.wheel(-1);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 46%"), "等新数字时不闪回手势名");
+    t.e.show_volume(100);
+    t.up(B::Right);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "松开后照常停留");
+    drop(t);
+
+    for (x, hide, expected) in [(960, false, Some("音量加")), (2900, true, None)] {
+        let mut t = run(x, hide);
+        t.e.show_volume(46);
+        assert_eq!(shown(&t).as_deref(), expected, "x={x} hide={hide}");
+    }
 }
 
 /// 按住修饰键再按右键画：优先匹配“右键 + 修饰键”的手势，修饰键不分左右；

@@ -42,6 +42,34 @@ pub(crate) fn set_master(level: u8) -> Result<(), String> {
     .map_err(|e| format!("Set volume failed: {e}"))
 }
 
+/// 发出音量键，再把生效后的主音量报给手势提示（#315，在动作的临时线程上调用）。
+/// 音量键异步生效：短时间内反复读，变了就报；一直没变（已到 0% 或 100%）最后也报一次。
+pub(crate) fn report_after(press: impl FnOnce()) {
+    let result = with_com(|| unsafe {
+        let open = || -> windows::core::Result<(IAudioEndpointVolume, u8)> {
+            let volume: IAudioEndpointVolume = devices()?.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None)?;
+            let level = percent(volume.GetMasterVolumeLevelScalar()?);
+            Ok((volume, level))
+        };
+        let opened = open();
+        press(); // 读不到音量也照常调
+        let (volume, mut level) = opened?;
+        for _ in 0..8 {
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            let now = percent(volume.GetMasterVolumeLevelScalar()?);
+            if now != level {
+                level = now;
+                mousetroke_engine::push_volume(level);
+            }
+        }
+        mousetroke_engine::push_volume(level);
+        Ok(())
+    });
+    if let Err(e) = result {
+        crate::log!("读取系统音量失败，提示不显示音量: {e}");
+    }
+}
+
 /// 读改写音量的动作一个接一个来：滚轮连发时每个动作各开一个线程，同时读到旧值会少调一格。
 static ADJUSTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
