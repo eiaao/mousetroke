@@ -7,8 +7,13 @@ use std::sync::mpsc;
 
 const KEY: &str = "sk-unit-test-0123456789";
 
-/// 依次用 `replies`（状态码、正文）回应请求；收到的完整请求从通道取。正文为空时一直不回应。
+/// 依次用 `replies`（状态码、正文）回应请求；收到的完整请求从通道取。正文为空时不回应，过一会儿断开。
 pub(crate) fn serve(replies: Vec<(u16, String)>) -> (String, mpsc::Receiver<String>) {
+    serve_slowly(replies, Duration::ZERO)
+}
+
+/// 同 [`serve`]，每次过 `delay` 才回应。
+pub(crate) fn serve_slowly(replies: Vec<(u16, String)>, delay: Duration) -> (String, mpsc::Receiver<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}/v1", listener.local_addr().unwrap());
     let (tx, rx) = mpsc::channel();
@@ -28,10 +33,11 @@ pub(crate) fn serve(replies: Vec<(u16, String)>) -> (String, mpsc::Receiver<Stri
             }
             let _ = tx.send(String::from_utf8_lossy(&data).into_owned());
             if body.is_empty() {
-                // 等客户端断开
-                let _ = stream.read(&mut buf);
+                // 一直不回应，过一会儿断开
+                std::thread::sleep(Duration::from_millis(800));
                 continue;
             }
+            std::thread::sleep(delay);
             let _ = write!(stream, "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
         }
     });
@@ -129,16 +135,17 @@ fn local_models_are_read_from_the_service() {
 }
 
 #[test]
-fn cancel_ends_a_pending_request_at_once() {
+fn cancelled_requests_report_cancelled_and_send_nothing_more() {
     let (url, requests) = serve(vec![(200, String::new())]);
     let cancel = http::Cancel::default();
     let (s, other) = (settings(url), cancel.clone());
     let worker = std::thread::spawn(move || recognize(&s, b"png", &other));
     requests.recv().unwrap();
-    let started = std::time::Instant::now();
     cancel.cancel();
     assert_eq!(worker.join().unwrap(), Err(Error::Cancelled));
-    assert!(started.elapsed() < Duration::from_secs(3));
+    let (url, requests) = serve(vec![answer("late")]);
+    assert_eq!(recognize(&settings(url), b"png", &cancel), Err(Error::Cancelled));
+    assert!(requests.try_recv().is_err());
 }
 
 #[test]
@@ -154,4 +161,28 @@ fn stored_settings_are_encrypted() {
     std::fs::write(&path, b"garbage").unwrap();
     assert!(load_from(&path) == Store::default());
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn asks_report_success_truncation_errors_and_cancel() {
+    let request = Ask { prompt: "只列金额".into(), name: String::new(), language: Lang::ZhCn };
+    let cut = serde_json::json!({ "choices": [{ "message": { "content": "half" }, "finish_reason": "length" }] }).to_string();
+    // 不接受长度上限的服务：去掉后再发一次
+    let (url, requests) = serve(vec![answer("键盘\t398"), (200, cut), (400, "{}".into()), answer("ok"), (402, "{}".into()), (200, String::new())]);
+    let s = settings(url);
+    let cancel = http::Cancel::default();
+    let send = |cancel: &http::Cancel| ask(&s, b"png", &request, cancel);
+    assert_eq!(send(&cancel), Ok(Answer { text: "键盘\t398".into(), raw: None, cut: false }));
+    assert_eq!(send(&cancel), Ok(Answer { text: "half".into(), raw: None, cut: true }));
+    assert_eq!(send(&cancel).map(|a| a.text), Ok("ok".into()));
+    assert_eq!(send(&cancel), Err(Error::Payment));
+    let sent: Vec<String> = requests.try_iter().collect();
+    assert_eq!(sent.iter().map(|r| r.contains("max_tokens")).collect::<Vec<_>>(), [true, true, true, false, true]);
+    assert!(sent[0].contains("只列金额") && sent[0].contains("data:image/png;base64,"));
+    std::thread::scope(|scope| {
+        let worker = scope.spawn(|| send(&cancel));
+        requests.recv().unwrap();
+        cancel.cancel();
+        assert_eq!(worker.join().unwrap(), Err(Error::Cancelled));
+    });
 }

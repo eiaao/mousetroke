@@ -94,13 +94,17 @@ fn risky_actions_need_review_even_inside_menus() {
         binding("local", wheel(8), Action::OpenUrl { url_template: "C:\\Windows\\System32\\calc.exe".into(), browser: None, search: false }),
         binding("folder", wheel(9), Action::Preset { id: "open.folder".into(), params: Default::default() }),
         binding("site-exe", wheel(10), Action::Preset { id: "open.website".into(), params: serde_json::json!({ "url": "calc.exe" }).as_object().unwrap().clone() }),
+        binding("ask", wheel(11), Action::Preset { id: "capture.llm".into(), params: Default::default() }),
+        binding("ocr-llm", wheel(12), Action::Preset { id: "capture.ocr".into(), params: serde_json::json!({ "engine": "ocr_llm" }).as_object().unwrap().clone() }),
+        binding("ocr", wheel(13), Action::Preset { id: "capture.ocr".into(), params: Default::default() }),
     ])]);
     let plan = analyze(&Config::default(), &incoming);
     let review: Vec<Vec<String>> = plan.scopes[0].bindings.iter().map(|b| b.review.clone()).collect();
     let open = || vec!["open".to_string()];
-    assert_eq!(review, [vec![], vec!["shell".to_string()], vec!["lua".to_string()], open(), vec![], vec!["launch_app".to_string()], vec![], open(), open(), open()]);
+    let llm = || vec!["llm".to_string()];
+    assert_eq!(review, [vec![], vec!["shell".to_string()], vec!["lua".to_string()], open(), vec![], vec!["launch_app".to_string()], vec![], open(), open(), open(), llm(), llm(), vec![]]);
     // 需确认的也默认勾选，导入后停用并加后缀
-    assert_eq!(plan.default_selected.len(), 10);
+    assert_eq!(plan.default_selected.len(), 13);
     let out = apply(&config(vec![scope("global", ScopeKind::Global, Vec::new())]), &incoming, &plan.default_selected, false, " (review)", 7);
     let shell = &out.scopes[0].bindings[1];
     assert!(shell.disabled);

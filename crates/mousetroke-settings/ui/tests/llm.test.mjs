@@ -84,6 +84,13 @@ test("vendors are grouped, models run from new to old with the recommended one s
     await settle(650);
     assert.deepEqual(names(), ["url", "llm-model"], "本机服务不要密钥");
     assert.ok(v.el.textContent.includes(t("ui.llm.models_failed_local")));
+    // 本机服务商填了别的电脑的地址，不能说截图不离开这台电脑
+    const url = v.el.querySelector("[name=url]");
+    for (const [address, stays] of [["http://127.0.0.1:11434/v1", true], ["https://127.0.0.1.example.com/v1", false], ["http://localhost:11434/v1", true], ["https://192.168.1.9/v1", false]]) {
+      await set(url, address);
+      const said = v.el.querySelector(".llm-privacy").textContent;
+      assert.deepEqual([said.includes(t("ui.llm.training_local")), said.includes(t("ui.llm.sends_custom"))], [stays, !stays], address);
+    }
   } finally { await v.close(); }
 });
 
@@ -187,6 +194,42 @@ test("the combo box works from the keyboard and never submits or closes the dial
   } finally { await v.close(); }
 });
 
+test("typing a full model name picks exactly that model, by Enter or by leaving the box", async () => {
+  const v = await dialog();
+  try {
+    await choose(vendorBox(v.el), "openai");
+    const box = modelBox(v.el);
+    await set(box, "gpt-4o");
+    await key(box, "Enter");
+    assert.equal(box.value, "GPT-4o", "清单里 mini 排在前面");
+    await set(box, "GPT-4o-MINI");
+    await act(async () => { box.focus(); v.el.querySelector("#llm-key").focus(); });
+    assert.equal(box.value, "GPT-4o mini");
+  } finally { await v.close(); }
+});
+
+test("a full model id still picks that model when the list arrives in another order", async () => {
+  let arrive;
+  api.llmModels = () => new Promise((resolve) => { arrive = resolve; });
+  const v = await dialog();
+  try {
+    await set(v.el.querySelector("#llm-key"), "sk-x");
+    await settle(650);
+    const box = modelBox(v.el);
+    await set(box, "qwen3.8-flash");
+    const ids = ["qwen3.8-flash-a", "qwen3.8-flash-b", "qwen3.8-flash"];
+    await act(async () => arrive(ids.map((id) => ({ id, name: id }))));
+    await key(box, "Enter");
+    assert.equal(box.value, "qwen3.8-flash");
+    // 自己移过高亮的，按移到的那一项
+    await set(box, "qwen3.8-flas");
+    await set(box, "qwen3.8-flash");
+    await key(box, "ArrowUp");
+    await key(box, "Enter");
+    assert.equal(box.value, "qwen3.8-flash-b");
+  } finally { await v.close(); }
+});
+
 test("model lists come from the vendor once a key is there", async () => {
   const asked = [];
   api.llmModels = async (choice, key) => { asked.push([choice.vendor, key]); return [{ id: "new-vl", name: "New VL", released: "2027-01-01" }, { id: "qwen3.8-flash", name: "Qwen3.8 Flash", released: "2026-08-26" }]; };
@@ -220,7 +263,7 @@ test("choosing the AI model opens the dialog until it is set up, and cancelling 
   api.llmTest = async () => true;
   api.llmSave = async (choice) => { stored = view({ choice, saved: { "aliyun-cn": "https://dashscope.aliyuncs.com" } }); };
   let engine, setEngine;
-  const Host = () => { [engine, setEngine] = useState("ocr_wechat"); return createElement(LlmEngine, { value: engine, onChange: setEngine }); };
+  const Host = () => { [engine, setEngine] = useState("ocr_wechat"); return createElement(LlmEngine, { value: engine, onChange: setEngine }, (line, action) => createElement("div", null, line, action)); };
   const v = await mount(createElement(Host));
   const shown = () => !!v.el.querySelector("[role=dialog]");
   try {
@@ -234,7 +277,7 @@ test("choosing the AI model opens the dialog until it is set up, and cancelling 
     await click(v.el, "ui.llm.test_save");
     await settle();
     assert.deepEqual([shown(), engine], [false, "ocr_llm"]);
-    assert.deepEqual([v.el.querySelector(".llm-line-text").textContent, !!v.el.querySelector(".llm-line img")], ["阿里云百炼Qwen3.8 Flash", true]);
+    assert.deepEqual([v.el.querySelector(".llm-name").textContent, !!v.el.querySelector(".llm-name img")], ["阿里云百炼 · Qwen3.8 Flash", true]);
     // 设置过就不再弹窗，取消“更改”也不退回
     await act(async () => setEngine("ocr_auto"));
     await act(async () => setEngine("ocr_llm"));

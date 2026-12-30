@@ -6,7 +6,8 @@
 use crate::http;
 use mousetroke_core::i18n::Lang;
 use mousetroke_core::llm::vendors::{vendor, Model};
-use mousetroke_core::llm::{check, origin, reply, Error, Settings, Store, CAP};
+use mousetroke_core::llm::{answer, check, origin, reply, Answer, Error, Settings, Store, CAP};
+use mousetroke_core::presets::native::Ask;
 use mousetroke_core::webdav::Response;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -15,6 +16,8 @@ use windows::Win32::Security::Cryptography::{CryptProtectData, CryptUnprotectDat
 
 /// 大模型识别一张图可能要几十秒。
 const TIMEOUT: Duration = Duration::from_secs(60);
+/// 按要求生成一段回答，要等得更久。
+const ASK_TIMEOUT: Duration = Duration::from_secs(180);
 const LIST_TIMEOUT: Duration = Duration::from_secs(15);
 /// 模型列表的读取上限；聚合平台有几百个模型，每个都带说明。
 const LIST_CAP: usize = 8 * 1024 * 1024;
@@ -49,11 +52,12 @@ pub fn save(store: &Store) -> Result<(), String> {
     save_to(&path(), store)
 }
 
-fn load_from(path: &Path) -> Store {
+/// 从指定的文件读，测试时不碰真实设置。
+pub fn load_from(path: &Path) -> Store {
     std::fs::read(path).ok().and_then(|data| dpapi(&data, false).ok()).and_then(|json| serde_json::from_slice(&json).ok()).unwrap_or_default()
 }
 
-fn save_to(path: &Path, store: &Store) -> Result<(), String> {
+pub fn save_to(path: &Path, store: &Store) -> Result<(), String> {
     let data = dpapi(&serde_json::to_vec(store).map_err(|e| e.to_string())?, true)?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -89,13 +93,38 @@ pub fn models(store: &Store) -> Result<Vec<Model>, Error> {
     })
 }
 
-/// 识别 PNG 图片里的文字。
-pub(crate) fn recognize(settings: &Settings, png: &[u8], cancel: &http::Cancel) -> Result<String, Error> {
-    send(settings, &settings.recognize_body(png), true, cancel)
+/// 识别图片里的文字。
+pub(crate) fn recognize(settings: &Settings, image: &[u8], cancel: &http::Cancel) -> Result<String, Error> {
+    send(settings, &settings.recognize_body(image), true, cancel)
 }
 
 pub(crate) fn translate(settings: &Settings, text: &str, to: Lang, cancel: &http::Cancel) -> Result<String, Error> {
     send(settings, &settings.translate_body(text, to), false, cancel)
+}
+
+/// 按要求处理图片。
+pub(crate) fn ask(settings: &Settings, image: &[u8], ask: &Ask, cancel: &http::Cancel) -> Result<Answer, Error> {
+    let (url, headers) = (settings.check()?, settings.headers()?);
+    let send = |limit: bool| answer(&request("POST", &url, &headers, &settings.ask_body(image, &ask.prompt, ask.language, limit), CAP, ASK_TIMEOUT, cancel)?, true);
+    let mut result = match send(true) {
+        // 个别模型允许的长度更小，会拒绝；不写上限再发一次
+        Err(Error::Status(400)) => send(false),
+        result => result,
+    }?;
+    // 有的模型不听要求，仍用 Markdown 写表格；用户点名要 Markdown 的不动
+    if !ask.prompt.to_ascii_lowercase().contains("markdown") {
+        if let Some(table) = crate::read::as_tabs(&result.text) {
+            result = Answer { text: table, raw: None, ..result };
+        }
+    }
+    Ok(result)
+}
+
+/// 能按要求处理图片的设置；没设置好或模型只会识字时说明原因。
+pub(crate) fn ready() -> Result<Settings, Error> {
+    let settings = load().settings()?;
+    settings.check()?;
+    if settings.ocr_only { Err(Error::OcrOnly) } else { Ok(settings) }
 }
 
 /// 测试连接：发一张写着 [`TEST_TEXT`] 的小图。返回模型有没有认对（有的模型不看图也照样回答）。

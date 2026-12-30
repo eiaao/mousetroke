@@ -39,38 +39,71 @@ fn staging_names_stay_beside_the_running_bundle() {
     assert!(UpdatePaths::new(&paths.old).is_err());
 }
 
+/// `codesign -d -r-` 对 Developer ID 签名包的实际输出（macOS 27）。
+const DEVELOPER_ID: &str = "identifier \"io.github.eiaao.mousetroke\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = RY3KT7LYMP";
+
 #[test]
-fn requirement_keeps_the_exact_certificate_pin_and_rejects_weaker_forms() {
-    let requirement = format!(
+fn declared_identity_accepts_only_the_two_exact_requirements() {
+    let self_signed = format!(
         "identifier \"{BUNDLE_ID}\" and certificate root = H\"{}\"",
         "aB".repeat(20)
     );
-    assert_eq!(
-        designated_requirement(&format!(
-            "Executable=/Applications/Mousetroke.app\r\n designated => {requirement}\r\n"
-        ))
-        .unwrap(),
-        requirement
-    );
+    for (requirement, identity) in [
+        (self_signed.as_str(), Identity::SelfSigned("ab".repeat(20))),
+        (DEVELOPER_ID, Identity::DeveloperId),
+    ] {
+        let output = format!("Executable=/Applications/Mousetroke.app\r\n designated => {requirement}\r\n");
+        assert_eq!(Identity::declared(&output), Ok(identity.clone()));
+        assert!(identity.requirement().eq_ignore_ascii_case(requirement));
+        for text in [
+            format!("designated => {requirement}\ndesignated => {requirement}"),
+            format!("designated => {requirement} or true"),
+            format!("designated => {requirement}\0"),
+            // 签名里没有写明、由系统推导的要求带 # 前缀
+            format!("# designated => {requirement}"),
+            format!("designated => {}", requirement.replace(BUNDLE_ID, "evil.app")),
+        ] {
+            assert_eq!(Identity::declared(&text), Err(Error::Signature), "{text:?}");
+        }
+    }
     for text in [
         "".into(),
-        "designated => identifier \"io.github.eiaao.mousetroke\"".into(),
+        format!("designated => identifier \"{BUNDLE_ID}\""),
         "designated => cdhash H\"1234\"".into(),
-        format!("designated => {requirement}\ndesignated => {requirement}"),
-        format!("designated => {requirement} or true"),
-        format!(
-            "designated => {}",
-            requirement.replace(BUNDLE_ID, "evil.app")
-        ),
-        format!("designated => {}", requirement.replace("aB", "g0")),
-        format!("designated => {requirement}\0"),
+        format!("designated => {}", self_signed.replace("aB", "g0")),
+        format!("designated => {}", DEVELOPER_ID.replace("RY3KT7LYMP", "AAAAAAAAAA")),
+        // 去掉任何一条约束都是更宽的要求
+        format!("designated => {}", DEVELOPER_ID.replace(" and anchor apple generic", "")),
+        format!("designated => {}", DEVELOPER_ID.replace(" and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */", "")),
+        format!("designated => {}", DEVELOPER_ID.replace(" and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */", "")),
+        format!("designated => {}", DEVELOPER_ID.replace(" and certificate leaf[subject.OU] = RY3KT7LYMP", "")),
     ] {
-        assert_eq!(
-            designated_requirement(&text),
-            Err(Error::Signature),
-            "{text:?}"
-        );
+        assert_eq!(Identity::declared(&text), Err(Error::Signature), "{text:?}");
     }
+}
+
+#[test]
+fn identity_moves_only_from_self_signed_to_developer_id() {
+    let old = Identity::SelfSigned("a".repeat(40));
+    let other = Identity::SelfSigned("b".repeat(40));
+    let new = Identity::DeveloperId;
+    for (current, target, allowed) in [
+        (&old, &old, true),
+        (&old, &new, true),
+        (&new, &new, true),
+        (&new, &old, false),
+        (&old, &other, false),
+    ] {
+        assert_eq!(current.accepts(target), allowed, "{current:?} → {target:?}");
+    }
+}
+
+#[test]
+fn every_architecture_is_listed_from_the_codesign_description() {
+    let format = |s: &str| format!("Identifier={BUNDLE_ID}\nFormat=app bundle with Mach-O {s}\nTeamIdentifier=RY3KT7LYMP");
+    assert_eq!(architectures(&format("universal (x86_64 arm64)")), Ok(vec!["x86_64", "arm64"]));
+    assert_eq!(architectures(&format("thin (arm64)")), Ok(vec!["arm64"]));
+    assert_eq!(architectures("Format=bundle"), Err(Error::Signature));
 }
 
 #[test]

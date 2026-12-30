@@ -78,7 +78,7 @@ export function isPresetAction(action: Action): action is PresetAction {
 }
 
 export type PresetParamKind =
-  | { type: "text" | "multiline_text" | "url" | "app" | "elevate" }
+  | { type: "text" | "multiline_text" | "url" | "app" | "elevate" | "prompt" | "llm" }
   | { type: "choice"; choices: { value: string; label_key: string }[] }
   | { type: "number"; min: number; max: number; step: number }
   | { type: "path"; kind: "folder" | "file" };
@@ -87,9 +87,10 @@ export type PresetImplementation =
   | { status: "unsupported" | "pending"; value: { reason_key: string } };
 export interface ActionPreset {
   id: string;
-  category: "browser" | "edit" | "text" | "window" | "desktop" | "media" | "open" | "fun" | "mousetroke";
+  category: "browser" | "edit" | "text" | "window" | "desktop" | "capture" | "media" | "open" | "fun" | "mousetroke";
   name_key: string;
   description_key: string;
+  linux_description_key?: string | null;
   aliases_key: string;
   platform_notes?: Record<Platform, string | null>;
   params: { name: string; label_key: string; kind: PresetParamKind; visible_when?: { param: string; equals: string } | null; default: { kind: "literal"; value: string } | { kind: "search_engine" } | { kind: "optional" } }[];

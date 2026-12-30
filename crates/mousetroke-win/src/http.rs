@@ -6,7 +6,8 @@
 use mousetroke_core::update::parse_url;
 use mousetroke_core::webdav::Response;
 use std::ffi::c_void;
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use windows::core::{HRESULT, PCWSTR};
 use windows::Win32::Networking::WinHttp::*;
@@ -38,49 +39,22 @@ impl Drop for Handle {
     }
 }
 
-/// 从别的线程取消请求：关掉请求句柄，正在等待的调用立刻返回。
+/// 从别的线程取消请求。只做标记：同步的 WinHTTP 句柄不能由别的线程关闭，
+/// 请求线程在各步之间检查，正等着响应时要等那一步结束；界面不用等它。
 #[derive(Clone, Default)]
-pub(crate) struct Cancel(Arc<Mutex<CancelState>>);
-
-#[derive(Default)]
-struct CancelState {
-    cancelled: bool,
-    /// 进行中的请求句柄；谁取走谁关闭。
-    request: Option<usize>,
-}
+pub(crate) struct Cancel(Arc<AtomicBool>);
 
 impl Cancel {
     pub(crate) fn cancel(&self) {
-        let Ok(mut s) = self.0.lock() else { return };
-        s.cancelled = true;
-        if let Some(h) = s.request.take() {
-            drop(Handle(h as *mut c_void));
-        }
+        self.0.store(true, Ordering::Release);
     }
 
     pub(crate) fn cancelled(&self) -> bool {
-        self.0.lock().is_ok_and(|s| s.cancelled)
+        self.0.load(Ordering::Acquire)
     }
-}
 
-/// 登记在 [`Cancel`] 里的请求句柄。
-struct Registered<'a>(&'a Cancel);
-impl<'a> Registered<'a> {
-    fn new(cancel: &'a Cancel, request: Handle) -> Result<Self, Error> {
-        let mut s = cancel.0.lock().map_err(|_| Error::Network)?;
-        if s.cancelled {
-            return Err(Error::Cancelled);
-        }
-        s.request = Some(request.0 as usize);
-        std::mem::forget(request);
-        Ok(Self(cancel))
-    }
-}
-impl Drop for Registered<'_> {
-    fn drop(&mut self) {
-        if let Some(h) = self.0 .0.lock().ok().and_then(|mut s| s.request.take()) {
-            drop(Handle(h as *mut c_void));
-        }
+    fn check(&self) -> Result<(), Error> {
+        if self.cancelled() { Err(Error::Cancelled) } else { Ok(()) }
     }
 }
 
@@ -124,19 +98,21 @@ unsafe fn send_inner(r: &Request, cancel: &Cancel) -> Result<Response, Error> {
     let flags = if parsed.secure { WINHTTP_FLAG_SECURE } else { WINHTTP_OPEN_REQUEST_FLAGS(0) };
     let request = Handle::new(WinHttpOpenRequest(connection.0, PCWSTR(verb.as_ptr()), PCWSTR(path.as_ptr()), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), flags))?;
     let h = request.0;
-    let _request = Registered::new(cancel, request)?;
     WinHttpSetOption(Some(h), WINHTTP_OPTION_REDIRECT_POLICY, Some(&WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes()))?;
     // 禁止用 Windows 登录凭据自动认证：只认用户填的凭据。
     WinHttpSetOption(Some(h), WINHTTP_OPTION_AUTOLOGON_POLICY, Some(&WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH.to_ne_bytes()))?;
+    cancel.check()?;
     WinHttpSendRequest(h, Some(&headers), None, 0, r.body.len() as u32, 0)?;
     // 正文可能远超单次发送的上限，分块写。
     for chunk in r.body.chunks(64 * 1024) {
+        cancel.check()?;
         let mut written = 0u32;
         WinHttpWriteData(h, Some(chunk.as_ptr().cast()), chunk.len() as u32, &mut written)?;
         if written as usize != chunk.len() {
             return Err(Error::Network);
         }
     }
+    cancel.check()?;
     WinHttpReceiveResponse(h, std::ptr::null_mut())?;
     let mut status = 0u32;
     let mut size = 4;
@@ -145,6 +121,7 @@ unsafe fn send_inner(r: &Request, cancel: &Cancel) -> Result<Response, Error> {
     let mut chunk = [0u8; 32 * 1024];
     let deadline = Instant::now() + r.timeout;
     loop {
+        cancel.check()?;
         let mut read = 0u32;
         WinHttpReadData(h, chunk.as_mut_ptr().cast(), chunk.len() as u32, &mut read)?;
         if read == 0 {

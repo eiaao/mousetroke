@@ -378,3 +378,28 @@ impl Session {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_model_gets_the_marked_up_picture_and_local_ocr_the_original() {
+        let area = Rect::new(0, 0, 40, 40);
+        let shot: Vec<u32> = (0..1600).map(|i| if i % 3 == 0 { 0xFFFFFF } else { 0x102030 }).collect();
+        let mut s = Session::new(HWND::default(), area, vec![(area, 1.0)], Vec::new(), shot, unsafe { Dib::new(40, 40) }.unwrap(), Some(area), None, None, None);
+        assert!(s.ensure_canvas());
+        s.canvas.as_mut().unwrap().committed.fill(sk::Color::BLACK);
+        let (plain, marked) = (s.original().unwrap(), s.image().unwrap());
+        assert!(plain != marked);
+        let ask = Ask { prompt: String::new(), name: String::new(), language: mousetroke_core::i18n::Lang::ZhCn };
+        for (job, sent) in [
+            (Job::Ask { ask, panel: true }, &marked),
+            (Job::Read { engine: OcrEngine::Llm, panel: None }, &marked),
+            (Job::Read { engine: OcrEngine::System, panel: None }, &plain),
+        ] {
+            s.job = Some(job);
+            assert!(s.to_read().as_ref() == Some(sent));
+        }
+    }
+}

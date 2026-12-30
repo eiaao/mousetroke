@@ -17,8 +17,53 @@ pub(super) fn output(image: &sk::Pixmap, path: Option<&std::path::Path>) {
     }
 }
 
-/// 识别图像里的文字并复制；没认出文字或出错时不动剪贴板，只提示。
-pub(super) fn output_text(image: &sk::Pixmap, engine: OcrEngine) {
+/// 处理图像里的内容，结果显示在选区旁边的面板里，或直接复制。
+pub(super) fn output_text(image: sk::Pixmap, job: Job, area: Rect) {
+    // 大模型要等几秒，不占着截图会话
+    let copy = |job: Box<dyn FnOnce(&sk::Pixmap) + Send>, waiting: Option<&'static str>, image: sk::Pixmap| {
+        if let Some(waiting) = waiting {
+            mousetroke_engine::push_toast(t(waiting).into(), 2000);
+        }
+        std::thread::Builder::new().name("snip-text".into()).spawn(move || job(&image)).map(|_| ()).map_err(|e| e.to_string())
+    };
+    let started = match job {
+        Job::Read { engine, panel: Some(links) } => crate::read::show_image(crate::read::Job::Read { engine, links }, area, image.data()),
+        Job::Ask { ask, panel: true } => crate::read::show_image(crate::read::Job::Ask(ask), area, image.data()),
+        Job::Read { engine, panel: None } => copy(Box::new(move |image| copy_text(image, engine)), (engine == OcrEngine::Llm).then_some(keys::READ_RECOGNIZING), image),
+        Job::Ask { ask, panel: false } => copy(Box::new(move |image| copy_answer(image, &ask)), Some(keys::ASK_GENERATING), image),
+    };
+    if let Err(e) = started {
+        crate::log!("文字识别没能开始：{e}");
+        mousetroke_engine::push_toast(tf(keys::OCR_FAILED, &[("error", &e)]), 3200);
+    }
+}
+
+/// 交给大模型并复制回答；没有结果时不动剪贴板，只提示。
+fn copy_answer(image: &sk::Pixmap, ask: &Ask) {
+    use mousetroke_core::llm::Error;
+    let started = std::time::Instant::now();
+    let result = crate::llm::ready().and_then(|s| {
+        let image = crate::ocr::llm_image(image.data(), image.width(), image.height()).map_err(|_| Error::BadReply)?;
+        crate::llm::ask(&s, &image, ask, &Default::default())
+    });
+    crate::log!("交给大模型：{}×{}，{}，{} ms", image.width(), image.height(), result.as_ref().map_or_else(|e| format!("{e:?}"), |_| "成功".into()), started.elapsed().as_millis());
+    let failed = |error: &str| mousetroke_engine::push_toast(tf(keys::ASK_FAILED, &[("error", error)]), 3200);
+    match result {
+        Ok(answer) if answer.text.trim().is_empty() => mousetroke_engine::push_toast(t(keys::ASK_EMPTY).into(), 2400),
+        Ok(answer) if crate::input::set_clipboard_text(&answer.text.replace("\r\n", "\n").replace('\n', "\r\n")) => {
+            let mut text = tf(keys::ASK_COPIED, &[("text", &mousetroke_core::ocr::preview(&answer.text, 40))]);
+            if answer.cut {
+                text = format!("{text}\n{}", t(keys::ASK_CUT));
+            }
+            mousetroke_engine::push_toast(text, 2800);
+        }
+        Ok(_) => failed("Copy to clipboard"),
+        Err(e) => failed(&e.message()),
+    }
+}
+
+/// 识别并复制；没认出文字或出错时不动剪贴板，只提示。
+fn copy_text(image: &sk::Pixmap, engine: OcrEngine) {
     match crate::ocr::recognize(image.data(), image.width(), image.height(), engine) {
         Ok(text) if text.is_empty() => mousetroke_engine::push_toast(t(keys::OCR_EMPTY).to_string(), 2000),
         Ok(text) if crate::input::set_clipboard_text(&text) => {

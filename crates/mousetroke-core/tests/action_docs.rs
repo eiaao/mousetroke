@@ -121,6 +121,8 @@ fn parameters(preset: &Preset, lang: Lang, catalog: &BTreeMap<String, String>) -
     preset
         .params
         .iter()
+        // 只在界面上显示，不是动作自己的参数
+        .filter(|param| !matches!(param.kind, ParamKind::Llm))
         .map(|param| {
             let label = cell(&catalog[param.label_key]);
             let default = defaults[param.name].as_str().unwrap();

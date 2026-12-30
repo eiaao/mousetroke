@@ -474,7 +474,8 @@ enum KnownAction {
 
 impl<'de> Deserialize<'de> for Action {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let raw = serde_json::Value::deserialize(d)?;
+        let mut raw = serde_json::Value::deserialize(d)?;
+        crate::presets::actions::upgrade(&mut raw);
         let tag = raw.get("type").and_then(serde_json::Value::as_str)
             .ok_or_else(|| serde::de::Error::custom("action.type must be a string"))?;
         // 未收录的预置动作也保留完整对象，避免丢失未来版本增加的字段。

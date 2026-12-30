@@ -1625,6 +1625,34 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    /// 大模型的密钥单独加密存放，不会跟着导出的配置和诊断文件出去。用假密钥和临时目录。
+    #[cfg(windows)]
+    #[test]
+    fn exported_files_carry_no_llm_key() {
+        use mousetroke_core::llm::CUSTOM;
+        const KEY: &str = "sk-export-test-0123456789";
+        const HOST: &str = "llm-export-test.example.com";
+        let dir = std::env::temp_dir().join(format!("mousetroke-export-llm-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = LlmStore::default().with(Choice { vendor: CUSTOM.into(), model: "m".into(), url: format!("https://{HOST}/v1"), ..Default::default() }, KEY).ok().unwrap();
+        platform::llm::save_to(&dir.join("llm.dat"), &store).unwrap();
+        assert_eq!(platform::llm::load_from(&dir.join("llm.dat")).settings().ok().unwrap().key, KEY);
+        // 配置就在它旁边，动作也用到了大模型
+        let path = dir.join("config.json");
+        let mut config = Config::builtin();
+        config.scopes[0].bindings[0].action = serde_json::from_value(serde_json::json!({ "type": "preset", "id": "capture.llm", "params": { "task": "llm_table" } })).unwrap();
+        config.save(&path).unwrap();
+        let exported = dir.join("export.json");
+        export_config(exported.to_string_lossy().into(), Config::load(&path).unwrap()).unwrap();
+        let env = diagnostics::Env { version: "0".into(), os: "Windows".into(), arch: "x86_64".into(), engine_running: true, autostart: false, monitors: vec![] };
+        let report = diagnostics::render(&env, Config::load(&path).as_ref().map_err(String::as_str), "", "now");
+        for text in [std::fs::read_to_string(&exported).unwrap(), report] {
+            assert!(text.contains("capture.llm") || text.contains("Windows"));
+            assert!(!text.contains(KEY) && !text.contains(HOST), "{text}");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn upload_folder_errors_explain_the_folder_and_how_to_fix_it() {
         use mousetroke_core::webdav::Error;

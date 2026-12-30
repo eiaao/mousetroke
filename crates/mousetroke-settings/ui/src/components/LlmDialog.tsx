@@ -26,13 +26,29 @@ function originOf(url: string): string {
   }
 }
 
-/** “大模型”选项下面的一行：选了大模型时显示正在用哪家的哪个模型；没设置过就弹窗，取消则退回原来的引擎。 */
-export function LlmEngine({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** 现在用的是哪家的哪个模型。设置是全局一份，几个动作共用。 */
+function useLlm() {
   const [view, setView] = useState<LlmView | null>(null);
-  const [open, setOpen] = useState(false);
-  const on = value === "ocr_llm";
   const load = () => api.llmGet().then(setView, () => {});
   useEffect(() => { void load(); }, []);
+  const choice = view?.choice;
+  const vendor = view?.vendors.find((v) => v.id === choice?.vendor);
+  const model = choice && (vendor?.models.find((m) => m.id === choice.model)?.name ?? choice.model);
+  const text = `${vendorName(vendor)} · ${model}`;
+  const line = choice && <span className="llm-name" title={text}><VendorIcon id={choice.vendor} name={vendorName(vendor)} /><span>{text}</span></span>;
+  return { view, load, choice, line };
+}
+
+const changeButton = (configured: boolean, onClick: () => void) => <button type="button" className="link llm-change" onClick={onClick}>{t(configured ? "ui.llm.change" : "ui.llm.set_up")}</button>;
+
+/**
+ * “大模型”这个识别引擎：`children` 收到要显示的模型（没设置过时为空）和“更改/设置”按钮。
+ * 没设置过就选它时弹窗，取消则退回原来的引擎。
+ */
+export function LlmEngine({ value, onChange, children }: { value: string; onChange: (v: string) => void; children: (line: React.ReactNode, action: React.ReactNode) => React.ReactNode }) {
+  const { view, load, choice, line } = useLlm();
+  const [open, setOpen] = useState(false);
+  const on = value === "ocr_llm";
   // 从别的引擎换过来时记住原来的；打开时就已经是大模型的，没有可退回的
   const last = useRef(value);
   const before = useRef<string | null>(null);
@@ -42,19 +58,13 @@ export function LlmEngine({ value, onChange }: { value: string; onChange: (v: st
     last.current = value;
     if (!on) setOpen(false);
   }, [value]);
-  const choice = view?.choice;
   useEffect(() => {
     if (on && before.current !== null && view && !choice) setOpen(true);
   }, [on, view]);
-  if (!on || !view) return null;
-  const vendor = view.vendors.find((v) => v.id === choice?.vendor);
-  const model = choice && (vendor?.models.find((m) => m.id === choice.model)?.name ?? choice.model);
   return (
-    <div className="llm-line">
-      {choice && <VendorIcon id={choice.vendor} name={vendorName(vendor)} />}
-      <span className="llm-line-text">{choice ? <>{vendorName(vendor)}<small title={model ?? undefined}>{model}</small></> : <span className="muted">{t("ui.llm.not_set")}</span>}</span>
-      <button type="button" className="link" onClick={() => setOpen(true)}>{t(choice ? "ui.llm.change" : "ui.llm.set_up")}</button>
-      {open && (
+    <>
+      {children(line, on && view ? changeButton(!!choice, () => setOpen(true)) : null)}
+      {open && view && (
         <LlmDialog
           view={view}
           onSaved={() => { setOpen(false); void load(); }}
@@ -64,6 +74,19 @@ export function LlmEngine({ value, onChange }: { value: string; onChange: (v: st
           }}
         />
       )}
+    </>
+  );
+}
+
+/** 单独一行：正在用的大模型和“更改/设置”。 */
+export function LlmRow() {
+  const { view, load, choice, line } = useLlm();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="llm-row">
+      {line ?? <span className="muted">{view && t("ui.llm.not_set")}</span>}
+      {view && changeButton(!!choice, () => setOpen(true))}
+      {open && view && <LlmDialog view={view} onSaved={() => { setOpen(false); void load(); }} onClose={() => setOpen(false)} />}
     </div>
   );
 }
@@ -162,6 +185,8 @@ export function LlmDialog({ view, onSaved, onClose }: { view: LlmView; onSaved: 
     { id: CUSTOM, label: t("ui.llm.custom"), group: t("ui.llm.group_misc"), lead: <VendorIcon id={CUSTOM} name={t("ui.llm.custom")} /> },
   ];
   const training = vendor?.training;
+  // 本机服务商也能填别的电脑的地址
+  const stays = local && isLoopback(form.url);
   return (
     <Modal title={t("ui.llm.title")} onClose={onClose} className="llm-modal">
       {/* 弹窗开在动作选择器里面，按键不能再传给它（回车会直接选用动作） */}
@@ -222,8 +247,8 @@ export function LlmDialog({ view, onSaved, onClose }: { view: LlmView; onSaved: 
             </div>
           )}
           <p className={`llm-privacy ${training === "may" ? "warn" : "muted"}`}>
-            {!local && (vendor ? t("ui.llm.sends", { name: vendorName(vendor) }) : t("ui.llm.sends_custom"))}{gap}
-            {training && t(`ui.llm.training_${training}` as MsgKey)}{gap}
+            {!stays && (vendor && !local ? t("ui.llm.sends", { name: vendorName(vendor) }) : t("ui.llm.sends_custom"))}{gap}
+            {training && (!local || stays) && t(`ui.llm.training_${training}` as MsgKey)}{gap}
             {vendor?.privacy_url && <button type="button" className="link" onClick={() => void api.llmOpen(vendor.id, "privacy")}>{t("ui.llm.training_link")}</button>}
           </p>
         </div>
@@ -238,6 +263,16 @@ export function LlmDialog({ view, onSaved, onClose }: { view: LlmView; onSaved: 
       </form>
     </Modal>
   );
+}
+
+/** 地址是不是这台电脑。 */
+function isLoopback(url: string) {
+  try {
+    const host = new URL(url.trim()).hostname;
+    return host === "localhost" || host === "[::1]" || /^127(\.\d+){3}$/.test(host);
+  } catch {
+    return false;
+  }
 }
 
 /** 换到某个服务商：选上推荐的模型，本机服务带上默认地址。 */

@@ -27,6 +27,12 @@ function Marked({ text, query }: { text: string; query: string }) {
   return <>{chars.slice(0, hit[0]).join("")}<mark>{chars.slice(hit[0], hit[1]).join("")}</mark>{chars.slice(hit[1]).join("")}</>;
 }
 
+/** ID 或名称与输入完全一致的那一项，没有时是 -1。 */
+function exactAt(items: ComboItem[], text: string) {
+  const q = text.trim().toLowerCase();
+  return items.findIndex((x) => x.id.toLowerCase() === q || x.label.toLowerCase() === q);
+}
+
 /** 可以输入文字过滤的下拉框。`onCustom`：列表里没有的内容也可以直接用。 */
 export function Combo({ id, label, value, text, items, placeholder, param, onPick, onCustom }: {
   id?: string;
@@ -48,7 +54,8 @@ export function Combo({ id, label, value, text, items, placeholder, param, onPic
   const [open, setOpen] = useState(false);
   /** 正在输入的内容；null 表示打开后还没输入，显示全部。 */
   const [query, setQuery] = useState<string | null>(null);
-  const [active, setActive] = useState(0);
+  /** 用方向键或鼠标移到的那一项；null 表示还没移过，跟着输入的内容和列表走。 */
+  const [active, setActive] = useState<number | null>(null);
   const [place, setPlace] = useState<React.CSSProperties | null>(null);
 
   const current = items.find((x) => x.id === value);
@@ -56,12 +63,12 @@ export function Combo({ id, label, value, text, items, placeholder, param, onPic
   const shown = q ? items.filter((x) => [x.label, ...(x.words ?? [])].some((w) => matchRange(w, q))) : items;
   const custom = !!onCustom && q !== "" && !items.some((x) => x.id === q || x.label === q);
   const count = shown.length + (custom ? 1 : 0);
-  const at = Math.min(active, Math.max(0, count - 1));
+  const at = Math.min(active ?? Math.max(0, q ? exactAt(shown, q) : items.findIndex((x) => x.id === value)), Math.max(0, count - 1));
 
   const show = () => {
     if (open) return;
     setQuery(null);
-    setActive(Math.max(0, items.findIndex((x) => x.id === value)));
+    setActive(null);
     setOpen(true);
     input.current?.select();
   };
@@ -143,7 +150,8 @@ export function Combo({ id, label, value, text, items, placeholder, param, onPic
   });
   return (
     <div ref={box} className={`combo ${open ? "open" : ""}`} onMouseDown={(e) => { if (e.target !== input.current) { e.preventDefault(); input.current?.focus(); open ? hide() : show(); } }}>
-      {current?.lead}
+      {/* 正在输入时不显示当前项的图标，免得和输入的内容对不上 */}
+      {query === null && current?.lead}
       <input
         ref={input}
         id={id}
@@ -161,11 +169,13 @@ export function Combo({ id, label, value, text, items, placeholder, param, onPic
         placeholder={placeholder}
         value={query ?? text ?? current?.label ?? ""}
         onClick={show}
-        onChange={(e) => { setQuery(e.target.value); setActive(0); setOpen(true); }}
+        onChange={(e) => { setQuery(e.target.value); setActive(null); setOpen(true); }}
         onKeyDown={onKeyDown}
         onBlur={() => {
           // 没有匹配项又离开了：输入的就是自定义内容，不丢掉
-          if (open && custom && shown.length === 0) onCustom!(q);
+          const exact = open && query !== null ? shown[exactAt(shown, q)] : undefined;
+          if (exact) onPick(exact.id);
+          else if (open && custom && shown.length === 0) onCustom!(q);
           hide();
         }}
       />

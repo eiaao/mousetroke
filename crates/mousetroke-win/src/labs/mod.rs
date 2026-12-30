@@ -111,6 +111,33 @@ pub fn configure(cfg: &Config, path: Option<PathBuf>) {
         Err(_) => input::stop(),
     }
 }
+/// A modifier release can be swallowed by a gesture or injected by another tool.
+/// Report it before the next key, or that key would pass as a shortcut.
+fn release_missed(state: &mut [u64; 8]) {
+    const MODIFIERS: [(u16, bool, VIRTUAL_KEY); 6] = [
+        (29, false, VK_LCONTROL),
+        (29, true, VK_RCONTROL),
+        (56, false, VK_LMENU),
+        (56, true, VK_RMENU),
+        (91, true, VK_LWIN),
+        (92, true, VK_RWIN),
+    ];
+    for (scan, extended, vk) in MODIFIERS {
+        let i = scan as usize + 256 * usize::from(extended);
+        let bit = 1u64 << (i % 64);
+        // The system state is updated only after the hook returns.
+        if state[i / 64] & bit != 0 && unsafe { GetAsyncKeyState(vk.0 as i32) } >= 0 {
+            state[i / 64] &= !bit;
+            let up = Key {
+                vk: vk.0,
+                scan,
+                extended,
+                ..Default::default()
+            };
+            input::send(Kind::Key(up), false);
+        }
+    }
+}
 #[inline]
 pub fn observe(ev: InputEvent, swallowed: bool, mouse_injected: bool, param: LPARAM) {
     if !enabled() || swallowed {
@@ -133,6 +160,7 @@ pub fn observe(ev: InputEvent, swallowed: bool, mouse_injected: bool, param: LPA
             let bit = 1u64 << (i % 64);
             let repeat = down && state[i / 64] & bit != 0;
             if down {
+                release_missed(&mut state);
                 state[i / 64] |= bit
             } else {
                 state[i / 64] &= !bit
@@ -223,7 +251,13 @@ fn run(cfg: LabsSettings, path: Option<PathBuf>, updates: Receiver<LabsSettings>
             last_generation = None;
         }
         let checked = input::queued();
-        let presentation = guard.check(&rt.cfg.excluded_apps, checked != 0);
+        let presentation = guard.check(
+            &rt.cfg.excluded_apps,
+            checked,
+            rt.every_key() && input::typed(),
+        );
+        let checked = guard.ready;
+        rt.unchecked = guard.web;
         if presentation == Presentation::Hidden || suspended() {
             if let Some(w) = &mut keys {
                 w.hide();
@@ -290,6 +324,7 @@ fn run(cfg: LabsSettings, path: Option<PathBuf>, updates: Receiver<LabsSettings>
             } else {
                 rt.idle(ps.scale);
             }
+            guard.consumed();
             pump();
             if GATE.version() != generation
                 || active && !rt.valid()

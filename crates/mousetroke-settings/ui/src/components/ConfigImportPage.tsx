@@ -19,6 +19,7 @@ const reviewKinds: Record<string, MsgKey> = {
   lua: "ui.cimport.kind_lua",
   launch_app: "ui.cimport.kind_launch",
   open: "ui.cimport.kind_open",
+  llm: "ui.cimport.kind_llm",
   unknown: "ui.cimport.kind_unknown",
 };
 
@@ -42,6 +43,7 @@ export function actionSource(a: Action, prefix = ""): string[] {
     case "preset":
       if (raw.id === "open.app" || raw.id === "open.file") return [prefix + Object.values((raw.params ?? {}) as Record<string, unknown>).join(" ")];
       if (raw.id === "open.folder") return [prefix + Object.values((raw.params ?? {}) as Record<string, unknown>).join(" ")];
+      if (raw.id === "capture.llm" && (raw.params as Record<string, unknown> | undefined)?.prompt) return [prefix + String((raw.params as Record<string, unknown>).prompt)];
       // 这个版本不认识的预置动作：显示原始内容
       if (!findPreset(String(raw.id))) return [prefix + JSON.stringify(a)];
       {

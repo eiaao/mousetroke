@@ -220,3 +220,49 @@ fn composition_modifiers_do_not_reveal_ordinary_characters() {
         assert!(rt.pet.held[0].code.is_empty());
     }
 }
+
+#[test]
+fn unchecked_pages_never_show_a_chord_which_types_a_character() {
+    use KeyvizMode::*;
+    let shown = |mode, unchecked, keys: &[&str]| {
+        let mut rt = runtime("claude", mode, false);
+        rt.model.unchecked = unchecked;
+        for (i, key) in keys.iter().enumerate() {
+            send(&mut rt, key, 100 + i as u64, true);
+        }
+        let code = keys.last().unwrap();
+        let row = rt.model.rows.last().map(|r| r.text.clone());
+        assert_eq!(row.is_some(), rt.pet.is_pressed(code));
+        assert_eq!(row.is_some(), rt.pet.bubble.is_some());
+        row
+    };
+    for mode in [Shortcuts, Controls] {
+        for keys in [
+            &["KeyQ"][..],
+            &["Digit2"],
+            &["Slash"],
+            &["Space"],
+            &["Numpad1"],
+            &["ShiftLeft", "KeyQ"],
+            // Windows sends AltGr as an unusable Ctrl plus the right Alt.
+            &["AltRight", "KeyQ"],
+            &["ControlLeft", "AltRight", "KeyQ"],
+            &["ControlLeft", "AltLeft", "KeyQ"],
+            &["AltLeft", "Numpad1"],
+        ] {
+            assert_eq!(shown(mode, true, keys), None, "{mode:?} {keys:?}");
+        }
+        for keys in [
+            &["ControlLeft", "KeyV"][..],
+            &["AltLeft", "KeyF"],
+            &["MetaLeft", "KeyE"],
+            &["ControlLeft", "AltLeft", "Delete"],
+        ] {
+            assert!(shown(mode, true, keys).is_some(), "{mode:?} {keys:?}");
+        }
+        // Other windows keep showing these chords.
+        assert!(shown(mode, false, &["ControlLeft", "AltLeft", "KeyQ"]).is_some());
+    }
+    assert!(shown(Shortcuts, true, &["Backspace"]).is_none());
+    assert!(shown(Controls, true, &["Backspace"]).is_some());
+}

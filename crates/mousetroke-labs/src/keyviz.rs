@@ -29,6 +29,9 @@ impl Row {
 pub struct Keyviz {
     pub rows: Vec<Row>,
     held: BTreeMap<String, u64>,
+    /// The focus may be a password field nobody checked (web pages on
+    /// Windows). Never show a chord which can type a character.
+    pub(crate) unchecked: bool,
     last_code: String,
 }
 pub(crate) fn modifier(code: &str) -> Option<usize> {
@@ -123,8 +126,22 @@ impl Keyviz {
         let held = self.held.insert(code.to_owned(), now).is_some();
         !held && !key.repeat && modifier(code).is_none()
     }
+    pub(crate) fn release_all(&mut self) {
+        self.held.clear();
+    }
+    /// AltGr, Ctrl+Alt (the same thing on many layouts) and Alt+numpad codes.
+    /// The Ctrl which Windows adds to AltGr has no usable scan code, so the
+    /// right Alt counts on its own.
+    fn types_character(&self, code: &str) -> bool {
+        let [ctrl, alt, ..] = self.mods();
+        !control(code)
+            && (self.held.contains_key("AltRight") || alt && (ctrl || code.starts_with("Numpad")))
+    }
     pub(crate) fn allows(&self, mode: Mode, code: &str, mac: bool) -> bool {
         let [ctrl, alt, _, meta] = self.mods();
+        if self.unchecked && mode != Mode::All && self.types_character(code) {
+            return false;
+        }
         let composed = if mac {
             alt && !ctrl && !meta
         } else {

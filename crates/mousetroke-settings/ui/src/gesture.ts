@@ -546,6 +546,8 @@ export function actionDetail(a: Action): ActionDetail | undefined {
       const first = text.split(/\r?\n/).find((l) => l.trim()) ?? text;
       return withTip(label, quote(first.trim() + (first.trim() !== text.trim() ? "…" : "")), text.length > 400 ? `${text.slice(0, 400)}…` : text);
     }
+    case "capture.llm":
+      return param("prompt") ? withTip(label, quote(t("ask.custom")), param("prompt")) : withTip(label, choice("task"));
     case "text.datetime":
       return withTip(label, param("format") === "custom" ? param("custom_format") || t("ui.list.not_set") : choice("format"));
     case "open.folder":

@@ -1,50 +1,76 @@
-//! 圈出文字：松手后读出圈里的文字，在旁边的面板里显示，由用户决定复制、翻译还是搜索。
+//! 识别文字：在选区旁边的面板里显示识别出的文字，由用户决定复制、翻译还是搜索；或者直接复制。
 //!
-//! 记事本、Notepad++ 直接读（[`native`]），其他程序只抓圈内一块来识别（[`crate::ocr`]）。
+//! 交给大模型的截图也用这个面板显示回答，回答是表格时画成表格（[`table`]），
+//! 是 Markdown 时按格式显示（[`markdown`]、[`rich`]）。
+//!
+//! 按手势范围识别时，记事本、Notepad++ 直接读（[`native`]），其他程序只抓圈内一块来识别
+//! （[`crate::ocr`]）；自己框选的由截图界面（[`crate::snip`]）交来图像。
 //! 读取、识别和面板都在自己的线程里，不占用引擎线程。文字和截图不写进日志。
 
+mod cursor;
+mod markdown;
 mod native;
 mod panel;
+mod rich;
+mod table;
 
-use mousetroke_core::i18n::{keys, t, Lang};
+pub(crate) use markdown::as_tabs;
+
+use mousetroke_core::i18n::keys;
 use mousetroke_core::ocr::OcrEngine;
+use mousetroke_core::presets::native::{Ask, ReadPanel};
 use mousetroke_core::snip::Rect;
 use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN};
 
-/// 圈的最小边长（物理像素），更小的不像是在圈文字。
+/// 手势范围的最小边长（物理像素），更小的不像是在圈文字，改为自己框选。
 const MIN_SIZE: i32 = 10;
 /// 识别前四周加的留白：文字贴着图边时，两种引擎都容易漏字。
 const MARGIN: usize = 12;
 
+/// 面板要做的事。
 #[derive(Clone)]
-pub(crate) struct Options {
-    pub(crate) engine: OcrEngine,
-    pub(crate) translate_url: String,
-    pub(crate) search_url: String,
-    /// 大模型翻译成哪种语言。
-    pub(crate) language: Lang,
+pub(crate) enum Job {
+    /// 识别文字，再复制、翻译或搜索。
+    Read { engine: OcrEngine, links: ReadPanel },
+    /// 按要求交给大模型。
+    Ask(Ask),
 }
 
-/// 圈内的一块截图（BGRA）。
+/// 要处理的一块截图（BGRA）。
 struct Image {
     bgra: Vec<u8>,
     w: u32,
     h: u32,
 }
 
-pub(crate) fn start(options: Options, area: Option<Rect>) -> Result<(), String> {
+/// 手势范围在屏幕内的部分；太小的不能用。
+pub(crate) fn usable(area: Rect) -> Option<Rect> {
     let screen = unsafe { Rect::new(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN)) };
-    let Some(area) = area.and_then(|a| a.intersect(&screen)).filter(|a| a.w >= MIN_SIZE && a.h >= MIN_SIZE) else {
-        mousetroke_engine::push_toast(t(keys::READ_TOO_SMALL).into(), 2400);
-        return Ok(());
+    area.intersect(&screen).filter(|a| a.w >= MIN_SIZE && a.h >= MIN_SIZE)
+}
+
+/// 识别手势圈出的文字，显示在面板里。
+pub(crate) fn start(engine: OcrEngine, links: ReadPanel, area: Rect) -> Result<(), String> {
+    spawn(move || run(Job::Read { engine, links }, area))
+}
+
+/// 处理截图界面里选好的图像（BGRA），结果显示在面板里。
+pub(crate) fn show_image(job: Job, area: Rect, bgra: &[u8]) -> Result<(), String> {
+    let image = match job {
+        Job::Read { .. } => pad(&bgra.chunks_exact(4).map(|p| u32::from_le_bytes([p[0], p[1], p[2], p[3]])).collect::<Vec<_>>(), area.w as usize),
+        Job::Ask(_) => Image { bgra: bgra.to_vec(), w: area.w as u32, h: area.h as u32 },
     };
+    spawn(move || panel::show(job, area, panel::Input::Image(image)))
+}
+
+fn spawn(job: impl FnOnce() -> Result<(), String> + Send + 'static) -> Result<(), String> {
     // 上一个面板可能正挡着要圈的地方，但圈的时候它已经失去焦点关掉了；没关掉的在这里关
     panel::close_current();
     std::thread::Builder::new()
         .name("read-text".into())
         .spawn(move || {
-            if let Err(e) = run(options, area) {
-                crate::log!("圈出文字失败：{e}");
+            if let Err(e) = job() {
+                crate::log!("识别文字失败：{e}");
                 mousetroke_engine::push_toast(mousetroke_core::i18n::tf(keys::OCR_FAILED, &[("error", &e)]), 3200);
             }
         })
@@ -52,31 +78,24 @@ pub(crate) fn start(options: Options, area: Option<Rect>) -> Result<(), String> 
         .map_err(|e| e.to_string())
 }
 
-fn run(options: Options, area: Rect) -> Result<(), String> {
+fn run(job: Job, area: Rect) -> Result<(), String> {
     let started = std::time::Instant::now();
     if let Some(text) = native::read(area) {
-        crate::log!("圈出文字：直接读取，{} ms", started.elapsed().as_millis());
-        return panel::show(options, area, panel::Input::Text(text));
+        crate::log!("识别文字：直接读取，{} ms", started.elapsed().as_millis());
+        return panel::show(job, area, panel::Input::Text(text));
     }
     let pixels = unsafe { crate::snip::capture::capture(area)? };
-    crate::log!("圈出文字：抓取 {}×{}，{} ms", area.w, area.h, started.elapsed().as_millis());
-    panel::show(options, area, panel::Input::Image(pad(&pixels, area.w as usize)))
+    crate::log!("识别文字：抓取 {}×{}，{} ms", area.w, area.h, started.elapsed().as_millis());
+    let image = pad(&pixels, area.w as usize);
+    // 面板开着的时候用不着原图了
+    drop(pixels);
+    panel::show(job, area, panel::Input::Image(image))
 }
 
-/// 四周加留白，颜色取图边上最多的那种。
+/// 四周加留白。
 fn pad(pixels: &[u32], w: usize) -> Image {
-    let h = pixels.len() / w;
-    let border = pixels[..w].iter().chain(&pixels[w * (h - 1)..]).chain(pixels.iter().step_by(w));
-    let mut count = std::collections::HashMap::new();
-    border.for_each(|p| *count.entry(*p).or_insert(0) += 1);
-    let fill = count.into_iter().max_by_key(|(_, n)| *n).map_or(0xFFFF_FFFF, |(p, _)| p);
-    let (pw, ph) = (w + 2 * MARGIN, h + 2 * MARGIN);
-    let mut out = vec![fill; pw * ph];
-    for (row, line) in pixels.chunks_exact(w).enumerate() {
-        let at = (row + MARGIN) * pw + MARGIN;
-        out[at..at + w].copy_from_slice(line);
-    }
-    Image { bgra: out.iter().flat_map(|p| p.to_le_bytes()).collect(), w: pw as u32, h: ph as u32 }
+    let (bgra, w, h) = crate::ocr::margin(pixels, w, (MARGIN, MARGIN));
+    Image { bgra, w, h }
 }
 
 #[cfg(test)]

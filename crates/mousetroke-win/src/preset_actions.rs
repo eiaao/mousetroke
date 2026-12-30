@@ -1,6 +1,6 @@
 //! 原生预设沿用执行器锁定的目标；阻塞能力只在动作工作线程调用。
 use crate::{preset_datetime, preset_layout, preset_power, preset_text, targeting::Target};
-use mousetroke_core::presets::native::{LayoutOp, NativeAction, TextMethod};
+use mousetroke_core::presets::native::{LayoutOp, NativeAction, SnipSelection, TextMethod};
 use std::time::Duration;
 
 pub(crate) fn execute(action: NativeAction, target: Option<&Target>, vars: &mousetroke_core::vars::Vars) -> Result<(), String> {
@@ -53,10 +53,22 @@ pub(crate) fn execute(action: NativeAction, target: Option<&Target>, vars: &mous
         }
         NativeAction::Snip { folder, selection } => crate::snip::start(folder, selection, gesture_rect(vars), None, false),
         NativeAction::SnipPin { selection } => crate::snip::start(None, selection, gesture_rect(vars), None, true),
-        NativeAction::Ocr { engine, selection } => crate::snip::start(None, selection, gesture_rect(vars), Some(engine), false),
-        NativeAction::ReadText { engine, translate_url, search_url, language } => {
-            crate::read::start(crate::read::Options { engine, translate_url, search_url, language }, gesture_rect(vars))
+        NativeAction::Ocr { engine, selection, panel } => {
+            let area = gesture_rect(vars);
+            match (panel, area.filter(|_| selection == SnipSelection::GestureCopy).and_then(crate::read::usable)) {
+                // 按手势范围直接显示：记事本这类程序能直接读到文字，不用截整个屏幕
+                (Some(panel), Some(area)) => crate::read::start(engine, panel, area),
+                (panel, _) => crate::snip::start(None, selection, area, Some(crate::snip::Job::Read { engine, panel }), false),
+            }
         }
+        NativeAction::Ask { ask, selection, panel } => match crate::llm::ready() {
+            Ok(_) => crate::snip::start(None, selection, gesture_rect(vars), Some(crate::snip::Job::Ask { ask, panel }), false),
+            // 没设置好就先说清楚，不让人白选一次区域
+            Err(e) => {
+                mousetroke_engine::push_toast(e.message(), 3200);
+                Ok(())
+            }
+        },
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);
             Ok(())

@@ -201,6 +201,11 @@ pub fn t(key: &'static str) -> &'static str {
     })
 }
 
+/// 取指定语言的词条，缺失返回键名本身。
+pub fn t_in(lang: Lang, key: &'static str) -> &'static str {
+    catalog(lang).get(key).copied().unwrap_or(key)
+}
+
 /// 取词条，缺失返回 `None`（内置名称的回落判断用）。
 pub fn try_t(key: &str) -> Option<&'static str> {
     catalog(lang())

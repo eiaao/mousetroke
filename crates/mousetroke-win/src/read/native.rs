@@ -5,7 +5,7 @@
 
 use mousetroke_core::snip::Rect;
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Globalization::{MultiByteToWideChar, MULTI_BYTE_TO_WIDE_CHAR_FLAGS};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
 use windows::Win32::UI::Controls::{EM_GETFIRSTVISIBLELINE, EM_GETLINE, EM_GETLINECOUNT, EM_GETPASSWORDCHAR, EM_LINEINDEX, EM_LINELENGTH, EM_POSFROMCHAR};
@@ -38,6 +38,12 @@ pub(super) fn read(area: Rect) -> Option<String> {
     let mut origin = POINT { x: area.x, y: area.y };
     let _ = unsafe { ScreenToClient(hwnd, &mut origin) };
     let area = Rect::new(origin.x, origin.y, area.w, area.h);
+    // 圈到了控件外面，直接读会漏掉那部分
+    let mut client = RECT::default();
+    unsafe { GetClientRect(hwnd, &mut client) }.ok()?;
+    if area.x < 0 || area.y < 0 || area.right() > client.right || area.bottom() > client.bottom {
+        return None;
+    }
     let control = Control { hwnd, deadline: Instant::now() + LIMIT };
     let lines = match String::from_utf16_lossy(&class[..len]).as_str() {
         "Edit" => edit(&control, area),
