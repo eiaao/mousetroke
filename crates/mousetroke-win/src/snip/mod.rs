@@ -167,14 +167,22 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
 
 /// 切到前台并拿到键盘焦点。截图在后台线程里开窗，系统的前台锁会拦下直接切换
 /// （不点一下鼠标，Esc 等按键都还发给原来的程序），所以先挂到当前前台线程的输入队列上再切。
-unsafe fn activate(hwnd: HWND) {
+pub(crate) unsafe fn activate(hwnd: HWND) {
+    use windows::Win32::Foundation::{GetLastError, SetLastError, WIN32_ERROR};
     use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     let fg_thread = GetWindowThreadProcessId(GetForegroundWindow(), None);
     let me = GetCurrentThreadId();
     let attached = fg_thread != 0 && fg_thread != me && AttachThreadInput(me, fg_thread, true).as_bool();
     let _ = BringWindowToTop(hwnd);
-    let _ = SetForegroundWindow(hwnd);
-    let _ = SetFocus(Some(hwnd));
+    SetLastError(WIN32_ERROR(0)); // 免得记下前面调用留下的错误码
+    if !SetForegroundWindow(hwnd).as_bool() {
+        let error = GetLastError().0;
+        crate::log!("切到前台被拒绝：错误码 {error}，已挂接 {attached}，窗口类 {}", crate::targeting::class_name(hwnd));
+    }
+    // 别的程序的窗口由它自己决定焦点放在哪个控件
+    if GetWindowThreadProcessId(hwnd, None) == me {
+        let _ = SetFocus(Some(hwnd));
+    }
     if attached {
         let _ = AttachThreadInput(me, fg_thread, false);
     }

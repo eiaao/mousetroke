@@ -337,7 +337,29 @@ pub fn apply_window_op(hwnd: HWND, op: WindowOpKind, _allow_child: bool) {
                 let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
             }
             WindowOpKind::ToggleTopmost => {
-                set_topmost(hwnd, !is_topmost(hwnd));
+                use mousetroke_core::i18n::{keys, t};
+                let on = !is_topmost(hwnd);
+                set_topmost(hwnd, on);
+                if is_topmost(hwnd) != on {
+                    crate::engine::push_toast(t(keys::OVERLAY_TOPMOST_FAILED).into(), 1500);
+                } else if on {
+                    crate::engine::push_toast(t(keys::OVERLAY_TOPMOST_ON).into(), 900);
+                } else {
+                    // 取消后窗口仍排在普通窗口最前面。它若不是前台窗口，点后面那个本来就在前台的窗口时
+                    // 系统不会重新提升，它就一直挡着（#297）；激活它，再点别的窗口就能正常切换
+                    // 先提示再切换：前台程序没响应时，切换可能一直不返回
+                    crate::engine::push_toast(t(keys::OVERLAY_TOPMOST_OFF).into(), 900);
+                    if GetForegroundWindow() != hwnd {
+                        // 前台是别的程序时，直接 SetForegroundWindow 会被系统的前台锁拦下
+                        crate::snip::activate(hwnd);
+                        // 对方线程处理完激活消息后前台才更新，稍等再核对
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                        let fg = GetForegroundWindow();
+                        if fg != hwnd {
+                            crate::log!("取消置顶后没能切到前台：目标窗口类 {}，当前前台窗口类 {}", crate::targeting::class_name(hwnd), crate::targeting::class_name(fg));
+                        }
+                    }
+                }
             }
         }
     }
