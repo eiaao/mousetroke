@@ -1276,6 +1276,7 @@
   "ui.update.size": "{received} / {total} MB",
   "ui.update.size_unknown": "{received} MB scaricati",
   "ui.update.mirror": "GitHub non è raggiungibile. Nuovo download dal server mirror.",
+  "ui.update.cancelling": "Annullamento…",
   "ui.update.verifying": "Verifica in corso",
   "ui.update.replacing": "Installazione in corso",
   "ui.update.restarting": "Riavvio imminente",

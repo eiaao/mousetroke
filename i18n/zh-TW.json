@@ -1276,6 +1276,7 @@
   "ui.update.size": "{received} / {total} MB",
   "ui.update.size_unknown": "已下載 {received} MB",
   "ui.update.mirror": "GitHub 連線失敗，已改用鏡像重新下載。",
+  "ui.update.cancelling": "正在取消…",
   "ui.update.verifying": "正在校驗",
   "ui.update.replacing": "正在安裝",
   "ui.update.restarting": "即將重啟",

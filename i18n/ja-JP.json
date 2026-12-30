@@ -1247,6 +1247,7 @@
   "ui.update.size": "{received} / {total} MB",
   "ui.update.size_unknown": "{received} MB をダウンロード済み",
   "ui.update.mirror": "GitHub に接続できないため、ミラーからダウンロードし直しています。",
+  "ui.update.cancelling": "キャンセル中…",
   "ui.update.verifying": "検証中",
   "ui.update.replacing": "インストール中",
   "ui.update.restarting": "まもなく再起動します",

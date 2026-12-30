@@ -34,24 +34,28 @@ API 只连接 HTTPS 的 `api.github.com`；下载及其每次跳转只允许 HTT
 只接受 `vMAJOR.MINOR.PATCH`，末尾可有一个 LF 或 CRLF；其他空白、额外行和无效版本均拒绝。
 发布流程生成标签加一个 LF 的 `latest.txt`，逐字节校验后将它列入 `SHA256SUMS.txt` 并上传。
 禁用自动重定向及自动登录，逐次检查 Location，不打印完整 URL。API/校验文件上限
-1 MiB，Windows 程序上限 64 MiB；Windows 单次网络操作超时约 10 秒。下载在内存中完成后使用 BCrypt
+1 MiB，Windows 程序上限 64 MiB；Windows 单次网络操作超时约 10 秒，
+安装文件最长下载 30 分钟，其他请求 2 分钟。下载在内存中完成后使用 BCrypt
 验证 `SHA256SUMS.txt` 中精确的 `mousetroke.exe` 条目，再写入同目录 `.new`。
 
 替换顺序：原程序 → `.old`，`.new` → 原程序名。移动失败尝试恢复原程序。
-设置进程启动 `mousetroke.exe --after-update <引擎 PID，缺省 0> <设置 PID> --config <路径>`，
+设置进程启动 `mousetroke.exe --after-update <引擎 PID，缺省 0> <设置 PID> --config <路径> --updated`，
 然后查找 `MousetrokeTray` 隐藏控制窗口，发送与托盘「退出」完全相同的
 `WM_COMMAND/MENU_QUIT`。引擎卸载钩子并结束消息循环，设置命令成功后退出设置进程。
 启动失败或退出消息发送失败会终止继任者并回滚。继任者最多等待旧进程合计 10 秒，
 退出后才取得 `Mousetroke::single-instance`；超时不启动第二个引擎。
-引擎取得互斥体后尝试清除 `.old`，失败忽略。不可写目录返回结构化错误，界面打开固定发布页。
+引擎初始化成功后尝试清除 `.old`，失败忽略；新版启动失败时 `.old` 还在，可以手动改回原名。
+带 `--updated` 启动时随后打开设置窗口的关于页，提示已更新。从 0.4.16 及更早版本第一次更新上来时，执行更新的是旧程序，
+看不到进度，也不会自动打开设置。不可写目录返回结构化错误，界面打开固定发布页。
 
 校验和与程序来自同一 GitHub release：SHA-256 检测损坏/不匹配，不能代替独立签名。
 断电、杀毒软件锁文件、进程挂起或 UIPI 阻止退出消息等情况仍需在真实桌面回归。
 更新不会请求管理员权限。
 
 安装进度的类型是 `mousetroke-core/src/update.rs` 的 `Progress`，由平台层上报，设置进程转发为 `update-progress` 事件；
-界面收到第一个事件才弹出进度对话框，平台不发事件时只显示原来的转圈。目前只有 macOS 上报，
-流程见 `crates/mousetroke-mac/README.md`。总大小取自发布信息里安装文件的 `size`，只用于显示，
+界面收到第一个事件才弹出进度对话框。macOS 的流程见 `crates/mousetroke-mac/README.md`，两者的差别是：
+Windows 在分块读取之间检查取消标记，不从别的线程关闭 WinHTTP 句柄，卡在连接或读取时要等这次操作超时（实测约 13 秒），
+期间显示“正在取消”；Windows 验证 SHA-256 后写入 `.new` 并替换。总大小取自发布信息里安装文件的 `size`，只用于显示，
 镜像的 `latest.json` 同样带这个字段（`scripts/r2-upload.sh`）。开始更新前先保存未写盘的设置；
 有没画完的手势时不开始。
 
@@ -79,7 +83,8 @@ $env:MOUSETROKE_UPDATE_BASE='http://127.0.0.1:8770'
 ```
 
 1. 关闭自动检查时，启动及进入关于页应没有请求。点击「检查更新」应只请求 API，显示 999.0.0。
-2. 点击「立即更新」，确认旧引擎/设置退出、新引擎启动、手势与托盘正常，`.old` 已清除。
+2. 点击「立即更新」，确认进度对话框、旧引擎/设置退出、新引擎启动、设置窗口自动打开关于页，手势与托盘正常，`.old` 已清除。
+   加 `--rate 500` 限速后下载中点取消：应提示已取消，无 `.new`，可再次更新。
    测试服务发布同一个 debug 程序但宣称 999.0.0，只验证交接，不改变内置版本号。
 3. 重启服务并加 `--bad-checksum`，再次更新：应显示校验失败，旧引擎继续工作且无 `.new`。
 4. 停止服务后检查：应显示网络错误，可重试及打开下载页。以普通用户在只读目录测试
@@ -101,10 +106,12 @@ $env:MOUSETROKE_UPDATE_BASE='http://127.0.0.1:8770'
 7. release 程序设置同一环境变量，确认仍只使用正式 HTTPS 标记与 API，不能连接此 HTTP 服务。
    完成后从托盘退出测试引擎，Ctrl+C 停止服务，移除测试用环境变量。
 
-不依赖桌面的文件替换回归：
+不依赖桌面的文件替换回归。只跑更新模块：其他 `ignored` 测试会让电脑睡眠、关闭显示器、向当前窗口输入文字。
+这些测试会写运行日志，所以把 `APPDATA` 指到临时目录；用单独的 PowerShell 窗口执行，跑完关掉：
 
 ```powershell
 $env:CARGO_TARGET_DIR=Join-Path $PWD 'target/update-build'
 $env:CARGO_BUILD_JOBS='2'
-cargo test -p mousetroke-win --release -- --include-ignored --skip new_session_clears_interrupted_fade
+$env:APPDATA=Join-Path $PWD 'target/update-test'
+cargo test -p mousetroke-win --release -- update::tests:: --include-ignored
 ```

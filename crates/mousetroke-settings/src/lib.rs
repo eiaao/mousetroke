@@ -1176,7 +1176,8 @@ async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> Ms
     {
         let exe = engine_exe().ok_or_else(|| Msg::new(keys::ERROR_ENGINE_NOT_FOUND, &[]))?;
         let config = paths.config.clone();
-        tauri::async_runtime::spawn_blocking(move || platform::update::install(&exe, &config)).await
+        let progress = app.clone();
+        tauri::async_runtime::spawn_blocking(move || platform::update::install(&exe, &config, &|p| { let _ = progress.emit("update-progress", p); })).await
             .map_err(|_| Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))?
             .map_err(|e| Msg::new(e.key(), &[]))?;
         // 新进程等待本 PID 退出；引擎也通过托盘同一退出路径停止。
@@ -1200,11 +1201,10 @@ async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> Ms
     }
 }
 
-/// 取消正在进行的更新，等清理完再返回（见 `mousetroke_mac::update::cancel`）；关窗前也会调用。
-/// Windows 的更新暂不能中途取消，立即返回。
+/// 取消正在进行的更新，等清理完再返回（见各平台的 `update::cancel`）；关窗前也会调用。
 #[tauri::command]
 async fn cancel_update() -> MsgResult<()> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(windows, target_os = "macos"))]
     tauri::async_runtime::spawn_blocking(platform::update::cancel).await
         .map_err(|_| Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))?;
     Ok(())

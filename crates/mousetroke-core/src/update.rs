@@ -87,7 +87,7 @@ impl Error {
 }
 
 /// 安装进度，由平台层上报、设置进程转发给界面（`update-progress` 事件）。
-/// 平台不上报时界面只显示原来的转圈文案。
+/// 收到第一个事件前，界面只显示原来的转圈文案。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(tag = "phase", rename_all = "snake_case")]
 pub enum Progress {
@@ -237,6 +237,25 @@ fn fallback_from<T>(primary: Source, switching: impl Fn(), run: &mut impl FnMut(
         }
         result => result,
     }
+}
+
+/// 界面刷新下载进度的最短间隔。
+const PROGRESS_EVERY: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// 执行安装文件的下载并上报进度（两个平台共用）；`fetch` 每收到一块就用已收字节数回调一次，这里限频。
+pub fn report_download(source: &Source, release: &Release, progress: &dyn Fn(Progress), fetch: impl FnOnce(&dyn Fn(u64)) -> Result<Vec<u8>, Error>) -> Result<Vec<u8>, Error> {
+    // 实际比声明的大时，声明不可信，不再显示总大小。
+    let downloading = |received: u64| progress(Progress::Downloading { received, total: release.size.filter(|&size| received <= size), mirror: source.mirror });
+    let reported = std::cell::Cell::new(std::time::Instant::now());
+    downloading(0);
+    let data = fetch(&|received| {
+        if reported.get().elapsed() >= PROGRESS_EVERY {
+            reported.set(std::time::Instant::now());
+            downloading(received);
+        }
+    })?;
+    downloading(data.len() as u64);
+    Ok(data)
 }
 
 #[derive(Debug)]

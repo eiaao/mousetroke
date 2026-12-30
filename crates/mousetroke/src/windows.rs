@@ -192,7 +192,9 @@ fn cmd_run(args: &[String]) {
             ("path", &path.display().to_string()),
         ])
     );
-    if let Err(e) = mousetroke_win::run(cfg, Some(path)) {
+    // 应用内更新交接时附加，见 mousetroke-win 的 update.rs
+    let updated = args.iter().any(|a| a == "--updated");
+    if let Err(e) = mousetroke_win::run(cfg, Some(path), updated) {
         eprintln!("{}", tf(keys::CLI_RUN_FAILED, &[("err", &e)]));
         std::process::exit(1);
     }

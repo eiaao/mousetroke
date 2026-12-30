@@ -143,7 +143,7 @@ fn local_checks_download_verify_replace_and_rollback() {
         assert_eq!(take_requests(), [api_path]);
     }
     marker_mode.store(4, Ordering::Release);
-    assert!(http::get(&source, &source.marker_url(), false, MARKER_CAP).is_err());
+    assert!(http::get(&source, &source.marker_url(), false, MARKER_CAP, &http::Cancel::new()).is_err());
     assert_eq!(take_requests(), ["/latest.txt"]);
     marker_mode.store(7, Ordering::Release);
     assert!(matches!(check_source(&source, true), Err(Error::Network)));
@@ -151,19 +151,19 @@ fn local_checks_download_verify_replace_and_rollback() {
     assert!(matches!(check_source(&source, false), Err(Error::Network)));
     assert_eq!(take_requests(), [api_path]);
     marker_mode.store(0, Ordering::Release);
-    let mut release = fetch_release(&source).unwrap();
-    let transaction = download_replace(&source, &release, &exe).unwrap();
+    let mut release = fetch_release(&source, &http::Cancel::new()).unwrap();
+    let transaction = download_replace(&source, &release, &exe, &http::Cancel::new(), &|_| {}).unwrap();
     assert_eq!(std::fs::read(&exe).unwrap(), data);
     assert_eq!(std::fs::read(sidecar(&exe, ".old")).unwrap(), b"original");
     transaction.rollback().unwrap();
     assert_eq!(std::fs::read(&exe).unwrap(), b"original");
     release.sums = format!("{origin}/bad-sums");
-    assert!(matches!(download_replace(&source, &release, &exe), Err(Error::Checksum)));
+    assert!(matches!(download_replace(&source, &release, &exe, &http::Cancel::new(), &|_| {}), Err(Error::Checksum)));
     assert!(!sidecar(&exe, ".new").exists());
     assert_eq!(std::fs::read(&exe).unwrap(), b"original");
-    assert_eq!(http::get(&source, &format!("{origin}/redirect"), false, 100).unwrap(), data);
-    assert!(http::get(&source, &format!("{origin}/escape"), false, 100).is_err());
-    assert!(http::get(&source, &format!("{origin}/exe"), false, 2).is_err());
+    assert_eq!(http::get(&source, &format!("{origin}/redirect"), false, 100, &http::Cancel::new()).unwrap(), data);
+    assert!(http::get(&source, &format!("{origin}/escape"), false, 100, &http::Cancel::new()).is_err());
+    assert!(http::get(&source, &format!("{origin}/exe"), false, 2, &http::Cancel::new()).is_err());
     let state_path = dir.join("update-state.json");
     let state = UpdateState { last_check: Some(now()), last_notified: Some("1.2.3".into()), ..Default::default() };
     state.save(&state_path).unwrap();
@@ -173,7 +173,7 @@ fn local_checks_download_verify_replace_and_rollback() {
     // 设置窗口单实例，不会并发更新；残留的半个 .new 来自中断的上次更新，应被覆盖而不是误报不可写。
     release.sums = format!("{origin}/sums");
     std::fs::write(sidecar(&exe, ".new"), b"stale").unwrap();
-    let transaction = download_replace(&source, &release, &exe).unwrap();
+    let transaction = download_replace(&source, &release, &exe, &http::Cancel::new(), &|_| {}).unwrap();
     assert_eq!(std::fs::read(&exe).unwrap(), data);
     transaction.rollback().unwrap();
     assert_eq!(std::fs::read(&exe).unwrap(), b"original");
@@ -196,4 +196,105 @@ fn mixed_mac_windows_release_selects_and_verifies_only_windows_payload() {
     let release = select_release(&serde_json::to_vec(&json).unwrap(), &Source::production()).unwrap();
     assert_eq!(release.exe, "https://github.com/exe");
     assert_eq!(release.sums, "https://github.com/sums");
+}
+
+/// 发布信息、校验清单固定，`exe` 决定安装文件怎么应答；返回来源、发布信息和装有旧程序的临时目录。
+fn fixture(name: &str, body: &[u8], exe: impl Fn(&mut std::net::TcpStream) + Send + 'static) -> (Source, Release, PathBuf) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let sums = format!("{} *mousetroke.exe\n", sha256(body).unwrap());
+    std::thread::spawn(move || {
+        for socket in listener.incoming() {
+            let mut socket = socket.unwrap();
+            let mut request = [0; 4096];
+            let len = socket.read(&mut request).unwrap();
+            if request[..len].starts_with(b"GET /sums ") {
+                write!(socket, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{sums}", sums.len()).unwrap();
+            } else { exe(&mut socket); }
+        }
+    });
+    let mut json = sample(&origin);
+    json["assets"][1]["size"] = body.len().into();
+    let source = Source::local(&origin).unwrap();
+    let release = select_release(&serde_json::to_vec(&json).unwrap(), &source).unwrap();
+    let dir = std::env::temp_dir().join(format!("mousetroke-update-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("mousetroke.exe"), b"original").unwrap();
+    (source, release, dir)
+}
+
+fn only_original_left(dir: &Path) {
+    let files: Vec<_> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(files, ["mousetroke.exe"]);
+    assert_eq!(std::fs::read(dir.join("mousetroke.exe")).unwrap(), b"original");
+}
+
+/// 每 20 毫秒发 16 KB，发到 `until` 字节为止。
+fn drip(socket: &mut std::net::TcpStream, body: &[u8], until: usize) {
+    use std::io::Write;
+    write!(socket, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+    for part in body[..until].chunks(16 * 1024) {
+        // 客户端取消后写入会失败
+        if socket.write_all(part).is_err() { return; }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn cancelled_download_keeps_the_old_program_and_can_be_started_again() {
+    let body = vec![7u8; 800_000];
+    let sent = body.clone();
+    let (source, release, dir) = fixture("cancel", &body, move |s| drip(s, &sent, sent.len()));
+    let exe = dir.join("mousetroke.exe");
+    let cancel = http::Cancel::new();
+    let result = download_replace(&source, &release, &exe, &cancel, &|p| {
+        if matches!(p, Progress::Downloading { received, .. } if received > 0) { cancel.request(); }
+        assert!(matches!(p, Progress::Downloading { received, .. } if received < 800_000), "取消后不再继续：{p:?}");
+    });
+    assert_eq!(result.err(), Some(Error::Cancelled));
+    only_original_left(&dir);
+    // 下载已结束、界面还显示着取消按钮的那一刻
+    cancel.reset();
+    let result = download_replace(&source, &release, &exe, &cancel, &|p| {
+        if matches!(p, Progress::Downloading { received: 800_000, .. }) { cancel.request(); }
+        assert!(matches!(p, Progress::Downloading { .. }), "取消后不再继续：{p:?}");
+    });
+    assert_eq!(result.err(), Some(Error::Cancelled));
+    only_original_left(&dir);
+    // 两个请求之间取消：下一个请求不再发出
+    assert_eq!(http::get(&source, &release.sums, false, 1024, &cancel), Err(Error::Cancelled));
+    cancel.reset();
+    let phases = std::cell::RefCell::new(Vec::new());
+    let replaced = download_replace(&source, &release, &exe, &cancel, &|p| phases.borrow_mut().push(p)).unwrap();
+    assert_eq!(std::fs::read(&exe).unwrap(), body);
+    replaced.rollback().unwrap();
+    only_original_left(&dir);
+    let phases = phases.into_inner();
+    let (received, rest) = phases.split_at(phases.len() - 2);
+    assert_eq!(rest, [Progress::Verifying, Progress::Installing]);
+    let received: Vec<_> = received.iter().map(|p| match p {
+        Progress::Downloading { received, total: Some(800_000), mirror: false } => *received,
+        other => panic!("{other:?}"),
+    }).collect();
+    assert!(received.len() > 2 && received.is_sorted(), "{received:?}");
+    assert_eq!((received[0], received[received.len() - 1]), (0, 800_000));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn broken_or_corrupt_download_keeps_the_old_program() {
+    let body = vec![7u8; 200_000];
+    let sent = body.clone();
+    let (source, release, dir) = fixture("dropped", &body, move |s| drip(s, &sent, 100_000));
+    let run = |source, release, dir: &Path| download_replace(source, release, &dir.join("mousetroke.exe"), &http::Cancel::new(), &|_| {}).err();
+    assert_eq!(run(&source, &release, &dir), Some(Error::Network));
+    only_original_left(&dir);
+    std::fs::remove_dir_all(dir).unwrap();
+    let mut sent = body.clone();
+    sent[150_000] ^= 1;
+    let (source, release, dir) = fixture("corrupt", &body, move |s| drip(s, &sent, sent.len()));
+    assert_eq!(run(&source, &release, &dir), Some(Error::Checksum));
+    only_original_left(&dir);
+    std::fs::remove_dir_all(dir).unwrap();
 }

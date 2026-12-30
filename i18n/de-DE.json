@@ -1276,6 +1276,7 @@
   "ui.update.size": "{received} / {total} MB",
   "ui.update.size_unknown": "{received} MB heruntergeladen",
   "ui.update.mirror": "GitHub ist nicht erreichbar. Der Download beginnt neu vom Spiegelserver.",
+  "ui.update.cancelling": "Wird abgebrochen…",
   "ui.update.verifying": "Wird geprüft",
   "ui.update.replacing": "Wird installiert",
   "ui.update.restarting": "Neustart in Kürze",

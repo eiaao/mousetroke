@@ -1276,6 +1276,7 @@
   "ui.update.size": "{received} / {total} Mo",
   "ui.update.size_unknown": "{received} Mo téléchargés",
   "ui.update.mirror": "GitHub est inaccessible. Nouveau téléchargement depuis le miroir.",
+  "ui.update.cancelling": "Annulation…",
   "ui.update.verifying": "Vérification en cours",
   "ui.update.replacing": "Installation en cours",
   "ui.update.restarting": "Redémarrage imminent",
