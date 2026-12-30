@@ -74,10 +74,10 @@ pub(super) struct Session {
     pub(super) folder: Option<String>,
     pub(super) finish: Option<Finish>,
     pub(super) fonts: Vec<(i32, HFONT)>,
-    /// 识别文字动作打开的截图：识别用的引擎；复制（回车、双击）改为识别文字。
-    pub(super) ocr: Option<OcrEngine>,
-    /// 选好区域就直接钉在屏幕上，不显示工具条。
-    pub(super) pin: bool,
+    /// 识别文字、交给大模型的动作：复制（回车、双击）改为做这件事。
+    pub(super) job: Option<Job>,
+    /// 选好区域就直接做这件事（钉住、复制），不显示工具条。
+    pub(super) instant: Option<Finish>,
 }
 
 impl Drop for Session {
@@ -105,7 +105,7 @@ pub(super) fn key_down(vk: u16) -> bool {
 
 impl Session {
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn new(hwnd: HWND, vr: Rect, monitors: Vec<(Rect, f64)>, windows: Vec<Rect>, shot: Vec<u32>, back: Dib, sel: Option<Rect>, folder: Option<String>, ocr: Option<OcrEngine>, pin: bool) -> Self {
+    pub(super) fn new(hwnd: HWND, vr: Rect, monitors: Vec<(Rect, f64)>, windows: Vec<Rect>, shot: Vec<u32>, back: Dib, sel: Option<Rect>, folder: Option<String>, job: Option<Job>, instant: Option<Finish>) -> Self {
         let mut p = POINT::default();
         unsafe {
             let _ = GetCursorPos(&mut p);
@@ -141,8 +141,8 @@ impl Session {
             overlays: Vec::new(),
             finish: None,
             fonts: Vec::new(),
-            ocr,
-            pin,
+            job,
+            instant,
         }
     }
 
@@ -174,8 +174,8 @@ impl Session {
     pub(super) fn set_sel(&mut self, r: Option<Rect>) {
         let old = self.sel.unwrap_or_default();
         self.sel = r;
-        if self.pin && r.is_some() {
-            self.finish = Some(Finish::Pin);
+        if self.instant.is_some() && r.is_some() {
+            self.finish = self.instant;
             return;
         }
         self.selected = None;
@@ -225,6 +225,14 @@ impl Session {
     pub(super) fn original(&self) -> Option<sk::Pixmap> {
         let sel = self.sel?;
         draw::crop(&self.shot, self.vr.w, Rect::new(sel.x - self.vr.x, sel.y - self.vr.y, sel.w, sel.h))
+    }
+
+    /// 交给动作处理的画面。发给大模型的是标注后的：打了码的内容不能传出去；本机识别用原图，标注不碍事。
+    pub(super) fn to_read(&self) -> Option<sk::Pixmap> {
+        match &self.job {
+            Some(Job::Ask { .. } | Job::Read { engine: OcrEngine::Llm, .. }) => self.image(),
+            _ => self.original(),
+        }
     }
 
     /// 快速保存的文件夹：动作里设置的，或“图片\Mousetroke”。
@@ -399,7 +407,7 @@ impl Session {
 
     /// 回车、双击、Ctrl+C：识别文字动作里是识别，否则复制图片。
     fn copy(&self) -> Finish {
-        if self.ocr.is_some() {
+        if self.job.is_some() {
             Finish::Ocr
         } else {
             Finish::Copy

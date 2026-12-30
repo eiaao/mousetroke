@@ -1,6 +1,7 @@
 //! 原生预设的执行目标；不写入配置，也不冒充高级动作。
 use crate::{
     action_datetime::{self, LocalDateTime},
+    i18n::Lang,
     ocr::OcrEngine,
     schema::Action,
 };
@@ -140,6 +141,8 @@ pub enum NativePreset {
     SnipPin,
     /// 识别文字（仅 Windows）。
     Ocr,
+    /// 截图并交给大模型（仅 Windows）。
+    Ask,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -180,8 +183,29 @@ pub enum NativeAction {
     Snip { folder: Option<String>, selection: SnipSelection },
     /// 把选区直接钉在屏幕上，不显示工具条。`selection` 的 `GestureCopy` 是按手势范围直接钉，不打开截图界面。
     SnipPin { selection: SnipSelection },
-    /// 识别选区里的文字并复制。`selection` 的 `GestureCopy` 是按手势范围直接识别。
-    Ocr { engine: OcrEngine, selection: SnipSelection },
+    /// 识别选区里的文字，显示在小面板里（`panel`）或直接复制。`selection` 的 `GestureCopy` 是按手势范围直接识别。
+    Ocr { engine: OcrEngine, selection: SnipSelection, panel: Option<ReadPanel> },
+    /// 把截图和要求发给大模型，结果显示在小面板里，或直接复制（`panel` 为假）。
+    Ask { ask: Ask, selection: SnipSelection, panel: bool },
+}
+
+/// 交给大模型的要求。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ask {
+    pub prompt: String,
+    /// 要求的名称，显示在面板上。
+    pub name: String,
+    /// 要求里没写用什么语言时，用这个语言回答。
+    pub language: Lang,
+}
+
+/// 识别文字的小面板要用的设置。网址模板里的 `%MS_SELECTED_TEXT%` 换成识别出的文字。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReadPanel {
+    pub translate_url: String,
+    pub search_url: String,
+    /// 大模型翻译的目标语言。
+    pub language: Lang,
 }
 
 /// 自定义截图的初始选区。
@@ -189,6 +213,8 @@ pub enum NativeAction {
 pub enum SnipSelection {
     /// 打开后自己框选。
     Manual,
+    /// 自己框选，选好就直接复制，不显示工具条。
+    ManualCopy,
     /// 以手势轨迹的外框为选区，可继续调整。
     Gesture,
     /// 按手势轨迹的外框直接复制，不显示截图界面。
@@ -264,6 +290,7 @@ impl NativeAction {
             Self::Snip { .. } => "capture.snip",
             Self::SnipPin { .. } => "capture.pin",
             Self::Ocr { .. } => "capture.ocr",
+            Self::Ask { .. } => "capture.llm",
         }
     }
 

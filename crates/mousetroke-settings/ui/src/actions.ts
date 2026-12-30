@@ -60,9 +60,14 @@ export function actionKeys(action: Action): string | undefined {
   return p ? presetKeys(p) : undefined;
 }
 
+/** 不含平台说明的一句话，“截图”分类的列表里也用它。 */
+export function baseDescription(p: ActionPreset): string {
+  return t(((currentPlatform() === "linux" && p.linux_description_key) || p.description_key) as MsgKey);
+}
+
 export function presetDescription(p: ActionPreset): string {
   const note = p.platform_notes?.[currentPlatform()];
-  return [t(p.description_key as MsgKey), note ? t(note as MsgKey) : ""].filter(Boolean).join(" ");
+  return [baseDescription(p), note ? t(note as MsgKey) : ""].filter(Boolean).join(" ");
 }
 
 /** 动作名与手势名重复时，用实际执行类型补充信息。 */
@@ -220,12 +225,12 @@ export function matchPreset(p: ActionPreset, query: string): boolean {
 // ---------------------------------------------------------------- 分类与参数
 
 /** 注册表分类（选择器分类 chips 的中间段）。 */
-export const PRESET_CATEGORIES = ["browser", "edit", "text", "window", "desktop", "media", "open", "fun", "mousetroke"] as const;
+export const PRESET_CATEGORIES = ["browser", "edit", "text", "window", "desktop", "capture", "media", "open", "fun", "mousetroke"] as const;
 
 /** 选择器分类："常用" + 注册表分类 + "高级"。 */
 export type PickerCategory = "common" | (typeof PRESET_CATEGORIES)[number] | "advanced";
 
-export const CATEGORY_ORDER: PickerCategory[] = ["common", ...PRESET_CATEGORIES];
+export const CATEGORY_ORDER: PickerCategory[] = ["common", ...PRESET_CATEGORIES, "advanced"];
 
 const CATEGORY_KEY = "mousetroke.actpick.category";
 
@@ -259,6 +264,8 @@ export function visiblePresets(category: PickerCategory, query: string): ActionP
   if (q) return all.filter((p) => matchPreset(p, q));
   if (category === "common") return all.filter((p) => commonIds.has(p.id));
   if (category === "advanced") return [];
+  // “截图”按平台列出能用的；其他分类里不能用的灰显
+  if (category === "capture") return all.filter((p) => p.category === category && presetPlatformStatus(p) === "implemented");
   return all.filter((p) => p.category === category);
 }
 
@@ -275,6 +282,11 @@ export function matchAdvancedPick(nameKey: MsgKey, descKey: MsgKey, query: strin
   return !q || [t(nameKey), t(descKey)].some((s) => matchText(normalizeQuery(s), q));
 }
 
+/** 常用要求的默认文字，跟随界面语言。 */
+export function defaultPrompt(task: string): string {
+  return t(`preset.prompt.${task}` as MsgKey);
+}
+
 /** 参数初始值：注册表默认值（搜索引擎默认值跟界面语言，切换语言后目录会刷新）。 */
 export function presetParamValues(p: ActionPreset, current?: Action): Record<string, string> {
   const defaults = catalog?.defaults?.[p.id] ?? {};
@@ -282,6 +294,8 @@ export function presetParamValues(p: ActionPreset, current?: Action): Record<str
   for (const param of p.params) {
     const v = current && isPresetAction(current) && current.id === p.id && typeof current.params?.[param.name] === "string" ? current.params[param.name] : defaults[param.name];
     out[param.name] = typeof v === "string" ? v : "";
+    // 没改过的要求不保存，这里填上默认文字（所选的常用要求排在前面，已经有了）
+    if (param.kind.type === "prompt" && !out[param.name]) out[param.name] = defaultPrompt(out.task);
   }
   return out;
 }
@@ -298,6 +312,7 @@ function applicableParams(p: ActionPreset, values: Record<string, string>): Acti
 
 /** 自定义选项下的输入仍需明确填写，不能因字面默认值非空而回落到默认内容。 */
 export function presetParamRequired(param: ActionPreset["params"][number]): boolean {
+  if (param.kind.type === "prompt") return true;
   return param.kind.type !== "choice" && param.kind.type !== "elevate" && ((param.default.kind === "literal" && param.default.value === "") || param.visible_when?.equals === "custom");
 }
 
@@ -326,6 +341,8 @@ export function persistedAction(action: Action): Action {
 export function cleanPresetParams(p: ActionPreset, values: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const param of applicableParams(p, values)) {
+    // 要求没改过就只记选了哪一个；正在用的大模型不属于动作
+    if (param.kind.type === "llm" || (param.kind.type === "prompt" && values[param.name]?.trim() === defaultPrompt(values.task))) continue;
     const v = param.kind.type === "multiline_text" ? (values[param.name] ?? "") : (values[param.name] ?? "").trim();
     // 未勾选的管理员开关不写入配置
     if (v && !(param.kind.type === "elevate" && v !== "true")) out[param.name] = v;
@@ -346,14 +363,6 @@ export function pickerNav(active: number, rows: number, key: string, selectable:
     if (selectable[pos]) return pos;
   }
   return null;
-}
-
-/** 回车/点击一行的结果：灰显不可选；无参数直接选中；带参数的展开表单，再确认一次才选中。 */
-export function presetPickResult(p: ActionPreset, formOpenForIt: boolean, values: Record<string, string>): "blocked" | "pick" | "form" | "apply-form" | "invalid" {
-  if (presetPlatformStatus(p) !== "implemented") return "blocked";
-  if (p.params.length === 0) return "pick";
-  if (!formOpenForIt) return "form";
-  return missingRequiredParams(p, values).length ? "invalid" : "apply-form";
 }
 
 /** 动作在当前平台的检索分类（用于"更换"时定位分类 chips）。 */

@@ -14,7 +14,16 @@ import { mergeLibraries } from "../library";
 import { matchText } from "../pinyin";
 
 /** 通用模态框：Esc 关闭、点遮罩关闭、打开时聚焦第一个输入。 */
-export function Modal({ title, onClose, children, wide, onEscape }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; onEscape?: () => boolean }) {
+export function Modal({ title, onClose, children, wide, className, head, onEscape }: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+  wide?: boolean;
+  className?: string;
+  /** 放在标题和关闭按钮之间的内容。 */
+  head?: React.ReactNode;
+  onEscape?: () => boolean;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -24,11 +33,12 @@ export function Modal({ title, onClose, children, wide, onEscape }: { title: str
   }, []);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className={`modal ${wide ? "wide" : ""}`} role="dialog" aria-modal aria-label={title} onKeyDown={(e) => {
+      <div ref={box} className={`modal ${wide ? "wide" : ""} ${className ?? ""}`} role="dialog" aria-modal aria-label={title} onKeyDown={(e) => {
         if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); if (!onEscape?.()) closeRef.current(); }
       }}>
         <header className="modal-head">
           <h2>{title}</h2>
+          {head}
           <button type="button" className="icon-btn" aria-label={t("common.close")} onClick={onClose}>
             ×
           </button>

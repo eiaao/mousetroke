@@ -1409,7 +1409,7 @@ impl Engine {
         }
         // 拐点分段只用来及时显示名称，不提前执行
         let hit = hit.or_else(|| self.match_corners(cap, &steps, &segs).1);
-        self.show_live(hit, &segs);
+        self.show_live(self.prefer_loop(cap, &steps, hit), &segs);
     }
 
     /// 分段没变、但原始轨迹又走了一段时：只刷新实时名称（拐点分段和 Shape 依赖原始轨迹）。
@@ -1423,7 +1423,7 @@ impl Engine {
         let segs = self.tracker.strokes();
         let hit = self.match_steps(&steps, &segs, Some(self.path.as_slice()))
             .or_else(|| self.match_corners(cap, &steps, &segs).1);
-        self.show_live(hit, &segs);
+        self.show_live(self.prefer_loop(cap, &steps, hit), &segs);
     }
 
     /// 轨迹变灰或恢复原色（#274）；没开这个选项时什么都不做。
@@ -1595,6 +1595,7 @@ impl Engine {
             }
             (corners, hit) = (c, h);
         }
+        let hit = self.prefer_loop(&cap, &steps, hit);
         match hit {
             // 连续滚轮执行过后松开：只剩触发本身，不再匹配一次
             Some(b) if !(cap.consumed && segs.is_empty() && cap.presses.len() <= cap.as_button.is_some() as usize) => {
@@ -1658,6 +1659,14 @@ impl Engine {
         let scopes = self.active_scopes();
         let hit = matcher::match_chain_corners(&scopes, steps, segs, &corners).cloned();
         (corners, hit)
+    }
+
+    /// 常规匹配和按拐点匹配之后，画成一圈的改认作录过的圈（见 [`matcher::prefer_loop`]）。
+    fn prefer_loop(&self, cap: &Capture, steps: &[Steps], found: Option<Binding>) -> Option<Binding> {
+        if cap.trace_at.is_none() || cap.consumed || !matches!(cap.trigger, Trigger::Button(_)) {
+            return found;
+        }
+        matcher::prefer_loop(&self.active_scopes(), steps, &self.path, found.as_ref()).cloned()
     }
 
     /// 按候选顺序匹配，返回第一个命中。

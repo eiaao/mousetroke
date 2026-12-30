@@ -121,7 +121,7 @@ function PresetCard({ action, preset, onChange, depth = 0 }: { action: PresetAct
     onChange({ ...action, params });
   };
   const filled = visibleParams(preset, values)
-    .filter((param) => param.kind.type !== "elevate")
+    .filter((param) => param.kind.type !== "elevate" && param.kind.type !== "llm" && (param.kind.type !== "prompt" || action.params?.[param.name]))
     .map((param) => {
       const value = values[param.name] ?? "";
       const choice = param.kind.type === "choice" ? param.kind.choices.find((c) => c.value === value) : undefined;

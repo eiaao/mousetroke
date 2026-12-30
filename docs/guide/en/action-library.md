@@ -11,7 +11,7 @@ Presets describe what you want to do, such as close a tab or center a window. Mo
 ## Pick an action
 
 1. Create or select a gesture, then click **Choose action** (or **Change** on an existing action).
-2. Search by name, description, alias or shortcut spelling, such as `ctrl+w` on Windows or `cmd+w` / `⌘w` on Mac. Search covers all categories. Without a search, use **Common**, **Browser**, **Edit**, **Text**, **Window**, **Desktop & System**, **Media**, **Open** or **Mousetroke**.
+2. Search by name, description, alias or shortcut spelling, such as `ctrl+w` on Windows or `cmd+w` / `⌘w` on Mac. Search covers all categories. Without a search, use **Common**, **Browser**, **Edit**, **Text**, **Window**, **Desktop & System**, **Screenshots**, **Media**, **Open** or **Mousetroke**.
 3. Pick a result. Actions with parameters open a form: enter text, choose a date format or search service, or select a URL, file, folder or app. Click **Use this action** to confirm the form. Unavailable actions are disabled with the platform reason.
 4. Test the gesture outside settings. An empty gesture name follows the selected action name. Menu items use the same picker.
 
@@ -29,7 +29,7 @@ The search box receives focus when the picker opens. Use Up/Down to move through
 
 ## Screenshot, recognize text and pin to screen
 
-These three are available only on Windows. “Custom screenshot” freezes the whole screen; after you select an area or click a window you can annotate, pick colors, then copy or save as PNG. “Recognize text” reads the text in an area and copies it. For both actions, the “Initial selection” can be the area you draw with a gesture: draw a circle or box, and its bounding box becomes the selection when you release. If the area is too small, you select one yourself instead. “Screenshot and pin to screen” by default pins the area drawn by the gesture in place, without opening the screenshot view; if the area is too small or the trigger draws no trail, you select one yourself. You can also set “Initial selection” to select it yourself: select an area or click a window, and it is pinned when you release the mouse.
+These four are available only on Windows. “Screenshot and annotate” freezes the whole screen; after you select an area or click a window you can annotate, pick colors, then copy or save as PNG. “Screenshot to text” reads the text in an area, and “Screenshot to AI model” sends the screenshot to the model you set up to explain, summarize, translate or extract a table. All of them can use the area you draw with a gesture: draw a circle or box, and its bounding box becomes the selection when you release. If the area is too small, you select one yourself instead. “Screenshot to text” also offers “Adjust first”, and each of the three can be set to always let you select. “Screenshot and pin to screen” by default pins the area drawn by the gesture in place, without opening the screenshot view; if the area is too small or the trigger draws no trail, you select one yourself and it is pinned when you release the mouse.
 
 Controls in the screenshot screen:
 
@@ -39,7 +39,7 @@ Controls in the screenshot screen:
 | Annotate | Pick Rectangle, Ellipse, Arrow, Pen, Highlighter, Text, Mosaic or Blur on the toolbar; hold Shift to draw a square, a circle or an arrow at 45° steps; scroll to change thickness and pick a color in the panel |
 | Edit annotations | With no tool selected, click a rectangle, ellipse or arrow to select it, then drag it, drag the handles to resize, change its color and thickness, or press Delete to remove it; with the Text tool, click existing text to keep editing it, or hold and drag to move it |
 | Undo, redo | Ctrl+Z, Ctrl+Y |
-| Copy | Enter, Ctrl+C or double-click the selection; the clipboard receives both a bitmap and PNG. When the screen was opened by the “Recognize text” action, these keys recognize text instead |
+| Copy | Enter, Ctrl+C or double-click the selection; the clipboard receives both a bitmap and PNG. When the screen was opened by the “Screenshot to text” action, these keys recognize text instead |
 | Save | Ctrl+S saves as; Ctrl+Shift+S quick-saves to the folder set in the action, or “Pictures\Mousetroke” when it is empty |
 | Recognize text | Ctrl+T or “Recognize text” on the toolbar |
 | Pin to screen | F3 or the pin on the toolbar |
@@ -51,14 +51,23 @@ Engines for “Recognize text”:
 - **Automatic**: uses WeChat when the OCR component of the local WeChat is available, and falls back to the engine built into Windows if WeChat recognition fails.
 - **Built into Windows**: uses the system’s text recognition, which needs the matching language installed. If it is missing, add a language in Windows Settings under “Time & language > Language & region”.
 - **WeChat**: calls the OCR component of the WeChat 4.x installed on this computer. First use “Extract text” on an image in WeChat once to download the component. Mousetroke does not ship any WeChat files; after a WeChat update it may stop working for a while, and then “Automatic” falls back to the engine built into Windows.
+- **AI model**: sends the screenshot to the service you set up. Nothing is uploaded unless you choose it; “Automatic” never uses it. The image is compressed first, and if you selected the area yourself, the annotated picture is sent.
 
-Recognition uses the original image, without annotations. The result is arranged by line and copied to the clipboard, and the notification shows the first part. If no text is found or the engine is unavailable, the clipboard is left unchanged and only a notification appears. Neither the image nor the recognized text is written to the log.
+By default the result appears in a small panel next to the selection, where you can select text, copy, translate or search. With “After reading” set to “Copy right away”, it goes straight to the clipboard without a panel; text actions you created before this version still copy right away. When the engine is “AI model” and the model can translate, it is used first and the translation stays in the panel; otherwise the chosen translation service opens in the browser. WeChat and Windows read the original image, without annotations. If no text is found or the engine is unavailable, the clipboard is left unchanged and only a notification appears. Neither the image nor the recognized text is written to the log.
 
 A pinned image stays where the screenshot was and remains after the screenshot screen closes; you can pin several at once. Drag to move, drag an edge or corner or scroll to zoom, Ctrl+scroll to change opacity, double-click or press Esc to close, Ctrl+C to copy; the right-click menu also offers Save as…, Recognize text and Actual size. To show only part of the image, hold Shift while dragging an edge or corner, or choose Adjust visible area in the right-click menu and then drag; press Enter or Esc or click outside the image to finish. The original is kept: drag outward to bring it back, or choose Show full image in the right-click menu. Copy, Save as… and Recognize text use only the visible part.
 
+### Screenshot to AI model
+
+- **Setup**: the first time, choose a provider and model, enter the API key, and test to save. “Screenshot to AI model” and text recognition by AI model share this setup. The key is stored encrypted on this PC and is never included in exported or synced settings.
+- **What to do**: choose explain, summarize, translate, extract a table or solve, or put it in your own words under “Instructions”.
+- **Result**: the panel shows a thumbnail of the screenshot, then the answer. Click the thumbnail to enlarge it in the panel; click again or press Esc to shrink it. Markdown is shown formatted, and **Copy** gives you the model’s original text; only a table is copied in a form you can paste into Excel. Not happy with it? Click **Regenerate**, or type an extra request first. Browse earlier results with **‹ 2/3 ›** in the top right corner; they are gone once you close the panel. Drag the panel by any empty area, and it stays where you put it.
+- **Image**: compressed automatically before sending, at most 2560 pixels on the long side. It is sent as soon as you finish selecting; there is no step for annotating or blurring, so keep sensitive content out of the selection.
+- **Where it goes**: the screenshot and your request go directly to the provider or address you set up, not through a Mousetroke server. With a service on this PC, such as Ollama, the screenshot goes only to that service; if you pick a cloud model there, the service passes it on. Cost and data use follow the provider’s terms, so check them before sending anything sensitive.
+
 ## Catalogue
 
-The tables below are generated from the registry and include all 117 entries. ✓ means implemented on that platform; availability still depends on the app, hardware and required permissions.
+The tables below are generated from the registry and include all 118 entries. ✓ means implemented on that platform; availability still depends on the app, hardware and required permissions.
 
 <!-- action-library:generated:start -->
 
@@ -148,12 +157,6 @@ The tables below are generated from the registry and include all 117 entries. �
 | Next desktop<br>`desktop.next` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Start menu / Spotlight<br>`desktop.launcher` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Open file manager<br>`desktop.files` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
-| Snip<br>`capture.region` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
-| Capture and save screen<br>`capture.screen` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
-| Screenshot and recording tools<br>`capture.tool` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
-| Custom screenshot<br>`capture.snip` | Select a region or click a window, annotate it or pick colors, then copy it or save it as PNG. | Initial selection (`selection`): Select it myself (`snip_manual`) / Area drawn by the gesture (adjustable) (`snip_gesture`) / Copy the area drawn by the gesture right away (`snip_gesture_copy`); default Select it myself<br>Quick save folder (Ctrl+Shift+S; empty = Pictures\Mousetroke) (`folder`): optional | ✓ | This action is only supported on Windows. |
-| Screenshot and pin to screen<br>`capture.pin` | Capture the area drawn by the gesture and pin it in place on the screen. You can also select an area yourself. | Initial selection (`selection`): Pin the area drawn by the gesture right away (`pin_gesture`) / Select it myself (`snip_manual`); default Pin the area drawn by the gesture right away | ✓ | This action is only supported on Windows. |
-| Recognize text<br>`capture.ocr` | Recognize the text in an area of the screen and copy it. Use the area drawn by the gesture, or select one yourself. | Initial selection (`selection`): Recognize the area drawn by the gesture right away (`ocr_gesture`) / Area drawn by the gesture (adjustable) (`snip_gesture`) / Select it myself (`snip_manual`); default Recognize the area drawn by the gesture right away<br>OCR engine (`engine`): Automatic (WeChat when available) (`ocr_auto`) / Built into Windows (`ocr_system`) / WeChat (uses the OCR component of your installed WeChat) (`ocr_wechat`); default Automatic (WeChat when available) | ✓ | This action is only supported on Windows. |
 | Clipboard history<br>`desktop.clipboard_history` | Open system clipboard history. | — | ✓ | This action is only supported on Windows. |
 | Emoji and symbols<br>`desktop.emoji` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Notification center<br>`desktop.notifications` | Open Notification Center. | — | ✓ | This action is only supported on Windows. |
@@ -164,6 +167,18 @@ The tables below are generated from the registry and include all 117 entries. �
 | Calculator<br>`system.calculator` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Turn off display<br>`system.display_off` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Sleep<br>`system.sleep` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
+
+### Screenshots
+
+| Action / ID | What it does / where it works | Parameters | Windows | Mac |
+|---|---|---|---|---|
+| Screenshot and annotate<br>`capture.snip` | Select an area or window, draw on it, blur parts or pick colors, then copy or save it. | Area to capture (`selection`): Select an area (`snip_manual`) / Gesture area (`snip_gesture`); default Select an area<br>After capturing (`result`): Annotate (`snip_edit`) / Copy right away (`snip_copy`); default Annotate<br>Quick save folder (`folder`): optional; only when After capturing is Annotate | ✓ | This action is only supported on Windows. |
+| Screenshot and pin to screen<br>`capture.pin` | Keeps the captured image on top of other windows so you can refer to it. | Area to capture (`selection`): Gesture area (`pin_gesture`) / Select an area (`snip_manual`); default Gesture area | ✓ | This action is only supported on Windows. |
+| Screenshot to text<br>`capture.ocr` | Reads the text in images and videos so you can copy, translate or search it. | Area to read (`selection`): Gesture area (`ocr_gesture`) / Adjust first (`snip_gesture`) / Select an area (`snip_manual`); default Gesture area<br>After reading (`result`): Show a panel (`ocr_panel`) / Copy right away (`ocr_copy`); default Show a panel<br>OCR engine (`engine`): Automatic (`ocr_auto`) / WeChat (`ocr_wechat`) / Built into Windows (`ocr_system`) / AI model (`ocr_llm`); default Automatic<br>Translation service (`service`): Google Translate (`google`) / DeepL (`deepl`) / Bing Translator (`bing`); default Google Translate; only when After reading is Show a panel<br>Target language (`target_language`): Follow UI language (`ui`) / 简体中文 (`zh-CN`) / 繁體中文 (`zh-TW`) / English (`en-US`) / español (`es-ES`) / Français (`fr-FR`) / Deutsch (`de-DE`) / 日本語 (`ja-JP`) / Português (Brasil) (`pt-BR`) / Русский (`ru-RU`) / Italiano (`it-IT`) / 한국어 (`ko-KR`); default Follow UI language; only when After reading is Show a panel<br>Search engine (`search_engine`): Bing (`bing`) / Google (`google`) / Baidu (`baidu`) / DuckDuckGo (`duckduckgo`); Baidu for Simplified Chinese UI; Google otherwise; only when After reading is Show a panel | ✓ | This action is only supported on Windows. |
+| Screenshot to AI model<br>`capture.llm` | Have an AI model explain, summarize, translate or extract a table. | What to do (`task`): Explain (`llm_explain`) / Summarize (`llm_summarize`) / Translate (`llm_translate`) / Extract table (`llm_table`) / Solve (`llm_solve`); default Explain<br>Instructions (`prompt`): optional<br>Area to capture (`selection`): Gesture area (`snip_gesture`) / Select an area (`snip_manual`); default Gesture area<br>When done (`result`): Show a panel (`ocr_panel`) / Copy right away (`ocr_copy`); default Show a panel | ✓ | This action is only supported on Windows. |
+| System screenshot<br>`capture.region` | Select an area with the system’s screenshot tool. | — | ✓ | ✓ |
+| System full-screen screenshot<br>`capture.screen` | Saves the whole screen as an image, with nothing to select. | — | ✓ | ✓ |
+| Open the system screenshot tool<br>`capture.tool` | For delayed screenshots and screen recording. | — | ✓<br>Screen recording needs Windows 11. | ✓ |
 
 ### Media
 

@@ -466,6 +466,39 @@ fn shape_config() -> Config {
     cfg
 }
 
+/// 从左侧起笔、顺时针画的椭圆。
+fn oval_path(w: i32, h: i32) -> Vec<(i32, i32)> {
+    (0..=80).map(|i| {
+        let a = std::f64::consts::PI + i as f64 / 80.0 * std::f64::consts::TAU;
+        (900 + (w as f64 / 2.0 * a.cos()) as i32, 500 + (h as f64 / 2.0 * a.sin()) as i32)
+    }).collect()
+}
+
+/// 圈一行字是扁圈，按折线会认成 →←：录过圈就认作圈，没录过保持原样。
+#[test]
+fn flat_circle_wins_over_right_left() {
+    let right_left = bind("delete", vec![RIGHT, trace(&[0, 0, 50, 0, 0, 0])]);
+    for recorded in [false, true] {
+        let mut cfg = config(false);
+        cfg.scopes[0].bindings = vec![right_left.clone()];
+        if recorded {
+            cfg.scopes[0].bindings.push(bind("circle", vec![RIGHT, shape_step(&oval_path(200, 200))]));
+        }
+        let mut t = T::with_config(cfg);
+        t.draw_path(&oval_path(700, 60));
+        t.up(B::Right);
+        assert_eq!(t.executed(), [if recorded { "circle" } else { "delete" }]);
+        assert_eq!(t.log.borrow().labels.last().map(String::as_str), Some(if recorded { "circle" } else { "delete" }));
+        // 真的画 →← 仍是“删除”
+        t.to(600, 500);
+        t.down(B::Right);
+        t.drag(900, 500);
+        t.drag(610, 505);
+        t.up(B::Right);
+        assert_eq!(t.executed().last().unwrap(), "delete");
+    }
+}
+
 #[test]
 fn shape_g_straight_scribble_and_plain_click() {
     let mut t = T::with_config(shape_config());

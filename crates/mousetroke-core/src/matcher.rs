@@ -296,6 +296,25 @@ pub fn match_chain_corners<'a>(scopes: &[&'a Scope], candidates: &[Vec<Step>], s
     None
 }
 
+/// 画的是一圈就认作录过的那个圈（扁圈、起笔点和方向都不限）；`found` 是其他办法的匹配结果。
+///
+/// 圈一行字画出来很扁，按折线会分成 →←（默认的“删除”），所以 `found` 是开口折线时也改认作圈；
+/// 是形状手势或方框这类闭合折线时保持原结果。按候选、作用域的优先级找第一个有圈形手势的地方，
+/// 那里有不止一个圈形手势时分不清，也保持原结果。录过的方框不算圈。
+pub fn prefer_loop<'a>(scopes: &[&'a Scope], candidates: &[Vec<Step>], path: &[(f64, f64)], found: Option<&'a Binding>) -> Option<&'a Binding> {
+    let open_trace = |b: &Binding| b.pattern.iter().any(|s| matches!(s, Step::Trace { points } if points.len() < 8 || points[..2] != points[points.len() - 2..]));
+    // 随手画的 →← 往返之间也会有些空隙：已有结果时圈要高一些才改判
+    let min = if found.is_some() { 40.0 } else { 24.0 };
+    if found.is_some_and(|b| !open_trace(b)) || shape::loop_size(path).is_none_or(|size| size < min) {
+        return found;
+    }
+    let is_loop = |samples: &[Vec<i32>]| samples.iter().any(|t| shape::decode(t).is_some_and(|p| shape::loop_size(&p).is_some() && !shape::is_box(&p)));
+    candidates.iter().find_map(|built| scopes.iter().find_map(|scope| {
+        let mut loops = scope.bindings.iter().filter(|b| !b.disabled && shape_templates(&b.pattern, built).is_some_and(is_loop));
+        loops.next().map(|hit| loops.next().is_none().then_some(hit))
+    })).flatten().or(found)
+}
+
 /// exe 匹配：规则含路径分隔符时比较完整路径，否则只比较文件名（均大小写不敏感）。
 pub fn exe_matches(rule: &str, exe: &str) -> bool {
     if rule.contains(['\\', '/']) {

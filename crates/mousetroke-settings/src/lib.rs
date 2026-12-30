@@ -22,6 +22,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use mousetroke_core::i18n::{keys, t};
 use mousetroke_core::library::{self, AdoptSource, ImportPlan};
 use mousetroke_core::schema::{Action, Config, Step, WebDav};
+use mousetroke_core::llm::{vendors, Choice, Error as LlmError, Store as LlmStore};
 use mousetroke_core::presets::actions::{self as action_presets, Params};
 use mousetroke_core::shape;
 use mousetroke_core::caps;
@@ -988,6 +989,72 @@ fn reveal_config(paths: State<AppPaths>) {
     platform::reveal_config(&paths.config);
 }
 
+// ---------------------------------------------------------------- 大模型接口（仅 Windows）
+
+/// 给界面看的大模型设置：不含密钥，只说明哪家存过、属于哪个域名。
+#[derive(Serialize)]
+struct LlmView {
+    vendors: serde_json::Value,
+    choice: Option<Choice>,
+    saved: BTreeMap<String, String>,
+}
+
+fn llm_msg(error: LlmError) -> Msg {
+    Msg::new(error.key(), &error.params())
+}
+
+/// 界面里正在编辑的设置；`key` 为空表示沿用这家、这个域名已存的密钥。
+fn llm_store(choice: Choice, key: &str) -> MsgResult<LlmStore> {
+    platform::llm::load().with(choice, key).map_err(llm_msg)
+}
+
+async fn llm_run<T: Send + 'static>(f: impl FnOnce() -> Result<T, LlmError> + Send + 'static) -> MsgResult<T> {
+    tauri::async_runtime::spawn_blocking(f).await.unwrap_or(Err(LlmError::Network)).map_err(llm_msg)
+}
+
+#[tauri::command]
+fn llm_get() -> LlmView {
+    let store = platform::llm::load();
+    let catalog: serde_json::Value = serde_json::from_str(vendors::JSON).unwrap_or_default();
+    LlmView {
+        vendors: catalog["vendors"].clone(),
+        saved: store.saved().into_iter().map(|(vendor, origin)| (vendor.into(), origin.into())).collect(),
+        choice: store.choice,
+    }
+}
+
+#[tauri::command]
+fn llm_save(choice: Choice, key: String) -> MsgResult<()> {
+    let store = llm_store(choice, &key)?;
+    store.settings().and_then(|s| s.check().and(s.headers())).map_err(llm_msg)?;
+    platform::llm::save(&store).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", "llm.dat".into()), ("err", e)]))
+}
+
+/// 用正在编辑的设置发一张测试图片。返回模型有没有认对。
+#[tauri::command]
+async fn llm_test(choice: Choice, key: String) -> MsgResult<bool> {
+    let store = llm_store(choice, &key)?;
+    llm_run(move || platform::llm::test(&store)).await
+}
+
+/// 打开服务商的密钥申请页（`key`）或隐私说明（`privacy`）。只打开目录里的地址。
+#[tauri::command]
+fn llm_open(vendor: String, page: String) -> MsgResult<()> {
+    let url = vendors::vendor(&vendor).and_then(|v| if page == "key" { v.key_url.as_deref() } else { v.privacy_url.as_deref() });
+    url.map_or(Ok(()), platform::open_url)
+}
+
+/// 从服务商读能看图的模型。
+#[tauri::command]
+async fn llm_models(choice: Choice, key: String) -> MsgResult<Vec<vendors::Model>> {
+    // 公开的列表没填密钥也能读
+    let store = match platform::llm::load().with(choice.clone(), &key) {
+        Err(LlmError::NoKey) => LlmStore { choice: Some(choice), ..Default::default() },
+        store => store.map_err(llm_msg)?,
+    };
+    llm_run(move || platform::llm::models(&store)).await
+}
+
 // ---------------------------------------------------------------- WebDAV 同步
 
 type SyncResult<T> = Result<T, mousetroke_core::webdav::Error>;
@@ -1292,6 +1359,11 @@ pub fn run(config: Option<PathBuf>) {
         set_autostart,
         start_engine,
         reveal_config,
+        llm_get,
+        llm_save,
+        llm_test,
+        llm_models,
+        llm_open,
         webdav_test,
         webdav_upload,
         webdav_download,
@@ -1454,7 +1526,7 @@ mod tests {
     #[test]
     fn settings_catalog_exposes_future_action_presentation_and_expansion() {
         let catalog = serde_json::to_value(action_catalog()).unwrap();
-        assert_eq!(catalog["presets"].as_array().unwrap().len(), 117);
+        assert_eq!(catalog["presets"].as_array().unwrap().len(), 118);
         assert_eq!(catalog["presets"][0]["advanced_expansion"]["windows"], true);
         assert_eq!(catalog["presets"].as_array().unwrap().iter().find(|p| p["id"] == "window.snap_left").unwrap()["advanced_expansion"]["windows"], false);
         assert_eq!(catalog["unknownActionKey"], "preset.status.unknown");
@@ -1554,6 +1626,34 @@ mod tests {
         assert!(!text.contains("app-pass-1234"), "{text}");
         // 重新导入得到的是默认（空）WebDAV 设置，而不是被抹成了别的值。
         assert_eq!(load_config_file(path.to_string_lossy().into()).unwrap().settings.webdav, WebDav::default());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// 大模型的密钥单独加密存放，不会跟着导出的配置和诊断文件出去。用假密钥和临时目录。
+    #[cfg(windows)]
+    #[test]
+    fn exported_files_carry_no_llm_key() {
+        use mousetroke_core::llm::CUSTOM;
+        const KEY: &str = "sk-export-test-0123456789";
+        const HOST: &str = "llm-export-test.example.com";
+        let dir = std::env::temp_dir().join(format!("mousetroke-export-llm-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = LlmStore::default().with(Choice { vendor: CUSTOM.into(), model: "m".into(), url: format!("https://{HOST}/v1"), ..Default::default() }, KEY).ok().unwrap();
+        platform::llm::save_to(&dir.join("llm.dat"), &store).unwrap();
+        assert_eq!(platform::llm::load_from(&dir.join("llm.dat")).settings().ok().unwrap().key, KEY);
+        // 配置就在它旁边，动作也用到了大模型
+        let path = dir.join("config.json");
+        let mut config = Config::builtin();
+        config.scopes[0].bindings[0].action = serde_json::from_value(serde_json::json!({ "type": "preset", "id": "capture.llm", "params": { "task": "llm_table" } })).unwrap();
+        config.save(&path).unwrap();
+        let exported = dir.join("export.json");
+        export_config(exported.to_string_lossy().into(), Config::load(&path).unwrap()).unwrap();
+        let env = diagnostics::Env { version: "0".into(), os: "Windows".into(), arch: "x86_64".into(), engine_running: true, autostart: false, monitors: vec![] };
+        let report = diagnostics::render(&env, Config::load(&path).as_ref().map_err(String::as_str), "", "now");
+        for text in [std::fs::read_to_string(&exported).unwrap(), report] {
+            assert!(text.contains("capture.llm") || text.contains("Windows"));
+            assert!(!text.contains(KEY) && !text.contains(HOST), "{text}");
+        }
         std::fs::remove_dir_all(dir).unwrap();
     }
 

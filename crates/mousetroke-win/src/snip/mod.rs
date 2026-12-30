@@ -6,7 +6,7 @@
 //! `session` 状态与鼠标键盘，`edit` 标注画布与编辑，`render` 屏幕浮层，`draw` 用 SVG 画标注和工具条，
 //! `text` 文字排版与输入法，`capture` 抓屏，`output` 剪贴板、保存与识别文字，`pin` 钉图。
 
-mod capture;
+pub(crate) mod capture;
 mod draw;
 mod edit;
 mod output;
@@ -26,7 +26,7 @@ use text::*;
 use crate::labs::window::Dib;
 use mousetroke_core::i18n::{keys, t, tf};
 use mousetroke_core::ocr::OcrEngine;
-use mousetroke_core::presets::native::SnipSelection;
+use mousetroke_core::presets::native::{Ask, ReadPanel, SnipSelection};
 use mousetroke_core::snip::{self as model, Button, Caret, CaretMove, Grip, Handle, Mark, Marks, Nudge, PinView, Rect, Size, Tool, COLORS};
 use resvg::tiny_skia as sk;
 use std::cell::RefCell;
@@ -48,17 +48,25 @@ static LAST: Mutex<Option<Rect>> = Mutex::new(None);
 /// 手势范围当选区时的最小边长（物理像素），更小的按自己框选处理。
 const MIN_STROKE_SELECTION: i32 = 10;
 
+/// 选好区域后怎么处理图里的内容。
+pub(crate) enum Job {
+    /// 识别文字，显示在小面板里；`panel` 为空则直接复制。
+    Read { engine: OcrEngine, panel: Option<ReadPanel> },
+    /// 按要求交给大模型，显示在小面板里或直接复制。
+    Ask { ask: Ask, panel: bool },
+}
+
 /// 开始一次截图；已有截图会话时忽略。`stroke`：触发手势轨迹的外框。
-/// `ocr`：识别文字动作，复制改为用这个引擎识别文字。
+/// `job`：识别文字、交给大模型的动作，代替复制图片。
 /// `pin`：选好区域（或按手势范围）就直接钉在屏幕上，不显示工具条。
-pub(crate) fn start(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, ocr: Option<OcrEngine>, pin: bool) -> Result<(), String> {
+pub(crate) fn start(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, job: Option<Job>, pin: bool) -> Result<(), String> {
     if ACTIVE.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
     std::thread::Builder::new()
         .name("snip".into())
         .spawn(move || {
-            if let Err(e) = unsafe { run(folder, selection, stroke, ocr, pin) } {
+            if let Err(e) = unsafe { run(folder, selection, stroke, job, pin) } {
                 crate::log!("自定义截图失败：{e}");
                 mousetroke_engine::push_toast(tf(keys::SNIP_FAILED, &[("error", &e)]), 2400);
             }
@@ -77,33 +85,43 @@ fn remember(sel: Rect) {
     }
 }
 
-unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, ocr: Option<OcrEngine>, pin: bool) -> Result<(), String> {
+unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<Rect>, job: Option<Job>, pin: bool) -> Result<(), String> {
     let vr = Rect::new(GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
     if vr.is_empty() {
         return Err("Virtual screen is empty".into());
     }
+    // 识别文字、交给大模型时，上一次的结果面板不能截进来；普通截图和钉图不关，可能就是想截它
+    if job.is_some() {
+        crate::read::close_panel();
+    }
     let started = std::time::Instant::now();
     let (monitors, windows, shot) = (monitors(), visible_windows(), capture(vr)?);
-    let initial = stroke.filter(|_| selection != SnipSelection::Manual).and_then(|r| r.intersect(&vr)).filter(|r| r.w >= MIN_STROKE_SELECTION && r.h >= MIN_STROKE_SELECTION);
-    if selection != SnipSelection::Manual && initial.is_none() {
+    let manual = matches!(selection, SnipSelection::Manual | SnipSelection::ManualCopy);
+    let initial = stroke.filter(|_| !manual).and_then(|r| r.intersect(&vr)).filter(|r| r.w >= MIN_STROKE_SELECTION && r.h >= MIN_STROKE_SELECTION);
+    if !manual && initial.is_none() {
         crate::log!("自定义截图：手势范围太小（{stroke:?}），改为自己框选");
     }
     if let (SnipSelection::GestureCopy, Some(sel)) = (selection, initial) {
         if let Some(image) = draw::crop(&shot, vr.w, Rect::new(sel.x - vr.x, sel.y - vr.y, sel.w, sel.h)) {
-            match ocr {
+            crate::log!("自定义截图：按手势范围直接{} {}×{}", if pin { "钉住" } else if job.is_some() { "识别" } else { "复制" }, sel.w, sel.h);
+            match job {
                 _ if pin => pin::pin(image.clone(), image, (sel.x, sel.y)),
-                Some(engine) => output_text(&image, engine),
+                Some(job) => output_text(image, job, sel),
                 None => output(&image, None),
             }
             remember(sel);
         }
-        crate::log!("自定义截图：按手势范围直接{} {}×{}", if pin { "钉住" } else if ocr.is_some() { "识别" } else { "复制" }, sel.w, sel.h);
         return Ok(());
     }
     let hwnd = create_window(vr)?;
     let back = Dib::new(vr.w as u32, vr.h as u32).ok_or("Create screen buffer")?;
     crate::log!("自定义截图：{}×{}，{} 个显示器，{} 个窗口，抓屏 {} ms", vr.w, vr.h, monitors.len(), windows.len(), started.elapsed().as_millis());
-    SESSION.with(|s| *s.borrow_mut() = Some(Session::new(hwnd, vr, monitors, windows, shot, back, initial, folder, ocr, pin)));
+    let instant = match &job {
+        _ if pin => Some(Finish::Pin),
+        Some(Job::Ask { .. }) => Some(Finish::Ocr),
+        _ => (selection == SnipSelection::ManualCopy).then_some(Finish::Copy),
+    };
+    SESSION.with(|s| *s.borrow_mut() = Some(Session::new(hwnd, vr, monitors, windows, shot, back, initial, folder, job, instant)));
     with(|s| {
         if s.sel.is_none() {
             s.hover = s.pick(s.cursor);
@@ -134,9 +152,9 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
             break;
         }
         if finish == Finish::Ocr {
-            // 识别原图，不含标注
-            if let Some((image, sel)) = with(|s| s.original().zip(s.sel)).flatten() {
-                output_text(&image, with(|s| s.ocr).flatten().unwrap_or_default());
+            if let Some((image, sel)) = with(|s| s.to_read().zip(s.sel)).flatten() {
+                // 工具条上的“识别文字”：自动选引擎，直接复制
+                output_text(image, with(|s| s.job.take()).flatten().unwrap_or(Job::Read { engine: OcrEngine::Auto, panel: None }), sel);
                 remember(sel);
             }
             break;

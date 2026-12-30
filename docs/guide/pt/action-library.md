@@ -11,7 +11,7 @@ As ações predefinidas descrevem o que você quer fazer, como fechar uma aba ou
 ## Escolher uma ação
 
 1. Crie ou selecione um gesto e clique em **Escolher ação**, ou em **Trocar** em uma ação existente.
-2. Pesquise por nome, descrição, apelido ou escrita do atalho, como `ctrl+w` no Windows ou `cmd+w` / `⌘w` no Mac. A pesquisa abrange todas as categorias. Sem pesquisar, explore **Frequentes**, **Navegador**, **Edição**, **Texto**, **Janelas**, **Área de trabalho e sistema**, **Mídia**, **Abrir** ou **Mousetroke**.
+2. Pesquise por nome, descrição, apelido ou escrita do atalho, como `ctrl+w` no Windows ou `cmd+w` / `⌘w` no Mac. A pesquisa abrange todas as categorias. Sem pesquisar, explore **Frequentes**, **Navegador**, **Edição**, **Texto**, **Janelas**, **Área de trabalho e sistema**, **Capturas de tela**, **Mídia**, **Abrir** ou **Mousetroke**.
 3. Escolha um resultado. Ações com parâmetros abrem um formulário: digite texto, escolha um formato de data ou serviço de pesquisa, ou informe uma URL, um arquivo, uma pasta ou um aplicativo. Clique em **Usar esta ação** para confirmar. Ações indisponíveis ficam desativadas e informam a limitação da plataforma.
 4. Experimente o gesto fora das configurações. Se o nome do gesto estiver vazio, ele acompanha o nome da ação selecionada. Os itens de menu usam o mesmo seletor.
 
@@ -29,7 +29,7 @@ Ao abrir o seletor, o campo de pesquisa recebe o foco. Use as setas para cima e 
 
 ## Captura de tela, reconhecer texto e fixar na tela
 
-Estas três ações só estão disponíveis no Windows. “Captura de tela personalizada” congela a tela inteira; depois de selecionar uma área ou clicar em uma janela, você pode anotar, capturar cores e então copiar ou salvar como PNG. “Reconhecer texto” lê o texto de uma área e o copia. Nas duas ações, a “Seleção inicial” pode ser a área desenhada com um gesto: desenhe um círculo ou um retângulo e, ao soltar, o contorno dele passa a ser a seleção. Se a área for pequena demais, você mesmo faz a seleção. “Capturar e fixar na tela” fixa no lugar, por padrão, a área desenhada pelo gesto, sem abrir a tela de captura; se a área for pequena demais ou o acionamento não desenhar um traço, você mesmo faz a seleção. Também é possível definir a “Seleção inicial” como seleção manual: selecione uma área ou clique em uma janela, e ela é fixada ao soltar o mouse.
+Estas quatro ações só estão disponíveis no Windows. “Capturar e anotar” congela a tela inteira; depois de selecionar uma área ou clicar em uma janela, você pode anotar, capturar cores e então copiar ou salvar como PNG. “Capturar e reconhecer texto” lê o texto de uma área, e “Capturar e enviar à IA” envia a captura ao modelo que você configurou para explicar, resumir, traduzir ou extrair uma tabela. Todas podem usar a área desenhada com um gesto: desenhe um círculo ou um retângulo e, ao soltar, o contorno dele passa a ser a seleção. Se a área for pequena demais, você mesmo faz a seleção. No reconhecimento de texto também há “Ajustar antes”, e as três podem ser configuradas para você sempre selecionar. “Capturar e fixar na tela” fixa no lugar, por padrão, a área desenhada pelo gesto, sem abrir a tela de captura; se a área for pequena demais ou o acionamento não desenhar um traço, você mesmo faz a seleção, e ela é fixada ao soltar o mouse.
 
 Controles da tela de captura:
 
@@ -39,7 +39,7 @@ Controles da tela de captura:
 | Anotar | Escolha Retângulo, Elipse, Seta, Caneta, Marca-texto, Texto, Mosaico ou Desfoque na barra de ferramentas; segure Shift para desenhar um quadrado, um círculo ou uma seta em passos de 45°; a roda do mouse muda a espessura e a cor é escolhida no painel |
 | Modificar anotações | Sem ferramenta selecionada, clique em um retângulo, uma elipse ou uma seta para selecioná-lo; depois arraste, redimensione pelas alças, mude a cor e a espessura ou pressione Delete para excluir; com a ferramenta Texto, clique em um texto existente para continuar editando ou mantenha pressionado e arraste para movê-lo |
 | Desfazer, refazer | Ctrl+Z, Ctrl+Y |
-| Copiar | Enter, Ctrl+C ou clique duplo na seleção; a área de transferência recebe ao mesmo tempo um bitmap e um PNG. Quando a tela foi aberta pela ação “Reconhecer texto”, essas teclas reconhecem o texto |
+| Copiar | Enter, Ctrl+C ou clique duplo na seleção; a área de transferência recebe ao mesmo tempo um bitmap e um PNG. Quando a tela foi aberta pela ação “Capturar e reconhecer texto”, essas teclas reconhecem o texto |
 | Salvar | Ctrl+S para salvar como; Ctrl+Shift+S para salvar rapidamente na pasta definida na ação, ou em “Imagens\Mousetroke” se estiver vazia |
 | Reconhecer texto | Ctrl+T ou “Reconhecer texto” na barra de ferramentas |
 | Fixar na tela | F3 ou o alfinete da barra de ferramentas |
@@ -51,14 +51,23 @@ Mecanismos de “Reconhecer texto”:
 - **Automático**: usa o WeChat quando o componente de OCR do WeChat local está disponível e passa para o mecanismo integrado ao Windows se o reconhecimento do WeChat falhar.
 - **Integrado ao Windows**: usa o reconhecimento de texto do sistema, que exige o idioma correspondente instalado. Se faltar, adicione um idioma em Configurações do Windows, em “Hora e idioma > Idioma e região”.
 - **WeChat**: chama o componente de OCR do WeChat 4.x instalado neste computador. É preciso antes usar uma vez “Extrair texto” em uma imagem no WeChat para baixar o componente. O Mousetroke não inclui nenhum arquivo do WeChat; após uma atualização do WeChat, pode deixar de funcionar por um tempo, e então “Automático” passa para o mecanismo integrado ao Windows.
+- **Modelo de IA**: envia a captura ao serviço que você configurou. Só há envio se você escolher este mecanismo; “Automático” nunca o usa. A imagem é comprimida antes e, se você selecionou a área manualmente, é enviada a imagem com as anotações.
 
-O reconhecimento usa a imagem original, sem anotações. O resultado é organizado por linhas e copiado para a área de transferência, e a notificação mostra o início. Se nenhum texto for reconhecido ou o mecanismo não estiver disponível, a área de transferência não é alterada e só aparece uma notificação. Nem a imagem nem o texto reconhecido são gravados no registro.
+Por padrão, o resultado aparece em um pequeno painel ao lado da seleção, onde você pode selecionar texto, copiar, traduzir ou pesquisar. Com “Após reconhecer” em “Copiar direto”, ele vai para a área de transferência sem mostrar o painel; as ações de reconhecimento criadas antes desta versão continuam copiando direto. Quando o mecanismo é “Modelo de IA” e o modelo pode traduzir, ele é usado primeiro e a tradução fica no painel; caso contrário, o serviço de tradução escolhido abre no navegador. O WeChat e o Windows leem a imagem original, sem anotações. Se nenhum texto for encontrado ou o mecanismo não estiver disponível, a área de transferência não muda e só aparece um aviso. Nem a imagem nem o texto reconhecido são gravados no log.
 
 Uma imagem fixada permanece no local da captura e continua depois que a tela de captura é fechada; você pode fixar várias ao mesmo tempo. Arraste para mover, arraste uma borda ou um canto ou use a roda para ampliar ou reduzir, Ctrl+roda para mudar a opacidade, clique duplo ou Esc para fechar e Ctrl+C para copiar; o menu de contexto também oferece Salvar como, Reconhecer texto e Tamanho real. Para mostrar só uma parte da imagem, segure Shift ao arrastar uma borda ou um canto, ou escolha Ajustar área visível no menu de contexto e depois arraste; pressione Enter ou Esc ou clique fora da imagem para terminar. O original é mantido: arraste para fora para recuperá-lo ou escolha Mostrar imagem completa no menu de contexto. Copiar, Salvar como e Reconhecer texto usam só a parte visível.
 
+### Capturar e enviar à IA
+
+- **Configuração**: na primeira vez, escolha o provedor e o modelo, informe a chave de API e faça o teste para salvar. “Capturar e enviar à IA” e o reconhecimento de texto pelo modelo de IA compartilham essa configuração. A chave é salva criptografada neste PC e nunca é incluída nas configurações exportadas ou sincronizadas.
+- **O que fazer**: escolha explicar, resumir, traduzir, extrair uma tabela ou resolver, ou escreva com suas palavras em “Instruções”.
+- **Resultado**: o painel mostra uma miniatura da captura e depois a resposta. Clique na miniatura para ampliá-la no painel; outro clique ou Esc a reduz. O Markdown aparece formatado, e **Copiar** entrega o texto original do modelo; só uma tabela é copiada em um formato que pode ser colado no Excel. Não gostou? Clique em **Gerar de novo** ou escreva antes um pedido adicional. Veja os resultados anteriores com **‹ 2/3 ›** no canto superior direito; eles são descartados ao fechar o painel. Você pode arrastar o painel por qualquer área vazia, e ele fica onde você o deixar.
+- **Imagem**: é comprimida automaticamente antes do envio, com no máximo 2560 pixels no lado maior. O envio acontece assim que você termina de selecionar, sem etapa para anotar ou desfocar; por isso, não inclua conteúdo confidencial.
+- **Para onde vai**: a captura e o pedido vão direto para o provedor ou endereço que você configurou, sem passar por um servidor do Mousetroke. Com um serviço neste PC, como o Ollama, a captura vai apenas para ele; se você escolher um modelo na nuvem, o serviço a repassa. O custo e o uso dos dados seguem os termos do provedor; confira-os antes de enviar algo confidencial.
+
 ## Catálogo
 
-As tabelas abaixo são geradas a partir do registro e incluem todas as 117 entradas. ✓ indica que a ação está implementada naquela plataforma; a disponibilidade ainda depende do aplicativo, do hardware e das permissões necessárias.
+As tabelas abaixo são geradas a partir do registro e incluem todas as 118 entradas. ✓ indica que a ação está implementada naquela plataforma; a disponibilidade ainda depende do aplicativo, do hardware e das permissões necessárias.
 
 <!-- action-library:generated:start -->
 
@@ -148,12 +157,6 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 117 entra
 | Área de trabalho virtual seguinte<br>`desktop.next` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Menu Iniciar / Spotlight<br>`desktop.launcher` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Abrir gerenciador de arquivos<br>`desktop.files` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
-| Recorte<br>`capture.region` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
-| Capturar e salvar tela<br>`capture.screen` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
-| Ferramentas de captura e gravação<br>`capture.tool` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
-| Captura de tela personalizada<br>`capture.snip` | Selecione uma região ou clique em uma janela, anote ou capture cores e depois copie ou salve como PNG. | Seleção inicial (`selection`): Selecionar manualmente (`snip_manual`) / Área desenhada pelo gesto (ajustável) (`snip_gesture`) / Copiar direto a área desenhada pelo gesto (`snip_gesture_copy`); padrão: Selecionar manualmente<br>Pasta de salvamento rápido (Ctrl+Shift+S; vazio = “Imagens\Mousetroke”) (`folder`): opcional | ✓ | Esta ação só é compatível com Windows. |
-| Capturar e fixar na tela<br>`capture.pin` | Captura a área desenhada pelo gesto e a fixa no mesmo lugar da tela. Você também pode selecionar a área manualmente. | Seleção inicial (`selection`): Fixar direto a área desenhada pelo gesto (`pin_gesture`) / Selecionar manualmente (`snip_manual`); padrão: Fixar direto a área desenhada pelo gesto | ✓ | Esta ação só é compatível com Windows. |
-| Reconhecer texto<br>`capture.ocr` | Reconhece o texto em uma área da tela e o copia. Use a área desenhada pelo gesto ou selecione uma você mesmo. | Seleção inicial (`selection`): Reconhecer direto a área desenhada pelo gesto (`ocr_gesture`) / Área desenhada pelo gesto (ajustável) (`snip_gesture`) / Selecionar manualmente (`snip_manual`); padrão: Reconhecer direto a área desenhada pelo gesto<br>Mecanismo de OCR (`engine`): Automático (WeChat quando disponível) (`ocr_auto`) / Integrado ao Windows (`ocr_system`) / WeChat (usa o componente de OCR do WeChat instalado) (`ocr_wechat`); padrão: Automático (WeChat quando disponível) | ✓ | Esta ação só é compatível com Windows. |
 | Histórico da área de transferência<br>`desktop.clipboard_history` | Abrir o histórico da área de transferência. | — | ✓ | Esta ação só é compatível com Windows. |
 | Emojis e símbolos<br>`desktop.emoji` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Central de notificações<br>`desktop.notifications` | Abrir a Central de Notificações. | — | ✓ | Esta ação só é compatível com Windows. |
@@ -164,6 +167,18 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 117 entra
 | Calculadora<br>`system.calculator` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Desligar tela<br>`system.display_off` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Suspender<br>`system.sleep` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
+
+### Capturas de tela
+
+| Ação / ID | Função e onde usar | Parâmetros | Windows | Mac |
+|---|---|---|---|---|
+| Capturar e anotar<br>`capture.snip` | Selecione uma área ou janela, desenhe, desfoque ou capture cores e depois copie ou salve. | Área a capturar (`selection`): Selecionar (`snip_manual`) / Área do gesto (`snip_gesture`); padrão: Selecionar<br>Após capturar (`result`): Anotar (`snip_edit`) / Copiar direto (`snip_copy`); padrão: Anotar<br>Pasta de salvamento rápido (`folder`): opcional; somente se Após capturar for Anotar | ✓ | Esta ação só é compatível com Windows. |
+| Capturar e fixar na tela<br>`capture.pin` | A imagem capturada fica à frente das janelas para você consultar. | Área a capturar (`selection`): Área do gesto (`pin_gesture`) / Selecionar (`snip_manual`); padrão: Área do gesto | ✓ | Esta ação só é compatível com Windows. |
+| Capturar e reconhecer texto<br>`capture.ocr` | Lê o texto de imagens e vídeos para copiar, traduzir ou pesquisar. | Área a ler (`selection`): Área do gesto (`ocr_gesture`) / Ajustar antes (`snip_gesture`) / Selecionar (`snip_manual`); padrão: Área do gesto<br>Após reconhecer (`result`): Mostrar painel (`ocr_panel`) / Copiar direto (`ocr_copy`); padrão: Mostrar painel<br>Mecanismo de OCR (`engine`): Automático (`ocr_auto`) / WeChat (`ocr_wechat`) / Integrado ao Windows (`ocr_system`) / Modelo de IA (`ocr_llm`); padrão: Automático<br>Serviço de tradução (`service`): Google Tradutor (`google`) / DeepL (`deepl`) / Tradutor do Bing (`bing`); padrão: Google Tradutor; somente se Após reconhecer for Mostrar painel<br>Idioma de destino (`target_language`): Seguir idioma da interface (`ui`) / 简体中文 (`zh-CN`) / 繁體中文 (`zh-TW`) / English (`en-US`) / español (`es-ES`) / Français (`fr-FR`) / Deutsch (`de-DE`) / 日本語 (`ja-JP`) / Português (Brasil) (`pt-BR`) / Русский (`ru-RU`) / Italiano (`it-IT`) / 한국어 (`ko-KR`); padrão: Seguir idioma da interface; somente se Após reconhecer for Mostrar painel<br>Mecanismo de busca (`search_engine`): Bing (`bing`) / Google (`google`) / Baidu (`baidu`) / DuckDuckGo (`duckduckgo`); Baidu na interface em chinês simplificado; Google nos demais idiomas; somente se Após reconhecer for Mostrar painel | ✓ | Esta ação só é compatível com Windows. |
+| Capturar e enviar à IA<br>`capture.llm` | Um modelo de IA explica, resume, traduz ou extrai uma tabela. | O que fazer (`task`): Explicar (`llm_explain`) / Resumir (`llm_summarize`) / Traduzir (`llm_translate`) / Extrair tabela (`llm_table`) / Resolver (`llm_solve`); padrão: Explicar<br>Instruções (`prompt`): opcional<br>Área a capturar (`selection`): Área do gesto (`snip_gesture`) / Selecionar (`snip_manual`); padrão: Área do gesto<br>Ao concluir (`result`): Mostrar painel (`ocr_panel`) / Copiar direto (`ocr_copy`); padrão: Mostrar painel | ✓ | Esta ação só é compatível com Windows. |
+| Captura do sistema<br>`capture.region` | Selecione uma área com a ferramenta do sistema. | — | ✓ | ✓ |
+| Captura do sistema em tela cheia<br>`capture.screen` | Salva a tela inteira como imagem, sem selecionar nada. | — | ✓ | ✓ |
+| Abrir a ferramenta de captura do sistema<br>`capture.tool` | Para capturas com atraso e gravação de tela. | — | ✓<br>A gravação requer o Windows 11. | ✓ |
 
 ### Mídia
 

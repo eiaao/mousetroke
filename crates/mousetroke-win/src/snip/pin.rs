@@ -251,7 +251,7 @@ unsafe fn menu(hwnd: HWND, (x, y): (i32, i32)) {
         }
         OCR => {
             if let Some(original) = visible(true) {
-                output_text(&original, OcrEngine::Auto);
+                output_text(original, Job::Read { engine: OcrEngine::Auto, panel: None }, Rect::default());
             }
         }
         ACTUAL => apply(hwnd, view.zoom_at(&window_rect(hwnd), 1.0, (x, y))),

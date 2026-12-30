@@ -14,7 +14,7 @@ const PENDING: &[&str] = &[];
 
 #[test]
 fn registry_is_complete_localized_and_has_valid_defaults() {
-    assert_eq!(REGISTRY.len(), 117);
+    assert_eq!(REGISTRY.len(), 118);
     assert_eq!(REGISTRY.iter().map(|p| p.id).collect::<BTreeSet<_>>().len(), REGISTRY.len());
     let mut categories = BTreeMap::new();
     for preset in REGISTRY {
@@ -22,7 +22,7 @@ fn registry_is_complete_localized_and_has_valid_defaults() {
     }
     assert_eq!(categories, BTreeMap::from([
         ("browser".into(), 17), ("edit".into(), 18), ("text".into(), 6), ("window".into(), 14),
-        ("desktop".into(), 23), ("media".into(), 19), ("open".into(), 4), ("fun".into(), 9), ("mousetroke".into(), 7),
+        ("desktop".into(), 17), ("capture".into(), 7), ("media".into(), 19), ("open".into(), 4), ("fun".into(), 9), ("mousetroke".into(), 7),
     ]));
     for (tag, lang) in LANGS {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../i18n").join(format!("{tag}.json"));
@@ -117,9 +117,9 @@ fn layout_excludes_both_shells_without_blocking_normal_app_windows() {
 #[test]
 fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
     for (platform, implemented, unsupported) in [
-        (Platform::Windows, 115, vec!["app.hide", "system.force_quit_dialog"]),
+        (Platform::Windows, 116, vec!["app.hide", "system.force_quit_dialog"]),
         (Platform::Macos, 102, vec![
-            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications", "capture.snip", "capture.pin", "capture.ocr",
+            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications", "capture.snip", "capture.pin", "capture.ocr", "capture.llm",
             // 悬浮按钮暂只支持 Windows（#215）
             "mousetroke.floater_toggle", "mousetroke.floater_show", "mousetroke.floater_hide",
             // 程序音量、显示器对比度没有公开接口
@@ -370,6 +370,76 @@ fn level_changes_clamp_and_mute_by_level_restores_the_remembered_volume() {
     // 静音期间手动调高了：再按一次是静音并记下新值
     assert_eq!(LevelChange::toggle_by_level(40, &mut remembered, 50), 0);
     assert_eq!(remembered, Some(40));
+}
+
+fn capture(id: &str, params: serde_json::Value) -> mousetroke_core::presets::native::NativeAction {
+    // 按配置里保存的样子读进来，旧写法在这里换成新的
+    let Action::Preset { id, params } = serde_json::from_value(json!({"type": "preset", "id": id, "params": params})).unwrap() else { panic!() };
+    match resolve(&id, Platform::Windows, &params, Lang::ZhCn).unwrap() {
+        PreparedAction::Native(action) => action,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// 已发布的“识别文字”“自定义截图”行为不变；试用版的“圈出文字”并进“识别文字”，设置都留着。
+#[test]
+fn saved_capture_actions_keep_working_after_the_merge() {
+    use mousetroke_core::ocr::OcrEngine;
+    use mousetroke_core::presets::native::{NativeAction, ReadPanel, SnipSelection::*};
+    for (params, engine, selection) in [
+        (json!({}), OcrEngine::Auto, GestureCopy),
+        (json!({"selection":"ocr_gesture","engine":"ocr_wechat"}), OcrEngine::WeChat, GestureCopy),
+        (json!({"selection":"snip_gesture","engine":"ocr_system"}), OcrEngine::System, Gesture),
+        (json!({"selection":"snip_manual"}), OcrEngine::Auto, Manual),
+    ] {
+        assert_eq!(capture("capture.ocr", params), NativeAction::Ocr { engine, selection, panel: None });
+    }
+    for (params, folder, selection) in [
+        (json!({}), None, Manual),
+        (json!({"selection":"snip_manual","folder":"D:\\shots"}), Some("D:\\shots".to_string()), Manual),
+        (json!({"selection":"snip_gesture"}), None, Gesture),
+        (json!({"selection":"snip_gesture_copy"}), None, GestureCopy),
+    ] {
+        assert_eq!(capture("capture.snip", params), NativeAction::Snip { folder, selection });
+    }
+    let url = |id: &str, params: serde_json::Value| match expand(id, Platform::Windows, params.as_object().unwrap(), Lang::ZhCn).unwrap() {
+        Action::OpenUrl { url_template, .. } => url_template,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(capture("capture.read", json!({})), NativeAction::Ocr {
+        engine: OcrEngine::Auto,
+        selection: GestureCopy,
+        panel: Some(ReadPanel { translate_url: url("text.translate", json!({})), search_url: url("text.search", json!({})), language: Lang::ZhCn }),
+    });
+    assert_eq!(capture("capture.read", json!({"engine":"ocr_llm","service":"deepl","target_language":"ja-JP","search_engine":"bing"})), NativeAction::Ocr {
+        engine: OcrEngine::Llm,
+        selection: GestureCopy,
+        panel: Some(ReadPanel { translate_url: url("text.translate", json!({"service":"deepl","target_language":"ja-JP"})), search_url: url("text.search", json!({"engine":"bing"})), language: Lang::JaJp }),
+    });
+}
+
+/// 截取哪里、截取后做什么可以任意组合。
+#[test]
+fn screenshot_area_and_result_combine_freely() {
+    use mousetroke_core::presets::native::{NativeAction, SnipSelection::*};
+    for (selection, result, expected) in [("snip_manual", "snip_edit", Manual), ("snip_manual", "snip_copy", ManualCopy), ("snip_gesture", "snip_edit", Gesture), ("snip_gesture", "snip_copy", GestureCopy)] {
+        assert_eq!(capture("capture.snip", json!({"selection": selection, "result": result})), NativeAction::Snip { folder: None, selection: expected });
+    }
+}
+
+/// 没改过的常用要求跟随界面语言；改过的用保存的文字，并显示为“自定义”。
+#[test]
+fn ask_uses_the_default_request_until_the_user_writes_one() {
+    use mousetroke_core::presets::native::NativeAction;
+    let ask = |params: serde_json::Value, lang| match resolve("capture.llm", Platform::Windows, params.as_object().unwrap(), lang).unwrap() {
+        PreparedAction::Native(NativeAction::Ask { ask, panel, .. }) => (ask.name, ask.prompt, panel),
+        other => panic!("{other:?}"),
+    };
+    let (name, prompt, panel) = ask(json!({"task":"llm_table"}), Lang::ZhCn);
+    assert!(name == "提取表格" && prompt.contains("制表符") && panel);
+    let (name, prompt, _) = ask(json!({"task":"llm_table"}), Lang::EnUs);
+    assert!(name == "Extract table" && prompt.contains("tab-separated"));
+    assert_eq!(ask(json!({"task":"llm_table","prompt":" 只列金额 ","result":"ocr_copy"}), Lang::ZhCn), ("自定义".into(), "只列金额".into(), false));
 }
 
 /// 不带参数的 `capture.pin` 按手势范围直接钉。

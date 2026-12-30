@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { Action, ActionPreset } from "../types";
 import {
   ADVANCED_PICKS,
@@ -15,8 +15,10 @@ import {
   openPresets,
   pickerNav,
   presetParamValues,
+  presetParamDisplay,
+  baseDescription,
+  defaultPrompt,
   presetParamRequired,
-  presetPickResult,
   presetPlatformStatus,
   presetStatusReason,
   rememberCategory,
@@ -24,16 +26,18 @@ import {
   type PickerCategory,
 } from "../actions";
 import { defaultAction } from "../gesture";
-import { currentLang, t, type MsgKey } from "../i18n";
+import { currentLang, displayName, t, type MsgKey } from "../i18n";
 import { api, errText, type Msg } from "../api";
 import { LaunchAppPicker, Modal } from "./Dialogs";
-import { has } from "../platform";
+import { Combo } from "./Combo";
+import { LlmEngine, LlmRow } from "./LlmDialog";
+import { currentPlatform, has } from "../platform";
 import { Caps, KeysInput } from "./KeysInput";
 import { QuickIcon } from "./Icons";
 
 /**
  * 动作选择器：按"我想做什么"选动作。搜索框自动聚焦；
- * 上下键移动、回车确认、Esc 关闭；带参数的动作在面板下方展开参数表单。
+ * 上下键移动、回车确认、Esc 关闭。三栏大小固定：分类、动作列表、当前动作的说明和配置。
  */
 export function ActionPicker({
   current,
@@ -46,7 +50,7 @@ export function ActionPicker({
   current?: Action;
   /** 弹出菜单里不能再嵌套弹出菜单（depth > 0 时"高级"隐藏 menu）。 */
   depth?: number;
-  /** 打开时直接展开某个带参数动作的表单（测试与"更换"流程用）。 */
+  /** 打开时选中某个动作，并把焦点放进它的配置（"更换"流程用）。 */
   initialId?: string;
   onPick: (a: Action) => void;
   onClose: () => void;
@@ -55,15 +59,17 @@ export function ActionPicker({
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<PickerCategory>(initial.category);
   const [active, setActive] = useState(initial.active);
-  const [formId, setFormId] = useState<string | null>(initialId && initial.preset?.params.length ? initial.preset.id : null);
-  const [values, setValues] = useState<Record<string, string>>(() => initial.preset ? presetParamValues(initial.preset, current) : {});
+  /** 列表上面那排按钮打开的配置：发送快捷键，或某个“打开”动作；为空时右栏显示列表里选中的动作。 */
+  const [quick, setQuick] = useState<string | null>(null);
+  /** 各动作改过的参数，换到别的动作再回来还在。 */
+  const [edits, setEdits] = useState<Record<string, Record<string, string>>>({});
   const [announce, setAnnounce] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   /** 必填提示等用户改过参数或按回车确认之后再显示，刚打开时不报错。 */
   const [tried, setTried] = useState(false);
   /** 「发送快捷键」：就地录制一个组合键，选用后即按键序列动作。 */
-  const [customOpen, setCustomOpen] = useState(false);
+  const customOpen = quick === SEND_KEYS;
   const [customKeys, setCustomKeys] = useState<string>(() => {
     const keys = current?.type === "key_sequence" ? current.keys : undefined;
     return typeof keys === "string" ? keys : "";
@@ -82,13 +88,18 @@ export function ActionPicker({
   const searching = q.trim() !== "";
   const advancedVisible = searching
     ? advanced.filter((a) => matchAdvancedPick(a.nameKey, a.descKey, q))
-    : advanced;
+    : cat === "advanced" ? advanced : [];
   const rowCount = presets.length + advancedVisible.length;
   const selectable = useMemo(() => {
     return [...presets.map((p) => presetPlatformStatus(p) === "implemented"), ...advancedVisible.map(() => true)];
   }, [presets, advancedVisible]);
   const activeRow = Math.min(active, Math.max(0, rowCount - 1));
-  const formPreset = formId ? findPreset(formId) : undefined;
+  const quickPreset = quick && !customOpen ? findPreset(quick) : undefined;
+  const shownPreset = customOpen ? undefined : quickPreset ?? presets[activeRow];
+  const shownAdvanced = quick ? undefined : advancedVisible[activeRow - presets.length];
+  const blocked = shownPreset && presetPlatformStatus(shownPreset) !== "implemented" ? shownPreset : undefined;
+  const formPreset = shownPreset && !blocked && shownPreset.params.length ? shownPreset : undefined;
+  const values = shownPreset ? edits[shownPreset.id] ?? presetParamValues(shownPreset, current) : {};
   const missing = formPreset ? missingRequiredParams(formPreset, values) : [];
 
   const invalidateValidation = () => {
@@ -96,22 +107,21 @@ export function ActionPicker({
     setSubmitting(false);
     setFormError("");
   };
-  const closeForm = () => {
+  /** 换右栏显示的内容：`id` 是上面那排按钮打开的配置，为空则回到列表里选中的动作。 */
+  const show = (id: string | null) => {
     invalidateValidation();
-    setFormId(null);
-    setValues({});
+    setQuick(id);
     setTried(false);
-    setCustomOpen(false);
     setCustomError("");
   };
+  const opened = (name: string) => setAnnounce(t("ui.actpick.form_opened", { name }));
   // 「打开」类：和发送快捷键并排固定一行；「打开」分类本身已经列出，搜索时按搜索结果走
   const quickOpen = openPresets();
   const openVisible = !searching && cat !== "open" && quickOpen.length > 0;
   const customVisible = !searching || matchAdvancedPick("ui.actpick.send_keys", "ui.actpick.send_keys_desc", q) || matchAdvancedPick("action.key_sequence", "ui.actpick.adv_key_sequence", q);
   const openCustom = () => {
-    closeForm();
-    setCustomOpen(true);
-    setAnnounce(t("ui.actpick.form_opened", { name: t("ui.actpick.send_keys") }));
+    show(SEND_KEYS);
+    opened(t("ui.actpick.send_keys"));
   };
   const applyCustom = async () => {
     const keys = customKeys.trim();
@@ -134,31 +144,20 @@ export function ActionPicker({
     return () => { submission.current = null; };
   }, []);
 
-  // 换分类或改搜索词时回到第一行，收起参数表单（跳过首次挂载）
+  // 换分类或改搜索词时回到第一行（跳过首次挂载）
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
       return;
     }
     setActive(0);
-    closeForm();
+    show(null);
   }, [cat, q]);
 
   // 高亮行滚动到可见
   useEffect(() => {
     listRef.current?.querySelector(`#actpick-opt-${activeRow}`)?.scrollIntoView({ block: "nearest" });
   }, [activeRow, cat, q]);
-
-  const openForm = (p: ActionPreset) => {
-    invalidateValidation();
-    setCustomOpen(false);
-    setCustomError("");
-    setTried(false);
-    const base = presetParamValues(p, current);
-    setFormId(p.id);
-    setValues(base);
-    setAnnounce(t("ui.actpick.form_opened", { name: presetName(p) }));
-  };
 
   const announceBlocked = (p: ActionPreset) => {
     const reason = presetStatusReason(p);
@@ -198,48 +197,44 @@ export function ActionPicker({
     onPick({ type: "preset", id: p.id, ...(p.params.length ? { params } : {}) });
   };
 
-  /** 确认一行：无参数的动作直接选中；带参数的展开表单，再按一次回车/点"选用"确认。 */
+  /** 点一行：无参数的动作直接选中，其他的在右栏显示配置。 */
   const activate = (index: number) => {
     setActive(index);
-    if (index < presets.length) {
-      const p = presets[index];
-      switch (presetPickResult(p, formId === p.id, values)) {
-        case "pick":
-          if (formId) closeForm();
-          applyForm(p);
-          break;
-        case "form":
-          openForm(p);
-          break;
-        case "apply-form":
-          applyForm(p);
-          break;
-        case "invalid":
-          setFormId(p.id);
-          applyForm(p);
-          break;
-        case "blocked":
-          announceBlocked(p);
-          break;
-      }
-    } else {
-      const adv = advancedVisible[index - presets.length];
-      if (adv) { invalidateValidation(); onPick(defaultAction(adv.type)); }
-    }
+    show(null);
+    const p = presets[index];
+    if (!p) return pickAdvanced(index);
+    if (presetPlatformStatus(p) !== "implemented") return announceBlocked(p);
+    if (!p.params.length) return void applyForm(p);
+    opened(presetName(p));
+    // 有必填的空着，直接放好光标
+    setFocusMissing((n) => n + 1);
+  };
+  const pickAdvanced = (index: number) => {
+    const adv = advancedVisible[index - presets.length];
+    if (adv) { invalidateValidation(); onPick(defaultAction(adv.type)); }
+  };
+  const confirm = () => {
+    if (customOpen) void applyCustom();
+    else if (blocked) announceBlocked(blocked);
+    else if (shownPreset) void applyForm(shownPreset);
+    else pickAdvanced(activeRow);
+  };
+  /** Esc：先收起上面那排按钮打开的配置，或从右栏回到搜索框；都没有才关闭窗口。 */
+  const back = () => {
+    if (!quick && !(document.activeElement as HTMLElement | null)?.closest(".act-pane")) return false;
+    show(null);
+    searchRef.current?.focus();
+    return true;
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // 输入法选词时的按键不归这里管
+    if (e.nativeEvent.isComposing) return;
     const target = e.target as HTMLElement;
     const inForm = !!target.closest(".act-form");
     if (e.key === "Escape") {
       e.stopPropagation();
-      // 有展开的表单时先收起表单并把焦点回到搜索框；没有表单时才关闭
-      if (formId || customOpen) {
-        closeForm();
-        searchRef.current?.focus();
-      } else {
-        closePicker();
-      }
+      if (!back()) closePicker();
       return;
     }
     if (e.key === "Enter") {
@@ -266,62 +261,63 @@ export function ActionPicker({
         }
         return;
       }
-      // 搜索框/列表区域的回车：表单打开时提交表单（避免误选高亮行），否则激活高亮行
-      if (target === searchRef.current || target === listRef.current) {
+      // 搜索框、列表里的回车：选用右栏正在显示的动作
+      if (target === searchRef.current || target.closest(".act-list")) {
         e.preventDefault();
-        if (formPreset) applyForm(formPreset);
-        else activate(activeRow);
+        confirm();
       }
       return;
     }
-    // 参数表单内的多行文字框里上下键是编辑文本；choice 的 radiogroup 用左右键切换
-    if (inForm && (target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.closest("[role=radiogroup]"))) return;
     if (target !== searchRef.current && target !== listRef.current && !target.closest(".act-list")) return;
     const next = pickerNav(activeRow, rowCount, e.key, selectable);
     if (next !== null && next !== activeRow) {
       e.preventDefault();
+      show(null);
       setActive(next);
       setAnnounce("");
     }
   };
 
-  // 打开参数表单后聚焦表单里的第一个输入
+  // “更换”和上面那排按钮：焦点放进配置的第一个输入
   useEffect(() => {
-    if (formId) bodyRef.current?.querySelector<HTMLElement>('.act-form [data-param]:not([role="radio"]), .act-form [role="radio"][aria-checked="true"]')?.focus();
-  }, [formId]);
+    if (initialId || (quick && !customOpen)) bodyRef.current?.querySelector<HTMLElement>('.act-pane [data-param]:not([role="radio"]), .act-pane [role="radio"][aria-checked="true"]')?.focus();
+  }, [quick]);
+  const [focusMissing, setFocusMissing] = useState(0);
+  useEffect(() => {
+    if (focusMissing && missing.length) bodyRef.current?.querySelector<HTMLElement>(`[data-param="${missing[0]}"]`)?.focus();
+  }, [focusMissing]);
 
-  const presetForm = (
-    <>
-      {formError && <p className="field-error" role="alert">{formError}</p>}
-      {formPreset && (
-
-          <div className="act-form">
-            {visibleParams(formPreset, values).map((param) => (
-              <ParamField
-                key={param.name}
-                param={param}
-                value={values[param.name] ?? ""}
-                showRequired={tried}
-                onChange={(v) => { invalidateValidation(); setTried(true); setValues((old) => ({ ...old, [param.name]: v })); }}
-              />
-            ))}
-            <div className="act-form-foot">
-              {tried && missing.length > 0 && <span className="field-error">{t("ui.actpick.fill_required")}</span>}
-              <button type="button" className="btn primary small" disabled={submitting || missing.length > 0} onClick={() => applyForm(formPreset)}>
-                {t("ui.actpick.apply")}
-              </button>
-            </div>
-          </div>
-      )}
-    </>
-  );
+  const isOn = (index: number) => !quick && index === activeRow;
+  const heading = customOpen ? t("ui.actpick.send_keys") : shownPreset ? presetName(shownPreset) : shownAdvanced ? t(shownAdvanced.nameKey) : "";
+  const description = customOpen ? t("ui.actpick.send_keys_desc") : shownPreset ? presetDescription(shownPreset) : shownAdvanced ? t(shownAdvanced.descKey) : "";
+  const blockedReason = blocked && presetStatusReason(blocked);
+  const confirmDisabled = customOpen ? !customKeys.trim() : submitting || missing.length > 0 || !!blocked || !(shownPreset || shownAdvanced);
+  // “截图”分类：每行写一句区别，按谁做的分两组
+  const explained = cat === "capture" && !searching;
+  const own = (p: ActionPreset) => { const impl = p[currentPlatform()]; return impl.status === "implemented" && impl.value.type === "native"; };
+  const grouped = explained && presets.some(own);
+  const change = (patch: Record<string, string>) => {
+    if (!formPreset) return;
+    invalidateValidation();
+    setTried(true);
+    setEdits((old) => ({ ...old, [formPreset.id]: { ...values, ...old[formPreset.id], ...patch } }));
+  };
+  const field = (param: ActionPreset["params"][number]) => {
+    if (param.kind.type === "prompt") return <PromptField key={param.name} param={param} task={formPreset!.params.find((p) => p.name === "task")!} values={values} showRequired={tried} onChange={change} />;
+    // 和“具体要求”画在一起
+    if (param.name === "task" && formPreset!.params.some((p) => p.kind.type === "prompt")) return null;
+    return <ParamField key={param.name} param={param} value={values[param.name] ?? ""} showRequired={tried} onChange={(v) => change({ [param.name]: v })} />;
+  };
+  const params = formPreset ? visibleParams(formPreset, values) : [];
+  const folded = params.filter((param) => FOLDED[formPreset!.id]?.names.includes(param.name));
 
   return (
-    <Modal title={t("ui.actpick.title")} onClose={closePicker} wide onEscape={() => {
-      if (!formId && !customOpen) return false;
-      closeForm(); searchRef.current?.focus(); return true;
-    }}>
-      <div ref={bodyRef} className="modal-body act-pick" onKeyDown={onKeyDown}>
+    <Modal
+      title={t("ui.actpick.title")}
+      onClose={closePicker}
+      className="act-modal"
+      onEscape={back}
+      head={
         <input
           ref={searchRef}
           className="search"
@@ -334,13 +330,18 @@ export function ActionPicker({
           placeholder={t("ui.actpick.search_ph")}
           value={q}
           onChange={(e) => { invalidateValidation(); setQ(e.target.value); }}
+          onKeyDown={onKeyDown}
         />
-        <div className="act-cats" aria-label={t("ui.actpick.cat_aria")}>
+      }
+    >
+      <div ref={bodyRef} className="act-pick" onKeyDown={onKeyDown}>
+        <div className="act-cats" role="group" aria-label={t("ui.actpick.cat_aria")}>
           {CATEGORY_ORDER.filter((c) => c !== "fun" || has("fun")).map((c) => (
             <button
               key={c}
               type="button"
               aria-pressed={!searching && cat === c}
+              data-label={t(categoryKey(c))}
               className={`act-cat ${!searching && cat === c ? "on" : ""}`}
               onClick={() => { invalidateValidation(); setQ(""); setCat(c); rememberCategory(c); }}
             >
@@ -348,7 +349,7 @@ export function ActionPicker({
             </button>
           ))}
         </div>
-        {(customVisible || openVisible) && (
+        <div className="act-mid">
           <div className="act-quick">
             {customVisible && (
               <button
@@ -356,78 +357,95 @@ export function ActionPicker({
                 className={`act-quick-btn act-custom-head ${customOpen ? "on" : ""}`}
                 aria-pressed={customOpen}
                 title={t("ui.actpick.send_keys_desc")}
-                onClick={() => (customOpen ? closeForm() : openCustom())}
+                onClick={() => (customOpen ? show(null) : openCustom())}
               >
                 <QuickIcon kind="keys" />{t("ui.actpick.send_keys")}
               </button>
             )}
-            {openVisible && <span className="act-quick-label muted" aria-hidden>{t("preset.category.open")}</span>}
             {openVisible && quickOpen.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                className={`act-quick-btn ${formId === p.id ? "on" : ""}`}
-                aria-pressed={formId === p.id}
+                className={`act-quick-btn ${quick === p.id ? "on" : ""}`}
+                aria-pressed={quick === p.id}
                 disabled={presetPlatformStatus(p) !== "implemented"}
                 title={presetName(p)}
-                onClick={() => (formId === p.id ? closeForm() : openForm(p))}
+                onClick={() => { if (quick === p.id) return show(null); show(p.id); opened(presetName(p)); }}
               >
-                <QuickIcon kind={p.id.slice("open.".length) as "app" | "file" | "folder" | "website"} />
                 {t(`ui.actpick.${p.id.replace(".", "_")}` as MsgKey)}
               </button>
             ))}
+            <span className="act-search-hint muted" aria-live="polite">{searching && t("ui.actpick.search_all_cats")}</span>
           </div>
-        )}
-        <p className="act-search-hint muted" aria-live="polite">{searching ? t("ui.actpick.search_all_cats") : "\u00a0"}</p>
-        <ul ref={listRef} id="actpick-list" className="act-list" role="listbox" tabIndex={0} aria-label={t("ui.actpick.list_aria")}>
-          {presets.map((p, i) => {
-            const status = presetPlatformStatus(p);
-            const reason = presetStatusReason(p);
-            const active = i === activeRow;
-            return (
-              <li key={p.id} id={`actpick-opt-${i}`} className={active ? "on" : ""} role="option" aria-selected={active} onMouseMove={() => setActive(i)}>
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  disabled={status !== "implemented"}
-                  title={presetDescription(p)}
-                  onClick={() => activate(i)}
-                >
-                  <span className="act-name">{presetName(p)}{p.params.length ? "…" : ""}</span>
-                  <span className="act-desc">
-                    {status === "pending" ? t("ui.actpick.soon") : reason ? t(reason) : presetKeys(p) ? <Caps keys={presetKeys(p)!} compact /> : null}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-          {advancedVisible.length > 0 && <li className="act-group" role="presentation">{t("ui.actpick.cat_advanced")}</li>}
-          {advancedVisible.map((a, j) => {
-            const i = presets.length + j;
-            const active = i === activeRow;
-            return (
-              <li key={a.type} id={`actpick-opt-${i}`} className={active ? "on" : ""} role="option" aria-selected={active} onMouseMove={() => setActive(i)}>
-                <button type="button" tabIndex={-1} onClick={() => activate(i)}>
-                  <span className="act-name">{t(a.nameKey)}</span>
-                  <span className="act-desc">{t(a.descKey)}</span>
-                </button>
-              </li>
-            );
-          })}
-          {rowCount === 0 && !customVisible && <li className="muted act-none">{t("ui.actpick.no_match")}</li>}
-        </ul>
-        <p className="act-detail muted">{presets[activeRow] ? presetDescription(presets[activeRow]) : "\u00a0"}</p>
-        {customOpen && (
-          <div className="act-form act-custom-form">
-            <KeysInput single value={customKeys} onChange={(v) => { setCustomKeys(v); setCustomError(""); }} />
-            {customError && <p className="field-error" role="alert">{customError}</p>}
-            <div className="act-form-foot">
-              <span className="muted">{t("ui.actpick.send_keys_hint")}</span>
-              <button type="button" className="btn primary small" disabled={!customKeys.trim()} onClick={() => void applyCustom()}>{t("ui.actpick.apply")}</button>
-            </div>
+          <ul ref={listRef} id="actpick-list" className="act-list" role="listbox" tabIndex={0} aria-label={t("ui.actpick.list_aria")}>
+            {presets.map((p, i) => {
+              const status = presetPlatformStatus(p);
+              const reason = presetStatusReason(p);
+              const head = grouped && (i === 0 || own(p) !== own(presets[i - 1])) && <li className="act-group" role="presentation">{t(own(p) ? "ui.actpick.group_own" : "ui.actpick.group_system")}</li>;
+              return (
+                <Fragment key={p.id}>
+                {head}
+                <li id={`actpick-opt-${i}`} className={isOn(i) ? "on" : ""} role="option" aria-selected={isOn(i)}>
+                  <button type="button" tabIndex={-1} disabled={status !== "implemented"} onClick={() => activate(i)}>
+                    {explained
+                      ? <span className="act-text"><span className="act-name">{presetName(p)}</span><small>{difference(p)}</small></span>
+                      : <span className="act-name">{presetName(p)}{p.params.length ? "…" : ""}</span>}
+                    {status === "implemented" && presetKeys(p) && <Caps keys={presetKeys(p)!} compact />}
+                    {status !== "implemented" && <span className="act-desc">{status === "pending" ? t("ui.actpick.soon") : reason && t(reason)}</span>}
+                  </button>
+                </li>
+                </Fragment>
+              );
+            })}
+            {advancedVisible.length > 0 && searching && <li className="act-group" role="presentation">{t("ui.actpick.cat_advanced")}</li>}
+            {advancedVisible.map((a, j) => {
+              const i = presets.length + j;
+              return (
+                <li key={a.type} id={`actpick-opt-${i}`} className={isOn(i) ? "on" : ""} role="option" aria-selected={isOn(i)}>
+                  <button type="button" tabIndex={-1} onClick={() => activate(i)}>
+                    <span className="act-name">{t(a.nameKey)}</span>
+                  </button>
+                </li>
+              );
+            })}
+            {rowCount === 0 && !customVisible && <li className="muted act-none">{t("ui.actpick.no_match")}</li>}
+          </ul>
+        </div>
+        <section className={`act-pane ${customOpen || formPreset ? "act-form" : ""} ${customOpen ? "act-custom-form" : ""}`} aria-label={heading || undefined}>
+          <div className="act-pane-body">
+            {heading && <h3>{heading}</h3>}
+            {description && <p className="act-detail muted">{description}</p>}
+            {blocked && <p className="field-warn">{blockedReason ? t(blockedReason) : t("ui.actpick.soon")}</p>}
+            {customOpen && (
+              <div className="field">
+                <KeysInput single value={customKeys} onChange={(v) => { setCustomKeys(v); setCustomError(""); }} />
+                <p className="field-help">{t("ui.actpick.send_keys_hint")}</p>
+              </div>
+            )}
+            {params.filter((param) => !folded.includes(param)).map(field)}
+            {folded.length > 0 && (
+              <details className="act-more" key={formPreset!.id} onToggle={(e) => e.currentTarget.open && e.currentTarget.scrollIntoView({ block: "nearest" })}>
+                <summary>
+                  {t(FOLDED[formPreset!.id].label)}
+                  <span>{FOLDED[formPreset!.id].summary.map((name) => presetParamDisplay(formPreset!, name, values[name])).join(" · ")}</span>
+                </summary>
+                {folded.map((param) => (
+                  <Fragment key={param.name}>
+                    {field(param)}
+                    {param.name === "service" && values.engine === "ocr_llm" && <p className="field-help">{t("ui.actpick.llm_translates")}</p>}
+                  </Fragment>
+                ))}
+              </details>
+            )}
           </div>
-        )}
-        {presetForm}
+          <div className="act-form-foot">
+            {/* 出错写在按钮上面，不用滚动就能看到；缺项写在那个字段下面 */}
+            {customOpen && customError && <p className="field-error" role="alert">{customError}</p>}
+            {formError && <p className="field-error" role="alert">{formError}</p>}
+            <button type="button" className="btn" onClick={closePicker}>{t("common.cancel")}</button>
+            <button type="button" className="btn primary" disabled={confirmDisabled} onClick={confirm}>{t("ui.actpick.apply")}</button>
+          </div>
+        </section>
         <div aria-live="polite" className="sr-only">{announce}</div>
       </div>
     </Modal>
@@ -436,6 +454,85 @@ export function ActionPicker({
 
 function categoryKey(c: PickerCategory): MsgKey {
   return (c === "advanced" ? "ui.actpick.cat_advanced" : c === "common" ? "preset.category.common" : `preset.category.${c}`) as MsgKey;
+}
+
+/** 列表里名称下面的一句区别，不带句尾的句号。 */
+const difference = (p: ActionPreset) => baseDescription(p).replace(/[\u3002.]$/, "");
+
+/** “发送快捷键”的配置。 */
+const SEND_KEYS = "keys";
+
+/** 平时用不着改的参数收在一行里，右边显示当前值。 */
+const FOLDED: Record<string, { label: MsgKey; names: string[]; summary: string[] }> = {
+  "capture.ocr": { label: "ui.actpick.translate_search", names: ["service", "target_language", "search_engine"], summary: ["service", "search_engine"] },
+};
+
+/** 右栏里一排分段按钮、下拉框里一项文字能用的宽度。 */
+const SEGMENTED_WIDTH = 300;
+const COMBO_WIDTH = 250;
+
+/** 估算一段文字的宽度（12.5px 字号）：全角字约 13px，其他约 7px。 */
+const textWidth = (s: string) => Array.from(s).reduce((w, c) => w + (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/.test(c) ? 13 : 7), 0);
+
+/**
+ * 单选参数：有说明（词条 `<选项词条>_help`）的竖着排；三项以内、一排放得下的用分段按钮；
+ * 其余用可以输入匹配的下拉框，长得下拉框也放不下的句子才竖着排。
+ */
+function ChoiceInput({ param, choices, label, value, onChange }: { param: ActionPreset["params"][number]; choices: { value: string; label_key: string }[]; label: string; value: string; onChange: (v: string) => void }) {
+  const items = choices.map((c) => ({ value: c.value, label: t(c.label_key as MsgKey), help: displayName("", `${c.label_key}_help`) }));
+  const plain = !items.some((x) => x.help);
+  const segmented = plain && items.length <= 3 && items.reduce((w, x) => w + textWidth(x.label) + 16, 0) <= SEGMENTED_WIDTH;
+  if (plain && !segmented && items.every((x) => textWidth(x.label) <= COMBO_WIDTH)) {
+    return <Combo label={label} param={param.name} value={value} items={items.map((x) => ({ id: x.value, label: x.label }))} onPick={onChange} />;
+  }
+  const radio = (x: (typeof items)[number], body: React.ReactNode) => (
+    <button key={x.value} type="button" role="radio" aria-checked={value === x.value} tabIndex={value === x.value ? 0 : -1} className={value === x.value ? "on" : ""} data-param={param.name} onClick={() => onChange(x.value)}>{body}</button>
+  );
+  // 方向键换选项，焦点跟着走
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    const next = step && items[items.findIndex((x) => x.value === value) + step];
+    if (!step) return;
+    e.preventDefault();
+    if (!next) return;
+    onChange(next.value);
+    e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[items.indexOf(next)]?.focus();
+  };
+  const group = { role: "radiogroup", "aria-labelledby": `param-label-${param.name}`, onKeyDown };
+  if (segmented) return <div className="segmented fill" {...group}>{items.map((x) => radio(x, x.label))}</div>;
+  const card = (x: (typeof items)[number], line?: React.ReactNode, action?: React.ReactNode) => (
+    <div key={x.value} className={`radio-card ${value === x.value ? "on" : ""}`}>
+      {radio(x, <span><b>{x.label}</b>{(line || x.help) && <small>{line || x.help}</small>}</span>)}
+      {action}
+    </div>
+  );
+  return (
+    <div className="radio-cards" {...group}>
+      {items.map((x) => x.value === "ocr_llm" ? <LlmEngine key={x.value} value={value} onChange={onChange}>{(line, action) => card(x, line, action)}</LlmEngine> : card(x))}
+    </div>
+  );
+}
+
+/** 交给大模型的要求：点一个常用要求，文字可以再改。换来换去时，各要求改过的文字都留着。 */
+function PromptField({ param, task, values, showRequired, onChange }: { param: ActionPreset["params"][number]; task: ActionPreset["params"][number]; values: Record<string, string>; showRequired: boolean; onChange: (patch: Record<string, string>) => void }) {
+  const text = values[param.name] ?? "";
+  const draft = (id: string) => `${param.name}/${id}`;
+  const pick = (id: string) => onChange({ task: id, [draft(values.task)]: text, [param.name]: values[draft(id)] ?? defaultPrompt(id) });
+  return (
+    <div className="field">
+      <span className="field-label" id="param-label-task">{t(task.label_key as MsgKey)}</span>
+      <div className="act-chips" role="group" aria-labelledby="param-label-task">
+        {task.kind.type === "choice" && task.kind.choices.map((c) => (
+          <button key={c.value} type="button" className={values.task === c.value ? "on" : ""} aria-pressed={values.task === c.value} data-param="task" onClick={() => c.value !== values.task && pick(c.value)}>{t(c.label_key as MsgKey)}</button>
+        ))}
+      </div>
+      <textarea rows={3} aria-label={t(param.label_key as MsgKey)} value={text} aria-required aria-invalid={!text.trim()} data-param={param.name} onChange={(e) => onChange({ [param.name]: e.target.value })} />
+      <div className="act-prompt-foot">
+        {!text.trim() && showRequired && <span className="field-error">{t("ui.actpick.required")}</span>}
+        {text.trim() !== defaultPrompt(values.task) && <button type="button" className="link" onClick={() => onChange({ [param.name]: defaultPrompt(values.task) })}>{t("ui.actpick.prompt_reset")}</button>}
+      </div>
+    </div>
+  );
 }
 
 /** 按参数类型渲染表单字段；路径带"浏览"，程序带"浏览/点选窗口"。 */
@@ -447,6 +544,8 @@ function ParamField({ param, value, showRequired, onChange }: { param: ActionPre
   const customUrl = param.label_key === "preset.param.search_url";
   const displayValue = customUrl ? value.replaceAll("%MS_SELECTED_TEXT%", selectionLabel) : value;
   const required = presetParamRequired(param);
+  const placeholder = displayName("", `${param.label_key}_ph`) || undefined;
+  const help = displayName("", `${param.label_key}_help`);
   const empty = required && !(param.kind.type === "multiline_text" ? value : value.trim());
   const error = empty && showRequired ? <span className="field-error">{t("ui.actpick.required")}</span> : null;
   switch (param.kind.type) {
@@ -473,21 +572,7 @@ function ParamField({ param, value, showRequired, onChange }: { param: ActionPre
       return (
         <div className="field">
           <span className="field-label" id={`param-label-${param.name}`}>{label}</span>
-          <div className="segmented wrap" role="radiogroup" aria-labelledby={`param-label-${param.name}`}>
-            {param.kind.choices.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                role="radio"
-                aria-checked={value === c.value}
-                className={value === c.value ? "on" : ""}
-                data-param={param.name}
-                onClick={() => onChange(c.value)}
-              >
-                {t(c.label_key as MsgKey)}
-              </button>
-            ))}
-          </div>
+          <ChoiceInput param={param} choices={param.kind.choices} label={label} value={value} onChange={onChange} />
         </div>
       );
     case "multiline_text":
@@ -515,6 +600,7 @@ function ParamField({ param, value, showRequired, onChange }: { param: ActionPre
             <input
               id={`param-${param.name}`}
               value={value}
+              placeholder={placeholder}
               spellCheck={false}
               aria-required={required}
               aria-invalid={empty}
@@ -532,6 +618,7 @@ function ParamField({ param, value, showRequired, onChange }: { param: ActionPre
               {t("common.browse")}
             </button>
           </div>
+          {help && <p className="field-help">{help}</p>}
           {error}
         </div>
       );
@@ -557,6 +644,8 @@ function ParamField({ param, value, showRequired, onChange }: { param: ActionPre
           {error}
         </div>
       );
+    case "llm":
+      return <div className="field"><span className="field-label">{label}</span><LlmRow /></div>;
     case "elevate":
       // 只有 Windows 能提权
       return !has("elevate") ? null : (

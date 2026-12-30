@@ -2644,6 +2644,241 @@ select.lang-select {
   padding: 12px 20px 16px;
 }
 
+/* 可输入匹配的下拉框 */
+.combo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel-2);
+  cursor: text;
+}
+
+.combo:focus-within {
+  border-color: var(--trail);
+}
+
+.combo input[role="combobox"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+.combo-arrow {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -4px 3px 0 0;
+  border: solid var(--faint);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+
+.combo-popup {
+  position: fixed;
+  z-index: 60;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+}
+
+.combo-group {
+  padding: 7px 9px 3px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.combo-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.combo-item.on {
+  background: var(--trail-soft);
+}
+
+.combo-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combo-item[aria-selected="true"] .combo-label {
+  font-weight: 600;
+}
+
+.combo-item mark {
+  background: none;
+  color: var(--trail-ink);
+  font-weight: 700;
+}
+
+.combo-item time {
+  flex: none;
+  min-width: 50px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--muted);
+}
+
+.tag {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: 5px;
+  background: var(--panel-2);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tag.strong {
+  border-color: transparent;
+  background: var(--trail-soft);
+  color: var(--trail-ink);
+}
+
+/* 厂商图标：深色界面里也用白底，单色图标才看得清 */
+.vendor-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1;
+  color: #141c24;
+}
+
+.vendor-icon img {
+  width: 15px;
+  height: 15px;
+}
+
+/* 大模型设置 */
+.llm-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.llm-name > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.llm-name .vendor-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.llm-name .vendor-icon img {
+  width: 13px;
+  height: 13px;
+}
+
+.llm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  font-size: 13px;
+}
+
+.llm-change {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--trail-ink);
+}
+
+.modal.llm-modal {
+  width: min(440px, 92vw);
+  max-height: calc(100dvh - 20px);
+}
+
+.llm-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.llm-form .modal-body {
+  gap: 14px;
+  padding-top: 14px;
+  overflow-y: auto;
+}
+
+.llm-form .field {
+  margin-bottom: 0;
+}
+
+.llm-form .field-label {
+  font-weight: 600;
+}
+
+.llm-form .field > input,
+.llm-form .input-row > * {
+  height: 38px;
+  border-radius: 9px;
+}
+
+.llm-form .field > input,
+.llm-form .input-row > input {
+  background: var(--panel-2);
+}
+
+.llm-privacy {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.llm-foot {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.llm-foot .modal-foot-hint {
+  flex: 1 1 180px;
+  margin-block: 0;
+}
+
+.llm-foot .btn-row {
+  margin-left: auto;
+}
+
 .transfer-destinations {
   max-height: 38vh;
   overflow-y: auto;
@@ -2752,61 +2987,162 @@ select.lang-select {
   margin-bottom: 10px;
 }
 
-.act-pick {
-  height: min(760px, calc(100dvh - 160px));
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+/* 细滚动条：不带箭头，底槽透明 */
+:is(.combo-popup, .act-cats, .act-list, .act-pane-body)::-webkit-scrollbar {
+  width: 6px;
 }
 
-.act-detail {
-  min-height: 2.8em;
+:is(.combo-popup, .act-cats, .act-list, .act-pane-body)::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--line);
+}
+
+:is(.combo-popup, .act-cats, .act-list, .act-pane-body)::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+}
+
+/* 描边画在里面，不被旁边两栏盖住 */
+.act-list:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 选择动作：三栏，大小固定，每栏只在自己里面滚动 */
+.modal.act-modal {
+  width: min(880px, calc(100vw - 20px));
+  height: min(600px, calc(100dvh - 20px));
+  max-height: none;
+  overflow: hidden;
+}
+
+.act-modal .modal-head {
+  flex: none;
+  gap: 16px;
+  padding: 12px 14px 12px 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.act-modal .modal-head h2 {
+  flex: none;
+}
+
+.act-modal .modal-head .search {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 12.5px;
-  overflow-y: auto;
-  flex-shrink: 0;
 }
 
-.act-group {
-  padding: 8px 10px;
-  color: var(--muted);
-  font-size: 12px;
+.act-pick {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(128px, max-content) minmax(0, 1fr) 336px;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .act-cats {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  flex-shrink: 0;
-  gap: 6px;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 160px;
+  overflow-y: auto;
+  padding: 10px 8px;
+  border-right: 1px solid var(--line-soft);
 }
 
 .act-cat {
-  flex-shrink: 0;
-  padding: 2px 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  flex: none;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
   background: none;
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: left;
+}
+
+/* 按加粗后的宽度占位，选中时左栏不跳动 */
+.act-cat::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
+.act-form textarea {
+  display: block;
+  height: auto;
+  min-height: 74px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
 }
 
 .act-cat:hover {
-  border-color: var(--trail);
+  background: var(--panel-2);
 }
 
 .act-cat.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--trail-soft);
+  color: var(--trail-ink);
+  font-weight: 600;
+}
+
+.act-mid {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 「发送快捷键」和「打开」类：任何分类都能直接用；搜索时换成提示，高度不变 */
+.act-quick {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 46px;
+  padding: 9px 12px 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.act-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.act-quick-btn:hover,
+.act-quick-btn.on {
+  background: var(--trail-soft);
+}
+
+.act-quick-btn.on {
+  color: var(--trail-ink);
+}
+
+.act-search-hint {
+  margin-left: 4px;
+  font-size: 12.5px;
 }
 
 .act-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-y: auto;
   flex: 1;
-  min-height: 80px;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 8px;
+  scroll-padding: 6px;
+  overflow-y: auto;
+  list-style: none;
 }
 
 .act-list li > button {
@@ -2815,16 +3151,23 @@ select.lang-select {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding: 7px 10px;
+  min-height: 35px;
+  padding: 6px 10px;
   border: 0;
-  border-radius: var(--radius-m);
+  border-radius: 8px;
   background: none;
   text-align: left;
   font-size: 13.5px;
 }
 
-.act-list li.on > button {
+.act-list li > button:hover:not(:disabled) {
+  background: var(--panel-2);
+}
+
+.act-list li.on > button,
+.act-list li.on > button:hover:not(:disabled) {
   background: var(--trail-soft);
+  font-weight: 600;
 }
 
 .act-list li > button:disabled {
@@ -2832,65 +3175,112 @@ select.lang-select {
 }
 
 .act-list .act-name {
-  flex-shrink: 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.act-text {
+  min-width: 0;
+}
+
+.act-text .act-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.act-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.act-list .caps {
+  flex: none;
+  font-weight: 400;
 }
 
 .act-list .act-desc {
+  text-align: right;
   color: var(--muted);
   font-size: 12.5px;
-  text-align: right;
-  overflow-wrap: break-word;
+}
+
+.act-group {
+  padding: 8px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .act-none {
   padding: 10px;
 }
 
-/* 「发送快捷键」和「打开」类：分类下方一行文字按钮，任何分类都能直接用 */
-.act-quick {
+.act-pane {
   display: flex;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 2px;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--line-soft);
+  background: var(--panel-2);
 }
 
-.act-quick-btn {
-  padding: 3px 8px;
-  border: 0;
+.act-pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 15px;
+}
+
+.act-pane h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.act-detail {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.act-pane .field,
+.act-pane .check {
+  margin: 12px 0 0;
+}
+
+.act-pane .field-label {
+  margin-bottom: 5px;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+/* 单行控件一样高 */
+.act-pane .combo {
+  height: 32px;
   border-radius: var(--radius-m);
-  background: none;
-  color: var(--ink);
-  font-size: 13px;
+  background: var(--panel);
 }
 
-.act-quick-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.act-quick-btn .ico {
-  color: var(--trail-ink);
-}
-
-.act-quick-btn:hover {
-  background: var(--trail-soft);
-}
-
-.act-quick-btn.on {
-  background: var(--trail-soft);
-  color: var(--trail-ink);
-}
-
-.act-quick-label {
-  margin-left: 10px;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
-  font-size: 12.5px;
+.act-pane :is(.input-row, .keys-row) .btn.small {
+  height: 32px;
 }
 
 /* 参数输入框：聚焦时和搜索框一样只换边框颜色，不加外圈 */
+.act-pane input[type="number"] {
+  width: 120px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  color: var(--ink);
+}
+
 .act-form input:focus-visible,
 .act-form textarea:focus-visible,
 .act-form select:focus-visible {
@@ -2898,28 +3288,217 @@ select.lang-select {
   box-shadow: none;
 }
 
-.act-form {
-  max-height: none;
-  padding: 10px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.act-form {
-  flex-shrink: 0;
-  max-height: 42%;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line-soft);
-}
-
 .act-form-foot {
+  flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 15px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.act-form-foot .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* 占满一行的分段按钮：凹槽底，选中项是浮起的滑块 */
+.segmented.fill {
+  display: flex;
+  flex-wrap: nowrap;
+  height: 32px;
+  border-color: var(--line);
+  background: var(--line-soft);
+}
+
+.segmented.fill button {
+  flex: 1 1 0;
+  min-width: max-content;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.segmented.fill button.on {
+  background: var(--panel);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  color: var(--ink);
+}
+
+/* 竖着排的单选：选中的整行变色，名称下面可以有一行说明 */
+.radio-cards {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+}
+
+/* 焦点画在整个外框上 */
+:is(.radio-cards, .segmented.fill):has(> * [role="radio"]:focus-visible, > [role="radio"]:focus-visible) {
+  border-color: var(--trail);
+  box-shadow: 0 0 0 2px var(--trail-soft);
+}
+
+:is(.radio-cards, .segmented.fill) [role="radio"]:focus-visible {
+  outline: none;
+}
+
+.segmented.fill button.on:focus-visible {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.radio-card {
+  display: flex;
+  align-items: flex-start;
+}
+
+.radio-card + .radio-card {
+  border-top: 1px solid var(--line-soft);
+}
+
+.radio-card:hover {
+  background: var(--panel-2);
+}
+
+.radio-card.on {
+  background: var(--trail-soft);
+}
+
+.radio-card > .llm-change {
+  margin: 8px 10px 0 0;
+}
+
+.radio-card > button[role="radio"] {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start;
   gap: 10px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+
+.radio-card > button[role="radio"]::before {
+  content: "";
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1.5px solid var(--faint);
+  border-radius: 50%;
+}
+
+.radio-card > button.on::before {
+  border: 4.5px solid var(--trail);
+  background: var(--panel);
+}
+
+.radio-card b {
+  display: block;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.radio-card > button.on b {
+  color: var(--trail-ink);
+}
+
+.radio-card small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+/* 收在一行里的次要参数 */
+.act-more {
+  margin-top: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.act-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  font-size: 12.5px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.act-more summary::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: 0 9px 0 3px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+
+.act-more[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.act-more summary span {
+  flex: 1;
+  min-width: 0;
+  margin-left: 10px;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.act-more .field:first-of-type {
+  margin-top: 5px;
+}
+
+/* 交给大模型的常用要求 */
+.act-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.act-chips button {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: 12px;
+}
+
+.act-chips button.on {
+  border-color: var(--trail);
+  background: var(--trail-soft);
+  color: var(--trail-ink);
+  font-weight: 600;
+}
+
+.act-prompt-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.act-prompt-foot .link {
+  margin: 4px 0 0 auto;
+  font-size: 12px;
+  color: var(--trail-ink);
 }
 
 .action-card {
@@ -2948,12 +3527,6 @@ select.lang-select {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.act-search-hint {
-  margin: 0;
-  padding: 0 2px;
-  font-size: 12.5px;
 }
 
 .action-types-fold {

@@ -198,20 +198,6 @@ test("keyboard navigation moves in a loop and skips unavailable rows (12)", () =
   assert.equal(actions.pickerNav(0, 4, "Enter", sel), null);
 });
 
-test("enter respects row states and required params (1, 3)", () => {
-  setup();
-  const close = actions.findPreset("browser.close_tab");
-  const site = actions.findPreset("open.website");
-  const cheat = actions.findPreset("mousetroke.cheatsheet");
-  assert.equal(actions.presetPickResult(close, false, {}), "pick");
-  assert.equal(actions.presetPickResult(site, false, {}), "form");
-  assert.equal(actions.presetPickResult(site, true, { url: "https://a.com" }), "apply-form");
-  assert.equal(actions.presetPickResult(cheat, false, {}), "blocked");
-  assert.equal(actions.presetPickResult(cheat, true, {}), "blocked");
-  // 切换高亮行时不能提交另一个动作：formOpenForIt=false 时带参数动作只展开表单
-  assert.equal(actions.presetPickResult(site, false, { url: "https://a.com" }), "form", "高亮别的动作时 Enter 不提交");
-});
-
 test("unsupported and pending actions render unselectable with their reasons (12)", () => {
   platform.initPlatform("macos");
   actions.initActionCatalog(fixture);
@@ -245,9 +231,8 @@ test("param form renders by kind and blocks empty required params (1)", () => {
   assert.ok(html.includes(t("preset.param.text")));
   assert.ok(html.includes(t("preset.choice.paste")));
   assert.ok(html.includes(t("preset.choice.type")));
-  assert.ok(!html.includes(t("ui.actpick.fill_required")), "刚打开不提示必填（#198）");
   assert.ok(!html.includes(t("ui.actpick.required")), "刚打开不提示必填（#198）");
-  assert.match(html, /class="btn primary small" disabled/, "必填未填时不能确认");
+  assert.match(html, /class="btn primary" disabled/, "必填未填时不能确认");
   // 字符串参数提交前 trim
   assert.deepEqual(actions.cleanPresetParams(site, { url: "  https://a.com/  " }), { url: "https://a.com/" });
   assert.deepEqual(actions.cleanPresetParams(typePreset, { text: "  收到 ", method: "paste" }), { text: "  收到 ", method: "paste" });
@@ -665,7 +650,7 @@ test("hidden custom URL is absent from form, validation, summary and saved param
   await view.close();
 });
 
-test("Escape first closes picker form, next closes picker; rerender preserves focus (C5)", async () => {
+test("Escape in the configuration goes back to the search box, next closes picker; rerender preserves focus (C5)", async () => {
   setup();
   let closed = 0;
   const props = { initialId: "open.website", onPick() {}, onClose: () => closed++ };
@@ -673,12 +658,11 @@ test("Escape first closes picker form, next closes picker; rerender preserves fo
   const field = view.el.querySelector('#param-url');
   field.focus(); field.setSelectionRange(3, 3);
   await view.render(createElement(ActionPicker, { ...props, onClose: () => closed++ }));
-  assert.equal(document.activeElement, field);
+  assert.ok(document.activeElement === field);
   assert.equal(field.selectionStart, 3);
   await key(field, "Escape");
   assert.equal(closed, 0);
-  assert.equal(view.el.querySelector('.act-form'), null);
-  assert.equal(document.activeElement, view.el.querySelector('.search'));
+  assert.ok(document.activeElement === view.el.querySelector('.search'));
   await key(document.activeElement, "Escape");
   assert.equal(closed, 1);
   await view.close();
@@ -707,7 +691,7 @@ test("Enter on category buttons never applies highlighted action (C8)", async ()
   await view.close();
 });
 
-test("hover and keyboard share one active row; search clears category selection (UI 10, 11)", async () => {
+test("hovering never changes the active row; search clears category selection (UI 10, 11)", async () => {
   setup();
   const view = await mount(createElement(ActionPicker, { onPick() {}, onClose() {} }));
   const search = view.el.querySelector('.search');
@@ -715,7 +699,7 @@ test("hover and keyboard share one active row; search clears category selection 
   const row = view.el.querySelectorAll('[role="option"]')[2];
   await act(async () => row.dispatchEvent(new dom.window.MouseEvent("mousemove", { bubbles: true })));
   assert.equal(view.el.querySelectorAll('li.on').length, 1);
-  assert.equal(view.el.querySelector('li.on'), row);
+  assert.equal(view.el.querySelector('li.on').id, "actpick-opt-1", "只有点击和键盘能换");
   await input(search, "website");
   assert.equal(view.el.querySelectorAll('.act-cat[aria-pressed="true"]').length, 0);
   await click(button(view.el, t("preset.category.text")));
@@ -1149,7 +1133,7 @@ test("preset keycaps and platform notes use the current platform (UI 3, 8, 9, 16
   assert.ok(actions.presetDescription(noted).includes(t("preset.note.accessibility")));
 });
 
-test("hovering another row keeps an open form; search Enter applies the form action, not the row", async () => {
+test("text typed into the configuration survives hovering and is what search Enter applies", async () => {
   setup();
   const picked = [];
   const view = await mount(createElement(ActionPicker, { onPick(a) { picked.push(a); }, onClose() {} }));
@@ -1569,8 +1553,156 @@ test("send-keys and open actions share one quick row; only one form opens at a t
   await click(button(view.el, t("preset.category.open")));
   assert.deepEqual(names(), [t("ui.actpick.send_keys")]);
   await input(view.el.querySelector("input.search"), "网站");
-  assert.equal(row(), null);
+  assert.deepEqual(names(), []);
+  assert.ok(row().textContent.includes(t("ui.actpick.search_all_cats")));
   await view.close();
+});
+
+test("the right pane shows the current row's configuration, ignores the mouse passing by, and confirms from its own button", async () => {
+  setup();
+  const picked = [];
+  let closed = 0;
+  const view = await mount(createElement(ActionPicker, { onPick: (a) => picked.push(a), onClose: () => { closed += 1; } }));
+  const heading = () => view.el.querySelector(".act-pane h3").textContent;
+  const search = view.el.querySelector("input.search");
+  const name = (id) => t(`preset.action.${id}.name`);
+  const rows = () => [...view.el.querySelectorAll('.act-list [role="option"]')];
+  const move = (el) => act(async () => el.dispatchEvent(new dom.window.MouseEvent("mousemove", { bubbles: true })));
+  try {
+    await click(button(view.el, t("preset.category.text")));
+    assert.equal(heading(), name("text.type"));
+    await key(search, "ArrowDown");
+    assert.equal(heading(), name("text.search"), "右栏跟着当前行");
+    await click(rows()[0].querySelector("button"));
+    assert.ok(view.el.querySelector(".act-pane.act-form textarea"));
+    await move(rows()[1]);
+    assert.equal(heading(), name("text.type"), "配置打开后，鼠标经过别的行不换");
+    assert.equal(rows()[0].getAttribute("aria-selected"), "true");
+    const text = view.el.querySelector(".act-pane textarea");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value").set.call(text, "写到一半");
+      text.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    });
+    await key(search, "ArrowDown");
+    assert.equal(heading(), name("text.search"));
+    assert.ok(view.el.querySelector(".act-pane.act-form"), "不用点，直接显示这个动作的配置");
+    await click(rows()[0].querySelector("button"));
+    assert.equal(view.el.querySelector(".act-pane textarea").value, "写到一半", "换走再回来，改过的还在");
+    // 无参数的动作：右栏的“选用”等于点那一行
+    await click(button(view.el, t("preset.category.browser")));
+    await click(button(view.el.querySelector(".act-pane"), t("ui.actpick.apply")));
+    assert.deepEqual(picked, [{ type: "preset", id: "browser.close_tab" }]);
+    await click(button(view.el.querySelector(".act-pane"), t("common.cancel")));
+    assert.equal(closed, 1);
+    // “高级”是单独的分类
+    await click(button(view.el.querySelector(".act-cats"), t("ui.actpick.cat_advanced")));
+    assert.ok(rows().some((r) => r.textContent === t("action.shell")));
+    assert.equal(heading(), t("action.shell"));
+  } finally { await view.close(); }
+});
+
+test("choices are segmented when they fit one line, listed when explained, and searchable otherwise", async () => {
+  setup();
+  const choice = (name, label_keys, value) => ({ name, label_key: "preset.param.engine", kind: { type: "choice", choices: label_keys.map((k) => ({ value: k.split(".").pop(), label_key: k })) }, default: { kind: "literal", value } });
+  const langs = ["zh_cn", "zh_tw", "en_us", "es_es", "fr_fr", "de_de", "ja_jp", "pt_br", "ru_ru"].map((l) => `lang.name.${l}`);
+  const preset = { ...actions.findPreset("open.website"), id: "test.choices", params: [
+    choice("short", ["preset.choice.google", "preset.choice.baidu"], "google"),
+    choice("long", ["preset.choice.ocr_gesture", "preset.choice.ocr_adjust", "preset.action.capture.llm.name"], "ocr_gesture"),
+    choice("explained", ["preset.choice.ocr_auto", "preset.choice.ocr_wechat"], "ocr_auto"),
+    choice("many", langs, "zh_cn"),
+  ] };
+  actions.initActionCatalog({ ...fixture, presets: [...fixture.presets, preset], defaults: { "test.choices": { short: "google", long: "ocr_gesture", explained: "ocr_auto", many: "zh_cn" } } });
+  const view = await mount(createElement(ActionPicker, { initialId: "test.choices", onPick() {}, onClose() {} }));
+  const field = (name) => view.el.querySelector(`[data-param="${name}"]`).closest(".segmented, .radio-cards, .combo");
+  try {
+    assert.ok(field("short").classList.contains("segmented"));
+    assert.ok(field("long").classList.contains("combo"));
+    assert.equal(field("explained").querySelector("small").textContent, t("preset.choice.ocr_auto_help"));
+    assert.ok(field("many").classList.contains("combo"));
+    assert.equal(field("many").querySelector("input").value, t("lang.name.zh_cn"));
+  } finally { await view.close(); }
+});
+
+/** “截图”分类里的几个动作，形状与真实目录一致。 */
+function captureCatalog() {
+  const param = (name, choices, extra = {}) => ({ name, label_key: `preset.param.${name}`, kind: { type: "choice", choices: choices.map((c) => ({ value: c, label_key: `preset.choice.${c}` })) }, default: { kind: "literal", value: choices[0] }, ...extra });
+  const panel = { visible_when: { param: "result", equals: "ocr_panel" } };
+  const result = param("result", ["ocr_panel", "ocr_copy"]);
+  const native = { status: "implemented", value: { type: "native", value: { type: "ask" } } };
+  const system = { status: "implemented", value: { type: "keys", value: "#+s" } };
+  const none = { status: "unsupported", value: { reason_key: "preset.status.windows_only" } };
+  const preset = (id, params, windows, macos) => ({ id, category: "capture", name_key: `preset.action.${id}.name`, description_key: `preset.action.${id}.description`, aliases_key: `preset.action.${id}.aliases`, params, windows, macos });
+  return {
+    ...fixture,
+    presets: [...fixture.presets,
+      preset("capture.ocr", [result, param("service", ["google", "bing"], panel), param("search_engine", ["google", "baidu"], panel)], native, none),
+      preset("capture.llm", [param("task", ["llm_explain", "llm_table"]), { name: "prompt", label_key: "preset.param.prompt", kind: { type: "prompt" }, default: { kind: "optional" } }, result], native, none),
+      preset("capture.region", [], system, system),
+    ],
+    defaults: { ...fixture.defaults, "capture.ocr": { result: "ocr_panel", service: "google", search_engine: "google" }, "capture.llm": { task: "llm_explain", prompt: "", result: "ocr_panel" } },
+  };
+}
+
+test("the capture category explains each row and splits ours from the system's; elsewhere only the system ones show", async () => {
+  setup();
+  actions.initActionCatalog(captureCatalog());
+  let view = await mount(createElement(ActionPicker, { initialId: "capture.ocr", onPick() {}, onClose() {} }));
+  try {
+    assert.deepEqual([...view.el.querySelectorAll(".act-group")].map((g) => g.textContent), [t("ui.actpick.group_own"), t("ui.actpick.group_system")]);
+    assert.equal(view.el.querySelectorAll(".act-list .act-text small").length, 3);
+    // 翻译和搜索收在一行里，直接复制时不出现
+    assert.ok(view.el.querySelector(".act-more summary").textContent.startsWith(t("ui.actpick.translate_search")));
+    await click(button(view.el, t("preset.choice.ocr_copy")));
+    assert.equal(view.el.querySelector(".act-more"), null);
+  } finally { await view.close(); }
+  platform.initPlatform("macos");
+  view = await mount(createElement(ActionPicker, { initialId: "capture.region", onPick() {}, onClose() {} }));
+  try {
+    assert.equal(view.el.querySelectorAll('[role="option"]').length, 1);
+    assert.equal(view.el.querySelector(".act-group"), null);
+  } finally { await view.close(); platform.initPlatform("windows"); }
+});
+
+test("the request keeps drafts per task, saves only what was changed, and can be restored", async () => {
+  setup();
+  actions.initActionCatalog(captureCatalog());
+  const picked = [];
+  const view = await mount(createElement(ActionPicker, { initialId: "capture.llm", onPick: (a) => picked.push(a.params), onClose() {} }));
+  const text = () => view.el.querySelector(".act-pane textarea");
+  const write = (value) => act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value").set.call(text(), value);
+    text().dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  });
+  const task = (id) => click(button(view.el, t(`preset.choice.${id}`)));
+  const apply = () => button(view.el, t("ui.actpick.apply"));
+  try {
+    assert.equal(text().value, t("preset.prompt.llm_explain"));
+    assert.equal(button(view.el, t("ui.actpick.prompt_reset")), undefined);
+    await click(apply());
+    assert.deepEqual(picked.at(-1), { task: "llm_explain", result: "ocr_panel" }, "没改过就不存文字，以后跟随界面语言");
+    await write("用一句话说明");
+    await task("llm_table");
+    assert.equal(text().value, t("preset.prompt.llm_table"));
+    await task("llm_explain");
+    assert.equal(text().value, "用一句话说明", "换来换去不丢");
+    await click(apply());
+    assert.deepEqual(picked.at(-1), { task: "llm_explain", prompt: "用一句话说明", result: "ocr_panel" });
+    await write("  ");
+    assert.equal(apply().disabled, true);
+    assert.ok(view.el.textContent.includes(t("ui.actpick.required")));
+    await click(button(view.el, t("ui.actpick.prompt_reset")));
+    assert.equal(text().value, t("preset.prompt.llm_explain"));
+  } finally { await view.close(); }
+});
+
+test("an untouched request is listed by its task name, a changed one as custom", () => {
+  setup();
+  actions.initActionCatalog(captureCatalog());
+  const text = (params) => keys.actionDetail({ type: "preset", id: "capture.llm", params }).text;
+  assert.equal(text({ task: "llm_table" }), t("preset.choice.llm_table"));
+  assert.ok(text({ task: "llm_table", prompt: "只要金额" }).includes(t("ask.custom")));
+  // 搜索引擎的默认值仍跟随界面语言
+  assert.equal(keys.actionDetail({ type: "preset", id: "text.search", params: {} }).text, t("preset.choice.baidu"));
 });
 
 test("menu items show their action and keep their own expanded state through edits (#294)", async () => {
@@ -1622,7 +1754,7 @@ test("menu items show their action and keep their own expanded state through edi
   assert.deepEqual(opened(), ["b2", added]);
   assert.match(line("b2").textContent, /Ctrl/);
   await click(tool("a", "ui.action.delete_item"));
-  assert.equal(document.activeElement, tool("c", "ui.action.delete_item"), "删除后焦点留在列表里");
+  assert.ok(document.activeElement === tool("c", "ui.action.delete_item"), "删除后焦点留在列表里");
   assert.deepEqual(opened(), ["b2", added]);
   await act(async () => store.undo());
   assert.deepEqual(rows().map((r) => r.querySelector("input").value), ["b2", "a", "c", added]);

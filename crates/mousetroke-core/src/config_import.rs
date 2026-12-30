@@ -163,6 +163,8 @@ fn review_kinds(action: &Action) -> Vec<String> {
             Action::OpenUrl { url_template, .. } if !is_web(url_template) => "open",
             Action::Preset { id, .. } if matches!(id.as_str(), "open.app" | "open.file" | "open.folder") => "open",
             Action::Preset { params, .. } if params.get("url").and_then(|u| u.as_str()).is_some_and(|u| !is_web(u)) => "open",
+            // 会把截图发给这台电脑上设置的大模型，用掉自己的额度
+            Action::Preset { id, params } if id == "capture.llm" || id == "capture.ocr" && params.get("engine").and_then(|e| e.as_str()) == Some("ocr_llm") => "llm",
             Action::Unknown(_) => "unknown",
             _ => return,
         };

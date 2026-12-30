@@ -5,7 +5,7 @@ use crate::{keys, t, MsgResult, EngineStatus, RunningApp};
 pub mod icons;
 pub mod keycapture;
 pub mod picker;
-pub use mousetroke_win::{system_langs, update, webdav};
+pub use mousetroke_win::{llm, system_langs, update, webdav};
 pub use mousetroke_win::log::path as log_path;
 pub use mousetroke_core::schema::default_config_path;
 pub use mousetroke_win::engine_running;

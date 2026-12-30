@@ -1,7 +1,7 @@
 //! 动作库：稳定 ID、选择器元数据与平台展开共用此表。
-use super::native::{FloaterOp, FunEffect, LayoutOp, LevelChange, LevelOp, NativeAction, NativePreset, PreparedAction, SnipSelection, TextMethod};
+use super::native::{Ask, FloaterOp, FunEffect, LayoutOp, LevelChange, LevelOp, NativeAction, NativePreset, PreparedAction, ReadPanel, SnipSelection, TextMethod};
 use crate::caps::Platform;
-use crate::i18n::Lang;
+use crate::i18n::{self, keys as msg, Lang};
 use crate::schema::{Action, IfRunning, SendMode, WindowOpKind};
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -10,7 +10,7 @@ pub type Params = Map<String, Value>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Category { Browser, Edit, Text, Window, Desktop, Media, Open, Fun, Mousetroke }
+pub enum Category { Browser, Edit, Text, Window, Desktop, Capture, Media, Open, Fun, Mousetroke }
 
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct Choice {
@@ -34,6 +34,10 @@ pub enum ParamKind {
     App,
     /// 以管理员身份运行（"true"/"false"）；只有 Windows 支持，界面在 mac 上隐藏。
     Elevate,
+    /// 交给大模型的要求。没有改过常用要求（同一动作的 `task` 参数）的文字就不保存，跟随界面语言。
+    Prompt,
+    /// 只在界面上显示正在用的大模型，不保存：服务商、密钥全局共用。
+    Llm,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -126,6 +130,8 @@ pub struct Preset {
     pub category: Category,
     pub name_key: &'static str,
     pub description_key: &'static str,
+    /// Linux 上做法不同、说明要另写的动作。
+    pub linux_description_key: Option<&'static str>,
     pub platform_notes: PlatformNotes,
     pub aliases_key: &'static str,
     pub params: &'static [Param],
@@ -142,6 +148,11 @@ pub struct PlatformNotes {
     pub linux: Option<&'static str>,
 }
 
+const fn linux_description(id: &str) -> Option<&'static str> {
+    // Spectacle 截完全屏后打开自己的窗口，不会直接存成文件
+    if matches!(id.as_bytes(), b"capture.screen") { Some("preset.action.capture.screen.description_linux") } else { None }
+}
+
 const fn platform_notes(id: &str) -> PlatformNotes {
     // 窗口原生能力的权限说明只出现在 Mac；麦克风静音两边做法不同，各有说明。
     let macos = if matches!(id.as_bytes(), b"window.snap_left" | b"window.snap_right" | b"window.center" | b"window.next_monitor" | b"window.prev_monitor" | b"window.maximize" | b"window.restore" | b"window.minimize" | b"window.toggle_maximize" | b"window.close") {
@@ -152,8 +163,13 @@ const fn platform_notes(id: &str) -> PlatformNotes {
     } else if matches!(id.as_bytes(), b"media.mic_mute") {
         Some("preset.note.mic_mute_mac")
     } else { None };
-    let windows = if matches!(id.as_bytes(), b"media.mic_mute") { Some("preset.note.mic_mute_windows") } else { None };
-    PlatformNotes { windows, macos, linux: None }
+    let windows = if matches!(id.as_bytes(), b"media.mic_mute") {
+        Some("preset.note.mic_mute_windows")
+    } else if matches!(id.as_bytes(), b"capture.tool") {
+        Some("preset.note.record_windows")
+    } else { None };
+    let linux = if matches!(id.as_bytes(), b"capture.tool") { Some("preset.note.record_linux") } else { None };
+    PlatformNotes { windows, macos, linux }
 }
 
 impl Preset {
@@ -222,8 +238,9 @@ const MIC_MUTE_PARAMS: &[Param] = &[Param { name: "restore", label_key: "preset.
 const WEBSITE_PARAMS: &[Param] = &[Param { name: "url", label_key: "preset.param.url", kind: ParamKind::Url, default: ParamDefault::Literal("https://mousetroke.com/"), visible_when: None }];
 const FOLDER_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Literal(""), visible_when: None }];
 const SNIP_PARAMS: &[Param] = &[
-    Param { name: "selection", label_key: "preset.param.snip_selection", kind: ParamKind::Choice { choices: choices!["snip_manual", "snip_gesture", "snip_gesture_copy"] }, default: ParamDefault::Literal("snip_manual"), visible_when: None },
-    Param { name: "folder", label_key: "preset.param.snip_folder", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Optional, visible_when: None },
+    Param { name: "selection", label_key: "preset.param.snip_selection", kind: ParamKind::Choice { choices: choices!["snip_manual", "snip_gesture"] }, default: ParamDefault::Literal("snip_manual"), visible_when: None },
+    Param { name: "result", label_key: "preset.param.snip_result", kind: ParamKind::Choice { choices: choices!["snip_edit", "snip_copy"] }, default: ParamDefault::Literal("snip_edit"), visible_when: None },
+    Param { name: "folder", label_key: "preset.param.snip_folder", kind: ParamKind::Path { kind: PathKind::Folder }, default: ParamDefault::Optional, visible_when: Some(ParamCondition { param: "result", equals: "snip_edit" }) },
 ];
 const FILE_PARAMS: &[Param] = &[Param { name: "path", label_key: "preset.param.path", kind: ParamKind::Path { kind: PathKind::File }, default: ParamDefault::Literal(""), visible_when: None }];
 const APP_PARAMS: &[Param] = &[
@@ -242,9 +259,23 @@ const fn fun(effect: FunEffect) -> Implementation { native(NativePreset::Effect(
 const PIN_PARAMS: &[Param] = &[
     Param { name: "selection", label_key: "preset.param.snip_selection", kind: ParamKind::Choice { choices: choices!["pin_gesture", "snip_manual"] }, default: ParamDefault::Literal("pin_gesture"), visible_when: None },
 ];
+const IN_PANEL: Option<ParamCondition> = Some(ParamCondition { param: "result", equals: "ocr_panel" });
 const OCR_PARAMS: &[Param] = &[
-    Param { name: "selection", label_key: "preset.param.snip_selection", kind: ParamKind::Choice { choices: choices!["ocr_gesture", "snip_gesture", "snip_manual"] }, default: ParamDefault::Literal("ocr_gesture"), visible_when: None },
-    Param { name: "engine", label_key: "preset.param.ocr_engine", kind: ParamKind::Choice { choices: choices!["ocr_auto", "ocr_system", "ocr_wechat"] }, default: ParamDefault::Literal("ocr_auto"), visible_when: None },
+    Param { name: "selection", label_key: "preset.param.ocr_selection", kind: ParamKind::Choice { choices: &[
+        Choice { value: "ocr_gesture", label_key: "preset.choice.ocr_gesture" }, Choice { value: "snip_gesture", label_key: "preset.choice.ocr_adjust" }, Choice { value: "snip_manual", label_key: "preset.choice.snip_manual" },
+    ] }, default: ParamDefault::Literal("ocr_gesture"), visible_when: None },
+    Param { name: "result", label_key: "preset.param.ocr_result", kind: ParamKind::Choice { choices: choices!["ocr_panel", "ocr_copy"] }, default: ParamDefault::Literal("ocr_panel"), visible_when: None },
+    Param { name: "engine", label_key: "preset.param.ocr_engine", kind: ParamKind::Choice { choices: choices!["ocr_auto", "ocr_wechat", "ocr_system", "ocr_llm"] }, default: ParamDefault::Literal("ocr_auto"), visible_when: None },
+    Param { visible_when: IN_PANEL, ..TRANSLATE_PARAMS[0] },
+    Param { visible_when: IN_PANEL, ..TRANSLATE_PARAMS[1] },
+    Param { name: "search_engine", label_key: "preset.param.engine", kind: ParamKind::Choice { choices: choices!["bing", "google", "baidu", "duckduckgo"] }, default: ParamDefault::SearchEngine, visible_when: IN_PANEL },
+];
+const ASK_PARAMS: &[Param] = &[
+    Param { name: "task", label_key: "preset.param.llm_task", kind: ParamKind::Choice { choices: choices!["llm_explain", "llm_summarize", "llm_translate", "llm_table", "llm_solve"] }, default: ParamDefault::Literal("llm_explain"), visible_when: None },
+    Param { name: "prompt", label_key: "preset.param.llm_prompt", kind: ParamKind::Prompt, default: ParamDefault::Optional, visible_when: None },
+    Param { name: "selection", label_key: "preset.param.snip_selection", kind: ParamKind::Choice { choices: choices!["snip_gesture", "snip_manual"] }, default: ParamDefault::Literal("snip_gesture"), visible_when: None },
+    Param { name: "result", label_key: "preset.param.llm_result", kind: ParamKind::Choice { choices: choices!["ocr_panel", "ocr_copy"] }, default: ParamDefault::Literal("ocr_panel"), visible_when: None },
+    Param { name: "model", label_key: "preset.param.llm_model", kind: ParamKind::Llm, default: ParamDefault::Optional, visible_when: None },
 ];
 const WINDOWS_ONLY: Implementation = Implementation::Unsupported { reason_key: "preset.status.windows_only" };
 const MAC_ONLY: Implementation = Implementation::Unsupported { reason_key: "preset.status.mac_only" };
@@ -255,6 +286,7 @@ macro_rules! preset {
             id: $id, category: Category::$category,
             name_key: concat!("preset.action.", $id, ".name"),
             description_key: concat!("preset.action.", $id, ".description"),
+            linux_description_key: linux_description($id),
             platform_notes: platform_notes($id),
             aliases_key: concat!("preset.action.", $id, ".aliases"),
             windows: $win, macos: $mac, linux: LinuxEntry($id), params: preset!(@params $($params)?),
@@ -329,12 +361,6 @@ pub static REGISTRY: &[Preset] = &[
     preset!("desktop.next", Desktop, keys("^#{RIGHT}"), keys("^{RIGHT}")),
     preset!("desktop.launcher", Desktop, keys("^{ESC}"), keys("#{SPACE}")),
     preset!("desktop.files", Desktop, keys("#e"), launch("com.apple.finder")),
-    preset!("capture.region", Desktop, keys("#+s"), keys("#+4")),
-    preset!("capture.screen", Desktop, keys("#{PRTSC}"), keys("#+3")),
-    preset!("capture.tool", Desktop, launch(r"%SystemRoot%\System32\SnippingTool.exe"), keys("#+5")),
-    preset!("capture.snip", Desktop, native(NativePreset::Snip), WINDOWS_ONLY, SNIP_PARAMS),
-    preset!("capture.pin", Desktop, native(NativePreset::SnipPin), WINDOWS_ONLY, PIN_PARAMS),
-    preset!("capture.ocr", Desktop, native(NativePreset::Ocr), WINDOWS_ONLY, OCR_PARAMS),
     preset!("desktop.clipboard_history", Desktop, keys("#v"), WINDOWS_ONLY),
     preset!("desktop.emoji", Desktop, keys("#."), keys("^#{SPACE}")),
     preset!("desktop.notifications", Desktop, keys("#n"), WINDOWS_ONLY),
@@ -345,6 +371,13 @@ pub static REGISTRY: &[Preset] = &[
     preset!("system.calculator", Desktop, launch(r"%SystemRoot%\System32\calc.exe"), launch("com.apple.calculator")),
     preset!("system.display_off", Desktop, native(NativePreset::DisplayOff), native(NativePreset::DisplayOff)),
     preset!("system.sleep", Desktop, native(NativePreset::Sleep), native(NativePreset::Sleep)),
+    preset!("capture.snip", Capture, native(NativePreset::Snip), WINDOWS_ONLY, SNIP_PARAMS),
+    preset!("capture.pin", Capture, native(NativePreset::SnipPin), WINDOWS_ONLY, PIN_PARAMS),
+    preset!("capture.ocr", Capture, native(NativePreset::Ocr), WINDOWS_ONLY, OCR_PARAMS),
+    preset!("capture.llm", Capture, native(NativePreset::Ask), WINDOWS_ONLY, ASK_PARAMS),
+    preset!("capture.region", Capture, keys("#+s"), keys("#+4")),
+    preset!("capture.screen", Capture, keys("#{PRTSC}"), keys("#+3")),
+    preset!("capture.tool", Capture, launch(r"%SystemRoot%\System32\SnippingTool.exe"), keys("#+5")),
     preset!("media.play_pause", Media, system("PLAY_PAUSE"), system("PLAY_PAUSE")),
     preset!("media.previous", Media, system("PREVIOUS"), system("PREVIOUS")),
     preset!("media.next", Media, system("NEXT"), system("NEXT")),
@@ -385,6 +418,26 @@ pub static REGISTRY: &[Preset] = &[
     preset!("mousetroke.floater_show", Mousetroke, native(NativePreset::Floater(FloaterOp::Show)), WINDOWS_ONLY),
     preset!("mousetroke.floater_hide", Mousetroke, native(NativePreset::Floater(FloaterOp::Hide)), WINDOWS_ONLY),
 ];
+
+/// 读取配置时把旧写法换成现在的参数，行为不变：
+/// - “识别文字”原来只有直接复制，没写识别后做什么的按直接复制；
+/// - “自定义截图”的“按手势画的范围直接复制”拆成了两个参数；
+/// - 试用版的“圈出文字”（`capture.read`）并进了“识别文字”，结果显示在小面板里。
+pub fn upgrade(action: &mut Value) {
+    let Some(action) = action.as_object_mut().filter(|a| a.get("type").and_then(Value::as_str) == Some("preset")) else { return };
+    let param = |name: &str| action.get("params").and_then(|p| p.get(name)).and_then(Value::as_str);
+    let (id, set) = match action.get("id").and_then(Value::as_str) {
+        Some("capture.read") => ("capture.ocr", [("selection", "ocr_gesture"), ("result", "ocr_panel")].as_slice()),
+        Some("capture.ocr") if param("result").is_none() => ("capture.ocr", [("result", "ocr_copy")].as_slice()),
+        Some("capture.snip") if param("selection") == Some("snip_gesture_copy") => ("capture.snip", [("selection", "snip_gesture"), ("result", "snip_copy")].as_slice()),
+        _ => return,
+    };
+    action.insert("id".into(), id.into());
+    let params = action.entry("params").or_insert_with(|| Value::Object(Params::new()));
+    if let Some(params) = params.as_object_mut() {
+        params.extend(set.iter().map(|(name, value)| (name.to_string(), Value::from(*value))));
+    }
+}
 
 pub fn find(id: &str) -> Option<&'static Preset> { REGISTRY.iter().find(|entry| entry.id == id) }
 
@@ -471,7 +524,7 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
     let mut values = preset.default_params(ui_lang);
     values.extend(params.clone());
     if let Expansion::Native(native) = expansion {
-        return resolve_native(native, &values).map(PreparedAction::Native);
+        return resolve_native(native, &values, ui_lang).map(PreparedAction::Native);
     }
     Ok(PreparedAction::Advanced(match expansion {
         Expansion::Native(_) => unreachable!(),
@@ -490,32 +543,16 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
         Expansion::Website => url_action(required(&values, "url")?),
         Expansion::Search => {
             let url = match required(&values, "engine")? {
-                "bing" => "https://www.bing.com/search?q=%MS_SELECTED_TEXT%",
-                "google" => "https://www.google.com/search?q=%MS_SELECTED_TEXT%",
-                "baidu" => "https://www.baidu.com/s?wd=%MS_SELECTED_TEXT%",
-                "duckduckgo" => "https://duckduckgo.com/?q=%MS_SELECTED_TEXT%",
                 "custom" => {
                     let url = required(&values, "url")?;
                     if !url.contains("%MS_SELECTED_TEXT%") || !(url.starts_with("https://") || url.starts_with("http://")) { return Err(invalid("url")); }
                     url
                 }
-                _ => return Err(invalid("engine")),
+                engine => search_url(engine).ok_or_else(|| invalid("engine"))?,
             };
             Action::OpenUrl { url_template: url.into(), browser: None, search: true }
         }
-        Expansion::Translate => {
-            let target = required(&values, "target_language")?;
-            let lang = if target == "ui" { ui_lang } else { Lang::from_tag(target).ok_or_else(|| invalid("target_language"))? };
-            let lang = if lang == Lang::QpsPloc { Lang::EnUs } else { lang };
-            let primary = lang.tag().split('-').next().unwrap_or("en");
-            let url = match required(&values, "service")? {
-                "google" => format!("https://translate.google.com/?sl=auto&tl={}&text=%MS_SELECTED_TEXT%&op=translate", match lang { Lang::ZhCn => "zh-CN", Lang::ZhTw => "zh-TW", _ => primary }),
-                "deepl" => format!("https://www.deepl.com/translator#auto/{}/%MS_SELECTED_TEXT%", if lang == Lang::ZhTw { "zh-Hant" } else { primary }),
-                "bing" => format!("https://www.bing.com/translator?from=auto-detect&to={}&text=%MS_SELECTED_TEXT%", match lang { Lang::ZhCn => "zh-Hans", Lang::ZhTw => "zh-Hant", _ => primary }),
-                _ => return Err(invalid("service")),
-            };
-            url_action(url)
-        }
+        Expansion::Translate => url_action(translation(&values, ui_lang)?.1),
         Expansion::OpenPath => {
             let path = required(&values, "path")?;
             // 现有 LaunchApp 直接运行可执行文件；文件关联交给 Explorer / open。
@@ -552,7 +589,33 @@ pub fn resolve(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> 
     }))
 }
 
-fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction, PresetError> {
+/// 搜索引擎的网址模板。
+fn search_url(engine: &str) -> Option<&'static str> {
+    Some(match engine {
+        "bing" => "https://www.bing.com/search?q=%MS_SELECTED_TEXT%",
+        "google" => "https://www.google.com/search?q=%MS_SELECTED_TEXT%",
+        "baidu" => "https://www.baidu.com/s?wd=%MS_SELECTED_TEXT%",
+        "duckduckgo" => "https://duckduckgo.com/?q=%MS_SELECTED_TEXT%",
+        _ => return None,
+    })
+}
+
+/// 翻译成哪种语言，以及翻译网页的网址模板。
+fn translation(values: &Params, ui_lang: Lang) -> Result<(Lang, String), PresetError> {
+    let target = required(values, "target_language")?;
+    let lang = if target == "ui" { ui_lang } else { Lang::from_tag(target).ok_or_else(|| invalid("target_language"))? };
+    let lang = if lang == Lang::QpsPloc { Lang::EnUs } else { lang };
+    let primary = lang.tag().split('-').next().unwrap_or("en");
+    let url = match required(values, "service")? {
+        "google" => format!("https://translate.google.com/?sl=auto&tl={}&text=%MS_SELECTED_TEXT%&op=translate", match lang { Lang::ZhCn => "zh-CN", Lang::ZhTw => "zh-TW", _ => primary }),
+        "deepl" => format!("https://www.deepl.com/translator#auto/{}/%MS_SELECTED_TEXT%", if lang == Lang::ZhTw { "zh-Hant" } else { primary }),
+        "bing" => format!("https://www.bing.com/translator?from=auto-detect&to={}&text=%MS_SELECTED_TEXT%", match lang { Lang::ZhCn => "zh-Hans", Lang::ZhTw => "zh-Hant", _ => primary }),
+        _ => return Err(invalid("service")),
+    };
+    Ok((lang, url))
+}
+
+fn resolve_native(native: NativePreset, values: &Params, ui_lang: Lang) -> Result<NativeAction, PresetError> {
     let method = || match required(values, "method")? {
         "paste" => Ok(TextMethod::Paste),
         "type" => Ok(TextMethod::Type),
@@ -611,11 +674,11 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
         NativePreset::MicVolume(op) => NativeAction::MicVolume(level_change(op, values)?),
         NativePreset::Snip => NativeAction::Snip {
             folder: values.get("folder").and_then(Value::as_str).map(str::trim).filter(|f| !f.is_empty()).map(Into::into),
-            // 早期配置没有这个参数：按自己框选
-            selection: match values.get("selection").and_then(Value::as_str).unwrap_or("snip_manual") {
-                "snip_manual" => SnipSelection::Manual,
-                "snip_gesture" => SnipSelection::Gesture,
-                "snip_gesture_copy" => SnipSelection::GestureCopy,
+            selection: match (required(values, "selection")?, required(values, "result")?) {
+                ("snip_manual", "snip_edit") => SnipSelection::Manual,
+                ("snip_manual", "snip_copy") => SnipSelection::ManualCopy,
+                ("snip_gesture", "snip_edit") => SnipSelection::Gesture,
+                ("snip_gesture", "snip_copy") => SnipSelection::GestureCopy,
                 _ => return Err(invalid("selection")),
             },
         },
@@ -626,9 +689,47 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
                 _ => return Err(invalid("selection")),
             },
         },
+        NativePreset::Ask => {
+            let task = required(values, "task")?;
+            let (name, default) = match task {
+                "llm_explain" => (msg::PRESET_CHOICE_LLM_EXPLAIN, msg::PRESET_PROMPT_LLM_EXPLAIN),
+                "llm_summarize" => (msg::PRESET_CHOICE_LLM_SUMMARIZE, msg::PRESET_PROMPT_LLM_SUMMARIZE),
+                "llm_translate" => (msg::PRESET_CHOICE_LLM_TRANSLATE, msg::PRESET_PROMPT_LLM_TRANSLATE),
+                "llm_table" => (msg::PRESET_CHOICE_LLM_TABLE, msg::PRESET_PROMPT_LLM_TABLE),
+                "llm_solve" => (msg::PRESET_CHOICE_LLM_SOLVE, msg::PRESET_PROMPT_LLM_SOLVE),
+                _ => return Err(invalid("task")),
+            };
+            let own = values.get("prompt").and_then(Value::as_str).map(str::trim).filter(|p| !p.is_empty());
+            NativeAction::Ask {
+                ask: Ask {
+                    prompt: own.unwrap_or_else(|| i18n::t_in(ui_lang, default)).into(),
+                    name: i18n::t_in(ui_lang, if own.is_some() { msg::ASK_CUSTOM } else { name }).into(),
+                    language: ui_lang,
+                },
+                selection: match required(values, "selection")? {
+                    "snip_gesture" => SnipSelection::GestureCopy,
+                    "snip_manual" => SnipSelection::Manual,
+                    _ => return Err(invalid("selection")),
+                },
+                panel: match required(values, "result")? {
+                    "ocr_panel" => true,
+                    "ocr_copy" => false,
+                    _ => return Err(invalid("result")),
+                },
+            }
+        }
         NativePreset::Ocr => NativeAction::Ocr {
-            engine: crate::ocr::OcrEngine::from_param(values.get("engine").and_then(Value::as_str).unwrap_or("ocr_auto")),
-            selection: match values.get("selection").and_then(Value::as_str).unwrap_or("ocr_gesture") {
+            engine: crate::ocr::OcrEngine::from_param(required(values, "engine")?),
+            panel: match required(values, "result")? {
+                "ocr_panel" => {
+                    let (language, translate_url) = translation(values, ui_lang)?;
+                    let search_url = search_url(required(values, "search_engine")?).ok_or_else(|| invalid("search_engine"))?.into();
+                    Some(ReadPanel { translate_url, search_url, language })
+                }
+                "ocr_copy" => None,
+                _ => return Err(invalid("result")),
+            },
+            selection: match required(values, "selection")? {
                 "ocr_gesture" => SnipSelection::GestureCopy,
                 "snip_gesture" => SnipSelection::Gesture,
                 "snip_manual" => SnipSelection::Manual,
