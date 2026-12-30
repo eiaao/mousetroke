@@ -1276,6 +1276,7 @@
   "ui.update.size": "{received} / {total} MB",
   "ui.update.size_unknown": "{received} MB baixados",
   "ui.update.mirror": "Não foi possível acessar o GitHub. Baixando novamente do servidor espelho.",
+  "ui.update.cancelling": "Cancelando…",
   "ui.update.verifying": "Verificando",
   "ui.update.replacing": "Instalando",
   "ui.update.restarting": "Reinício em instantes",

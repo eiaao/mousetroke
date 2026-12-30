@@ -23,15 +23,14 @@ use crate::input::INJECT_TAG;
 use crate::tray::Tray;
 
 /// 启动引擎线程并阻塞（进程退出即卸载钩子）。返回 Err 表示初始化失败。
-pub fn run(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), String> {
+pub fn run(cfg: Config, cfg_path: Option<std::path::PathBuf>, updated: bool) -> Result<(), String> {
     // 单实例：命名互斥体
     single_instance_guard()?;
-    crate::update::cleanup();
     let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
     let handle = std::thread::Builder::new()
         .name("mousetroke-engine".into())
         .spawn(move || {
-            let init = engine_main(cfg, cfg_path);
+            let init = engine_main(cfg, cfg_path, updated);
             let _ = tx.send(init);
         })
         .map_err(|e| e.to_string())?;
@@ -74,7 +73,7 @@ fn single_instance_guard() -> Result<(), String> {
     Ok(())
 }
 
-fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), String> {
+fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>, updated: bool) -> Result<(), String> {
     crate::log::init();
     crate::watchdog::install_crash_logging();
     crate::log!("Mousetroke {} 启动（pid {}）", env!("CARGO_PKG_VERSION"), std::process::id());
@@ -107,6 +106,8 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
         crate::floater::configure(&cfg, crate::tray::cfg_path());
     }
     crate::log!("引擎已启动：钩子/托盘/热键就绪（托盘菜单或 Ctrl+C 退出）");
+    crate::update::cleanup();
+    if updated { crate::tray::open_updated(); }
     unsafe {
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {

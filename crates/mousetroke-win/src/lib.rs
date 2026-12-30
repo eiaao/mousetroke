@@ -47,8 +47,9 @@ pub mod webdav;
 use mousetroke_core::schema::Config;
 
 /// 启动手势引擎（阻塞直至消息循环退出）。`cfg_path` 给出时监视该文件并热加载。
-pub fn run(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), String> {
-    hooks::run(cfg, cfg_path)
+/// `updated`：应用内更新后由新程序接手启动，就绪后重新打开设置窗口。
+pub fn run(cfg: Config, cfg_path: Option<std::path::PathBuf>, updated: bool) -> Result<(), String> {
+    hooks::run(cfg, cfg_path, updated)
 }
 
 pub use hooks::engine_running;

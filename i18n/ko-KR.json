@@ -1247,6 +1247,7 @@
   "ui.update.size": "{received} / {total} MB",
   "ui.update.size_unknown": "{received} MB 다운로드됨",
   "ui.update.mirror": "GitHub에 연결할 수 없어 미러에서 다시 다운로드합니다.",
+  "ui.update.cancelling": "취소하는 중…",
   "ui.update.verifying": "확인 중",
   "ui.update.replacing": "설치 중",
   "ui.update.restarting": "곧 다시 시작합니다",

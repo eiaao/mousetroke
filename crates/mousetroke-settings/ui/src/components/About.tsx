@@ -72,10 +72,11 @@ export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, not
     if (hint && !autoChecked.current && busy === null) { autoChecked.current = true; checkUpdate(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hint]);
-  // 收到第一个进度事件才弹出对话框；平台不发事件时只显示原来的转圈
+  // 收到第一个进度事件才弹出对话框；还没开始就失败时，错误只显示在页面里
   const [progress, setProgress] = useState<UpdateProgress | null>(null);
   // 后端真正开始后才能取消：重试时对话框先显示，太早取消会落空，更新照样继续
   const [canCancel, setCanCancel] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const dialogOpen = progress !== null;
   useEffect(() => {
     onUpdateDialog(dialogOpen);
@@ -90,6 +91,7 @@ export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, not
     // 从对话框重试：回到第一步，对话框不闪
     if (progress) setProgress({ phase: "connecting", mirror: false });
     setCanCancel(false);
+    setCancelling(false);
     let started = false;
     const off = await listen<UpdateProgress>("update-progress", (e) => {
       if (!started) setCanCancel(true);
@@ -109,6 +111,8 @@ export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, not
   };
   const cancelUpdate = () => {
     setCanCancel(false);
+    // Mac 立即结束下载，不需要这个状态
+    setCancelling(!isMac());
     api.cancelUpdate().catch((e) => notify(errText(e)));
   };
   const downloadUpdate = async () => {
@@ -150,7 +154,7 @@ export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, not
         <UpdateStatus update={update} busy={busy} error={error} onInstall={installUpdate}
           onDownload={() => isMac() && !error ? downloadUpdate() : open("releases")} onNotes={() => open("releases")} onIgnore={(v) => ignoreUpdateVersion(v)} />
         {progress && update && createPortal(
-          <UpdateDialog version={update.latest} progress={progress} error={error} canCancel={canCancel} onCancel={cancelUpdate}
+          <UpdateDialog version={update.latest} progress={progress} error={error} canCancel={canCancel} cancelling={cancelling} onCancel={cancelUpdate}
             onRetry={installUpdate}
             onDownload={() => open("releases")} onClose={() => setProgress(null)} />, document.body)}
       </div>}

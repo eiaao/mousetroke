@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
 
-pub use mousetroke_core::update::{Check, Error, RELEASES_URL};
-use mousetroke_core::update::{version, with_fallback, Automatic, Source, Release, MARKER_CAP};
+pub use mousetroke_core::update::{Check, Error, Progress, RELEASES_URL};
+use mousetroke_core::update::{report_download, version, with_fallback, Automatic, Source, Release, MARKER_CAP};
 #[cfg(test)]
 use mousetroke_core::update::{now, release_notes, UpdateState, API};
 
@@ -15,8 +15,8 @@ fn select_release(data: &[u8], source: &Source) -> Result<Release, Error> {
     mousetroke_core::update::select_release_for(data, source, "mousetroke.exe")
 }
 
-fn fetch_release(source: &Source) -> Result<Release, Error> {
-    select_release(&http::get(source, &source.api, true, 1024 * 1024)?, source)
+fn fetch_release(source: &Source, cancel: &http::Cancel) -> Result<Release, Error> {
+    select_release(&http::get(source, &source.api, true, 1024 * 1024, cancel)?, source)
 }
 
 pub fn check() -> Result<Check, Error> {
@@ -35,10 +35,10 @@ fn check_automatic() -> Result<Check, Error> {
 fn check_source(source: &Source, automatic: bool) -> Result<Check, Error> {
     crate::log::init();
     crate::log!("检查更新：当前 {}，来源 {}", env!("CARGO_PKG_VERSION"), if source.mirror { mousetroke_core::update::MIRROR_HOST } else { "GitHub" });
-    let check = || fetch_release(source).map(|r| Check::from_release(r, None));
+    let check = || fetch_release(source, &http::Cancel::new()).map(|r| Check::from_release(r, None));
     let result = if automatic {
         mousetroke_core::update::automatic_check(
-            || http::get(source, &source.marker_url(), false, MARKER_CAP),
+            || http::get(source, &source.marker_url(), false, MARKER_CAP, &http::Cancel::new()),
             check,
             |message| crate::log!("{message}"),
         )
@@ -98,7 +98,8 @@ impl Replacement {
     }
 }
 
-fn download_replace(source: &Source, release: &Release, exe: &Path) -> Result<Replacement, Error> {
+/// 校验阶段起不能取消，之前收到的取消都要在上报校验前生效。
+fn download_replace(source: &Source, release: &Release, exe: &Path, cancel: &http::Cancel, progress: &dyn Fn(Progress)) -> Result<Replacement, Error> {
     use std::io::Write;
     // 先试写，无法原地更新时立即让界面提供发布页。
     let new_path = sidecar(exe, ".new");
@@ -106,11 +107,14 @@ fn download_replace(source: &Source, release: &Release, exe: &Path) -> Result<Re
     let _ = std::fs::remove_file(&new_path);
     let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&new_path).map_err(|_| Error::NotWritable)?;
     let new = Partial(new_path);
-    let sums = http::get(source, &release.sums, false, 1024 * 1024)?;
+    let sums = http::get(source, &release.sums, false, 1024 * 1024, cancel)?;
     let expected = checksum_line(std::str::from_utf8(&sums).map_err(|_| Error::Checksum)?)?;
-    let data = http::get(source, &release.exe, false, 64 * 1024 * 1024)?;
+    let data = report_download(source, release, progress, |received| http::download(source, &release.exe, 64 * 1024 * 1024, cancel, received))?;
+    cancel.check()?;
+    progress(Progress::Verifying);
     if sha256(&data)? != expected { return Err(Error::Checksum); }
     crate::log!("更新下载及 SHA-256 校验成功：{}，来源 {}", release.latest, if source.mirror { mousetroke_core::update::MIRROR_HOST } else { "GitHub" });
+    progress(Progress::Installing);
     file.write_all(&data).and_then(|_| file.sync_all()).map_err(|_| Error::NotWritable)?;
     drop(file);
     let old = sidecar(exe, ".old");
@@ -125,34 +129,59 @@ fn download_replace(source: &Source, release: &Release, exe: &Path) -> Result<Re
 }
 
 static INSTALL: Mutex<()> = Mutex::new(());
+static CANCEL: http::Cancel = http::Cancel::new();
+
+/// 取消连接或下载，并等安装流程清理完再返回；已经开始校验或安装时只等它做完。
+/// 没有在更新时立即返回。
+pub fn cancel() {
+    CANCEL.request();
+    drop(INSTALL.lock().unwrap_or_else(|e| e.into_inner()));
+    CANCEL.reset();
+}
+
+/// 正在运行的引擎；持有单实例但找不到控制窗口时无法交接。
+fn running_engine() -> Result<Option<(windows::Win32::Foundation::HWND, u32)>, Error> {
+    let engine = crate::tray::engine_window();
+    if engine.is_none() && crate::engine_running() { return Err(Error::Restart); }
+    Ok(engine)
+}
+
+/// 启动继任者并请求引擎退出；失败时继任者已结束，由调用方恢复原程序。
+fn hand_over(exe: &Path, config: &Path) -> Result<(), Error> {
+    // 下载可能持续很久，期间引擎可能已换了实例，这里重新查找
+    let engine = running_engine()?;
+    let pid = engine.map_or(0, |(_, pid)| pid);
+    let mut child = std::process::Command::new(exe).arg("--after-update").arg(pid.to_string())
+        .arg(std::process::id().to_string()).arg("--config").arg(config).arg("--updated").spawn().map_err(|_| Error::Restart)?;
+    if engine.is_some_and(|(hwnd, _)| !crate::tray::request_exit(hwnd)) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(Error::Restart);
+    }
+    Ok(())
+}
 
 /// 设置进程调用：启动继任者后向托盘发送与「退出」相同的消息。
 /// 新进程等待两个旧进程退出，避免互斥体竞争及 .old 仍被设置 WebView 占用。
-pub fn install(exe: &Path, config: &Path) -> Result<(), Error> {
+/// `progress` 在各阶段开始时调用，下载期间限频。
+pub fn install(exe: &Path, config: &Path, progress: &dyn Fn(Progress)) -> Result<(), Error> {
     crate::log::init();
     let _guard = INSTALL.try_lock().map_err(|_| Error::Busy)?;
     let result = (|| {
-        let engine = crate::tray::engine_window();
-        if crate::engine_running() && engine.is_none() { return Err(Error::Restart); }
+        // 交接不了时不必下载
+        running_engine()?;
         // 获取发布信息和下载作为一个整体：GitHub 任一步连不上，整个流程改走镜像
         let (release, replaced) = with_fallback(switching, |source| {
-            let release = fetch_release(source)?;
+            progress(Progress::Connecting { mirror: source.mirror });
+            let release = fetch_release(source, &CANCEL)?;
             if version(&release.latest) <= version(env!("CARGO_PKG_VERSION")) { return Err(Error::Current); }
-            let replaced = download_replace(source, &release, exe)?;
+            let replaced = download_replace(source, &release, exe, &CANCEL, progress)?;
             Ok((release, replaced))
         })?;
-        let pid = engine.map(|(_, pid)| pid).unwrap_or(0);
-        let child = std::process::Command::new(exe).arg("--after-update").arg(pid.to_string())
-            .arg(std::process::id().to_string()).arg("--config").arg(config).spawn();
-        let mut child = match child {
-            Ok(c) => c,
-            Err(_) => { replaced.rollback()?; return Err(Error::Restart); }
-        };
-        if engine.is_some_and(|(hwnd, _)| !crate::tray::request_exit(hwnd)) {
-            let _ = child.kill();
-            let _ = child.wait();
+        progress(Progress::Restarting);
+        if let Err(error) = hand_over(exe, config) {
             replaced.rollback()?;
-            return Err(Error::Restart);
+            return Err(error);
         }
         crate::log!("更新替换成功，重启：{}", release.latest);
         Ok(())
@@ -161,7 +190,7 @@ pub fn install(exe: &Path, config: &Path) -> Result<(), Error> {
     result
 }
 
-/// 只在引擎取得单实例后清理；普通 settings 进程不能抢删正在使用的备份。
+/// 只在引擎初始化成功后清理：新版启动失败时还留着旧版。普通 settings 进程不能抢删正在使用的备份。
 pub fn cleanup() {
     if let Ok(exe) = std::env::current_exe() { let _ = std::fs::remove_file(sidecar(&exe, ".old")); }
 }

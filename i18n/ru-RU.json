@@ -1334,6 +1334,7 @@
   "ui.update.size": "{received} / {total} МБ",
   "ui.update.size_unknown": "Загружено {received} МБ",
   "ui.update.mirror": "Не удалось подключиться к GitHub. Загрузка начата заново с зеркала.",
+  "ui.update.cancelling": "Отмена…",
   "ui.update.verifying": "Проверка",
   "ui.update.replacing": "Установка",
   "ui.update.restarting": "Скоро перезапуск",
