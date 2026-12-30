@@ -3,8 +3,7 @@ use super::{fetch_release, http, sha256::sha256, switching, Error, Progress, Rel
 use crate::update_helpers::{
     absent, architectures, bundle_root, Identity, UpdatePaths, BUNDLE_ID, PAYLOAD,
 };
-use mousetroke_core::update::{checksum_for, version, with_fallback};
-use std::cell::Cell;
+use mousetroke_core::update::{checksum_for, report_download, version, with_fallback};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
@@ -293,9 +292,6 @@ fn engine_pid(bundle: &Path) -> Result<u32, Error> {
 static INSTALL: Mutex<()> = Mutex::new(());
 static CANCEL: http::Cancel = http::Cancel::new();
 
-/// 界面刷新下载进度的最短间隔。
-const PROGRESS_EVERY: Duration = Duration::from_millis(200);
-
 /// 取消连接或下载，并等安装流程清理完再返回；已经开始校验或安装时只等它做完。
 /// 没有在更新时立即返回。
 pub fn cancel() {
@@ -317,24 +313,14 @@ fn reserve(paths: &UpdatePaths) -> Result<Staging, Error> {
 
 /// 下载安装文件并上报进度，返回前进入校验阶段。校验阶段起不能取消，之前收到的取消都要在这里生效。
 fn download_payload(source: &Source, release: &Release, cancel: &http::Cancel, progress: &dyn Fn(Progress)) -> Result<Vec<u8>, Error> {
-    // 实际比声明的大时，声明不可信，不再显示总大小。
-    let downloading = |received: u64| progress(Progress::Downloading { received, total: release.size.filter(|&size| received <= size), mirror: source.mirror });
-    let reported = Cell::new(Instant::now());
-    downloading(0);
-    let data = http::download(source, &release.exe, 64 * 1024 * 1024, cancel, &|received| {
-        if reported.get().elapsed() >= PROGRESS_EVERY {
-            reported.set(Instant::now());
-            downloading(received);
-        }
-    })?;
-    downloading(data.len() as u64);
+    let data = report_download(source, release, progress, |received| http::download(source, &release.exe, 64 * 1024 * 1024, cancel, received))?;
     cancel.check()?;
     progress(Progress::Verifying);
     Ok(data)
 }
 
 /// 设置进程的阻塞工作线程调用；只从当前可执行文件解析安装位置，不接受 WebView 路径或 URL。
-/// `progress` 在各阶段开始时调用，下载期间按 PROGRESS_EVERY 限频。
+/// `progress` 在各阶段开始时调用，下载期间限频。
 pub fn install(config: &Path, progress: &dyn Fn(Progress)) -> Result<(), Error> {
     let _ = crate::log::init();
     let _guard = INSTALL.try_lock().map_err(|_| Error::Busy)?;

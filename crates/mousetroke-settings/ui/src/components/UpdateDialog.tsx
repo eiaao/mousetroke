@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { UpdateProgress } from "../types";
 import { errText, type Msg } from "../api";
 import { currentLang, t, type MsgKey } from "../i18n";
+import { isMac } from "../platform";
 
 const LABEL: Record<UpdateProgress["phase"], MsgKey> = {
   connecting: "ui.update.connecting",
@@ -22,11 +23,13 @@ const FAILED: Record<UpdateProgress["phase"], MsgKey> = {
 const megabytes = (bytes: number) => (bytes / 1e6).toLocaleString(currentLang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** 应用内更新的进度：盖住设置窗口，避免更新结束时改到一半被关掉。`error` 有值时停在失败的那一步。 */
-export function UpdateDialog({ version, progress, error, canCancel, onCancel, onRetry, onDownload, onClose }: {
+export function UpdateDialog({ version, progress, error, canCancel, cancelling, onCancel, onRetry, onDownload, onClose }: {
   version: string;
   progress: UpdateProgress;
   error: unknown;
   canCancel: boolean;
+  /** 已请求取消、后端还没停下：Windows 卡在连接或读取时要等它超时。 */
+  cancelling: boolean;
   onCancel: () => void;
   onRetry: () => void;
   onDownload: () => void;
@@ -55,13 +58,13 @@ export function UpdateDialog({ version, progress, error, canCancel, onCancel, on
           </div>
           <footer className="modal-foot">
             <button type="button" className="btn" onClick={onClose}>{t("common.close")}</button>
-            <button type="button" className="btn" onClick={onDownload}>{t("mac.ui.update.download")}</button>
+            <button type="button" className="btn" onClick={onDownload}>{t(isMac() ? "mac.ui.update.download" : "ui.update.download")}</button>
             <button type="button" className="btn primary" onClick={onRetry}>{t("ui.update.retry")}</button>
           </footer>
         </> : <>
           <div className="modal-body">
             <div className="update-line">
-              <span role="status">{t(LABEL[phase])}</span>
+              <span role="status">{t(cancelling && "mirror" in progress ? "ui.update.cancelling" : LABEL[phase])}</span>
               {downloading && <span className="update-size">{downloading.total
                 ? t("ui.update.size", { received: megabytes(downloading.received), total: megabytes(downloading.total) })
                 : t("ui.update.size_unknown", { received: megabytes(downloading.received) })}</span>}

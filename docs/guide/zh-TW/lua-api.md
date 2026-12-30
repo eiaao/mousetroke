@@ -115,7 +115,7 @@ ms.keys_up("{SHIFT}")
 
 `ms.is_keys_pressed(sequence: string) -> boolean | nil`
 
-兩平台均檢查每個鍵盤鍵**及其字首修飾鍵**，`"^a"` 要求 Control 與 A 同時按下。字首接受任意一側，`{RCTRL}` 等明確指定的名稱要求指定側。Mac 上 `^` = Control、`%` = Option、`+` = Shift、`#` = Command。多步序列要求所有列出的鍵與修飾鍵同時按下，不檢查按下順序；重複次數不增加要求。滑鼠／滾輪、延遲或文字動作使結果為假；空序列為真。無效語法傳回 false。Mac 讀取合併工作階段狀態，缺少輔助功能權限時傳回 false，並僅記錄一次日誌。
+兩平台均檢查每個鍵盤鍵**及其字首修飾鍵**，`"^a"` 要求 Control 與 A 同時按下。字首接受任意一側，`{RCTRL}` 等明確指定的名稱要求指定側。Mac 上 `^` = Control、`%` = Option、`+` = Shift、`#` = Command。多步序列要求所有列出的鍵與修飾鍵同時按下，不檢查按下順序；重複次數不增加要求。滑鼠／滾輪、延遲或文字動作使結果為假；空序列為真。無效語法傳回 false。Mac 讀取合併工作階段狀態，缺少輔助使用權限時傳回 false，並僅記錄一次日誌。
 
 ```lua
 if ms.is_keys_pressed("^a") then
@@ -163,7 +163,7 @@ ms.log(text and #text or 0)
 
 `ms.find_win_by_class(pattern: string) -> table | nil`
 
-使用 **Rust 正規表示式**查詢可見的最上層視窗：Windows 符合視窗類別名稱，Mac 符合應用程式的 **bundle ID**（例如 Lua 字串 `^com\\.apple\\.Safari$`）。傳回從 1 開始的陣列，最多 32 項，每項 `{text=标题, hwnd=窗口标识}`；找不到符合項目或正規表示式無效時為空表。預設區分大小寫，可用 `(?i)` 等旗標，不使用 Lua 模式。Mac 透過輔助功能讀取標題，缺少權限傳回 nil 並僅記錄一次日誌；`hwnd` 是 `focus_win` 和視窗狀態 API 接受的 CGWindowID。Mac 僅搜尋目前螢幕上可見的視窗。
+使用 **Rust 正規表示式**查詢可見的最上層視窗：Windows 符合視窗類別名稱，Mac 符合應用程式的 **bundle ID**（例如 Lua 字串 `^com\\.apple\\.Safari$`）。傳回從 1 開始的陣列，最多 32 項，每項 `{text=标题, hwnd=窗口标识}`；找不到符合項目或正規表示式無效時為空表。預設區分大小寫，可用 `(?i)` 等旗標，不使用 Lua 模式。Mac 透過「輔助使用」讀取標題，缺少權限傳回 nil 並僅記錄一次日誌；`hwnd` 是 `focus_win` 和視窗狀態 API 接受的 CGWindowID。Mac 僅搜尋目前螢幕上可見的視窗。
 
 ```lua
 local wins = ms.find_win_by_class("^Notepad$")
@@ -174,7 +174,7 @@ if wins and wins[1] then ms.focus_win(wins[1].hwnd) end
 
 `ms.find_win_by_title(pattern: string) -> table | nil`
 
-兩平台按標題的 Rust 正規表示式查詢視窗，傳回與 `find_win_by_class` 相同的、從 1 開始的 `{text, hwnd}` 陣列，最多 32 項。正規表示式無效時傳回空表。Mac 使用 AX 視窗標題，需要輔助功能權限，僅搜尋目前螢幕上可見的視窗。
+兩平台按標題的 Rust 正規表示式查詢視窗，傳回與 `find_win_by_class` 相同的、從 1 開始的 `{text, hwnd}` 陣列，最多 32 項。正規表示式無效時傳回空表。Mac 使用 AX 視窗標題，需要輔助使用權限，僅搜尋目前螢幕上可見的視窗。
 
 ```lua
 local wins = ms.find_win_by_title("(?i)notepad")
@@ -185,7 +185,7 @@ if wins then ms.log(#wins) end
 
 `ms.focus_win(wid: integer) -> nil`
 
-啟用視窗／程式，無傳回值或成功旗標。Windows 接受 HWND。Mac 接受手勢目標或查詢得到的 CGWindowID，取消最小化並提升對應 AX 視窗，再經主執行緒橋接啟用所屬的應用程式。Mac AX 呼叫在指令碼工作執行緒執行，重複使用內建動作按 PID／邊界定位視窗的邏輯，需要輔助功能權限；忽略失效 ID 或不可用的 AX 視窗。邊界完全相同的重疊視窗可能存在定位歧義。
+啟用視窗／程式，無傳回值或成功旗標。Windows 接受 HWND。Mac 接受手勢目標或查詢得到的 CGWindowID，取消最小化並提升對應 AX 視窗，再經主執行緒橋接啟用所屬的應用程式。Mac AX 呼叫在指令碼工作執行緒執行，重複使用內建動作按 PID／邊界定位視窗的邏輯，需要輔助使用權限；忽略失效 ID 或不可用的 AX 視窗。邊界完全相同的重疊視窗可能存在定位歧義。
 
 ```lua
 if wid ~= 0 then ms.focus_win(wid) end
@@ -195,7 +195,7 @@ if wid ~= 0 then ms.focus_win(wid) end
 
 `ms.set_win_state(wid: integer, state: string) -> nil`
 
-Windows：`"min"` 最小化，`"max"` 最大化；**其他任意字串都執行還原**，包括 `"normal"` 和 `"norm"`。Mac：`"min"` 使用 AXMinimized；`"max"` 取消最小化／結束全螢幕，視窗未填滿螢幕工作區時按下與內建動作相同的 AXZoomButton。`"normal"`、`"norm"`、`"restore"` 取消最小化／結束全螢幕，並復原填滿工作區的縮放。Mac 另支援 `"fullscreen"`，透過 AXFullScreen 要求應用程式進入全螢幕（取決於應用程式是否支援）；其他名稱忽略並僅記錄一次日誌。值區分大小寫，無傳回值。Mac 需要輔助功能權限；AX 在工作執行緒執行，經主執行緒橋接讀取螢幕幾何資訊。狀態轉換可能非同步完成。
+Windows：`"min"` 最小化，`"max"` 最大化；**其他任意字串都執行還原**，包括 `"normal"` 和 `"norm"`。Mac：`"min"` 使用 AXMinimized；`"max"` 取消最小化／結束全螢幕，視窗未填滿螢幕工作區時按下與內建動作相同的 AXZoomButton。`"normal"`、`"norm"`、`"restore"` 取消最小化／結束全螢幕，並復原填滿工作區的縮放。Mac 另支援 `"fullscreen"`，透過 AXFullScreen 要求應用程式進入全螢幕（取決於應用程式是否支援）；其他名稱忽略並僅記錄一次日誌。值區分大小寫，無傳回值。Mac 需要輔助使用權限；AX 在工作執行緒執行，經主執行緒橋接讀取螢幕幾何資訊。狀態轉換可能非同步完成。
 
 Mac 的縮放行為由應用程式決定：按內容大小縮放後可能仍回報 `"normal"`，此時本 API 無法可靠還原，重複請求 `"max"` 可能切換縮放。這類應用程式請用內建「最大化 / 還原」切換動作。公開 AX 介面沒有統一的縮放狀態旗標。
 

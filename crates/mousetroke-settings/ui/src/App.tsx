@@ -1,5 +1,6 @@
 import { initPlatform, primaryModifier, appIdentity, appsHaveNames, isMac } from "./platform";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -129,7 +130,7 @@ function Main({ init }: { init: InitState }) {
   type Follow = { scope?: string; exe?: string; sel?: string };
   const here = useRef<Follow>({});
   const follow = useRef<Follow | null>(null);
-  // 更新对话框打开期间整个界面不可操作（根节点 inert）：改了配置会丢，离开关于页对话框会消失。
+  // 更新对话框打开期间整个界面不可操作（根节点 inert，使用引导也这样，所以两者都挂在 body 上）：改了配置会丢，离开关于页对话框会消失。
   // inert 管不到窗口级的快捷键和拖入，它们另外看这个标记
   const [updateDialog, setUpdateDialog] = useState(false);
   const updateDialogRef = useRef(updateDialog);
@@ -944,7 +945,7 @@ function Main({ init }: { init: InitState }) {
   const conflictNames = sel != null ? (clash.get(sel) ?? []).map((j) => displayName(scope!.bindings[j].name, scope!.bindings[j].name_key)) : [];
 
   return (
-    <div className={`app ${binding || (view.kind === "gestures" && libSelected) ? "with-editor" : ""}`} inert={updateDialog}>
+    <div className={`app ${binding || (view.kind === "gestures" && libSelected) ? "with-editor" : ""}`} inert={updateDialog || guide}>
       <Sidebar
         scopes={config.scopes}
         view={view}
@@ -1236,10 +1237,11 @@ function Main({ init }: { init: InitState }) {
           </div>
         </div>
       )}
-      {guide && (
+      {guide && createPortal(
         <Guide
           key={guideRequest}
           setup={setup}
+          permissionPage={init.permissionPage}
           initialPermissions={setup && guideRequest === 0 ? init.permissions : undefined}
           pauseHotkey={config.settings.pause_hotkey}
           onDisableApps={(apps) => {
@@ -1247,7 +1249,8 @@ function Main({ init }: { init: InitState }) {
             notify(t("toast.apps_disabled", { count: apps.length }), t("common.undo"), undo);
           }}
           onClose={() => { setGuide(false); setSetup(false); }}
-        />
+        />,
+        document.body,
       )}
       <TipLayer />
       {toast && <Toast key={toast.id} text={toast.text} action={toast.action} onAction={toast.onAction} extra={toast.extra} onDone={() => setToast(null)} />}

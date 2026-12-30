@@ -341,17 +341,25 @@ pub fn open_settings() {
 }
 
 fn open_settings_page(about: bool) {
-    if let Err(error) = start_settings(about) { crate::log!("打开设置失败: {error}"); }
+    open_settings_with(about.then_some("--about"));
 }
 
-pub(crate) fn try_open_settings() -> Result<(), String> { start_settings(false) }
+/// 应用内更新重启后：打开关于页并提示已更新。
+pub(crate) fn open_updated() {
+    open_settings_with(Some("--updated"));
+}
 
-fn start_settings(about: bool) -> Result<(), String> {
+fn open_settings_with(flag: Option<&str>) {
+    if let Err(error) = start_settings(flag) { crate::log!("打开设置失败: {error}"); }
+}
+
+pub(crate) fn try_open_settings() -> Result<(), String> { start_settings(None) }
+
+fn start_settings(flag: Option<&str>) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|error| format!("Find settings executable: {error}"))?;
     // 直接创建进程：ShellExecute 会把整套外壳组件加载进常驻的引擎进程（实测工作集 +12MB）
     let mut cmd = std::process::Command::new(exe);
-    cmd.arg("settings").args(cfg_path());
-    if about { cmd.arg("--about"); }
+    cmd.arg("settings").args(cfg_path()).args(flag);
     cmd.spawn().map(|_| ()).map_err(|error| format!("Open settings: {error}"))
 }
 

@@ -4101,18 +4101,38 @@ select.lang-select {
 }
 
 /* Mac 权限页减少插图区高度，长译文仍可在正文中滚动。 */
-.guide-permissions { width: min(600px, 92vw); }
-.guide-permissions .guide-art { height: 56px; }
-.guide-permissions .guide-text { padding-top: 16px; }
+.guide-permissions { width: min(640px, 92vw); }
+.guide-permissions .guide-art { height: 112px; }
+.guide-permissions .guide-text { padding-top: 10px; }
+.guide-permissions h2 { margin: 0 0 6px; }
+.guide-permissions .permission-rows, .guide-permissions .permission-steps { margin: 8px 0; }
+/* 长时间未生效时让出插图和用途说明的位置，长译文也能一眼看到处理办法。 */
+.guide-permissions.stuck .guide-art,
+.guide-permissions.stuck .permission-row p { display: none; }
 .permission-symbol { font-size: 42px; color: var(--trail); }
-.guide .permission-intro, .guide .permission-later { font-size: 13px; line-height: 1.5; }
+.guide .permission-later { font-size: 13px; line-height: 1.5; }
 .permission-rows { display: grid; gap: 10px; margin: 12px 0; }
 .permission-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .permission-row > div { flex: 1; min-width: 0; }
 .guide .permission-row p { margin: 4px 0; font-size: 13px; line-height: 1.5; }
 .permission-row .btn { flex-shrink: 0; }
-.permission-row span { font-size: 12px; }
+.permission-row span { display: block; font-size: 12px; }
 .permission-granted, .permission-ready { color: var(--ok); }
+.guide .permission-ready { font-size: 16px; font-weight: 600; }
+.permission-waiting { color: var(--trail-ink); font-weight: 600; }
+.permission-waiting::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; animation: permission-wait 1.4s ease-in-out infinite; }
+@keyframes permission-wait { 50% { opacity: 0.25; } }
+.permission-steps { display: grid; gap: 5px; margin: 12px 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.5; }
+.permission-steps li { display: flex; gap: 8px; }
+.permission-steps li.done { color: var(--muted); }
+.permission-steps li[aria-current] { font-weight: 600; }
+.permission-step-mark { flex: none; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 50%; font-size: 12px; line-height: 18px; text-align: center; }
+.permission-steps li[aria-current] .permission-step-mark { border-color: var(--accent); background: var(--accent); color: #fff; }
+.permission-help { margin: 10px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.permission-help summary { cursor: pointer; }
+.permission-help ul { margin: 6px 0 0; padding-left: 20px; }
+.permission-help.stuck { padding: 10px 14px; border: 2px solid var(--hit); border-radius: 12px; color: var(--ink); animation: fade 0.3s ease-out; }
+.permission-help.stuck summary { font-weight: 600; }
 .guide-try { font-weight: 600; }
 
 /* 插图 */
@@ -4344,7 +4364,7 @@ select.lang-select {
   }
   35%,
   85% {
-    background: var(--hit);
+    background: var(--switch-on, var(--hit));
   }
 }
 
@@ -4413,6 +4433,73 @@ select.lang-select {
   }
 }
 
+/* Mac 授权示意：系统设置的授权列表，指针点开 Mousetroke 的开关、复选框或“＋” */
+.art-permission {
+  --i: 0;
+  --switch-on: var(--accent);
+  position: relative;
+  display: grid;
+  align-content: center;
+  width: 300px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
+.art-badge {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: calc(100% + 10px);
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.art-row { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; }
+.art-row + .art-row { border-top: 1px solid var(--line-soft); }
+.art-self { background: var(--trail-soft); font-size: 13px; }
+.art-row .art-app-blank { width: 22px; height: 22px; }
+.art-line { width: 84px; height: 8px; border-radius: 4px; background: var(--line-soft); }
+.art-target { position: relative; }
+.art-self > .art-target:last-child { margin-left: auto; }
+.art-buttons { gap: 6px; height: 26px; color: var(--muted); font-size: 16px; line-height: 1; }
+.art-buttons > span { width: 22px; text-align: center; }
+.art-buttons > span + span { border-left: 1px solid var(--line); }
+.art-check { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--faint); border-radius: 4px; background: var(--panel); }
+.art-check.art-target::before { content: "✓"; position: absolute; inset: 0; color: var(--accent); font-size: 14px; font-weight: 700; line-height: 13px; text-align: center; animation: art-check 3.2s infinite; }
+.art-pointer { position: absolute; z-index: 1; top: 65%; left: 65%; overflow: visible; animation: art-tap 3.2s var(--ease-out) infinite; transform-origin: 1px 1px; }
+.art-pointer path { fill: var(--ink); stroke: var(--panel); stroke-width: 1.2; }
+.art-permission .art-switch { display: block; }
+.art-permission .art-switch.still,
+.art-permission .art-switch.still::after { animation: none; }
+.add .art-self { animation: art-added 3.2s infinite; }
+/* 已授权，或演示“添加后开关已打开”：停在打开的样子 */
+:is(.on, .add) .art-target .art-switch { background: var(--switch-on); animation: none; }
+:is(.on, .add) .art-target .art-switch::after { transform: translateX(14px); animation: none; }
+.on .art-self,
+.on .art-check::before { animation: none; }
+
+@keyframes art-check {
+  0%, 25% { opacity: 0; }
+  32%, 85% { opacity: 1; }
+}
+@keyframes art-added {
+  0%, 30% { opacity: 0; }
+  42%, 90% { opacity: 1; }
+}
+@keyframes art-tap {
+  0%, 6% { transform: translate(34px, 26px); }
+  20% { transform: none; }
+  26% { transform: scale(0.8); }
+  32%, 85% { transform: none; }
+  100% { transform: translate(34px, 26px); }
+}
+
 /* 引导插图是演示，减少动画时停在"完成"那一帧 */
 @media (prefers-reduced-motion: reduce) {
   .art * {
@@ -4425,6 +4512,17 @@ select.lang-select {
   .art-corner,
   .art-menu {
     opacity: 1;
+  }
+  .art-permission *::before,
+  .art-permission *::after,
+  .permission-waiting::before {
+    animation: none !important;
+  }
+  .art-target .art-switch {
+    background: var(--switch-on);
+  }
+  .art-target .art-switch::after {
+    transform: translateX(14px);
   }
 }
 

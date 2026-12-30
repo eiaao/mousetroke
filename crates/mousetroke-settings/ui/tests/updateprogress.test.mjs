@@ -4,7 +4,7 @@ import { createServer } from "vite";
 import { act, createElement } from "react";
 import { JSDOM } from "jsdom";
 
-// 应用内更新的进度对话框：各阶段的显示、取消、失败重试；没有进度事件时保持原来的转圈。
+// 应用内更新的进度对话框：各阶段的显示、取消、失败重试；还没收到进度事件时保持原来的转圈。
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
 after(() => server.close());
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
@@ -154,4 +154,27 @@ test("clicking update or retry twice while the save is pending starts one instal
   await fail("update.error.network");
   await twice(button("ui.update.retry"));
   assert.equal(installs(), 2);
+});
+
+test("Windows shows that cancelling is still waiting, and offers its own download page", async () => {
+  const { el, calls, fail } = await mount("windows");
+  await click(el.querySelector(".update-install"));
+  await send({ phase: "downloading", received: 1, total: 2, mirror: false });
+  await click(button("common.cancel"));
+  assert.ok(dialog().textContent.includes(t("ui.update.cancelling")));
+  // 取消来得太晚：显示实际的步骤
+  await send({ phase: "verifying" });
+  assert.ok(!dialog().textContent.includes(t("ui.update.cancelling")));
+  assert.ok(dialog().textContent.includes(t("ui.update.verifying")));
+  await fail("update.error.checksum");
+  await click(button("ui.update.retry"));
+  await send({ phase: "connecting", mirror: false });
+  assert.ok(dialog().textContent.includes(t("ui.update.connecting")), "重试后不残留取消状态");
+  assert.ok(!calls.includes("open_path:releases"));
+  await fail("update.error.not_writable");
+  assert.equal(calls.filter((c) => c === "open_path:releases").length, 1, "目录不可写时仍自动打开下载页");
+  await click(button("ui.update.download"));
+  assert.equal(calls.filter((c) => c === "open_path:releases").length, 2);
+  await click(button("common.close"));
+  assert.equal(dialog(), null);
 });

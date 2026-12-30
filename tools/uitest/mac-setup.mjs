@@ -36,6 +36,9 @@ async function open(options = {}) {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.evaluateOnNewDocument((config, options) => {
     localStorage.setItem("mousetroke.guide.seen", "1");
+    // 45 秒后才出现的提示在测试里等 1.5 秒。
+    const realSetTimeout = window.setTimeout;
+    window.setTimeout = (callback, ms, ...args) => realSetTimeout(callback, ms === 45000 ? 1500 : ms, ...args);
     const callbacks = new Map(), listeners = new Map();
     let next = 1;
     const status = window.__status = { ...(options.permissions ?? { accessibility: true, input_monitoring: true, engine_ready: true }) };
@@ -53,7 +56,7 @@ async function open(options = {}) {
       async invoke(command, args) {
         calls.push({ command, args, time: performance.now() });
         switch (command) {
-          case "init_state": return { platform: options.platform ?? "macos", setup: !!options.setup, configPath: "/Users/test/Library/Application Support/mousetroke/config.json", config: { ...config, settings: { ...config.settings, language: options.lang ?? "en-US", pause_hotkey: "^%#p" } }, configExists: true, loadError: null, engine: { running: true, exeFound: true, autostart: false }, systemLangs: [options.lang ?? "en-US"], resolvedLang: options.lang ?? "en-US", permissions: { ...status } };
+          case "init_state": return { platform: options.platform ?? "macos", setup: !!options.setup, permissionPage: options.page ?? "device_control", configPath: "/Users/test/Library/Application Support/mousetroke/config.json", config: { ...config, settings: { ...config.settings, language: options.lang ?? "en-US", pause_hotkey: "^%#p" } }, configExists: true, loadError: null, engine: { running: true, exeFound: true, autostart: false }, systemLangs: [options.lang ?? "en-US"], resolvedLang: options.lang ?? "en-US", permissions: { ...status } };
           case "get_permissions": return { ...status };
           case "request_permission":
             if (window.__grantError) throw { key: "mac.settings.open_failed", params: {} };
@@ -66,7 +69,7 @@ async function open(options = {}) {
             return null;
           case "get_engine_status": return { running: true, exeFound: true, autostart: false };
           case "preset_apps": return [];
-          case "app_icons": return {};
+          case "app_icons": case "app_names": case "apps_installed": case "pinyin_table": return {};
           case "app_info": return { version: "0.2.0", exePath: "/Applications/Mousetroke.app/Contents/MacOS/mousetroke", configPath: "/tmp/config.json", logPath: "/tmp/mousetroke.log" };
           case "plugin:event|listen": { const id = next++; listeners.set(id, args); return id; }
           case "plugin:event|unlisten": listeners.delete(args.eventId); return null;
@@ -99,10 +102,20 @@ try {
   await page.waitForSelector(".guide-permissions");
   assert.equal((await page.$$(".permission-row")).length, 1);
   assert.equal(await count(page, "request_permission"), 0);
-  await page.click(".permission-row:first-child button");
+  // Tab 只在引导里循环，背景不可聚焦；回车触发“授权…”而不是翻页。
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest(".guide")), true);
+  }
+  await page.focus(".permission-row:first-child button");
+  await page.keyboard.press("Enter");
   assert.deepEqual(await page.evaluate(() => window.__calls.filter((call) => call.command === "request_permission").map((call) => call.args.permission)), ["accessibility"]);
+  await page.waitForSelector(".permission-waiting");
+  assert.equal(await page.$(".permission-help.stuck"), null);
+  await page.waitForSelector(".permission-help.stuck[open]");
   await page.evaluate(() => { window.__status.accessibility = true; window.__status.input_monitoring = true; });
   await page.waitForSelector(".permission-row:first-child button:disabled");
+  assert.equal(await page.$(".permission-help"), null);
   assert.notEqual(await page.$(".guide-permissions"), null);
   assert.equal(await page.$(".permission-ready"), null);
   assert.equal((await page.$$(".permission-row")).length, 1);
@@ -213,7 +226,7 @@ try {
   await expectStopped(cancelled);
   await cancelled.close();
 
-  for (const lang of ["zh-CN", "en-US", "es-ES", "fr-FR", "de-DE", "ja-JP", "pt-BR", "ru-RU", "it-IT", "ko-KR"]) {
+  for (const lang of ["zh-CN", "zh-TW", "en-US", "es-ES", "fr-FR", "de-DE", "ja-JP", "pt-BR", "ru-RU", "it-IT", "ko-KR"]) {
     const localized = await open({ setup: true, permissions: missing, lang });
     await localized.waitForSelector(".guide-permissions");
     assert.equal((await localized.$$(".permission-row")).length, 1, lang);
@@ -230,8 +243,9 @@ try {
     await localized.close();
   }
   assert.deepEqual(errors, []);
-  console.log("OK: Accessibility-only setup, delayed Input Monitoring fallback and revocation, active-tap readiness, polling cleanup, auto-advance, skip, setup routing/race, automatic restart, one-shot/error/empty-snapshot/manual fallback, Windows isolation, 10-language normal/fallback layout");
+  console.log("OK: Accessibility-only setup, delayed Input Monitoring fallback and revocation, active-tap readiness, polling cleanup, auto-advance, skip, setup routing/race, automatic restart, one-shot/error/empty-snapshot/manual fallback, Windows isolation, waiting and stale-permission help, 11-language normal/fallback layout");
 } finally {
   await browser.close();
+  server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
 }
