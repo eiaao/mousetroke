@@ -67,6 +67,10 @@ impl Canvas for Overlay {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 6);
         Overlay::draw_label(self, text, x, y, color)
     }
+    fn draw_volume(&mut self, name: &str, level: u8, x: i32, y: i32, color: &str) {
+        let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 6);
+        Overlay::draw_hint(self, name, Some(level), x, y, color)
+    }
     fn clear_label(&mut self) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 7);
         Overlay::clear_label(self)
@@ -146,6 +150,10 @@ impl Host for SystemHost {
                 execute(action, target.map(Into::into), vars, pos);
             }
         });
+    }
+    fn volume_bar_hidden_at(&self, x: i32, y: i32) -> bool {
+        let _stage = crate::watchdog::enter(crate::watchdog::Stage::Screens, 0);
+        input::off_primary_screen(x, y)
     }
     fn label_anchor(&self, x: i32, y: i32) -> (i32, i32) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Screens, 0);
@@ -298,6 +306,9 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
         }
     };
     let activate_identity = action.activates_app_identity();
+    // Windows 的音量条只出现在主屏：在副屏调音量时把新音量交给手势提示显示（#315）
+    let report = mousetroke_engine::adjusts_volume(&action) && input::off_primary_screen(pos.0, pos.1);
+    let send = |press: &dyn Fn()| if report { crate::volume::report_after(press) } else { press() };
     match action {
         Action::KeySequence { keys, .. } => {
             // 按键发给手势开始时鼠标下的窗口：它不在前台就先激活（#159）；
@@ -308,7 +319,7 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
                 }
             }
             match mousetroke_core::keyseq::parse(&keys, false) {
-                Ok(seq) => input::inject_keyseq(&seq),
+                Ok(seq) => send(&|| input::inject_keyseq(&seq)),
                 Err(e) => crate::log!("按键序列解析失败 {keys:?}: {e:?}"),
             }
         }
@@ -356,7 +367,7 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
                 }
             });
         }
-        Action::SystemKey { key, step } => input::inject_system_key(&key, step),
+        Action::SystemKey { key, step } => send(&|| input::inject_system_key(&key, step)),
         Action::Lua { code } => {
             let ctx = crate::lua::LuaCtx::from_vars(
                 pos,

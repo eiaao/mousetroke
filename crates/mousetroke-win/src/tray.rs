@@ -68,6 +68,7 @@ const CMD_CHEATSHEET: usize = 7;
 pub const CMD_FLOATER_SHOW: usize = 8;
 pub const CMD_FLOATER_HIDE: usize = 9;
 pub const CMD_FLOATER_TOGGLE: usize = 10;
+const CMD_VOLUME: usize = 11;
 
 /// 菜单里选中的「显示手势列表」：目标、变量、位置。
 type CheatsheetRequest = (Option<mousetroke_engine::Target>, mousetroke_core::vars::Vars, (i32, i32));
@@ -118,6 +119,13 @@ pub fn request_pet_menu(pet: HWND) {
 pub fn control_hwnd() -> Option<HWND> {
     let h = TRAY_HWND_GLOBAL.load(std::sync::atomic::Ordering::Relaxed);
     (h != 0).then_some(HWND(h as *mut core::ffi::c_void))
+}
+
+/// 把刚读到的系统音量交给引擎线程，立即更新手势提示（#315，任意线程）。
+pub fn post_volume(level: u8) {
+    if let Some(hwnd) = control_hwnd() {
+        let _ = unsafe { PostMessageW(Some(hwnd), WM_ENGINE_CMD, WPARAM(CMD_VOLUME), LPARAM(level.into())) };
+    }
 }
 
 /// 从任意线程向引擎线程发命令。
@@ -460,6 +468,10 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
         WM_ENGINE_CMD if (CMD_FLOATER_SHOW..=CMD_FLOATER_TOGGLE).contains(&wparam.0) => {
             use mousetroke_core::presets::native::FloaterOp;
             crate::floater::apply([FloaterOp::Show, FloaterOp::Hide, FloaterOp::Toggle][wparam.0 - CMD_FLOATER_SHOW]);
+            LRESULT(0)
+        }
+        WM_ENGINE_CMD if wparam.0 == CMD_VOLUME => {
+            with_engine(|e| e.show_volume(lparam.0 as u8));
             LRESULT(0)
         }
         WM_ENGINE_CMD if wparam.0 == CMD_CHEATSHEET => {

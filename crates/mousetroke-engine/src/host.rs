@@ -46,6 +46,11 @@ pub trait Canvas {
     fn tick_fade(&mut self);
     /// 在屏幕坐标绘制标签；输入回调或提示定时器调用，须快速返回。
     fn draw_label(&mut self, text: &str, x: i32, y: i32, color: &str);
+    /// 同 [`Self::draw_label`]，手势名后面带音量条和百分比（#315）。只有
+    /// [`Host::volume_bar_hidden_at`] 会返回 true 的平台用得到。
+    fn draw_volume(&mut self, name: &str, level: u8, x: i32, y: i32, color: &str) {
+        self.draw_label(&format!("{name} {level}%"), x, y, color);
+    }
     /// 清除标签；输入回调或计时器调用。
     fn clear_label(&mut self);
     /// 返回缓存的虚拟屏矩形 (x, y, w, h)；输入回调内频繁查询。
@@ -82,6 +87,10 @@ pub trait Host {
     /// 动作在单击之后执行才不会被它冲掉（#181）；要读选中文字的动作（`vars::reads_selection`）
     /// 先读好再补发抬起，读取最多约 500 ms。须异步，输入回调不得等待。
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), btn: MouseButton);
+    /// 在 (x, y) 调音量时看不到系统自带的音量条，要由手势提示显示音量（#315）；输入回调调用，须快速返回。
+    fn volume_bar_hidden_at(&self, _x: i32, _y: i32) -> bool {
+        false
+    }
     /// 返回所在显示器工作区内的标签中心点；输入回调或提示定时器调用，须快速返回。
     fn label_anchor(&self, x: i32, y: i32) -> (i32, i32);
     /// (x, y) 所在显示器的工作区与缩放，「显示手势列表」面板据此定位、绘制；打开面板时调用，须快速返回。

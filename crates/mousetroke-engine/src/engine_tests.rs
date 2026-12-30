@@ -157,6 +157,9 @@ impl Host for FakeHost {
             self.execute(action, target, vars, pos);
         }
     }
+    fn volume_bar_hidden_at(&self, x: i32, _: i32) -> bool {
+        x >= 1920 // 主屏右边是副屏
+    }
     fn label_anchor(&self, _: i32, _: i32) -> (i32, i32) {
         (960, 864)
     }
@@ -2426,6 +2429,97 @@ fn toast_tick_shows_only_the_newest_toast() {
     t.e.toast_tick();
     assert_eq!(t.log.borrow().labels, ["亮度 60%"]);
     assert!(TOASTS.lock().unwrap().is_empty());
+}
+
+/// 边缘手势执行后鼠标停在边上不动：提示到时间就消失，捕获还在，接着滚动照样触发并重新提示（#315）。
+#[test]
+fn edge_hit_label_expires_while_the_pointer_stays() {
+    let mut cfg = config(false);
+    cfg.settings.label.hold_ms = 300;
+    let mut t = T::with_config(cfg);
+    t.dwell(960, 0);
+    for count in 1..=2 {
+        t.wheel(-1);
+        assert_eq!(t.executed().len(), count);
+        assert_eq!(t.log.borrow().shown.as_deref(), Some("vol_up"));
+        std::thread::sleep(Duration::from_millis(320));
+        t.e.toast_tick();
+        assert_eq!(t.log.borrow().shown, None);
+        assert!(t.e.capture.is_some(), "边缘捕获要保留");
+    }
+}
+
+/// 预设、系统功能键和只有音量键的按键序列都算调音量；混了别的键、静音不算（#315）。
+#[test]
+fn volume_actions_are_recognized_in_every_form() {
+    let keys = |k: &str| Action::KeySequence { keys: k.into(), mode: Default::default(), secured: false };
+    let preset = |id: &str| Action::Preset { id: id.into(), params: Default::default() };
+    let system = |k: &str| Action::SystemKey { key: k.into(), step: None };
+    for a in [keys("{VOLUME_UP 2}"), keys("{VOLUME_DOWN}{VOLUME_DOWN}"), preset("media.volume_down"), system("VOLUME_UP")] {
+        assert!(adjusts_volume(&a), "{a:?}");
+    }
+    for a in [keys("{VOLUME_MUTE}"), keys("{VOLUME_UP 2}a"), keys("^{VOLUME_UP}"), keys(""), preset("media.mute"), system("MUTE")] {
+        assert!(!adjusts_volume(&a), "{a:?}");
+    }
+}
+
+/// 副屏看不到 Windows 的音量条：手势名后面接上音量，连续调时跟着更新；主屏、隐藏提示、读不到音量时不变（#315）。
+#[test]
+fn volume_label_shows_the_level_off_the_primary_screen() {
+    let run = |x: i32, hide: bool| {
+        let mut cfg = config(false);
+        let mut b = bind("音量加", vec![RIGHT, press(PatternKey::Wheel(-1))]);
+        b.action = Action::KeySequence { keys: "{VOLUME_UP 2}".into(), mode: Default::default(), secured: false };
+        b.hide_label = hide;
+        let mut down = bind("音量减", vec![RIGHT, press(PatternKey::Wheel(1))]);
+        down.action = Action::SystemKey { key: "VOLUME_DOWN".into(), step: None };
+        cfg.scopes[0].bindings.retain(|b| b.name != "next_tab");
+        cfg.scopes[0].bindings.extend([b, down]);
+        let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+        t.to(x, 540);
+        t.down(B::Right);
+        t.wheel(-1);
+        t
+    };
+    let shown = |t: &T| t.log.borrow().shown.clone();
+
+    let mut t = run(2900, false);
+    assert_eq!(shown(&t).as_deref(), Some("音量加"), "还没读到（或读不到）音量");
+    t.e.show_volume(46);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 46%"));
+    t.wheel(-1);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 46%"), "等新数字时不闪回手势名");
+    t.wheel(1);
+    assert_eq!(shown(&t).as_deref(), Some("音量减 46%"), "换方向只换手势名");
+    t.e.show_volume(44);
+    assert_eq!(shown(&t).as_deref(), Some("音量减 44%"));
+    t.wheel(-1);
+    t.e.show_volume(100);
+    t.up(B::Right);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "松开后照常停留");
+    t.down(B::Right);
+    t.wheel(-1);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "停留期内再次触发也不闪回");
+    let hide = |t: &mut T, on| t.e.cfg.scopes[0].bindings.iter_mut().for_each(|b| b.hide_label = on);
+    hide(&mut t, true);
+    t.wheel(1);
+    t.e.show_volume(98);
+    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "隐藏提示的手势不更新上一条提示");
+    hide(&mut t, false);
+    t.wheel(-1);
+    push_toast("已复制".into(), 900);
+    t.e.toast_tick();
+    let deadline = t.e.label_deadline;
+    t.e.show_volume(98);
+    assert_eq!(shown(&t).as_deref(), Some("已复制"), "晚到的音量不盖掉普通提示");
+    assert_eq!(t.e.label_deadline, deadline);
+    drop(t);
+
+    for (x, hide, expected) in [(960, false, Some("音量加")), (2900, true, None)] {
+        let mut t = run(x, hide);
+        t.e.show_volume(46);
+        assert_eq!(shown(&t).as_deref(), expected, "x={x} hide={hide}");
+    }
 }
 
 /// 按住修饰键再按右键画：优先匹配“右键 + 修饰键”的手势，修饰键不分左右；

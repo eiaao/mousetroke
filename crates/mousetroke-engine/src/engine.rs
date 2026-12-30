@@ -50,6 +50,21 @@ pub fn push_toast(msg: String, duration_ms: u64) {
     }
 }
 
+/// 动作是否就是按音量加 / 减键（不含静音）：预设、系统功能键，或只有音量键的按键序列（如 `{VOLUME_UP 2}`）。
+/// 提示要不要带音量、执行时要不要读音量都看这里（#315）。
+pub fn adjusts_volume(action: &Action) -> bool {
+    use mousetroke_core::keyseq::{parse, Action as KeyAction, Key};
+    match action {
+        Action::Preset { id, .. } => matches!(id.as_str(), "media.volume_up" | "media.volume_down"),
+        Action::SystemKey { key, .. } => ["VOLUME_UP", "VOLUME_DOWN", "SOUND_UP", "SOUND_DOWN"].iter().any(|k| key.eq_ignore_ascii_case(k)),
+        Action::KeySequence { keys, .. } => parse(keys, false).is_ok_and(|seq| {
+            let volume = |a: &KeyAction| matches!(a, KeyAction::Key { key: Key::Vk(0xAE | 0xAF), mods, .. } if mods.is_empty());
+            !seq.actions.is_empty() && seq.actions.iter().all(volume)
+        }),
+        _ => false,
+    }
+}
+
 /// 边缘驻留时间：进入热区停留这么久才触发（防甩过角落误触）。
 const EDGE_DWELL: Duration = Duration::from_millis(30);
 /// 边缘手势的第一步是按键/滚轮时，光标须贴在边上（px）。往边上一推光标就停在第 0 行；
@@ -275,6 +290,8 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
+    /// 当前提示要带音量（#315）；里层是音量，还没读到时为 None。
+    volume: Option<Option<u8>>,
     /// 本次轨迹当前显示为灰色（#274）。
     trail_gray: bool,
     /// 上次刷新实时名称时的光标位置。
@@ -350,6 +367,7 @@ impl Engine {
             edge_triggers: Vec::new(),
             paused: false,
             live_label: None,
+            volume: None,
             trail_gray: false,
             live_checked_at: (0, 0),
             vars: Vars::new(),
@@ -526,14 +544,18 @@ impl Engine {
         let next = TOASTS.lock().ok().and_then(|mut q| q.drain(..).next_back());
         if let Some((msg, dur)) = next {
             self.label_deadline = Some(now + dur);
+            self.volume = None; // 晚到的音量不能盖掉这条提示
             let (x, y) = self.host.cursor_pos();
             let (lx, ly) = self.host.label_anchor(x, y);
             self.overlay.draw_label(&msg, lx, ly, &self.cfg.settings.label.color_normal);
         } else if self.label_deadline.is_some_and(|d| now >= d) {
             self.label_deadline = None;
-            if self.capture.as_ref().is_none_or(|c| c.state == CaptureState::Cancelled) || self.live_label.is_none() {
+            // 边缘捕获执行后还留着，好接着滚动；提示照样到时间就清掉
+            let ended = self.capture.as_ref().is_none_or(|c| c.state == CaptureState::Cancelled || matches!(c.trigger, Trigger::Edge(_)));
+            if ended || self.live_label.is_none() {
                 self.overlay.clear_label();
                 self.live_label = None;
+                self.volume = None;
             }
         }
     }
@@ -1476,6 +1498,7 @@ impl Engine {
         let (x, y) = self.label_at;
         self.overlay.draw_label(text, x, y, color);
         self.live_label = Some(text.to_string());
+        self.volume = None;
         // 截止时间只跟当前这段文字走：实时文字没有截止时间，不能沿用上一个手势命中名称的（#205 审查）
         self.label_deadline = hold.map(|d| Instant::now() + d);
     }
@@ -1527,17 +1550,32 @@ impl Engine {
     fn show_label(&mut self, b: &Binding, matched: bool) {
         use mousetroke_core::i18n::display_name;
         if !self.cfg.settings.label.show || b.hide_label {
+            self.volume = None; // 这次的音量不能更新到上一条提示上
             return;
         }
         let name = display_name(&b.name, &b.name_key);
         if !matched && self.live_label.as_deref() == Some(name) {
             return;
         }
-        let color = self.cfg.settings.label.color_normal.clone();
-        let (x, y) = self.label_at;
-        self.overlay.draw_label(name, x, y, &color);
+        let (x, y) = self.last_pos;
+        let volume = matched && adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
+        // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不忽窄忽宽
+        let showing = self.live_label.is_some() || self.label_deadline.is_some();
+        self.volume = volume.then(|| self.volume.flatten().filter(|_| showing));
         self.live_label = Some(name.to_string());
         self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
+        self.redraw_hit_label();
+    }
+
+    /// 手势名还显示着时，在后面接上调整后的音量（#315）；宿主读到新音量后在引擎线程调用。
+    pub fn show_volume(&mut self, level: u8) {
+        if !self.keeps_hit_label() {
+            return;
+        }
+        let Some(shown) = &mut self.volume else { return };
+        *shown = Some(level.min(100));
+        self.label_deadline = Some(Instant::now() + self.hit_label());
+        self.redraw_hit_label();
     }
 
     /// 结束一次捕获的视觉：命中 → 命中色淡出；否则淡出/清除并清掉标签。
@@ -1563,12 +1601,15 @@ impl Engine {
         self.label_deadline.is_some() && self.live_label.is_some()
     }
 
-    /// 结束轨迹（会清掉标签）之后重画手势名。
+    /// 画当前手势名（带音量的连同音量）；结束轨迹会清掉标签，之后也用它重画。
     fn redraw_hit_label(&mut self) {
         if let Some(text) = self.live_label.clone() {
             let (x, y) = self.label_at;
             let color = self.cfg.settings.label.color_normal.clone();
-            self.overlay.draw_label(&text, x, y, &color);
+            match self.volume {
+                Some(Some(level)) => self.overlay.draw_volume(&text, level, x, y, &color),
+                _ => self.overlay.draw_label(&text, x, y, &color),
+            }
         }
     }
 

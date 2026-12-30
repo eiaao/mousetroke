@@ -1117,6 +1117,13 @@ pub fn monitor_rects() -> Vec<(i32, i32, i32, i32)> {
     rects
 }
 
+/// (x, y) 是否在主屏以外的显示器上；主屏左上角总是 (0, 0)。
+pub fn off_primary_screen(x: i32, y: i32) -> bool {
+    use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY};
+    let at = |x, y, flag| unsafe { MonitorFromPoint(windows::Win32::Foundation::POINT { x, y }, flag) };
+    at(x, y, MONITOR_DEFAULTTONEAREST) != at(0, 0, MONITOR_DEFAULTTOPRIMARY)
+}
+
 /// 按键是否处于按下状态。
 pub fn is_vk_pressed(key: mousetroke_core::keyseq::Key) -> bool {
     let vk: i32 = match key {
