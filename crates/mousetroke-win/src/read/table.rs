@@ -1,7 +1,7 @@
 //! 面板里的表格：大模型的回答是制表符分隔的表格时，画出格子，可以上下左右滚动。
 
 use super::panel::{bgr, measure};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::*;
@@ -24,6 +24,8 @@ pub(super) struct Grid {
 
 thread_local! {
     static GRID: RefCell<Option<Grid>> = const { RefCell::new(None) };
+    /// 还不够滚一格的滚轮增量；高精度触控板一次只给一点。
+    static WHEEL: Cell<i32> = const { Cell::new(0) };
 }
 
 fn with<R>(f: impl FnOnce(&Grid) -> R) -> Option<R> {
@@ -66,6 +68,9 @@ pub(super) unsafe fn create(parent: HWND, dark: bool) -> Result<HWND, String> {
 pub(super) unsafe fn set(hwnd: HWND, grid: Grid) {
     let same = with(|old| *old == grid) == Some(true);
     GRID.with(|g| *g.borrow_mut() = Some(grid));
+    if !same {
+        WHEEL.set(0);
+    }
     for bar in [SB_VERT, SB_HORZ].into_iter().filter(|_| !same) {
         SetScrollInfo(hwnd, bar, &SCROLLINFO { cbSize: size_of::<SCROLLINFO>() as u32, fMask: SIF_POS, ..Default::default() }, false);
     }
@@ -116,6 +121,13 @@ unsafe fn scroll(hwnd: HWND, bar: SCROLLBAR_CONSTANTS, command: SCROLLBAR_COMMAN
     scroll_to(hwnd, bar, pos.max(0));
 }
 
+/// 滚轮转了 `delta`，连同上次剩下的 `rest` 一起算：返回要滚的行数（正数向上）和新的余量。一格滚三行，反向时余量作废。
+fn wheel(rest: i32, delta: i32) -> (i32, i32) {
+    const LINE: i32 = WHEEL_DELTA as i32 / 3;
+    let total = delta + if rest.signum() == -delta.signum() { 0 } else { rest };
+    (total / LINE, total % LINE)
+}
+
 unsafe fn paint(hwnd: HWND) {
     let mut ps = PAINTSTRUCT::default();
     let dc = BeginPaint(hwnd, &mut ps);
@@ -163,8 +175,10 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         WM_VSCROLL => scroll(hwnd, SB_VERT, SCROLLBAR_COMMAND((wp.0 & 0xFFFF) as i32)),
         WM_HSCROLL => scroll(hwnd, SB_HORZ, SCROLLBAR_COMMAND((wp.0 & 0xFFFF) as i32)),
         WM_MOUSEWHEEL => {
-            for _ in 0..3 {
-                scroll(hwnd, SB_VERT, if (wp.0 >> 16) as i16 > 0 { SB_LINEUP } else { SB_LINEDOWN });
+            let (lines, rest) = wheel(WHEEL.get(), i32::from((wp.0 >> 16) as i16));
+            WHEEL.set(rest);
+            for _ in 0..lines.abs() {
+                scroll(hwnd, SB_VERT, if lines > 0 { SB_LINEUP } else { SB_LINEDOWN });
             }
         }
         WM_LBUTTONDOWN => {
@@ -190,4 +204,17 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         _ => return DefWindowProcW(hwnd, msg, wp, lp),
     }
     LRESULT(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn small_wheel_steps_add_up() {
+        assert_eq!((wheel(0, 120), wheel(0, -120), wheel(0, 240)), ((3, 0), (-3, 0), (6, 0)));
+        let total = |deltas: &[i32]| deltas.iter().fold((0, 0), |(lines, rest), d| { let (n, rest) = wheel(rest, *d); (lines + n, rest) });
+        assert_eq!(total(&[-30; 4]), (-3, 0), "四次四分之一格和一格一样");
+        assert_eq!(total(&[30, -30, -10]), (-1, 0), "反向时不带上次的余量");
+    }
 }

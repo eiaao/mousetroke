@@ -1636,7 +1636,7 @@ function captureCatalog() {
     ...fixture,
     presets: [...fixture.presets,
       preset("capture.ocr", [result, param("service", ["google", "bing"], panel), param("search_engine", ["google", "baidu"], panel)], native, none),
-      preset("capture.llm", [param("task", ["llm_explain", "llm_table"]), { name: "prompt", label_key: "preset.param.prompt", kind: { type: "prompt" }, default: { kind: "literal", value: "" } }, result], native, none),
+      preset("capture.llm", [param("task", ["llm_explain", "llm_table"]), { name: "prompt", label_key: "preset.param.prompt", kind: { type: "prompt" }, default: { kind: "optional" } }, result], native, none),
       preset("capture.region", [], system, system),
     ],
     defaults: { ...fixture.defaults, "capture.ocr": { result: "ocr_panel", service: "google", search_engine: "google" }, "capture.llm": { task: "llm_explain", prompt: "", result: "ocr_panel" } },
@@ -1693,6 +1693,16 @@ test("the request keeps drafts per task, saves only what was changed, and can be
     await click(button(view.el, t("ui.actpick.prompt_reset")));
     assert.equal(text().value, t("preset.prompt.llm_explain"));
   } finally { await view.close(); }
+});
+
+test("an untouched request is listed by its task name, a changed one as custom", () => {
+  setup();
+  actions.initActionCatalog(captureCatalog());
+  const text = (params) => keys.actionDetail({ type: "preset", id: "capture.llm", params }).text;
+  assert.equal(text({ task: "llm_table" }), t("preset.choice.llm_table"));
+  assert.ok(text({ task: "llm_table", prompt: "只要金额" }).includes(t("ask.custom")));
+  // 搜索引擎的默认值仍跟随界面语言
+  assert.equal(keys.actionDetail({ type: "preset", id: "text.search", params: {} }).text, t("preset.choice.baidu"));
 });
 
 test("menu items show their action and keep their own expanded state through edits (#294)", async () => {

@@ -2022,7 +2022,7 @@
   "ui.llm.training_may": "Official policy: may be used to train or improve models.",
   "ui.llm.training_varies": "Whether it is used for training depends on the model, plan or account settings.",
   "ui.llm.training_unknown": "No clear statement about training was found.",
-  "ui.llm.training_local": "The screenshot never leaves this PC.",
+  "ui.llm.training_local": "The screenshot goes only to the service on this PC; with a cloud model, that service passes it on.",
   "ui.llm.training_link": "Read the policy",
   "ui.llm.test_hint": "Testing sends a small built-in image and may cost a tiny amount.",
   "ui.llm.test_misread": "Connected, but the model misread the test image. It may not support images",

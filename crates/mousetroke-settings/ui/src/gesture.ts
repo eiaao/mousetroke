@@ -522,8 +522,8 @@ export function actionDetail(a: Action): ActionDetail | undefined {
     const v = raw[name];
     if (v != null) return String(v).trim();
     const d = p.params.find((x) => x.name === name)?.default;
-    if (!d) return "";
-    return d.kind === "literal" ? d.value : currentLang() === "zh-CN" ? "baidu" : "google";
+    if (d?.kind === "literal") return d.value;
+    return d?.kind === "search_engine" ? (currentLang() === "zh-CN" ? "baidu" : "google") : "";
   };
   const choice = (name: string): string => {
     const kind = p.params.find((x) => x.name === name)?.kind;

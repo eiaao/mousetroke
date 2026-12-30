@@ -2022,7 +2022,7 @@
   "ui.llm.training_may": "Política oficial: pode ser usada para treinar ou melhorar modelos.",
   "ui.llm.training_varies": "O uso para treinamento depende do modelo, do plano ou das configurações da conta.",
   "ui.llm.training_unknown": "Não foi encontrada uma informação clara sobre uso para treinamento.",
-  "ui.llm.training_local": "A captura não sai deste PC.",
+  "ui.llm.training_local": "A captura vai apenas para o serviço neste PC; com um modelo na nuvem, esse serviço a repassa.",
   "ui.llm.training_link": "Ver a política",
   "ui.llm.test_hint": "O teste envia uma pequena imagem incluída e pode ter um custo mínimo.",
   "ui.llm.test_misread": "Conectado, mas o modelo leu errado a imagem de teste. Talvez ele não aceite imagens",

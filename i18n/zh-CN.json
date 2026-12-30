@@ -2022,7 +2022,7 @@
   "ui.llm.training_may": "官方说明：可能用于训练或改进模型。",
   "ui.llm.training_varies": "是否用于训练，取决于所选的模型、套餐或账号设置。",
   "ui.llm.training_unknown": "没有查到是否用于训练的明确说明。",
-  "ui.llm.training_local": "截图不离开这台电脑。",
+  "ui.llm.training_local": "截图只发给本机的服务；使用云端模型时，会由它转发出去。",
   "ui.llm.training_link": "查看说明",
   "ui.llm.test_hint": "测试会发一张自带的小图，可能有极少费用。",
   "ui.llm.test_misread": "已经连上，但模型没有认对测试图片，可能不支持图片",

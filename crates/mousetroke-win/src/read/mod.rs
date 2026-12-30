@@ -63,12 +63,17 @@ pub(crate) fn show_image(job: Job, area: Rect, bgra: &[u8]) -> Result<(), String
     spawn(move || panel::show(job, area, panel::Input::Image(image)))
 }
 
-fn spawn(job: impl FnOnce() -> Result<(), String> + Send + 'static) -> Result<(), String> {
-    // 上一个面板可能正挡着要圈的地方，但圈的时候它已经失去焦点关掉了；没关掉的在这里关
+/// 关掉上一个面板。截图之前调用，见 [`panel::close_current`]。
+pub(crate) fn close_panel() {
     panel::close_current();
+}
+
+fn spawn(job: impl FnOnce() -> Result<(), String> + Send + 'static) -> Result<(), String> {
     std::thread::Builder::new()
         .name("read-text".into())
         .spawn(move || {
+            // 上一个面板可能还开着：先关掉，不能识别到它上面的字
+            panel::close_current();
             if let Err(e) = job() {
                 crate::log!("识别文字失败：{e}");
                 mousetroke_engine::push_toast(mousetroke_core::i18n::tf(keys::OCR_FAILED, &[("error", &e)]), 3200);

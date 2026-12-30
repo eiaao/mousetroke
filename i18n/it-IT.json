@@ -2022,7 +2022,7 @@
   "ui.llm.training_may": "Politica ufficiale: può essere usata per addestrare o migliorare i modelli.",
   "ui.llm.training_varies": "L’uso per l’addestramento dipende dal modello, dal piano o dalle impostazioni dell’account.",
   "ui.llm.training_unknown": "Nessuna indicazione chiara sull’uso per l’addestramento.",
-  "ui.llm.training_local": "La schermata non lascia questo PC.",
+  "ui.llm.training_local": "La schermata viene inviata solo al servizio su questo PC; con un modello cloud, è il servizio a inoltrarla.",
   "ui.llm.training_link": "Leggi la politica",
   "ui.llm.test_hint": "Il test invia una piccola immagine inclusa e può avere un costo minimo.",
   "ui.llm.test_misread": "Connesso, ma il modello ha letto male l’immagine di prova. Potrebbe non supportare le immagini",

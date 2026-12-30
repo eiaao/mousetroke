@@ -40,9 +40,14 @@ fn wobbly_box(w: f64, h: f64, rng: &mut Rng) -> Vec<Point> {
 }
 
 fn with_circles(names: &[&str]) -> Config {
-    let mut config = Config::builtin_for(Platform::Windows);
     let round: Vec<Point> = (0..=64).map(|i| { let a = i as f64 / 64.0 * std::f64::consts::TAU; (200.0 + 100.0 * a.sin(), 200.0 - 100.0 * a.cos()) }).collect();
-    let template = shape::encode(&shape::normalize(&round).unwrap());
+    with_shape(names, &round)
+}
+
+/// 默认配置加上录成 `path` 的手势。
+fn with_shape(names: &[&str], path: &[Point]) -> Config {
+    let mut config = Config::builtin_for(Platform::Windows);
+    let template = shape::encode(&shape::normalize(path).unwrap());
     let scope = config.scopes.iter_mut().find(|s| s.id == "general").unwrap();
     for name in names {
         let base = scope.bindings.iter().find(|b| b.name_key.as_deref() == Some("builtin.gesture.delete")).unwrap().clone();
@@ -131,4 +136,30 @@ fn boxes_and_ambiguous_loops_keep_their_result() {
     }
     println!("方框结果不变 {same}/{total}");
     assert!(same * 100 >= total * 98);
+}
+
+#[test]
+fn a_recorded_box_is_not_a_circle() {
+    let mut rng = Rng(11);
+    for i in 0..200 {
+        let (w, h) = [(200.0, 160.0), (200.0, 200.0), (400.0, 120.0), (150.0, 300.0)][i % 4];
+        let config = with_shape(&["box"], &wobbly_box(w, h, &mut rng));
+        let raw = oval(900.0, 50.0, (i % 5) as f64, i % 2 == 0, &mut rng);
+        assert_ne!(recognize(&config, &raw).as_deref(), Some("box"), "{w}×{h}");
+    }
+    let square: Vec<Point> = [(0.0, 0.0), (200.0, 0.0), (200.0, 160.0), (0.0, 160.0), (0.0, 0.0)].windows(2).flat_map(|c| (0..40).map(move |i| (c[0].0 + (c[1].0 - c[0].0) * i as f64 / 40.0, c[0].1 + (c[1].1 - c[0].1) * i as f64 / 40.0))).collect();
+    assert!(shape::is_box(&square));
+}
+
+#[test]
+fn hand_drawn_templates_still_count_as_circles() {
+    let mut rng = Rng(13);
+    for (w, h) in [(200.0, 200.0), (300.0, 150.0), (500.0, 80.0), (150.0, 60.0)] {
+        let known = (0..100).filter(|i| {
+            let config = with_shape(&["circle"], &oval(w, h, *i as f64, i % 2 == 0, &mut rng));
+            recognize(&config, &oval(700.0, 60.0, 1.0, true, &mut rng)).as_deref() == Some("circle")
+        }).count();
+        println!("{w}×{h} 的模板：{known}%");
+        assert!(known >= 95, "{w}×{h}: {known}%");
+    }
 }

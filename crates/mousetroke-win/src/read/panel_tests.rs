@@ -721,3 +721,55 @@ fn live_replies() {
         close(hwnd);
     }
 }
+
+/// 在隐藏桌面上看表格里连续的长文字（逐字换行，全部看得见）、滚轮的小增量，和打开着的面板被下一次截图关掉。
+/// `MOUSETROKE_SHOTS=<目录> cargo test -p mousetroke-win live_table -- --ignored --nocapture`
+#[test]
+#[ignore = "会打开窗口（在隐藏桌面上），要指定截图目录"]
+fn live_table() {
+    use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, DESKTOP_CONTROL_FLAGS};
+    assert!(std::env::var("APPDATA").unwrap().contains("mousetroke-test"), "APPDATA 要指到临时目录，不能碰真实设置");
+    let desktop = unsafe { CreateDesktopW(&windows::core::HSTRING::from(format!("mousetroke-table-test-{}", std::process::id())), None, None, DESKTOP_CONTROL_FLAGS(0), 0x1000_0000, None) }.unwrap().0 as usize;
+    use_desktop(desktop);
+    let source = format!("编号\t说明\n1\thttps://example.com/orders/2026/12/30/{}\n2\t这一格是比较长的中文说明，放不下时要正常换行，看得到全部内容\n3\tan English sentence that wraps at spaces as usual\n{}", "abcdef0123456789".repeat(4), (4..40).map(|i| format!("{i}\t第 {i} 行")).collect::<Vec<_>>().join("\n"));
+    let (url, _requests) = crate::llm::tests::serve(vec![crate::llm::tests::answer(&source)]);
+    llm::save(&llm::tests::store(url, "sk-live-table-test")).unwrap();
+    std::thread::spawn(move || {
+        use_desktop(desktop);
+        let ask = mousetroke_core::presets::native::Ask { prompt: "x".into(), name: t(keys::PRESET_CHOICE_LLM_TABLE).into(), language: mousetroke_core::i18n::Lang::ZhCn };
+        show(Job::Ask(ask), Rect::new(300, 200, 460, 60), Input::Image(sample(&["键盘 2 个 ¥398"]))).unwrap();
+    });
+    let hwnd = loop {
+        let h = CURRENT.load(Ordering::SeqCst);
+        if h != 0 {
+            break HWND(h as *mut _);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    unsafe {
+        let grid = FindWindowExW(Some(hwnd), None, w!("MousetrokeTable"), None).unwrap();
+        let limit = Instant::now() + Duration::from_secs(5);
+        while !shows(grid) && Instant::now() < limit {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        shot(hwnd, "table-long-cell");
+        let edit = FindWindowExW(Some(hwnd), None, w!("EDIT"), None).unwrap();
+        let mut buf = vec![0u16; 8192];
+        let n = SendMessageW(edit, WM_GETTEXT, Some(WPARAM(buf.len())), Some(LPARAM(buf.as_mut_ptr() as isize))).0 as usize;
+        assert_eq!(String::from_utf16_lossy(&buf[..n]).replace("\r\n", "\n"), source, "复制的仍是完整内容");
+        let turn = |delta: i16| {
+            SendMessageW(grid, WM_MOUSEWHEEL, Some(WPARAM((delta as u16 as usize) << 16)), None);
+            table::info(grid, SB_VERT).nPos
+        };
+        let notch = turn(-120);
+        assert!(notch > 0 && turn(120) == 0);
+        assert_eq!((turn(-30), turn(-30), turn(-30), turn(-30)).3, notch, "四次小增量和一格一样");
+        shot(hwnd, "table-scrolled");
+        // 截图前调用的：返回时面板已经不在屏幕上
+        let started = Instant::now();
+        super::close_current();
+        assert!(!IsWindowVisible(hwnd).as_bool());
+        println!("关掉上一个面板 {} ms", started.elapsed().as_millis());
+        super::close_current();
+    }
+}

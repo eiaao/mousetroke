@@ -62,8 +62,8 @@ A pinned image stays where the screenshot was and remains after the screenshot s
 - **Setup**: the first time, choose a provider and model, enter the API key, and test to save. “Screenshot to AI model” and text recognition by AI model share this setup. The key is stored encrypted on this PC and is never included in exported or synced settings.
 - **What to do**: choose explain, summarize, translate, extract a table or solve, or put it in your own words under “Instructions”.
 - **Result**: the panel shows a thumbnail of the screenshot, then the answer. Click the thumbnail to enlarge it in the panel; click again or press Esc to shrink it. Markdown is shown formatted, and **Copy** gives you the model’s original text; only a table is copied in a form you can paste into Excel. Not happy with it? Click **Regenerate**, or type an extra request first. Browse earlier results with **‹ 2/3 ›** in the top right corner; they are gone once you close the panel. Drag the panel by any empty area, and it stays where you put it.
-- **Image**: compressed automatically before sending, at most 2560 pixels on the long side. If you added annotations or a mosaic, the annotated picture is sent.
-- **Where it goes**: the screenshot and your request go directly to the provider or address you set up, not through a Mousetroke server. With a model running on this PC, such as Ollama, the screenshot never leaves it. Cost and data use follow the provider’s terms, so check them before sending anything sensitive.
+- **Image**: compressed automatically before sending, at most 2560 pixels on the long side. It is sent as soon as you finish selecting; there is no step for annotating or blurring, so keep sensitive content out of the selection.
+- **Where it goes**: the screenshot and your request go directly to the provider or address you set up, not through a Mousetroke server. With a service on this PC, such as Ollama, the screenshot goes only to that service; if you pick a cloud model there, the service passes it on. Cost and data use follow the provider’s terms, so check them before sending anything sensitive.
 
 ## Catalogue
 

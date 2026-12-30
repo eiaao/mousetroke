@@ -2022,7 +2022,7 @@
   "ui.llm.training_may": "Offizielle Angabe: kann zum Trainieren oder Verbessern von Modellen verwendet werden.",
   "ui.llm.training_varies": "Ob Daten zum Training genutzt werden, hängt von Modell, Tarif oder Kontoeinstellungen ab.",
   "ui.llm.training_unknown": "Keine klare Angabe zur Nutzung für das Training gefunden.",
-  "ui.llm.training_local": "Der Screenshot verlässt diesen PC nicht.",
+  "ui.llm.training_local": "Der Screenshot geht nur an den Dienst auf diesem PC; bei einem Cloud-Modell leitet dieser ihn weiter.",
   "ui.llm.training_link": "Richtlinie ansehen",
   "ui.llm.test_hint": "Der Test sendet ein kleines mitgeliefertes Bild und kann minimale Kosten verursachen.",
   "ui.llm.test_misread": "Verbunden, aber das Modell hat das Testbild falsch gelesen. Möglicherweise unterstützt es keine Bilder",

@@ -90,6 +90,10 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
     if vr.is_empty() {
         return Err("Virtual screen is empty".into());
     }
+    // 识别文字、交给大模型时，上一次的结果面板不能截进来；普通截图和钉图不关，可能就是想截它
+    if job.is_some() {
+        crate::read::close_panel();
+    }
     let started = std::time::Instant::now();
     let (monitors, windows, shot) = (monitors(), visible_windows(), capture(vr)?);
     let manual = matches!(selection, SnipSelection::Manual | SnipSelection::ManualCopy);
