@@ -2,6 +2,34 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.17 — 2026-12-30
+
+### English
+
+- New **Screenshot to AI model** action (Windows): circle something on screen and have an AI model explain, summarize, translate, extract a table or solve it. Use your own provider and API key, or a model running on your computer.
+- **Screenshot to text** (Windows) now opens a small panel where you can copy, translate or search the text. Gestures you already set up still copy it right away.
+- Screenshot actions now have their own **Screenshots** category when you choose an action.
+- Changing the volume with a gesture on a secondary monitor now shows a volume bar and percentage next to the gesture name (Windows). Thanks to @wj55. (#315)
+- In-app updates on Windows now show download progress and can be canceled while downloading. Preferences reopens afterwards to confirm the new version. You’ll see this from the next update on.
+- Clearer permission setup on Mac: an illustration, steps for your macOS version, and help if the permission doesn’t take effect.
+- Fixed the desktop pet and **Keystrokes** slowing down web pages in Chrome and Edge (Windows). Pages may still slow down after you type if Keystrokes is set to show every letter.
+- Fixed a window appearing to stay on top after you turn off **Always on top** (Windows). A message now shows whether it is on or off. Thanks to @gudianxingkongmeng. (#297)
+- An extra closing parenthesis in a key sequence now shows an error instead of silently dropping everything after it. A saved sequence with this mistake no longer runs until you fix it. Thanks to @mecl666. (#310)
+- Fixed the gesture name staying on screen after an edge gesture while the pointer rests on the edge.
+
+### 中文
+
+- 新动作“截图并交给大模型”（Windows）：圈出屏幕上的内容，让大模型解释、总结、翻译、提取表格或解题。用你自己的服务商和密钥，也可以用本机模型。
+- “截图并识别文字”（Windows）会弹出小面板，可以复制、翻译或搜索。以前设好的手势仍然直接复制。
+- 选择动作时，截图动作单独归到“截图”一类。
+- 在副屏用手势调音量时，手势名旁边会显示音量条和百分比（Windows）。感谢 @wj55。（#315）
+- Windows 应用内更新会显示下载进度，下载时可以取消；完成后自动打开设置窗口，提示已更新。从下一次更新开始能看到。
+- Mac 首次授权的引导更清楚：有示意图，按系统版本显示步骤，没有生效时会提示怎么处理。
+- 修复开着桌宠或“按键显示”时，Chrome、Edge 里的网页变慢的问题（Windows）。“按键显示”设为“逐个字母”时，打字后网页仍可能变慢。
+- 修复取消“窗口置顶”后，窗口看起来仍在最前面的问题（Windows）。现在会提示“已置顶”或“已取消置顶”。感谢 @gudianxingkongmeng。（#297）
+- 按键序列多写了右括号时会提示错误，不再悄悄丢掉后面的动作。以前存下的这种写法，改正之前不会执行。感谢 @mecl666。（#310）
+- 修复边缘手势执行后，鼠标停在屏幕边上时手势名一直不消失的问题。
+
 ## 0.4.16 — 2026-12-28
 
 ### English

@@ -25,14 +25,18 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script
 - Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen;
-  circle text to copy it, using the OCR built into Windows or the one in your installed WeChat
+  circle text to copy, translate or search it, using the OCR built into Windows or the one in your
+  installed WeChat
+- Circle to ask AI (Windows): circle anything on screen and have an AI model explain, summarize,
+  translate, extract a table or solve it. Use your own provider and API key, or a local model such as
+  Ollama; screenshots go straight to the service you set up, never through our servers
 - A gesture library to reuse one gesture in several apps; copy or move gestures between apps
 - Config sync over WebDAV: keep a copy of the configuration on Jianguoyun or another WebDAV server and
   download it on another computer; the uploaded copy leaves out the account and app password
 - Show or hide the trail, the direction arrows and the gesture name separately, with a live preview
 - [Experimental features](docs/guide/en/labs.md) include optional keystroke overlays and a desktop pet with interchangeable gear
 - Pauses automatically for fullscreen games, video and presentations, with global and per-app controls; `Win+Esc` pauses any time
-- A single exe (≈22 MB) or a portable zip; 11 interface languages
+- A single exe (≈24 MB) or a portable zip; 11 interface languages
 
 ## Install
 
