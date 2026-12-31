@@ -32,7 +32,7 @@ import { api, errText, type Msg } from "../api";
 import { LaunchAppPicker, Modal } from "./Dialogs";
 import { Combo } from "./Combo";
 import { LlmEngine, LlmRow } from "./LlmDialog";
-import { currentPlatform, has, isMac } from "../platform";
+import { currentPlatform, has } from "../platform";
 import { Caps, KeysInput } from "./KeysInput";
 import { QuickIcon } from "./Icons";
 
@@ -433,7 +433,7 @@ export function ActionPicker({
                 {folded.map((param) => (
                   <Fragment key={param.name}>
                     {field(param)}
-                    {param.name === "service" && values.engine === "ocr_llm" && !isMac() && <p className="field-help">{t("ui.actpick.llm_translates")}</p>}
+                    {param.name === "service" && values.engine === "ocr_llm" && <p className="field-help">{t("ui.actpick.llm_translates")}</p>}
                   </Fragment>
                 ))}
               </details>
@@ -509,7 +509,7 @@ function ChoiceInput({ param, choices, label, value, onChange }: { param: Action
   );
   return (
     <div className="radio-cards" {...group}>
-      {items.map((x) => x.value === "ocr_llm" && !isMac() ? <LlmEngine key={x.value} value={value} onChange={onChange}>{(line, action) => card(x, line, action)}</LlmEngine> : card(x))}
+      {items.map((x) => x.value === "ocr_llm" ? <LlmEngine key={x.value} value={value} onChange={onChange}>{(line, action) => card(x, line, action)}</LlmEngine> : card(x))}
     </div>
   );
 }

@@ -175,7 +175,7 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
 
 /// 打开框选界面；选好后从 `done` 交出范围，取消时交出 `None`。
 /// `frozen` 是各块屏冻结的画面。`sel` 是先选好的范围。
-pub fn open(mtm: MainThreadMarker, frozen: Vec<(Rect, Picture)>, windows: Vec<Rect>, sel: Option<Rect>, task: Task, done: mpsc::Sender<Option<Rect>>) -> Result<(), String> {
+pub fn open(mtm: MainThreadMarker, frozen: Vec<(Rect, Picture)>, windows: Vec<Rect>, sel: Option<Rect>, label: &str, task: Task, done: mpsc::Sender<Option<Rect>>) -> Result<(), String> {
     close();
     // 之前开始的手势到此为止；之后的鼠标和键盘归框选，见 `events`
     crate::app::with_engine(mousetroke_engine::Engine::cancel_capture);
@@ -191,7 +191,7 @@ pub fn open(mtm: MainThreadMarker, frozen: Vec<(Rect, Picture)>, windows: Vec<Re
         .map(|(i, screen)| cover(mtm, *screen, primary, frozen.iter().find(|(at, _)| at == screen).map(|(_, p)| p), i == main))
         .collect();
     let key = covers[main].window.clone();
-    let bar = bar(mtm, &key);
+    let bar = bar(mtm, &key, label);
     let windows: Vec<_> = covers.iter().map(|c| c.window.clone()).collect();
     STATE.with(|s| *s.borrow_mut() = Some(State { session, covers, bar, primary, task, done }));
     redraw();
@@ -275,8 +275,8 @@ fn cover(mtm: MainThreadMarker, screen: Rect, primary: f64, picture: Option<&Pic
     Cover { window, screen, dim, border, handles }
 }
 
-fn bar(mtm: MainThreadMarker, window: &KeyPanel) -> Bar {
-    let read = window.button(t(keys::PIN_OCR), READ);
+fn bar(mtm: MainThreadMarker, window: &KeyPanel, label: &str) -> Bar {
+    let read = window.button(label, READ);
     read.setKeyEquivalent(ns_string!("\r"));
     let close = window.close_button(t(keys::SNIP_CLOSE), CLOSE);
     let size = NSTextField::labelWithString(ns_string!(""), mtm);

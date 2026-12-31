@@ -3,6 +3,7 @@
 use super::window::{board, clear_of, primary_height, rect, screen_of, Input, KeyPanel, LABEL_INSET};
 use super::Task;
 use mousetroke_core::i18n::{keys, t};
+use mousetroke_core::llm::Settings;
 use mousetroke_core::presets::native::ReadPanel;
 use mousetroke_core::snip::Rect;
 use objc2::rc::Retained;
@@ -38,7 +39,11 @@ struct State {
     search: Retained<NSButton>,
     cancel: Retained<NSButton>,
     close: Retained<NSButton>,
-    links: ReadPanel,
+    /// 提问面板没有翻译、搜索按钮，复制时取排版前的原文。
+    links: Option<ReadPanel>,
+    raw: Option<String>,
+    translator: Option<Settings>,
+    original: Option<String>,
     /// 正在识别；关掉面板就不用再识别了。
     busy: Option<Task>,
     place: Place,
@@ -89,13 +94,14 @@ fn inner_width(area: Rect, buttons: f64) -> f64 {
 }
 
 /// 打开面板，等识别结果。
-pub fn wait(mtm: MainThreadMarker, area: Rect, links: ReadPanel, task: Task) -> Result<(), String> {
-    open(mtm, area, links, Some(task), t(keys::READ_RECOGNIZING), "")
+pub fn wait(mtm: MainThreadMarker, area: Rect, links: Option<ReadPanel>, task: Task) -> Result<(), String> {
+    let note = if links.is_some() { keys::READ_RECOGNIZING } else { keys::ASK_GENERATING };
+    open(mtm, area, links, Some(task), t(note), "")
 }
 
 /// 打开面板，直接显示文字。
 pub fn show(mtm: MainThreadMarker, area: Rect, links: ReadPanel, note: &str, text: &str) -> Result<(), String> {
-    open(mtm, area, links, None, note, text)
+    open(mtm, area, Some(links), None, note, text)
 }
 
 /// 识别还没结束，换一句说明。
@@ -114,6 +120,24 @@ pub fn finish(note: &str, text: &str) {
     layout();
 }
 
+pub fn finish_model(note: &str, text: String, translator: Option<Settings>) {
+    with(|s| {
+        s.busy = None;
+        s.translator = translator;
+        s.note.setStringValue(&NSString::from_str(note));
+        if s.links.is_none() {
+            s.raw = Some(text.clone());
+            // 安全：文字存储由主线程上的文字框持有。
+            if let (Some(rendered), Some(storage)) = (super::markdown::render(&text, FONT), unsafe { s.text.textStorage() }) {
+                storage.setAttributedString(&rendered);
+                return;
+            }
+        }
+        s.text.setString(&NSString::from_str(&text));
+    });
+    layout();
+}
+
 pub fn close() {
     if let Some(state) = STATE.with(|s| s.borrow_mut().take()) {
         if let Some(task) = &state.busy {
@@ -123,7 +147,7 @@ pub fn close() {
     }
 }
 
-fn open(mtm: MainThreadMarker, area: Rect, links: ReadPanel, busy: Option<Task>, note: &str, text: &str) -> Result<(), String> {
+fn open(mtm: MainThreadMarker, area: Rect, links: Option<ReadPanel>, busy: Option<Task>, note: &str, text: &str) -> Result<(), String> {
     close();
     let screen = screen_of(area, &crate::preset_actions::monitors(mtm)?).ok_or("No screens available")?;
     let window = KeyPanel::new(mtm, rect(0.0, 0.0, 1.0, 1.0), true, on_input);
@@ -139,7 +163,8 @@ fn open(mtm: MainThreadMarker, area: Rect, links: ReadPanel, busy: Option<Task>,
     label.setSelectable(false);
 
     let view = NSTextView::initWithFrame(NSTextView::alloc(mtm), rect(0.0, 0.0, MIN_INNER, 10.0));
-    view.setRichText(false);
+    view.setRichText(links.is_none());
+    view.setEditable(links.is_some());
     view.setFont(Some(&NSFont::systemFontOfSize(FONT)));
     view.setTextColor(Some(&NSColor::labelColor()));
     view.setDrawsBackground(false);
@@ -181,6 +206,9 @@ fn open(mtm: MainThreadMarker, area: Rect, links: ReadPanel, busy: Option<Task>,
         scroll,
         text: view,
         links,
+        raw: None,
+        translator: None,
+        original: None,
         busy,
         // 高度排版后才知道，先按最高的留
         place: Place { area, screen, below: true, dragged: None },
@@ -214,7 +242,8 @@ fn open(mtm: MainThreadMarker, area: Rect, links: ReadPanel, busy: Option<Task>,
 fn layout() {
     let Some((window, size, placed)) = with(|s| {
         let has_text = s.text.string().length() > 0;
-        let shown = [(&s.copy, has_text), (&s.translate, has_text), (&s.search, has_text), (&s.cancel, s.busy.is_some())];
+        let read = has_text && s.links.is_some() && s.busy.is_none();
+        let shown = [(&s.copy, has_text && s.busy.is_none()), (&s.translate, read), (&s.search, read), (&s.cancel, s.busy.is_some())];
         for (button, show) in shown {
             button.setHidden(!show);
         }
@@ -321,7 +350,8 @@ fn on_input(input: Input) -> bool {
                     return true;
                 }
                 "c" | "x" if editing => {
-                    copy_selection(text, key == "x");
+                    let cut = key == "x" && text.isEditable();
+                    copy_selection(text, cut);
                     return true;
                 }
                 "a" => {
@@ -372,7 +402,7 @@ fn copy_selection(view: Retained<NSTextView>, cut: bool) {
 }
 
 fn on_command(tag: isize) {
-    let Some((text, links)) = with(|s| (s.text.string().to_string().trim().to_string(), s.links.clone())) else { return };
+    let Some((text, links)) = with(|s| (s.raw.clone().unwrap_or_else(|| s.text.string().to_string().trim().to_string()), s.links.clone())) else { return };
     match tag {
         COPY | TRANSLATE | SEARCH if text.is_empty() => set_note(t(keys::OCR_EMPTY)),
         // 用户点了复制就一定要写进去，不随这次识别作废
@@ -380,16 +410,69 @@ fn on_command(tag: isize) {
             close();
             super::copy(text, Task::default());
         }
-        TRANSLATE => browse(&links.translate_url, &text, false),
-        SEARCH => browse(&links.search_url, &text.split_whitespace().collect::<Vec<_>>().join(" "), true),
+        TRANSLATE => {
+            if let Some(links) = links {
+                translate(text, links);
+            }
+        }
+        SEARCH => {
+            if let Some(links) = links {
+                browse(&links.search_url, &text.split_whitespace().collect::<Vec<_>>().join(" "), true);
+            }
+        }
         CANCEL => {
             if let Some(task) = with(|s| s.busy.take()).flatten() {
                 task.cancel();
+                with(|s| s.text.setEditable(s.links.is_some()));
                 set_note(t(keys::LLM_ERROR_CANCELLED));
             }
         }
         _ => close(),
     }
+}
+
+/// 大模型识别且模型能翻译时，译文留在面板里；失败或取消也保留原文。
+fn translate(text: String, links: ReadPanel) {
+    if let Some(original) = with(|s| s.original.take()).flatten() {
+        with(|s| {
+            s.translate.setTitle(&NSString::from_str(t(keys::READ_TRANSLATE)));
+            s.translate.sizeToFit();
+        });
+        return finish(t(keys::READ_SOURCE_LLM), &original);
+    }
+    let Some(settings) = with(|s| s.translator.clone()).flatten() else {
+        return browse(&links.translate_url, &text, false);
+    };
+    let task = Task::default();
+    with(|s| {
+        s.busy = Some(task.clone());
+        s.text.setEditable(false);
+    });
+    set_note(t(keys::READ_TRANSLATING));
+    std::thread::spawn(move || {
+        let result = crate::llm::translate(&settings, &text, links.language, &task);
+        if let Err(error) = super::step(&task, move || {
+            with(|s| {
+                s.busy = None;
+                s.text.setEditable(true);
+            });
+            match result {
+                Ok(translated) if !translated.is_empty() => {
+                    with(|s| {
+                        s.original = Some(text);
+                        s.translate.setTitle(&NSString::from_str(t(keys::READ_ORIGINAL)));
+                        s.translate.sizeToFit();
+                    });
+                    finish(t(keys::READ_SOURCE_TRANSLATION), &translated);
+                }
+                Ok(_) => set_note(t(keys::ASK_EMPTY)),
+                Err(error) => set_note(&error.message()),
+            }
+            Ok(())
+        }) {
+            super::failed(&task, &error);
+        }
+    });
 }
 
 /// 把文字代入网址，用默认浏览器打开。

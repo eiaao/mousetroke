@@ -142,7 +142,7 @@ fn prepare() -> Result<(), String> {
 }
 
 /// 把文字画成图，黑字白底。
-fn draw(text: &str) -> Result<CFRetained<CGImage>, String> {
+pub(crate) fn draw(text: &str) -> Result<CFRetained<CGImage>, String> {
     let (w, h) = (480.0, 60.0);
     // 安全：由系统分配像素缓冲，参数描述 8 位 RGBA；字典的键值类型符合要求。
     unsafe {

@@ -1015,7 +1015,7 @@ fn reveal_config(paths: State<AppPaths>) {
     platform::reveal_config(&paths.config);
 }
 
-// ---------------------------------------------------------------- 大模型接口（仅 Windows）
+// ---------------------------------------------------------------- 大模型接口（Windows、macOS）
 
 /// 给界面看的大模型设置：不含密钥，只说明哪家存过、属于哪个域名。
 #[derive(Serialize)]
@@ -1029,9 +1029,16 @@ fn llm_msg(error: LlmError) -> Msg {
     Msg::new(error.key(), &error.params())
 }
 
+fn llm_load() -> MsgResult<LlmStore> {
+    #[cfg(target_os = "macos")]
+    return platform::llm::load().map_err(|e| Msg::new(keys::ERROR_READ_FILE, &[("path", "Keychain".into()), ("err", e)]));
+    #[cfg(not(target_os = "macos"))]
+    Ok(platform::llm::load())
+}
+
 /// 界面里正在编辑的设置；`key` 为空表示沿用这家、这个域名已存的密钥。
 fn llm_store(choice: Choice, key: &str) -> MsgResult<LlmStore> {
-    platform::llm::load().with(choice, key).map_err(llm_msg)
+    llm_load()?.with(choice, key).map_err(llm_msg)
 }
 
 async fn llm_run<T: Send + 'static>(f: impl FnOnce() -> Result<T, LlmError> + Send + 'static) -> MsgResult<T> {
@@ -1039,21 +1046,22 @@ async fn llm_run<T: Send + 'static>(f: impl FnOnce() -> Result<T, LlmError> + Se
 }
 
 #[tauri::command]
-fn llm_get() -> LlmView {
-    let store = platform::llm::load();
+async fn llm_get() -> MsgResult<LlmView> {
+    let store = llm_load()?;
     let catalog: serde_json::Value = serde_json::from_str(vendors::JSON).unwrap_or_default();
-    LlmView {
+    Ok(LlmView {
         vendors: catalog["vendors"].clone(),
         saved: store.saved().into_iter().map(|(vendor, origin)| (vendor.into(), origin.into())).collect(),
         choice: store.choice,
-    }
+    })
 }
 
 #[tauri::command]
-fn llm_save(choice: Choice, key: String) -> MsgResult<()> {
+async fn llm_save(choice: Choice, key: String) -> MsgResult<()> {
     let store = llm_store(choice, &key)?;
     store.settings().and_then(|s| s.check().and(s.headers())).map_err(llm_msg)?;
-    platform::llm::save(&store).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", "llm.dat".into()), ("err", e)]))
+    let path = if cfg!(target_os = "macos") { "Keychain" } else { "llm.dat" };
+    platform::llm::save(&store).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.into()), ("err", e)]))
 }
 
 /// 用正在编辑的设置发一张测试图片。返回模型有没有认对。
@@ -1074,7 +1082,7 @@ fn llm_open(vendor: String, page: String) -> MsgResult<()> {
 #[tauri::command]
 async fn llm_models(choice: Choice, key: String) -> MsgResult<Vec<vendors::Model>> {
     // 公开的列表没填密钥也能读
-    let store = match platform::llm::load().with(choice.clone(), &key) {
+    let store = match llm_load()?.with(choice.clone(), &key) {
         Err(LlmError::NoKey) => LlmStore { choice: Some(choice), ..Default::default() },
         store => store.map_err(llm_msg)?,
     };
@@ -1613,8 +1621,8 @@ mod tests {
             action_presets::Implementation::Unsupported { reason_key } if reason_key == key => Some(p.id),
             _ => None,
         }).collect::<Vec<_>>();
-        assert_eq!(reason(false, "preset.status.needs_macos_14"), ["capture.ocr"]);
-        assert_eq!(reason(false, "preset.status.needs_macos_14_later"), ["capture.snip", "capture.pin", "capture.llm"]);
+        assert_eq!(reason(false, "preset.status.needs_macos_14"), ["capture.ocr", "capture.llm"]);
+        assert_eq!(reason(false, "preset.status.needs_macos_14_later"), ["capture.snip", "capture.pin"]);
         assert!(reason(true, "preset.status.needs_macos_14").is_empty() && reason(true, "preset.status.needs_macos_14_later").is_empty());
     }
 

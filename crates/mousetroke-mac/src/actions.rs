@@ -154,7 +154,7 @@ fn enqueue_request(mut request: Request) {
     STATE.with(|s| {
         let mut state = s.borrow_mut();
         if state.queue.len() < 64 {
-            if matches!(&request.action, Action::Preset { id, .. } if id == "capture.ocr") {
+            if matches!(&request.action, Action::Preset { id, .. } if matches!(id.as_str(), "capture.ocr" | "capture.llm")) {
                 request.seen = Some(crate::ocr::accept());
             }
             state.queue.push_back(request);
@@ -318,13 +318,17 @@ fn dispatch_native(action: NativeAction, request: Request) {
     let Request { target, window, pos, vars, seen, .. } = request;
     let id = action.id();
     // 识别文字在自己的线程里做：不能让后面的手势等它
-    if let NativeAction::Ocr { selection, panel, .. } = action {
+    let start = |selection, operation| {
         let job = seen.expect("set when queued");
-        if let Err(error) = crate::ocr::start(selection, panel, gesture_rect(&vars), job.clone()) {
+        if let Err(error) = crate::ocr::start(selection, operation, gesture_rect(&vars), job.clone()) {
             mousetroke_engine::report_action_failure(id, &error);
             job.told();
         }
-        return;
+    };
+    match action {
+        NativeAction::Ocr { selection, engine, panel } => return start(selection, crate::ocr::Operation::read(engine, panel)),
+        NativeAction::Ask { selection, ask, panel } => return start(selection, crate::ocr::Operation::Ask { ask, panel }),
+        _ => {}
     }
     let monitors = if matches!(action, NativeAction::Layout(_)) {
         let result = MainThreadMarker::new().ok_or_else(|| "Screen snapshot requires the main thread".into())
@@ -433,7 +437,7 @@ fn pasteboard() -> Retained<NSPasteboard> {
     thread_local! { static BOARD: Retained<NSPasteboard> = NSPasteboard::pasteboardWithUniqueName(); }
     BOARD.with(Clone::clone)
 }
-fn clipboard_text() -> String {
+pub(crate) fn clipboard_text() -> String {
     // 安全：系统提供的字符串 pasteboard 类型常量有效；AppKit 仅在主线程调用。
     unsafe { pasteboard().stringForType(NSPasteboardTypeString) }
         .map(|s| s.to_string())

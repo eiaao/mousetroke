@@ -27,16 +27,17 @@ function originOf(url: string): string {
 }
 
 /** 现在用的是哪家的哪个模型。设置是全局一份，几个动作共用。 */
-function useLlm() {
+function useLlm(active = true) {
   const [view, setView] = useState<LlmView | null>(null);
-  const load = () => api.llmGet().then(setView, () => {});
-  useEffect(() => { void load(); }, []);
+  const [error, setError] = useState("");
+  const load = () => api.llmGet().then((v) => { setView(v); setError(""); }, (e) => setError(errText(e)));
+  useEffect(() => { if (active) void load(); }, [active]);
   const choice = view?.choice;
   const vendor = view?.vendors.find((v) => v.id === choice?.vendor);
   const model = choice && (vendor?.models.find((m) => m.id === choice.model)?.name ?? choice.model);
   const text = `${vendorName(vendor)} · ${model}`;
   const line = choice && <span className="llm-name" title={text}><VendorIcon id={choice.vendor} name={vendorName(vendor)} /><span>{text}</span></span>;
-  return { view, load, choice, line };
+  return { view, load, choice, line: error ? <span className="field-error" role="alert">{error}</span> : line };
 }
 
 const changeButton = (configured: boolean, onClick: () => void) => <button type="button" className="link llm-change" onClick={onClick}>{t(configured ? "ui.llm.change" : "ui.llm.set_up")}</button>;
@@ -46,9 +47,9 @@ const changeButton = (configured: boolean, onClick: () => void) => <button type=
  * 没设置过就选它时弹窗，取消则退回原来的引擎。
  */
 export function LlmEngine({ value, onChange, children }: { value: string; onChange: (v: string) => void; children: (line: React.ReactNode, action: React.ReactNode) => React.ReactNode }) {
-  const { view, load, choice, line } = useLlm();
-  const [open, setOpen] = useState(false);
   const on = value === "ocr_llm";
+  const { view, load, choice, line } = useLlm(on);
+  const [open, setOpen] = useState(false);
   // 从别的引擎换过来时记住原来的；打开时就已经是大模型的，没有可退回的
   const last = useRef(value);
   const before = useRef<string | null>(null);
@@ -63,7 +64,7 @@ export function LlmEngine({ value, onChange, children }: { value: string; onChan
   }, [on, view]);
   return (
     <>
-      {children(line, on && view ? changeButton(!!choice, () => setOpen(true)) : null)}
+      {children(on && line, on && view ? changeButton(!!choice, () => setOpen(true)) : null)}
       {open && view && (
         <LlmDialog
           view={view}
