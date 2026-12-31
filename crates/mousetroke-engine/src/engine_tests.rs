@@ -78,6 +78,9 @@ impl Canvas for FakeCanvas {
         l.labels.push(text.into());
         l.shown = Some(text.into());
     }
+    fn draw_volume(&mut self, level: u8, _: i32, _: i32) {
+        self.0.borrow_mut().shown = Some(format!("{level}%"));
+    }
     fn clear_label(&mut self) {
         let mut l = self.0.borrow_mut();
         l.label_clears += 1;
@@ -2471,7 +2474,7 @@ fn volume_actions_are_recognized_in_every_form() {
     }
 }
 
-/// 副屏看不到 Windows 的音量条：手势名后面接上音量，连续调时跟着更新；主屏、隐藏提示、读不到音量时不变（#315）。
+/// 副屏看不到 Windows 的音量条：手势名换成音量，连续调时跟着更新；读不到音量时显示手势名，主屏、隐藏提示时不变（#315）。
 #[test]
 fn volume_label_shows_the_level_off_the_primary_screen() {
     let run = |x: i32, hide: bool| {
@@ -2492,40 +2495,45 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     let shown = |t: &T| t.log.borrow().shown.clone();
 
     let mut t = run(2900, false);
-    assert_eq!(shown(&t).as_deref(), Some("音量加"), "还没读到（或读不到）音量");
-    t.e.show_volume(46);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 46%"));
+    assert_eq!(shown(&t).as_deref(), None, "还没读到音量，先不闪手势名");
+    t.e.show_volume(Some(46));
+    assert_eq!(shown(&t).as_deref(), Some("46%"));
     t.wheel(-1);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 46%"), "等新数字时不闪回手势名");
+    assert_eq!(shown(&t).as_deref(), Some("46%"), "等新数字时不变");
     t.wheel(1);
-    assert_eq!(shown(&t).as_deref(), Some("音量减 46%"), "换方向只换手势名");
-    t.e.show_volume(44);
-    assert_eq!(shown(&t).as_deref(), Some("音量减 44%"));
+    assert_eq!(shown(&t).as_deref(), Some("46%"), "换方向也不变");
+    t.e.show_volume(Some(44));
+    assert_eq!(shown(&t).as_deref(), Some("44%"));
     t.wheel(-1);
-    t.e.show_volume(100);
+    t.e.show_volume(Some(100));
     t.up(B::Right);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "松开后照常停留");
+    assert_eq!(shown(&t).as_deref(), Some("100%"), "松开后照常停留");
     t.down(B::Right);
     t.wheel(-1);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "停留期内再次触发也不闪回");
+    assert_eq!(shown(&t).as_deref(), Some("100%"), "停留期内再次触发也不闪回");
     let hide = |t: &mut T, on| t.e.cfg.scopes[0].bindings.iter_mut().for_each(|b| b.hide_label = on);
     hide(&mut t, true);
     t.wheel(1);
-    t.e.show_volume(98);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "隐藏提示的手势不更新上一条提示");
+    t.e.show_volume(Some(98));
+    assert_eq!(shown(&t).as_deref(), Some("100%"), "隐藏提示的手势不更新上一条提示");
     hide(&mut t, false);
     t.wheel(-1);
     push_toast("已复制".into(), 900);
     t.e.toast_tick();
     let deadline = t.e.label_deadline;
-    t.e.show_volume(98);
+    t.e.show_volume(Some(98));
     assert_eq!(shown(&t).as_deref(), Some("已复制"), "晚到的音量不盖掉普通提示");
     assert_eq!(t.e.label_deadline, deadline);
     drop(t);
 
+    let mut t = run(2900, false);
+    t.e.show_volume(None);
+    assert_eq!(shown(&t).as_deref(), Some("音量加"), "读不到音量");
+    drop(t);
+
     for (x, hide, expected) in [(960, false, Some("音量加")), (2900, true, None)] {
         let mut t = run(x, hide);
-        t.e.show_volume(46);
+        t.e.show_volume(Some(46));
         assert_eq!(shown(&t).as_deref(), expected, "x={x} hide={hide}");
     }
 }

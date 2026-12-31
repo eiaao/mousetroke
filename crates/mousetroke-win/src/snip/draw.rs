@@ -19,12 +19,12 @@ pub(super) struct BarState {
 }
 
 /// 0xRRGGBB 写成 SVG 颜色，红蓝对调。
-pub(super) fn hex(rgb: u32) -> String {
+pub(crate) fn hex(rgb: u32) -> String {
     format!("#{:02X}{:02X}{:02X}", rgb & 255, (rgb >> 8) & 255, (rgb >> 16) & 255)
 }
 
 /// 把一段 SVG 画到 `pm` 上，`at` 是它的左上角。
-pub(super) fn svg(pm: &mut sk::PixmapMut, at: (i32, i32), body: &str) {
+pub(crate) fn svg(pm: &mut sk::PixmapMut, at: (i32, i32), body: &str) {
     let doc = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}">{body}</svg>"#, pm.width(), pm.height());
     if let Ok(tree) = usvg::Tree::from_str(&doc, &usvg::Options::default(), &usvg::Resolvers::default()) {
         resvg::render(&tree, sk::Transform::from_translate(at.0 as f32, at.1 as f32), pm);
@@ -200,7 +200,7 @@ fn icon(b: Button) -> &'static str {
 }
 
 /// 圆角矩形（`attrs` 是填充、描边等属性）。
-fn rounded(x: f64, y: f64, w: f64, h: f64, radius: f64, attrs: &str) -> String {
+pub(crate) fn rounded(x: f64, y: f64, w: f64, h: f64, radius: f64, attrs: &str) -> String {
     format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" {attrs}/>"#)
 }
 

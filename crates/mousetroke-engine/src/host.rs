@@ -46,11 +46,9 @@ pub trait Canvas {
     fn tick_fade(&mut self);
     /// 在屏幕坐标绘制标签；输入回调或提示定时器调用，须快速返回。
     fn draw_label(&mut self, text: &str, x: i32, y: i32, color: &str);
-    /// 同 [`Self::draw_label`]，手势名后面带音量条和百分比（#315）。只有
-    /// [`Host::volume_bar_hidden_at`] 会返回 true 的平台用得到。
-    fn draw_volume(&mut self, name: &str, level: u8, x: i32, y: i32, color: &str) {
-        self.draw_label(&format!("{name} {level}%"), x, y, color);
-    }
+    /// 在屏幕坐标 (x, y) 所在的屏幕上显示音量（%），取代当前标签（#315）；清除用 [`Self::clear_label`]。
+    /// 只有 [`Host::volume_bar_hidden_at`] 会返回 true 的平台用得到。
+    fn draw_volume(&mut self, _level: u8, _x: i32, _y: i32) {}
     /// 清除标签；输入回调或计时器调用。
     fn clear_label(&mut self);
     /// 返回缓存的虚拟屏矩形 (x, y, w, h)；输入回调内频繁查询。

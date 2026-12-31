@@ -296,7 +296,7 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
-    /// 当前提示要带音量（#315）；里层是音量，还没读到时为 None。
+    /// 当前提示显示音量而不是手势名（#315）；里层是音量，还没读到时为 None。
     volume: Option<Option<u8>>,
     /// 本次轨迹当前显示为灰色（#274）。
     trail_gray: bool,
@@ -1570,7 +1570,7 @@ impl Engine {
         }
         let (x, y) = self.last_pos;
         let volume = matched && adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
-        // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不忽窄忽宽
+        // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不闪
         let showing = self.live_label.is_some() || self.label_deadline.is_some();
         self.volume = volume.then(|| self.volume.flatten().filter(|_| showing));
         self.live_label = Some(name.to_string());
@@ -1578,13 +1578,13 @@ impl Engine {
         self.redraw_hit_label();
     }
 
-    /// 手势名还显示着时，在后面接上调整后的音量（#315）；宿主读到新音量后在引擎线程调用。
-    pub fn show_volume(&mut self, level: u8) {
-        if !self.keeps_hit_label() {
+    /// 刚调音量的提示还在停留期内时，显示调整后的音量（#315）；宿主读到新音量后在引擎线程调用，
+    /// 读不到（None）就改为显示手势名。
+    pub fn show_volume(&mut self, level: Option<u8>) {
+        if !self.keeps_hit_label() || self.volume.is_none() {
             return;
         }
-        let Some(shown) = &mut self.volume else { return };
-        *shown = Some(level.min(100));
+        self.volume = level.map(|v| Some(v.min(100)));
         self.label_deadline = Some(Instant::now() + self.hit_label());
         self.redraw_hit_label();
     }
@@ -1612,14 +1612,16 @@ impl Engine {
         self.label_deadline.is_some() && self.live_label.is_some()
     }
 
-    /// 画当前手势名（带音量的连同音量）；结束轨迹会清掉标签，之后也用它重画。
+    /// 画当前手势名，调音量时改画音量；结束轨迹会清掉标签，之后也用它重画。
     fn redraw_hit_label(&mut self) {
         if let Some(text) = self.live_label.clone() {
             let (x, y) = self.label_at;
             let color = self.cfg.settings.label.color_normal.clone();
             match self.volume {
-                Some(Some(level)) => self.overlay.draw_volume(&text, level, x, y, &color),
-                _ => self.overlay.draw_label(&text, x, y, &color),
+                Some(Some(level)) => self.overlay.draw_volume(level, x, y),
+                // 音量马上读到：先空着，免得手势名在别的位置闪一下
+                Some(None) => self.overlay.clear_label(),
+                None => self.overlay.draw_label(&text, x, y, &color),
             }
         }
     }

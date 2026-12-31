@@ -121,10 +121,10 @@ pub fn control_hwnd() -> Option<HWND> {
     (h != 0).then_some(HWND(h as *mut core::ffi::c_void))
 }
 
-/// 把刚读到的系统音量交给引擎线程，立即更新手势提示（#315，任意线程）。
-pub fn post_volume(level: u8) {
+/// 把刚读到的系统音量交给引擎线程，立即更新手势提示（#315，任意线程）；None = 读不到。
+pub fn post_volume(level: Option<u8>) {
     if let Some(hwnd) = control_hwnd() {
-        let _ = unsafe { PostMessageW(Some(hwnd), WM_ENGINE_CMD, WPARAM(CMD_VOLUME), LPARAM(level.into())) };
+        let _ = unsafe { PostMessageW(Some(hwnd), WM_ENGINE_CMD, WPARAM(CMD_VOLUME), LPARAM(level.map_or(-1, isize::from))) };
     }
 }
 
@@ -471,7 +471,7 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
             LRESULT(0)
         }
         WM_ENGINE_CMD if wparam.0 == CMD_VOLUME => {
-            with_engine(|e| e.show_volume(lparam.0 as u8));
+            with_engine(|e| e.show_volume(u8::try_from(lparam.0).ok()));
             LRESULT(0)
         }
         WM_ENGINE_CMD if wparam.0 == CMD_ENGINE_ACTION => {

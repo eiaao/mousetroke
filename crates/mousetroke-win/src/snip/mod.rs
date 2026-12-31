@@ -7,7 +7,7 @@
 //! `text` 文字排版与输入法，`capture` 抓屏，`output` 剪贴板、保存与识别文字，`pin` 钉图。
 
 pub(crate) mod capture;
-mod draw;
+pub(crate) mod draw;
 mod edit;
 mod output;
 mod pin;
