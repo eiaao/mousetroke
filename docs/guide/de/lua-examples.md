@@ -174,7 +174,7 @@ function ms_action()
 end
 ```
 
-Ändern Sie `5` in `-5` für eine zweite, dunklere Geste. Windows braucht kompatible DDC/CI- oder WMI-Hardware; WMI fällt auf sein erstes Helligkeitsgerät zurück, was ein anderer Bildschirm sein kann. Erfolg ist ein Prozentsatz von 0–100; Fehler ist nil auf beiden Plattformen. Der Mac liefert hier nil: sein bestehendes Backend sendet nur Helligkeitstasten und kann weder einen Prozentsatz liefern noch ein Prozentpunkt-Delta anwenden. Verwenden Sie **Medien und System → Heller / Dunkler** für Helligkeitstasten des eingebauten Bildschirms, ohne Auswahl des Cursor-Bildschirms oder externes DDC/CI.
+Ändern Sie `5` in `-5` für eine zweite, dunklere Geste. Windows braucht kompatible DDC/CI- oder WMI-Hardware; WMI fällt auf sein erstes Helligkeitsgerät zurück, was ein anderer Bildschirm sein kann. Erfolg ist ein Prozentsatz von 0–100; Fehler ist nil auf beiden Plattformen. Der Mac ändert nur den eingebauten Bildschirm, ohne Auswahl des Cursor-Bildschirms oder externes DDC/CI, und liefert ohne eingebauten Bildschirm nil.
 
 ## Einen Ordner öffnen
 

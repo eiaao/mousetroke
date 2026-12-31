@@ -192,14 +192,14 @@ pub fn tick() {
     if request.release && !vars::reads_selection(&request.action, mousetroke_core::caps::Platform::Macos, mousetroke_core::i18n::lang()) {
         release_held();
     }
+    // 嵌在菜单里的「显示手势列表」「在当前程序中禁用手势」：选中后交给引擎（直接触发的引擎已处理）
+    if mousetroke_engine::is_engine_action(&request.action) {
+        crate::app::with_engine(|engine| engine.run_engine_action(&request.action, request.target, request.vars, request.pos));
+        return;
+    }
     let Some(action) = mousetroke_engine::prepare_action(request.action, mousetroke_core::caps::Platform::Macos, mousetroke_core::i18n::lang()) else { return };
     let action = match action {
         PreparedAction::Advanced(action) => action,
-        // 嵌在菜单里的「显示手势列表」：选中后交给引擎打开面板（直接触发的引擎已处理）
-        PreparedAction::Native(NativeAction::Cheatsheet) => {
-            crate::app::with_engine(|engine| engine.show_cheatsheet(request.target, request.vars, request.pos));
-            return;
-        }
         PreparedAction::Native(action) => {
             if dry_run { crate::log!("自测原生动作 dry_run：{}", action.id()); }
             else { dispatch_native(action, request.target, request.window, request.pos); }

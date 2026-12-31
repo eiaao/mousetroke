@@ -41,16 +41,16 @@ Lua `ms.is_keys_pressed` проверяет объединение всех кл
 | `{BACKSPACE}` | Backspace |
 | `{SPACE}` | Пробел |
 | `{CAPSLOCK}` | Caps Lock |
-| `{INSERT}`, `{INS}` | Insert (только Windows) |
+| `{INSERT}`, `{INS}` | Insert (не на Mac) |
 | `{DELETE}`, `{DEL}` | Delete / прямое удаление |
 | `{HOME}`, `{END}` | Home / End |
 | `{PGUP}`, `{PGDN}` | Page Up / Page Down |
 | `{UP}`, `{DOWN}`, `{LEFT}`, `{RIGHT}` | Клавиши со стрелками |
-| `{PRTSC}` | Print Screen (только Windows) |
-| `{BREAK}` | Break (только Windows) |
-| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Медиаклавиши (только Windows в последовательностях клавиш) |
-| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Клавиши громкости (только Windows в последовательностях клавиш) |
-| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Клавиши браузера (только Windows в последовательностях клавиш) |
+| `{PRTSC}` | Print Screen (не на Mac) |
+| `{BREAK}` | Break (не на Mac) |
+| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Медиаклавиши (не на Mac в последовательностях клавиш) |
+| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Клавиши громкости (не на Mac в последовательностях клавиш) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Клавиши браузера (не на Mac в последовательностях клавиш) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (на Mac Option) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Левые/правые клавиши-модификаторы; Alt на Mac — Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Клавиша Windows; на Mac Command |
@@ -120,4 +120,4 @@ Ctrl+Alt+Del — это Secure Attention Sequence Windows. Windows игнори�
 
 Windows выполняет последовательности в рабочих потоках и ждёт `{SLEEP ms}`. Mac посылает ввод пакетами по таймеру. Строки действий Mac длиннее 16 384 байт отклоняются; для уже разобранного ввода Lua пределы — 16 384 действия и 16 384 байта на текстовое действие. Очередь ожидания вмещает до 64 записей; лишний ввод отбрасывается и записывается в журнал.
 
-На Mac доступны F1–F20, цифры цифрового блока и сопоставленные клавиши навигации. Insert/INS, PRTSC, BREAK, F21–F24, лексемы медиа/громкости и лексемы мыши/колеса не поддерживаются и пропускаются. Для медиа и громкости используйте **Медиа и система**. `ms.keys_down` и `ms.keys_up` есть только в Windows; см. [Lua API](lua-api.md).
+На Mac доступны F1–F20, цифры цифрового блока и сопоставленные клавиши навигации. Insert/INS, PRTSC, BREAK, F21–F24, лексемы медиа/громкости и лексемы мыши/колеса не поддерживаются и пропускаются. Для медиа и громкости используйте **Медиа и система**. `ms.keys_down` и `ms.keys_up` работают на обеих платформах; см. [Lua API](lua-api.md).

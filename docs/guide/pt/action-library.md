@@ -11,8 +11,8 @@ As ações predefinidas descrevem o que você quer fazer, como fechar uma aba ou
 ## Escolher uma ação
 
 1. Crie ou selecione um gesto e clique em **Escolher ação**, ou em **Trocar** em uma ação existente.
-2. Pesquise por nome, descrição, apelido ou escrita do atalho, como `ctrl+w` no Windows ou `cmd+w` / `⌘w` no Mac. A pesquisa abrange todas as categorias. Sem pesquisar, explore **Frequentes**, **Navegador**, **Edição**, **Texto**, **Janelas**, **Área de trabalho e sistema**, **Capturas de tela**, **Mídia**, **Abrir** ou **Mousetroke**.
-3. Escolha um resultado. Ações com parâmetros abrem um formulário: digite texto, escolha um formato de data ou serviço de pesquisa, ou informe uma URL, um arquivo, uma pasta ou um aplicativo. Clique em **Usar esta ação** para confirmar. Ações indisponíveis ficam desativadas e informam a limitação da plataforma.
+2. Pesquise por nome, descrição, apelido ou escrita do atalho, como `ctrl+w` no Windows ou `cmd+w` / `⌘w` no Mac. A pesquisa abrange todas as categorias. Sem pesquisar, explore **Frequentes**, **Navegador**, **Edição**, **Texto**, **Janelas**, **Área de trabalho e sistema**, **Capturas de tela**, **Mídia**, **Abrir**, **Diversão**, **Mousetroke** ou **Avançadas**.
+3. Escolha um resultado. Ações com parâmetros abrem um formulário: digite texto, escolha um formato de data ou serviço de pesquisa, ou informe uma URL, um arquivo, uma pasta ou um aplicativo. Clique em **Usar esta ação** para confirmar. Ações indisponíveis ficam desativadas e informam a limitação da plataforma; a categoria **Capturas de tela** mostra apenas as disponíveis.
 4. Experimente o gesto fora das configurações. Se o nome do gesto estiver vazio, ele acompanha o nome da ação selecionada. Os itens de menu usam o mesmo seletor.
 
 Ao abrir o seletor, o campo de pesquisa recebe o foco. Use as setas para cima e para baixo para percorrer os resultados disponíveis e Enter para selecionar. Esc fecha primeiro o formulário de parâmetros e depois o seletor. Em campos de texto com várias linhas, Ctrl+Enter ou Command+Enter confirma o formulário.
@@ -138,7 +138,7 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 118 entra
 | Fechar janela<br>`window.close` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Sair do aplicativo<br>`app.quit` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓ |
 | Encerrar processo<br>`app.kill` | Encerra o app alvo à força; dados não salvos serão perdidos. | — | ✓ | ✓ |
-| Sempre visível<br>`window.toggle_topmost` | Alternar sempre no topo para a janela alvo. | — | ✓ | Esta ação só é compatível com Windows. |
+| Sempre visível<br>`window.toggle_topmost` | Alternar sempre no topo para a janela alvo. | — | ✓ | O macOS não permite manter janelas de outros apps sempre no topo |
 | Ajustar à metade esquerda<br>`window.snap_left` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Ajustar à metade direita<br>`window.snap_right` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
 | Centralizar janela<br>`window.center` | Aplica-se à janela alvo do gesto. | — | ✓ | ✓<br>Requer permissão de Acessibilidade. |
@@ -157,7 +157,7 @@ As tabelas abaixo são geradas a partir do registro e incluem todas as 118 entra
 | Área de trabalho virtual seguinte<br>`desktop.next` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Menu Iniciar / Spotlight<br>`desktop.launcher` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Abrir gerenciador de arquivos<br>`desktop.files` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
-| Histórico da área de transferência<br>`desktop.clipboard_history` | Abrir o histórico da área de transferência. | — | ✓ | Esta ação só é compatível com Windows. |
+| Histórico da área de transferência<br>`desktop.clipboard_history` | Abrir o histórico da área de transferência. | — | ✓ | Esta ação ainda não está disponível. |
 | Emojis e símbolos<br>`desktop.emoji` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |
 | Central de notificações<br>`desktop.notifications` | Abrir a Central de Notificações. | — | ✓ | Esta ação só é compatível com Windows. |
 | Bloquear tela<br>`system.lock` | Ação do sistema; parte do comportamento depende dos atalhos configurados. | — | ✓ | ✓ |

@@ -41,16 +41,16 @@ Die Tabelle unten führt alle vom Parser akzeptierten Namen auf, einschließlich
 | `{BACKSPACE}` | Rücktaste |
 | `{SPACE}` | Leertaste |
 | `{CAPSLOCK}` | Feststelltaste |
-| `{INSERT}`, `{INS}` | Einfg (nur Windows) |
+| `{INSERT}`, `{INS}` | Einfg (nicht auf dem Mac) |
 | `{DELETE}`, `{DEL}` | Entf / Vorwärts-Entf |
 | `{HOME}`, `{END}` | Pos1 / Ende |
 | `{PGUP}`, `{PGDN}` | Bild auf / Bild ab |
 | `{UP}`, `{DOWN}`, `{LEFT}`, `{RIGHT}` | Pfeiltasten |
-| `{PRTSC}` | Druck (nur Windows) |
-| `{BREAK}` | Untbr (nur Windows) |
-| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Medientasten (nur Windows in Tastenfolgen) |
-| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Lautstärketasten (nur Windows in Tastenfolgen) |
-| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Browsertasten (nur Windows in Tastenfolgen) |
+| `{PRTSC}` | Druck (nicht auf dem Mac) |
+| `{BREAK}` | Untbr (nicht auf dem Mac) |
+| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Medientasten (in Tastenfolgen nicht auf dem Mac) |
+| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Lautstärketasten (in Tastenfolgen nicht auf dem Mac) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Browsertasten (in Tastenfolgen nicht auf dem Mac) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Strg / Alt (auf dem Mac Option) / Umschalt |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Modifikatortasten links/rechts; Alt ist auf dem Mac Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows-Taste; auf dem Mac Command |
@@ -120,4 +120,4 @@ Der gemeinsame Parser hat keine Obergrenze für die Zeichenkettenlänge oder die
 
 Windows führt Folgen auf Worker-Threads aus und wartet für `{SLEEP ms}`. Der Mac sendet Eingaben in timergesteuerten Stapeln. Mac-Aktionszeichenketten über 16.384 Byte werden abgelehnt; für bereits geparste Lua-Eingaben gelten 16.384 Aktionen und 16.384 Byte pro Textaktion. Seine Warteschlange fasst bis zu 64 Einträge; überschüssige Eingaben werden verworfen und protokolliert.
 
-Auf dem Mac sind F1–F20, Ziffern der Zehnertastatur und zugeordnete Navigationstasten verfügbar. Insert/INS, PRTSC, BREAK, F21–F24, Medien-/Lautstärke-Zeichen und Maus-/Rad-Zeichen werden nicht unterstützt und übersprungen. Verwenden Sie **Medien und System** für Medien und Lautstärke. `ms.keys_down` und `ms.keys_up` gibt es nur unter Windows; siehe [Lua-API](lua-api.md).
+Auf dem Mac sind F1–F20, Ziffern der Zehnertastatur und zugeordnete Navigationstasten verfügbar. Insert/INS, PRTSC, BREAK, F21–F24, Medien-/Lautstärke-Zeichen und Maus-/Rad-Zeichen werden nicht unterstützt und übersprungen. Verwenden Sie **Medien und System** für Medien und Lautstärke. `ms.keys_down` und `ms.keys_up` funktionieren auf beiden Plattformen; siehe [Lua-API](lua-api.md).

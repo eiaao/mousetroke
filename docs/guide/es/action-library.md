@@ -11,8 +11,8 @@ Las acciones predefinidas describen lo que quieres hacer, como cerrar una pesta�
 ## Elegir una acción
 
 1. Crea o selecciona un gesto y haz clic en **Elegir acción**, o en **Cambiar** si ya tiene una acción.
-2. Busca por nombre, descripción, alias o escritura del atajo, como `ctrl+w` en Windows o `cmd+w` / `⌘w` en Mac. La búsqueda abarca todas las categorías. Sin buscar, puedes explorar **Frecuentes**, **Navegador**, **Edición**, **Texto**, **Ventanas**, **Escritorio y sistema**, **Capturas**, **Multimedia**, **Abrir** o **Mousetroke**.
-3. Elige un resultado. Las acciones con parámetros abren un formulario: introduce texto, elige un formato de fecha o un servicio de búsqueda, o indica una URL, un archivo, una carpeta o una aplicación. Haz clic en **Usar esta acción** para confirmar. Las acciones no disponibles están desactivadas e indican la limitación de plataforma.
+2. Busca por nombre, descripción, alias o escritura del atajo, como `ctrl+w` en Windows o `cmd+w` / `⌘w` en Mac. La búsqueda abarca todas las categorías. Sin buscar, puedes explorar **Frecuentes**, **Navegador**, **Edición**, **Texto**, **Ventanas**, **Escritorio y sistema**, **Capturas**, **Multimedia**, **Abrir**, **Diversión**, **Mousetroke** o **Avanzadas**.
+3. Elige un resultado. Las acciones con parámetros abren un formulario: introduce texto, elige un formato de fecha o un servicio de búsqueda, o indica una URL, un archivo, una carpeta o una aplicación. Haz clic en **Usar esta acción** para confirmar. Las acciones no disponibles están desactivadas e indican la limitación de plataforma; la categoría **Capturas** solo muestra las disponibles.
 4. Prueba el gesto fuera de la configuración. Si el nombre del gesto está vacío, adopta el de la acción seleccionada. Los elementos de menú usan el mismo selector.
 
 Al abrir el selector, el foco se sitúa en el campo de búsqueda. Usa las flechas arriba y abajo para recorrer los resultados disponibles y Enter para elegir. Esc cierra primero el formulario de parámetros y después el selector. En los campos de texto de varias líneas, Ctrl+Enter o Command+Enter confirma el formulario.
@@ -138,7 +138,7 @@ Las tablas siguientes se generan a partir del registro e incluyen las 118 entrad
 | Cerrar ventana<br>`window.close` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Salir de la aplicación<br>`app.quit` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓ |
 | Terminar proceso<br>`app.kill` | Fuerza el cierre de la app objetivo; se perderá lo no guardado. | — | ✓ | ✓ |
-| Siempre encima<br>`window.toggle_topmost` | Alternar siempre visible en la ventana objetivo. | — | ✓ | Esta acción solo es compatible con Windows. |
+| Siempre encima<br>`window.toggle_topmost` | Alternar siempre visible en la ventana objetivo. | — | ✓ | macOS no permite mantener encima las ventanas de otras apps |
 | Ajustar a la mitad izquierda<br>`window.snap_left` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Ajustar a la mitad derecha<br>`window.snap_right` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
 | Centrar ventana<br>`window.center` | Se aplica a la ventana objetivo del gesto. | — | ✓ | ✓<br>Requiere permiso de Accesibilidad. |
@@ -157,7 +157,7 @@ Las tablas siguientes se generan a partir del registro e incluyen las 118 entrad
 | Escritorio virtual siguiente<br>`desktop.next` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
 | Menú Inicio / Spotlight<br>`desktop.launcher` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
 | Abrir gestor de archivos<br>`desktop.files` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
-| Historial del portapapeles<br>`desktop.clipboard_history` | Abrir el historial del portapapeles. | — | ✓ | Esta acción solo es compatible con Windows. |
+| Historial del portapapeles<br>`desktop.clipboard_history` | Abrir el historial del portapapeles. | — | ✓ | Esta acción aún no está disponible. |
 | Emojis y símbolos<br>`desktop.emoji` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |
 | Centro de notificaciones<br>`desktop.notifications` | Abrir el Centro de notificaciones. | — | ✓ | Esta acción solo es compatible con Windows. |
 | Bloquear pantalla<br>`system.lock` | Acción del sistema; depende en parte de sus atajos configurados. | — | ✓ | ✓ |

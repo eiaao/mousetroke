@@ -27,7 +27,7 @@ Windows: get the official executable from the release page, verify the checksum,
 
 ## An application does not receive keys
 
-Try the shortcut on the physical keyboard. Keys go to the window under the cursor when the gesture starts, so draw the gesture over the target window. Use [correct syntax](key-sequences.md): `^` is Control, while `#` is Command on Mac. Separate dependent steps with a short `{SLEEP 100}` if the app needs time to open a menu or dialog.
+Try the shortcut on the physical keyboard. Keys go to the window under the cursor when the gesture starts, so draw the gesture over the target window. Keys from screen-edge gestures go to the foreground app. Use [correct syntax](key-sequences.md): `^` is Control, while `#` is Command on Mac. Separate dependent steps with a short `{SLEEP 100}` if the app needs time to open a menu or dialog.
 
 Mac key sequences skip mouse/wheel tokens, media/volume key tokens, Insert, Print Screen, Break and F21–F24. Use **Media & system** for media/volume actions. Unsupported options are marked in the editor; inspect the log too.
 
@@ -43,7 +43,7 @@ For punctuation-heavy text, non-Latin text or apps with unusual IME handling, us
 
 Make sure the code defines `function ms_action(...) ... end`. The runtime writes load and execution errors to the [runtime log](config.md#file-locations). Open it through **About → Open log**. Use `ms.log` for values and `ms.show_toast` for a brief on-screen checkpoint. An unsupported Mac function may only log a warning and return `nil`; do not treat a missing value as success.
 
-Mac window discovery/state calls require Accessibility permission; key-state queries return false without it. Check that permission first if results are missing. Cross-app topmost and numeric brightness remain unsupported; built-in brightness key actions do not provide a percentage. On both platforms, `ms.get_brightness` / `ms.set_brightness` return nil on failure.
+Mac window discovery/state calls require Accessibility permission; key-state queries return false without it. Check that permission first if results are missing. Cross-app topmost remains unsupported; the Lua brightness functions support the built-in screen only. On both platforms, `ms.get_brightness` / `ms.set_brightness` return nil on failure.
 
 The Lua allocation limit is 8 MiB. There is no script execution timeout; avoid infinite loops and see [Lua basics](lua-basics.md#runtime-and-limits) for blocking behavior.
 

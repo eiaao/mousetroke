@@ -40,7 +40,7 @@ La firma completa è `ms_action(pos, wid, pid, exe, title, mode)`:
 | `title` | string | Titolo della finestra bersaglio, oppure stringa vuota. Su Mac il titolo viene letto tramite Accessibilità sul worker. |
 | `mode` | string | Sempre `UnderCursor`, mantenuto per i vecchi script. Non è il pulsante di attivazione né il nome del gesto. |
 
-Il bersaglio viene catturato per il gesto. `pos` può differire dalle coordinate d'inizio del gesto delle variabili d'azione. L'input della tastiera va comunque all'app attiva se non attivi il bersaglio. Su Mac, `ms.focus_win(wid)` può attivare solo l'app bersaglio di questo gesto. Il testo segnaposto come `%MS_PID%` non viene espanso in Lua; usa direttamente `pid`.
+Il bersaglio viene catturato per il gesto. `pos` può differire dalle coordinate d'inizio del gesto delle variabili d'azione. L'input della tastiera va comunque all'app attiva se non attivi il bersaglio. Su Mac, `ms.focus_win(wid)` può attivare la finestra bersaglio del gesto o una trovata con le funzioni di ricerca. Il testo segnaposto come `%MS_PID%` non viene espanso in Lua; usa direttamente `pid`.
 
 ## Lua in cinque minuti
 

@@ -11,8 +11,8 @@ Le azioni predefinite descrivono ciò che vuoi fare, come chiudere una scheda o 
 ## Scegliere un’azione
 
 1. Crea o seleziona un gesto, poi clicca **Scegli azione**, oppure **Cambia** su un’azione esistente.
-2. Cerca per nome, descrizione, alias o notazione della scorciatoia, come `ctrl+w` su Windows o `cmd+w` / `⌘w` su Mac. La ricerca comprende tutte le categorie. Senza una ricerca puoi esplorare **Frequenti**, **Browser**, **Modifica**, **Testo**, **Finestre**, **Desktop e sistema**, **Screenshot**, **Media**, **Apri** o **Mousetroke**.
-3. Scegli un risultato. Le azioni con parametri aprono un modulo: inserisci testo, scegli un formato di data o un servizio di ricerca, oppure indica un URL, un file, una cartella o un’app. Clicca **Usa questa azione** per confermare. Le azioni non disponibili sono disabilitate e indicano il limite della piattaforma.
+2. Cerca per nome, descrizione, alias o notazione della scorciatoia, come `ctrl+w` su Windows o `cmd+w` / `⌘w` su Mac. La ricerca comprende tutte le categorie. Senza una ricerca puoi esplorare **Frequenti**, **Browser**, **Modifica**, **Testo**, **Finestre**, **Desktop e sistema**, **Screenshot**, **Media**, **Apri**, **Divertimento**, **Mousetroke** o **Avanzate**.
+3. Scegli un risultato. Le azioni con parametri aprono un modulo: inserisci testo, scegli un formato di data o un servizio di ricerca, oppure indica un URL, un file, una cartella o un’app. Clicca **Usa questa azione** per confermare. Le azioni non disponibili sono disabilitate e indicano il limite della piattaforma; la categoria **Screenshot** mostra solo quelle disponibili.
 4. Prova il gesto fuori dalle impostazioni. Se il nome del gesto è vuoto, riprende quello dell’azione selezionata. Le voci di menu usano lo stesso selettore.
 
 All’apertura del selettore, il campo di ricerca riceve il focus. Usa le frecce su e giù per scorrere i risultati disponibili e Invio per sceglierne uno. Esc chiude prima il modulo dei parametri, poi il selettore. Nei campi di testo su più righe, Ctrl+Enter o Command+Enter conferma il modulo.
@@ -138,7 +138,7 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 118 voci. �
 | Chiudi finestra<br>`window.close` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Esci dall’app<br>`app.quit` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓ |
 | Termina processo<br>`app.kill` | Forza la chiusura dell’app; il lavoro non salvato andrà perso. | — | ✓ | ✓ |
-| Sempre in primo piano<br>`window.toggle_topmost` | Attiva o disattiva sempre in primo piano per la finestra di destinazione. | — | ✓ | Questa azione è supportata solo su Windows. |
+| Sempre in primo piano<br>`window.toggle_topmost` | Attiva o disattiva sempre in primo piano per la finestra di destinazione. | — | ✓ | macOS non consente di tenere in primo piano le finestre di altre app |
 | Disponi nella metà sinistra<br>`window.snap_left` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Disponi nella metà destra<br>`window.snap_right` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
 | Centra finestra<br>`window.center` | Si applica alla finestra di destinazione del gesto. | — | ✓ | ✓<br>Richiede il permesso Accessibilità. |
@@ -157,7 +157,7 @@ Le tabelle seguenti sono generate dal registro e includono tutte le 118 voci. �
 | Desktop virtuale successivo<br>`desktop.next` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
 | Menu Start / Spotlight<br>`desktop.launcher` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
 | Apri gestore file<br>`desktop.files` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
-| Cronologia appunti<br>`desktop.clipboard_history` | Apri la cronologia degli appunti. | — | ✓ | Questa azione è supportata solo su Windows. |
+| Cronologia appunti<br>`desktop.clipboard_history` | Apri la cronologia degli appunti. | — | ✓ | Questa azione non è ancora disponibile. |
 | Emoji e simboli<br>`desktop.emoji` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |
 | Centro notifiche<br>`desktop.notifications` | Apri il Centro Notifiche. | — | ✓ | Questa azione è supportata solo su Windows. |
 | Blocca schermo<br>`system.lock` | Azione di sistema; alcuni comportamenti dipendono dalle scorciatoie configurate. | — | ✓ | ✓ |

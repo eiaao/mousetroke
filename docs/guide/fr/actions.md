@@ -14,7 +14,7 @@ Les actions existantes affichent **Remplacer**. Les actions prédéfinies qui co
 
 Pour créer cette action, cliquez sur **Envoyer un raccourci…** en haut du sélecteur, enregistrez ou saisissez une combinaison, puis cliquez sur **Utiliser cette action** ; modifiez-la ensuite ici. Saisissez une [séquence de touches](key-sequences.md), ou cliquez sur **Enregistrer**, appuyez sur le raccourci puis cliquez sur **Terminé**. Par exemple, `^c` copie sous Windows ; `#c` copie sur Mac. **Aide sur la syntaxe** ouvre le guide de syntaxe.
 
-Avant l’envoi, Mousetroke active la fenêtre qui se trouvait sous le curseur au début du geste (sur Mac, il la place aussi au premier plan), et les touches lui sont envoyées plutôt qu’au programme qui a le focus. Pour saisir du texte littéral, choisissez **Insérer du texte** dans la [bibliothèque d’actions](action-library.md), ou utilisez la [saisie texte prioritaire](key-sequences.md#texte-et-échappement) via Lua.
+Avant l’envoi, Mousetroke active la fenêtre qui se trouvait sous le curseur au début du geste (sur Mac, il la place aussi au premier plan), et les touches lui sont envoyées plutôt qu’au programme qui a le focus. Exception : pour les gestes aux bords de l’écran, les touches vont à l’application au premier plan. Pour saisir du texte littéral, choisissez **Insérer du texte** dans la [bibliothèque d’actions](action-library.md), ou utilisez la [saisie texte prioritaire](key-sequences.md#texte-et-échappement) via Lua.
 
 ## Actions de fenêtre
 
@@ -63,7 +63,7 @@ Sur Mac, utilisez plutôt **Ouvrir une appli** avec `com.apple.ActivityMonitor`.
 
 L’éditeur propose **Lecture / pause**, **Piste suivante**, **Piste précédente**, **Volume +**, **Volume −**, **Muet**, **Luminosité +** et **Luminosité −**.
 
-Sous Windows, la luminosité s’ajuste de 10 points de pourcentage via DDC/CI avec un recours à WMI. Sur Mac, la luminosité envoie les touches de luminosité pour l’écran intégré ; le DDC/CI externe n’est pas pris en charge. Ces actions système Mac sont disponibles même si les fonctions Lua de luminosité ne sont pas prises en charge. Voir [bords de l’écran](screen-edges.md).
+Sous Windows, la luminosité s’ajuste par défaut de 10 points de pourcentage via DDC/CI avec un recours à WMI. Pour changer le pas (de 1 à 50), utilisez **Plus lumineux** ou **Moins lumineux** de la [bibliothèque d’actions](action-library.md). Sur Mac, la luminosité envoie les touches de luminosité pour l’écran intégré ; le DDC/CI externe n’est pas pris en charge. Sur Mac, les fonctions Lua de luminosité peuvent lire et régler l’écran intégré. Voir [bords de l’écran](screen-edges.md).
 
 ## Afficher un menu
 

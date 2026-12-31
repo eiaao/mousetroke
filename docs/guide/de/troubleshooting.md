@@ -27,7 +27,7 @@ Windows: Holen Sie die offizielle ausführbare Datei von der Veröffentlichungss
 
 ## Eine Anwendung empfängt keine Tasten
 
-Probieren Sie das Kürzel auf der physischen Tastatur. Die Tasten gehen an das Fenster, das beim Start der Geste unter dem Cursor liegt; zeichnen Sie die Geste also über dem Zielfenster. Verwenden Sie die [korrekte Syntax](key-sequences.md): `^` ist Strg, während `#` auf dem Mac Command ist. Trennen Sie voneinander abhängige Schritte mit einem kurzen `{SLEEP 100}`, wenn die App Zeit braucht, um ein Menü oder einen Dialog zu öffnen.
+Probieren Sie das Kürzel auf der physischen Tastatur. Die Tasten gehen an das Fenster, das beim Start der Geste unter dem Cursor liegt; zeichnen Sie die Geste also über dem Zielfenster. Bei Gesten an Bildschirmrändern gehen sie an die App im Vordergrund. Verwenden Sie die [korrekte Syntax](key-sequences.md): `^` ist Strg, während `#` auf dem Mac Command ist. Trennen Sie voneinander abhängige Schritte mit einem kurzen `{SLEEP 100}`, wenn die App Zeit braucht, um ein Menü oder einen Dialog zu öffnen.
 
 Mac-Tastenfolgen überspringen Maus-/Rad-Zeichen, Medien-/Lautstärketasten-Zeichen, Insert, Print Screen, Break und F21–F24. Verwenden Sie **Medien und System** für Medien-/Lautstärkeaktionen. Nicht unterstützte Optionen sind im Editor markiert; sehen Sie auch im Protokoll nach.
 
@@ -43,7 +43,7 @@ Verwenden Sie für zeichenreichen Text, nicht-lateinischen Text oder Apps mit un
 
 Stellen Sie sicher, dass der Code `function ms_action(...) ... end` definiert. Die Laufzeit schreibt Lade- und Ausführungsfehler in das [Laufzeitprotokoll](config.md#dateispeicherorte). Öffnen Sie es über **Über → Protokoll öffnen**. Verwenden Sie `ms.log` für Werte und `ms.show_toast` als kurze Sichtprüfung auf dem Bildschirm. Eine nicht unterstützte Mac-Funktion protokolliert eventuell nur eine Warnung und liefert `nil`; behandeln Sie einen fehlenden Wert nicht als Erfolg.
 
-Mac-Aufrufe zum Auffinden/Abfragen von Fenstern benötigen die Bedienungshilfen-Berechtigung; Tastenzustandsabfragen liefern ohne sie false. Prüfen Sie diese Berechtigung zuerst, wenn Ergebnisse fehlen. Das app-übergreifende „immer im Vordergrund“ und numerische Helligkeit bleiben nicht unterstützt; die integrierten Helligkeitstasten-Aktionen liefern keinen Prozentsatz. Auf beiden Plattformen liefern `ms.get_brightness` / `ms.set_brightness` bei Fehler nil.
+Mac-Aufrufe zum Auffinden/Abfragen von Fenstern benötigen die Bedienungshilfen-Berechtigung; Tastenzustandsabfragen liefern ohne sie false. Prüfen Sie diese Berechtigung zuerst, wenn Ergebnisse fehlen. Das app-übergreifende „immer im Vordergrund“ wird weiterhin nicht unterstützt; die Lua-Helligkeitsfunktionen unterstützen nur den eingebauten Bildschirm. Auf beiden Plattformen liefern `ms.get_brightness` / `ms.set_brightness` bei Fehler nil.
 
 Das Lua-Speicherlimit beträgt 8 MiB. Es gibt kein Ausführungs-Timeout für Skripte; vermeiden Sie Endlosschleifen und siehe [Lua-Grundlagen](lua-basics.md#laufzeit-und-grenzen) zum blockierenden Verhalten.
 

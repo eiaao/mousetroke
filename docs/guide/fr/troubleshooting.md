@@ -27,7 +27,7 @@ Sous Windows : récupérez l’exécutable officiel depuis la page des versions,
 
 ## Une application ne reçoit pas les touches
 
-Essayez le raccourci sur le clavier physique. Les touches sont envoyées à la fenêtre qui se trouvait sous le curseur au début du geste ; tracez donc le geste au-dessus de la fenêtre cible. Utilisez la [syntaxe correcte](key-sequences.md) : `^` est Control, tandis que `#` est Command sur Mac. Séparez les étapes dépendantes par un court `{SLEEP 100}` si l’application a besoin de temps pour ouvrir un menu ou une boîte de dialogue.
+Essayez le raccourci sur le clavier physique. Les touches sont envoyées à la fenêtre qui se trouvait sous le curseur au début du geste ; tracez donc le geste au-dessus de la fenêtre cible. Pour les gestes aux bords de l’écran, elles vont à l’application au premier plan. Utilisez la [syntaxe correcte](key-sequences.md) : `^` est Control, tandis que `#` est Command sur Mac. Séparez les étapes dépendantes par un court `{SLEEP 100}` si l’application a besoin de temps pour ouvrir un menu ou une boîte de dialogue.
 
 Les séquences de touches Mac sautent les jetons souris/molette, les jetons de touches média/volume, Insert, Print Screen, Break et F21–F24. Utilisez **Média et système** pour les actions média/volume. Les options non prises en charge sont marquées dans l’éditeur ; consultez aussi le journal.
 
@@ -43,7 +43,7 @@ Pour du texte riche en ponctuation, du texte non latin ou des applications à la
 
 Assurez-vous que le code définit `function ms_action(...) ... end`. Le moteur d’exécution écrit les erreurs de chargement et d’exécution dans le [journal d’exécution](config.md#emplacements-des-fichiers). Ouvrez-le via **À propos → Ouvrir le journal**. Utilisez `ms.log` pour les valeurs et `ms.show_toast` pour un point de contrôle bref à l’écran. Une fonction non prise en charge sur Mac peut seulement journaliser un avertissement et renvoyer `nil` ; ne prenez pas une valeur manquante pour un succès.
 
-Les appels de découverte/d’état de fenêtre sur Mac exigent l’autorisation d’Accessibilité ; les requêtes d’état des touches renvoient false sans elle. Vérifiez d’abord cette autorisation si des résultats manquent. Le premier plan entre applications et la luminosité numérique restent non pris en charge ; les actions intégrées de touches de luminosité ne fournissent pas de pourcentage. Sur les deux plateformes, `ms.get_brightness` / `ms.set_brightness` renvoient nil en cas d’échec.
+Les appels de découverte/d’état de fenêtre sur Mac exigent l’autorisation d’Accessibilité ; les requêtes d’état des touches renvoient false sans elle. Vérifiez d’abord cette autorisation si des résultats manquent. Le premier plan entre applications reste non pris en charge ; les fonctions Lua de luminosité ne prennent en charge que l’écran intégré. Sur les deux plateformes, `ms.get_brightness` / `ms.set_brightness` renvoient nil en cas d’échec.
 
 La limite d’allocation Lua est de 8 Mio. Il n’y a pas de délai d’exécution de script ; évitez les boucles infinies et voir les [bases de Lua](lua-basics.md#exécution-et-limites) pour le comportement bloquant.
 

@@ -27,7 +27,7 @@ Windows: procurati l'eseguibile ufficiale dalla pagina delle versioni, verifica 
 
 ## Un'applicazione non riceve i tasti
 
-Prova la scorciatoia sulla tastiera fisica. I tasti vanno alla finestra che era sotto il cursore all'inizio del gesto, quindi disegna il gesto sulla finestra di destinazione. Usa la [sintassi corretta](key-sequences.md): `^` è Control, mentre `#` è Command su Mac. Separa i passaggi dipendenti con un breve `{SLEEP 100}` se l'app richiede tempo per aprire un menu o una finestra di dialogo.
+Prova la scorciatoia sulla tastiera fisica. I tasti vanno alla finestra che era sotto il cursore all'inizio del gesto, quindi disegna il gesto sulla finestra di destinazione. Con i gesti sui bordi dello schermo vanno all’app in primo piano. Usa la [sintassi corretta](key-sequences.md): `^` è Control, mentre `#` è Command su Mac. Separa i passaggi dipendenti con un breve `{SLEEP 100}` se l'app richiede tempo per aprire un menu o una finestra di dialogo.
 
 Le sequenze di tasti su Mac saltano i token mouse/rotella, i token dei tasti multimediali/volume, Insert, Print Screen, Break e F21–F24. Usa **Media e sistema** per le azioni multimediali/volume. Le opzioni non supportate sono contrassegnate nell'editor; controlla anche il log.
 
@@ -43,7 +43,7 @@ Per testi ricchi di punteggiatura, testo non latino o app con gestione IME insol
 
 Assicurati che il codice definisca `function ms_action(...) ... end`. Il runtime scrive gli errori di caricamento e di esecuzione nel [log di runtime](config.md#posizioni-dei-file). Aprilo tramite **Informazioni → Apri registro**. Usa `ms.log` per i valori e `ms.show_toast` per un rapido controllo a schermo. Una funzione non supportata su Mac può solo registrare un avviso e restituire `nil`; non trattare un valore mancante come un successo.
 
-Le chiamate di scoperta/stato delle finestre su Mac richiedono l'autorizzazione Accessibilità; le query sullo stato dei tasti restituiscono false senza di essa. Controlla prima quell'autorizzazione se mancano risultati. Always-on-top tra app e luminosità numerica restano non supportati; le azioni integrate dei tasti di luminosità non forniscono una percentuale. Su entrambe le piattaforme `ms.get_brightness` / `ms.set_brightness` restituiscono nil in caso di fallimento.
+Le chiamate di scoperta/stato delle finestre su Mac richiedono l'autorizzazione Accessibilità; le query sullo stato dei tasti restituiscono false senza di essa. Controlla prima quell'autorizzazione se mancano risultati. Always-on-top tra app resta non supportato; le funzioni Lua per la luminosità supportano solo lo schermo integrato. Su entrambe le piattaforme `ms.get_brightness` / `ms.set_brightness` restituiscono nil in caso di fallimento.
 
 Il limite di allocazione Lua è 8 MiB. Non c'è timeout per l'esecuzione degli script; evita i cicli infiniti e vedi [Nozioni di base su Lua](lua-basics.md#runtime-e-limiti) per il comportamento bloccante.
 

@@ -92,7 +92,7 @@ ms.keys("Hello", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-Windows 전용: 키 모드로 파싱해 키/수식 키를 놓지 않고 누릅니다. 반복은 이 단계에서 반복되지 않고, 휠 동작은 한 번 발동합니다. 잘못된 문법은 Lua 오류를 발생시킵니다. 놓으려면 `keys_up`과 짝을 맞추세요. Mac은 지원되지 않음을 기록하고 아무것도 하지 않습니다. 반환 값이 없습니다.
+키 모드로 파싱해 키/수식 키를 놓지 않고 누릅니다. 반복은 이 단계에서 반복되지 않고, Windows의 휠 동작은 한 번 발동합니다. Mac은 마우스와 휠 동작을 건너뜁니다. 잘못된 문법은 Lua 오류를 발생시킵니다. 놓으려면 `keys_up`과 짝을 맞추세요. 반환 값이 없습니다.
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-Windows 전용: 파싱된 시퀀스를 역순으로 놓되 수식 키는 마지막에 놓습니다. 대기 단계는 여전히 기다립니다. 문법 오류는 Lua 오류를 발생시킵니다. Mac은 지원되지 않음을 기록하고 아무것도 하지 않습니다. 반환 값이 없습니다.
+파싱된 시퀀스를 역순으로 놓되 수식 키는 마지막에 놓습니다. 대기 단계는 여전히 기다립니다. 문법 오류는 Lua 오류를 발생시킵니다. Mac은 마우스와 휠 동작을 건너뜁니다. 반환 값이 없습니다.
 
 ```lua
 ms.keys_down("{SHIFT}")
@@ -263,7 +263,7 @@ if s then ms.log(s.right - s.left, s.bottom - s.top) end
 
 `ms.get_brightness(pos?: table) -> integer | nil`
 
-선택적 `{x=integer,y=integer}`이 화면을 고릅니다. 생략/nil이거나 불완전한 위치면 현재 커서로 대체합니다. 어느 플랫폼에서든 **성공 시 0–100 퍼센트, 실패 시 nil**을 반환합니다. Windows는 DDC/CI와 WMI 대체 경로를 사용합니다. WMI는 커서와 대응된 모니터가 아니라 첫 번째 밝기 장치를 사용합니다. Mac은 현재 nil을 반환하고 한 번 기록합니다. 기존 밝기 백엔드는 내장 디스플레이 밝기 키 이벤트만 보낼 뿐 퍼센트를 읽을 수 없습니다. 외장 DDC는 지원되지 않습니다. Windows 레거시 `WG.GetBrightness` 래퍼만 실패 시 -1을 유지합니다.
+선택적 `{x=integer,y=integer}`이 화면을 고릅니다. 생략/nil이거나 불완전한 위치면 현재 커서로 대체합니다. 어느 플랫폼에서든 **성공 시 0–100 퍼센트, 실패 시 nil**을 반환합니다. Windows는 DDC/CI와 WMI 대체 경로를 사용합니다. WMI는 커서와 대응된 모니터가 아니라 첫 번째 밝기 장치를 사용합니다. Mac은 내장 디스플레이만 지원하고 `pos`를 무시합니다. 내장 디스플레이가 없거나 읽기에 실패하면 nil을 반환합니다. 외장 DDC는 지원되지 않습니다. Windows 레거시 `WG.GetBrightness` 래퍼만 실패 시 -1을 유지합니다.
 
 ```lua
 local value = ms.get_brightness()
@@ -274,7 +274,7 @@ if value ~= nil then ms.show_toast(tostring(value)) end
 
 `ms.set_brightness(pos: table | nil, delta: integer) -> integer | nil`
 
-이름과 달리 절대 퍼센트를 설정하는 것이 아니라 `delta` 퍼센트 포인트만큼 조정합니다. 커서를 사용하려면 이름 있는 `{x=...,y=...}` 테이블이나 **nil을 첫 번째 인수로** 전달하세요. 성공하면 그 범위로 고정된 새 **0–100 퍼센트**를 반환하고, 실패하면 **두 플랫폼 모두 nil**을 반환합니다. Windows는 `get_brightness`와 같은 DDC/CI와 WMI 선택을 사용합니다. Windows 레거시 `WG.SetBrightness` 래퍼만 실패 시 -1을 유지합니다. Mac은 nil을 반환하고 한 번 기록합니다. 기존 미디어와 시스템 백엔드는 내장 디스플레이 밝기 키만 보낼 뿐 수치 읽기나 퍼센트 포인트 제어가 없습니다. 이 Lua 호출로는 밝기가 바뀌지 않으므로 밝기 키에는 내장 동작을 사용하세요. 외장 DDC는 여전히 지원되지 않습니다.
+이름과 달리 절대 퍼센트를 설정하는 것이 아니라 `delta` 퍼센트 포인트만큼 조정합니다. 커서를 사용하려면 이름 있는 `{x=...,y=...}` 테이블이나 **nil을 첫 번째 인수로** 전달하세요. 성공하면 그 범위로 고정된 새 **0–100 퍼센트**를 반환하고, 실패하면 **두 플랫폼 모두 nil**을 반환합니다. Windows는 `get_brightness`와 같은 DDC/CI와 WMI 선택을 사용합니다. Windows 레거시 `WG.SetBrightness` 래퍼만 실패 시 -1을 유지합니다. Mac은 내장 디스플레이만 조정하고 `pos`를 무시합니다. 내장 디스플레이가 없거나 호출에 실패하면 nil을 반환합니다. 외장 DDC는 여전히 지원되지 않습니다.
 
 ```lua
 local value = ms.set_brightness(nil, 5)

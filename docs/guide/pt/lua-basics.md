@@ -40,7 +40,7 @@ A entrada completa é `ms_action(pos, wid, pid, exe, title, mode)`:
 | `title` | string | Título da janela alvo, ou uma string vazia. O Mac obtém o título pela Acessibilidade no worker. |
 | `mode` | string | Sempre `UnderCursor`, mantido para scripts antigos. Não é o botão de disparo nem o nome do gesto. |
 
-O alvo é capturado para o gesto. `pos` pode diferir das coordenadas do início do gesto nas variáveis de ação. A entrada do teclado continua indo para o aplicativo ativo, a menos que você ative o alvo. No Mac, `ms.focus_win(wid)` pode ativar apenas o aplicativo alvo deste gesto. Textos de espaços reservados como `%MS_PID%` não são expandidos no Lua; use `pid` diretamente.
+O alvo é capturado para o gesto. `pos` pode diferir das coordenadas do início do gesto nas variáveis de ação. A entrada do teclado continua indo para o aplicativo ativo, a menos que você ative o alvo. No Mac, `ms.focus_win(wid)` pode ativar a janela alvo do gesto ou uma encontrada com as funções de busca. Textos de espaços reservados como `%MS_PID%` não são expandidos no Lua; use `pid` diretamente.
 
 ## Uma introdução de cinco minutos ao Lua
 

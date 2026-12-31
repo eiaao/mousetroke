@@ -41,16 +41,16 @@ Enter에는 `{ENTER}`를 사용하세요. 이름은 대소문자를 구분하지
 | `{BACKSPACE}` | Backspace |
 | `{SPACE}` | Space |
 | `{CAPSLOCK}` | Caps Lock |
-| `{INSERT}`, `{INS}` | Insert(Windows 전용) |
+| `{INSERT}`, `{INS}` | Insert(Mac 미지원) |
 | `{DELETE}`, `{DEL}` | Delete / forward delete |
 | `{HOME}`, `{END}` | Home / End |
 | `{PGUP}`, `{PGDN}` | Page Up / Page Down |
 | `{UP}`, `{DOWN}`, `{LEFT}`, `{RIGHT}` | 방향키 |
-| `{PRTSC}` | Print Screen(Windows 전용) |
-| `{BREAK}` | Break(Windows 전용) |
-| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | 미디어 키(키 시퀀스에서는 Windows 전용) |
-| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 볼륨 키(키 시퀀스에서는 Windows 전용) |
-| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | 브라우저 키(키 시퀀스에서는 Windows 전용) |
+| `{PRTSC}` | Print Screen(Mac 미지원) |
+| `{BREAK}` | Break(Mac 미지원) |
+| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | 미디어 키(키 시퀀스에서는 Mac 미지원) |
+| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 볼륨 키(키 시퀀스에서는 Mac 미지원) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | 브라우저 키(키 시퀀스에서는 Mac 미지원) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt(Mac Option) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | 왼쪽/오른쪽 수식 키. Alt는 Mac에서 Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows 키. Mac에서는 Command |
@@ -120,4 +120,4 @@ Ctrl+Alt+Del은 Windows의 보안 주의 시퀀스(Secure Attention Sequence)입
 
 Windows는 워커 스레드에서 시퀀스를 실행하고 `{SLEEP ms}` 동안 잠듭니다. Mac은 타이머 기반 배치로 입력을 보냅니다. Mac에서 16,384바이트보다 긴 동작 문자열은 거부되며, 이미 파싱된 Lua 입력의 한도는 동작 16,384개와 텍스트 동작당 16,384바이트입니다. 대기 큐는 최대 64개 항목을 담고, 초과 입력은 버려지고 기록됩니다.
 
-Mac에서는 F1–F20, 숫자 키패드와 매핑된 탐색 키를 사용할 수 있습니다. Insert/INS, PRTSC, BREAK, F21–F24, 미디어/볼륨 토큰, 마우스/휠 토큰은 지원되지 않으며 건너뜁니다. 미디어와 볼륨에는 **미디어와 시스템**을 사용하세요. `ms.keys_down`과 `ms.keys_up`은 Windows 전용입니다. [Lua API](lua-api.md)를 참조하세요.
+Mac에서는 F1–F20, 숫자 키패드와 매핑된 탐색 키를 사용할 수 있습니다. Insert/INS, PRTSC, BREAK, F21–F24, 미디어/볼륨 토큰, 마우스/휠 토큰은 지원되지 않으며 건너뜁니다. 미디어와 볼륨에는 **미디어와 시스템**을 사용하세요. `ms.keys_down`과 `ms.keys_up`은 두 플랫폼에서 모두 사용할 수 있습니다. [Lua API](lua-api.md)를 참조하세요.

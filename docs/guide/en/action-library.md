@@ -11,8 +11,8 @@ Presets describe what you want to do, such as close a tab or center a window. Mo
 ## Pick an action
 
 1. Create or select a gesture, then click **Choose action** (or **Change** on an existing action).
-2. Search by name, description, alias or shortcut spelling, such as `ctrl+w` on Windows or `cmd+w` / `⌘w` on Mac. Search covers all categories. Without a search, use **Common**, **Browser**, **Edit**, **Text**, **Window**, **Desktop & System**, **Screenshots**, **Media**, **Open** or **Mousetroke**.
-3. Pick a result. Actions with parameters open a form: enter text, choose a date format or search service, or select a URL, file, folder or app. Click **Use this action** to confirm the form. Unavailable actions are disabled with the platform reason.
+2. Search by name, description, alias or shortcut spelling, such as `ctrl+w` on Windows or `cmd+w` / `⌘w` on Mac. Search covers all categories. Without a search, use **Common**, **Browser**, **Edit**, **Text**, **Window**, **Desktop & System**, **Screenshots**, **Media**, **Open**, **Fun**, **Mousetroke** or **Advanced**.
+3. Pick a result. Actions with parameters open a form: enter text, choose a date format or search service, or select a URL, file, folder or app. Click **Use this action** to confirm the form. Unavailable actions are disabled with the platform reason; the **Screenshots** category lists only available ones.
 4. Test the gesture outside settings. An empty gesture name follows the selected action name. Menu items use the same picker.
 
 The search box receives focus when the picker opens. Use Up/Down to move through available results and Enter to select. Esc closes the parameter form first, then the picker. In multiline text, Ctrl+Enter or Command+Enter confirms the form.
@@ -21,11 +21,11 @@ The search box receives focus when the picker opens. Use Up/Down to move through
 
 ## Text, windows and power
 
-- **Type text** outputs the literal text, including spaces, line breaks, Chinese, emoji and characters such as `^+#{ENTER}`. **Paste** is the default: it temporarily uses the clipboard and restores its previous **text** after a short wait. If the clipboard contains images, HTML, file lists or other non-text data, or cannot be inspected, it types directly without changing the clipboard. `paste_delay_ms` is only visible for `paste`: the UI accepts 50–5000 ms, with a default of 150 ms. **Type** injects Unicode without using the clipboard. Both send input to the app receiving keyboard input.
-- **Insert date/time** uses the local system clock and the chosen output method. Formats include ISO date, Chinese date, US date, time and date with time. A custom pattern accepts `YYYY`, `MM`, `DD`, `HH`, `mm` and `ss` (case sensitive). Other characters are literal; single quotes protect literal text and `''` inserts a quote. For example, `YYYY-MM-DD HH:mm:ss` gives a timestamp. Unclosed quotes are rejected.
-- **Copy as plain text** sends Ctrl+C / Command+C, waits up to 500 ms for a clipboard version change, then replaces the copied content with its text only. If copying does not complete or has no text, it reports a failure and keeps the clipboard contents. Select text and keep that app focused before using it.
-- Layout actions use the same gesture target as other window actions: the window under the cursor when the gesture starts. Windows uses native window positioning; Mac uses Accessibility and the screen's usable area. Minimum window sizes and app restrictions can prevent an exact half-screen layout. Exit Mac native fullscreen first. **Next monitor** cycles through screens in a stable order, preserves relative placement and maximization, and does nothing with one screen.
-- **Turn off displays** lets input wake the displays again. **Sleep** requests normal system sleep and can be denied by the account or system policy. Failed native actions write one log line and show a brief on-screen message. **Pause / resume gestures** uses the same pause state as the tray and hotkey; use either of those to resume when gestures are paused. **Open settings** uses the regular settings window.
+- **Insert text** outputs the literal text, including spaces, line breaks, Chinese, emoji and characters such as `^+#{ENTER}`. **Paste** is the default: it temporarily uses the clipboard and restores its previous **text** after a short wait. If the clipboard contains images, HTML, file lists or other non-text data, or cannot be inspected, it types directly without changing the clipboard. `paste_delay_ms` is only visible for `paste`: the UI accepts 50–5000 ms, with a default of 150 ms. **Type** injects Unicode without using the clipboard. Both send input to the app receiving keyboard input.
+- **Insert date and time** uses the local system clock and the chosen output method. Formats include ISO date, Chinese date, US date, time and date with time. A custom pattern accepts `YYYY`, `MM`, `DD`, `HH`, `mm` and `ss` (case sensitive). Other characters are literal; single quotes protect literal text and `''` inserts a quote. For example, `YYYY-MM-DD HH:mm:ss` gives a timestamp. Unclosed quotes are rejected.
+- **Copy selection as plain text** sends Ctrl+C / Command+C, waits up to 500 ms for a clipboard version change, then replaces the copied content with its text only. If copying does not complete or has no text, it reports a failure and keeps the clipboard contents. Select text and keep that app focused before using it.
+- Layout actions use the same gesture target as other window actions: the window under the cursor when the gesture starts. Windows uses native window positioning; Mac uses Accessibility and the screen's usable area. Minimum window sizes and app restrictions can prevent an exact half-screen layout. Exit Mac native fullscreen first. **Move to next display** cycles through screens in a stable order, preserves relative placement and maximization, and does nothing with one screen.
+- **Turn off display** lets input wake the displays again. **Sleep** requests normal system sleep and can be denied by the account or system policy. Failed native actions write one log line and show a brief on-screen message. **Pause / resume gestures** uses the same pause state as the tray and hotkey; use either of those to resume when gestures are paused. **Open settings** uses the regular settings window.
 
 ## Screenshot, recognize text and pin to screen
 
@@ -138,7 +138,7 @@ The tables below are generated from the registry and include all 118 entries. �
 | Close window<br>`window.close` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Quit app<br>`app.quit` | Applies to the gesture target window. | — | ✓ | ✓ |
 | Kill process<br>`app.kill` | Force-quits the target app; unsaved work will be lost. | — | ✓ | ✓ |
-| Always on top<br>`window.toggle_topmost` | Toggle always on top for the gesture target window. | — | ✓ | This action is only supported on Windows. |
+| Always on top<br>`window.toggle_topmost` | Toggle always on top for the gesture target window. | — | ✓ | Keeping other apps on top is unavailable on macOS |
 | Snap to left half<br>`window.snap_left` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Snap to right half<br>`window.snap_right` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Center window<br>`window.center` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
@@ -157,7 +157,7 @@ The tables below are generated from the registry and include all 118 entries. �
 | Next desktop<br>`desktop.next` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Start menu / Spotlight<br>`desktop.launcher` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Open file manager<br>`desktop.files` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
-| Clipboard history<br>`desktop.clipboard_history` | Open system clipboard history. | — | ✓ | This action is only supported on Windows. |
+| Clipboard history<br>`desktop.clipboard_history` | Open system clipboard history. | — | ✓ | This action is not available yet. |
 | Emoji and symbols<br>`desktop.emoji` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Notification center<br>`desktop.notifications` | Open Notification Center. | — | ✓ | This action is only supported on Windows. |
 | Lock screen<br>`system.lock` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |

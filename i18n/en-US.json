@@ -1347,7 +1347,6 @@
   "mac.ui.action.shell_help": "Runs with /bin/zsh -c; use absolute paths for system commands.",
   "mac.ui.action.unsupported": "This action contains options unsupported on macOS: topmost, elevation, window filters, SendKeys, non-press/release modes, mouse key sequences or menu columns. Correct these before use.",
   "mac.ui.action.repair": "Use supported options",
-  "mac.ui.action.lua_help": "Entry point ms_action(); examples can be copied as-is. Always-on-top windows and reading brightness values are not supported on Mac.",
   "mac.ui.data.reveal": "Show in Finder",
   "mac.ui.guide.p4_body": "Use the menu bar icon at the top of the screen to open settings, pause gestures or quit. You can also pause / resume with a hotkey:",
   "mac.ui.guide.p2_body": "No buttons needed: **bottom-left** opens Spotlight, **bottom-right** shows the desktop, **top-left** opens Mission Control; scroll at the **top edge** for volume. Edit these under Screen edges.",

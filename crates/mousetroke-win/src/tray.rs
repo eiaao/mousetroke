@@ -62,26 +62,26 @@ pub const CMD_SETTINGS_CANVAS: usize = 4;
 pub const CMD_KEYS_CAPTURE: usize = 5;
 /// 取一个录到的按键，返回 [`crate::keycapture`] 打包的值，没有返回 0。
 pub const CMD_KEYS_POLL: usize = 6;
-/// 打开 [`request_cheatsheet`] 记下的手势列表面板。
-const CMD_CHEATSHEET: usize = 7;
+/// 执行 [`request_engine_action`] 记下的动作。
+const CMD_ENGINE_ACTION: usize = 7;
 /// 悬浮按钮的显示、隐藏、切换（#215），见 [`crate::floater::request`]。
 pub const CMD_FLOATER_SHOW: usize = 8;
 pub const CMD_FLOATER_HIDE: usize = 9;
 pub const CMD_FLOATER_TOGGLE: usize = 10;
 const CMD_VOLUME: usize = 11;
 
-/// 菜单里选中的「显示手势列表」：目标、变量、位置。
-type CheatsheetRequest = (Option<mousetroke_engine::Target>, mousetroke_core::vars::Vars, (i32, i32));
-/// 等引擎线程取走的 [`CheatsheetRequest`]。
-static CHEATSHEET: std::sync::Mutex<Option<CheatsheetRequest>> = std::sync::Mutex::new(None);
+/// 菜单里选中的、由引擎自己处理的动作：动作、目标、变量、位置。
+type EngineActionRequest = (mousetroke_core::schema::Action, Option<mousetroke_engine::Target>, mousetroke_core::vars::Vars, (i32, i32));
+/// 等引擎线程取走的 [`EngineActionRequest`]。
+static ENGINE_ACTION: std::sync::Mutex<Option<EngineActionRequest>> = std::sync::Mutex::new(None);
 
-/// 动作工作线程：请求引擎线程打开手势列表面板。
-pub fn request_cheatsheet(target: Option<mousetroke_engine::Target>, vars: mousetroke_core::vars::Vars, pos: (i32, i32)) {
-    if let Ok(mut slot) = CHEATSHEET.lock() {
-        *slot = Some((target, vars, pos));
+/// 动作工作线程：请求引擎线程执行 [`mousetroke_engine::is_engine_action`] 的动作。
+pub fn request_engine_action(action: mousetroke_core::schema::Action, target: Option<mousetroke_engine::Target>, vars: mousetroke_core::vars::Vars, pos: (i32, i32)) {
+    if let Ok(mut slot) = ENGINE_ACTION.lock() {
+        *slot = Some((action, target, vars, pos));
     }
-    if !post_engine_cmd(CMD_CHEATSHEET) {
-        crate::log!("引擎控制窗口不可用，无法打开手势列表");
+    if !post_engine_cmd(CMD_ENGINE_ACTION) {
+        crate::log!("引擎控制窗口不可用，未执行菜单里选中的动作");
     }
 }
 
@@ -474,9 +474,9 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
             with_engine(|e| e.show_volume(lparam.0 as u8));
             LRESULT(0)
         }
-        WM_ENGINE_CMD if wparam.0 == CMD_CHEATSHEET => {
-            if let Some((target, vars, pos)) = CHEATSHEET.lock().ok().and_then(|mut slot| slot.take()) {
-                with_engine(|e| e.show_cheatsheet(target, vars, pos));
+        WM_ENGINE_CMD if wparam.0 == CMD_ENGINE_ACTION => {
+            if let Some((action, target, vars, pos)) = ENGINE_ACTION.lock().ok().and_then(|mut slot| slot.take()) {
+                with_engine(|e| e.run_engine_action(&action, target, vars, pos));
             }
             LRESULT(0)
         }

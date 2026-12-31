@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml/badge.svg)](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/eiaao/mousetroke?include_prereleases)](https://github.com/eiaao/mousetroke/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0098d9) [![Mousetroke on OSSDrop](https://ossdrop.com/badge/mousetroke)](https://ossdrop.com/tool/mousetroke)
 
-**Free, open-source mouse gestures for Windows and macOS (beta).** Hold the right button and draw — `←` goes
+**Free, open-source mouse gestures for Windows and macOS (beta), with a Linux trial (Kubuntu 26.04 only).** Hold the right button and draw — `←` goes
 back, `↓→` closes the tab, `↙` minimizes the window. Push the cursor into a screen corner for
-the Start menu, or scroll along the top edge to change the volume. A plain right-click still
+the Start menu (Spotlight on Mac), or scroll along the top edge to change the volume. A plain right-click still
 opens the context menu. It uses about 19 MB of memory and almost no CPU when idle.
 
 **[Website](https://mousetroke.com/) · [Download](https://github.com/eiaao/mousetroke/releases/latest) · [简体中文](README.zh-CN.md)**
@@ -17,13 +17,14 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 
 - Lightweight: about 19 MB of memory, and usually just a few MB in Task Manager; the gesture engine is written in Rust
   with no browser engine, and the settings window only runs while it is open
-- About 50 built-in gestures, all editable; record your own by drawing it once
+- About 50 built-in gestures (fewer on Mac and Linux), all editable; record your own by drawing it once
 - App groups: browsers, code editors, office and chat apps can each share one set of gestures,
   matched in the order app → group → all apps
 - Per-app rules, or turn gestures off entirely in remote-desktop / 3D / design apps
-- Screen corners and edges: Start menu, show desktop, volume, brightness (DDC/CI for external monitors)
+- Screen corners and edges (Windows, Mac): Start menu or Spotlight, show desktop, volume, brightness (DDC/CI for
+  external monitors on Windows)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
-  media & system keys, popup menu, Lua script
+  media & system keys, popup menu, Lua script (no popup menu or Lua on Linux)
 - Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen;
   circle text to copy, translate or search it, using the OCR built into Windows or the one in your
   installed WeChat
@@ -31,11 +32,13 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
   translate, extract a table or solve it. Use your own provider and API key, or a local model such as
   Ollama; screenshots go straight to the service you set up, never through our servers
 - A gesture library to reuse one gesture in several apps; copy or move gestures between apps
-- Config sync over WebDAV: keep a copy of the configuration on Jianguoyun or another WebDAV server and
+- Config sync over WebDAV (Windows, Mac): keep a copy of the configuration on Jianguoyun or another WebDAV server and
   download it on another computer; the uploaded copy leaves out the account and app password
 - Show or hide the trail, the direction arrows and the gesture name separately, with a live preview
-- [Experimental features](docs/guide/en/labs.md) include optional keystroke overlays and a desktop pet with interchangeable gear
+- [Experimental features](docs/guide/en/labs.md) are off by default: keystroke overlays and a desktop pet with
+  interchangeable gear (Windows, Mac), and a floating button for touchscreens (Windows)
 - Pauses automatically for fullscreen games, video and presentations, with global and per-app controls; `Win+Esc` pauses any time
+  (`Control+Option+Command+P` on Mac, tray menu on Linux)
 - A single exe (≈24 MB) or a portable zip; 11 interface languages
 
 ## Install
@@ -72,9 +75,15 @@ cargo test --workspace       :: engine, importer, i18n and settings tests
 | Path | What it is |
 |---|---|
 | `crates/mousetroke-core` | Platform-independent logic: config schema, recognizer, matcher, key-sequence syntax, built-in defaults, legacy-format importer |
-| `crates/mousetroke-win` | Windows layer: low-level hooks, capture state machine, trail overlay, input injection, tray |
+| `crates/mousetroke-engine` | Gesture state machine shared by all platforms |
+| `crates/mousetroke-lua` | Lua runtime shared by Windows and Mac |
+| `crates/mousetroke-fx` | Drawing for the fun effects |
+| `crates/mousetroke-labs` | Experimental features: keystroke overlay, desktop pet, floating button |
+| `crates/mousetroke-win` | Windows layer: low-level hooks, trail overlay, input injection, tray |
+| `crates/mousetroke-mac` | macOS layer: event taps, trail overlay, input injection, menu bar |
+| `crates/mousetroke-linux` | Linux layer (KDE Plasma, Wayland): mouse input guard, KWin bridge, trail overlay, tray |
 | `crates/mousetroke-settings` | Settings window (Tauri 2 + React); runs as a separate process only while open |
-| `crates/mousetroke` | The `mousetroke.exe` entry point and CLI |
+| `crates/mousetroke` | The main program’s entry point and CLI |
 | `i18n/` | Shared UI strings for every language (see `i18n/README.md`) |
 
 The [website](https://mousetroke.com/) is maintained and deployed from a separate repository.

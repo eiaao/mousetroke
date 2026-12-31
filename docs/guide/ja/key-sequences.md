@@ -41,16 +41,16 @@ Enter には `{ENTER}` を使います。キー名の大文字小文字は区別
 | `{BACKSPACE}` | Backspace |
 | `{SPACE}` | Space |
 | `{CAPSLOCK}` | Caps Lock |
-| `{INSERT}`, `{INS}` | Insert（Windows 専用） |
+| `{INSERT}`, `{INS}` | Insert（Mac は非対応） |
 | `{DELETE}`, `{DEL}` | Delete／前方削除 |
 | `{HOME}`, `{END}` | Home／End |
 | `{PGUP}`, `{PGDN}` | Page Up／Page Down |
 | `{UP}`, `{DOWN}`, `{LEFT}`, `{RIGHT}` | 方向キー |
-| `{PRTSC}` | Print Screen（Windows 専用） |
-| `{BREAK}` | Break（Windows 専用） |
-| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | メディアキー（キー列では Windows 専用） |
-| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 音量キー（キー列では Windows 専用） |
-| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | ブラウザキー（キー列では Windows 専用） |
+| `{PRTSC}` | Print Screen（Mac は非対応） |
+| `{BREAK}` | Break（Mac は非対応） |
+| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | メディアキー（キー列では Mac は非対応） |
+| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 音量キー（キー列では Mac は非対応） |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | ブラウザキー（キー列では Mac は非対応） |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control／Alt（Mac では Option）／Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | 左右の修飾キー。Alt は Mac では Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows キー。Mac では Command |
@@ -120,4 +120,4 @@ Ctrl+Alt+Del は Windows の Secure Attention Sequence です。Windows はこ�
 
 Windows はワーカースレッドでシーケンスを実行し、`{SLEEP ms}` のあいだスリープします。Mac はタイマー駆動のバッチで入力を送ります。Mac では 16,384 バイトを超える動作文字列が拒否されます。解析済みの Lua 入力では、上限は 16,384 動作と、テキスト動作ごとに 16,384 バイトです。待機キューは 64 項目まで保持し、超過した入力は破棄されてログに記録されます。
 
-Mac では F1～F20、テンキーの数字、マッピングされたナビゲーションキーが使えます。Insert／INS、PRTSC、BREAK、F21～F24、メディア／音量トークン、マウス／ホイールトークンは非対応でスキップされます。メディアと音量には**メディアとシステム**を使ってください。`ms.keys_down` と `ms.keys_up` は Windows 専用です。[Lua API](lua-api.md)を参照してください。
+Mac では F1～F20、テンキーの数字、マッピングされたナビゲーションキーが使えます。Insert／INS、PRTSC、BREAK、F21～F24、メディア／音量トークン、マウス／ホイールトークンは非対応でスキップされます。メディアと音量には**メディアとシステム**を使ってください。`ms.keys_down` と `ms.keys_up` はどちらのプラットフォームでも使えます。[Lua API](lua-api.md)を参照してください。

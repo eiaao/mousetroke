@@ -29,7 +29,7 @@ Les actions de coin n’ont besoin d’aucun bouton : poussez le curseur dans le
 1. Choisissez **Bords de l’écran → Nouveau déclencheur de bord** dans la portée d’application voulue ou **Toutes les applications**.
 2. Sous **Comment ça commence**, choisissez **Bord d’écran** et sélectionnez un côté ou un coin dans le schéma.
 3. Laissez **Ensuite** vide pour une action de coin, ou utilisez **+ Ajouter une étape** pour ajouter un défilement molette haut/bas, un clic de souris ou un tracé le long du bord.
-4. Choisissez une [action](actions.md). Pour le volume, choisissez **Média et système → Volume +** ou **Volume −**. Activez **Exécuter dès la reconnaissance** pour un défilement répété ou un frottement sans bouton.
+4. Choisissez une [action](actions.md). Pour le volume, choisissez **Média et système → Volume +** ou **Volume −**. Avec la molette, l’action s’exécute à chaque cran sans autre réglage ; activez **Exécuter dès la reconnaissance** pour un frottement sans bouton.
 
 Pour le frottement, ajoutez **Tracer un geste** et enregistrez les directions alternées. Un exemple utile est `↑↓↑↓` contre le bord droit. Essayez avec une action anodine comme un toast Lua avant d’assigner quelque chose de perturbateur.
 
@@ -39,9 +39,9 @@ Les bords extérieurs et les coins de chaque écran peuvent déclencher une acti
 
 ## Luminosité et différences entre plateformes
 
-Sous Windows, **Luminosité +** / **Luminosité −** commence par l’écran sous le curseur, ajuste de 10 points de pourcentage et affiche le résultat. Il essaie DDC/CI, puis WMI. Les écrans externes doivent prendre en charge et autoriser DDC/CI. Le recours à WMI utilise le premier périphérique de luminosité WMI, en général un écran intégré ; il n’est pas apparié à l’écran du curseur. Si les deux voies échouent, un message à l’écran apparaît. Voir les [recettes Lua](lua-examples.md#luminosité-sous-le-curseur) pour un pas plus petit.
+Sous Windows, **Luminosité +** / **Luminosité −** commence par l’écran sous le curseur, ajuste par défaut de 10 points de pourcentage et affiche le résultat. Il essaie DDC/CI, puis WMI. Les écrans externes doivent prendre en charge et autoriser DDC/CI. Le recours à WMI utilise le premier périphérique de luminosité WMI, en général un écran intégré ; il n’est pas apparié à l’écran du curseur. Si les deux voies échouent, un message à l’écran apparaît. Pour changer le pas, utilisez **Plus lumineux** ou **Moins lumineux** de la [bibliothèque d’actions](action-library.md).
 
-Sur Mac, **Média et système → Luminosité +** / **Luminosité −** envoie les événements des touches système de luminosité pour l’écran intégré. Il ne sélectionne pas l’écran sous le curseur et ne prend pas en charge les écrans externes DDC/CI. Les valeurs par défaut du bord inférieur sont désactivées. Les API Lua de luminosité ne sont pas prises en charge sur Mac non plus.
+Sur Mac, **Média et système → Luminosité +** / **Luminosité −** envoie les événements des touches système de luminosité pour l’écran intégré. Il ne sélectionne pas l’écran sous le curseur et ne prend pas en charge les écrans externes DDC/CI. Les valeurs par défaut du bord inférieur sont désactivées. Sur Mac, les API Lua de luminosité ne prennent en charge que l’écran intégré, pas les écrans externes.
 
 Sur Mac, Mousetroke avertit si un coin actif du système chevauche un coin configuré. Modifiez l’une des affectations pour éviter des actions concurrentes. Les raccourcis système comme F11 ou Control+Up dépendent des réglages de raccourcis de macOS.
 

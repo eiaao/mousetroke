@@ -29,7 +29,7 @@ Corner actions need no button: push the pointer into the corner. Edge scrolling 
 1. Choose **Screen edges → New edge trigger** in the desired app scope or **All apps**.
 2. Under **How it starts**, choose **Screen edge** and select a side or corner in the diagram.
 3. Leave **Then** empty for a corner action, or use **+ Add a step** to add wheel-up/down, a mouse click or a stroke along the edge.
-4. Choose an [action](actions.md). For volume, choose **Media & system → Volume up** or **Volume down**. Enable **Run as soon as recognized** for repeated scrolling or button-free rubbing.
+4. Choose an [action](actions.md). For volume, choose **Media & system → Volume up** or **Volume down**. Scrolling runs the action on every notch with no extra setting; enable **Run as soon as recognized** for button-free rubbing.
 
 For rubbing, add **Draw a stroke** and record the alternating directions. A useful example is `↑↓↑↓` against the right edge. Try with an innocuous action such as a Lua toast before assigning something disruptive.
 
@@ -39,7 +39,7 @@ Every display's outer edges and corners can trigger, meaning the places where th
 
 ## Brightness and platform differences
 
-Windows **Brightness up** / **Brightness down** starts with the monitor under the cursor, adjusts by 10 percentage points and shows the result. It tries DDC/CI, then WMI. External displays must support and allow DDC/CI. The WMI fallback uses the first WMI brightness device, usually a built-in panel; it is not matched to the cursor's monitor. If both routes fail, an on-screen message appears. See [Lua recipes](lua-examples.md#brightness-under-the-cursor) for a smaller step.
+Windows **Brightness up** / **Brightness down** starts with the monitor under the cursor, adjusts by 10 percentage points by default and shows the result. It tries DDC/CI, then WMI. External displays must support and allow DDC/CI. The WMI fallback uses the first WMI brightness device, usually a built-in panel; it is not matched to the cursor's monitor. If both routes fail, an on-screen message appears. To change the step, use **Brighter** or **Darker** from the [action library](action-library.md).
 
 Mac **Media & system → Brightness up** / **Brightness down** sends system brightness-key events for the built-in display. It does not select the screen under the cursor and does not support external DDC/CI displays. The bottom-edge defaults are disabled. Mac Lua brightness APIs support the built-in display only (private DisplayServices), not external displays.
 

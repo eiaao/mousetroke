@@ -174,7 +174,7 @@ function ms_action()
 end
 ```
 
-Troque `5` por `-5` para um segundo gesto, de diminuir. O Windows precisa de hardware compatível com DDC/CI ou WMI; o WMI recorre ao primeiro dispositivo de brilho dele, que pode ser outra tela. O sucesso é uma porcentagem de 0–100; a falha é nil nas duas plataformas. O Mac devolve nil aqui: o back-end existente dele só envia teclas de brilho e não consegue devolver uma porcentagem nem aplicar um delta em pontos percentuais. Use **Mídia e sistema → Aumentar brilho / Diminuir brilho** para as teclas de brilho da tela integrada, sem seleção da tela do cursor nem DDC/CI externo.
+Troque `5` por `-5` para um segundo gesto, de diminuir. O Windows precisa de hardware compatível com DDC/CI ou WMI; o WMI recorre ao primeiro dispositivo de brilho dele, que pode ser outra tela. O sucesso é uma porcentagem de 0–100; a falha é nil nas duas plataformas. O Mac ajusta apenas a tela integrada, sem seleção da tela do cursor nem DDC/CI externo, e devolve nil quando não há tela integrada.
 
 ## Abrir uma pasta
 

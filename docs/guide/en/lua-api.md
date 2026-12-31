@@ -272,7 +272,7 @@ if s then ms.log(s.right - s.left, s.bottom - s.top) end
 
 `ms.get_brightness(pos?: table) -> integer | nil`
 
-Optional `{x=integer,y=integer}` chooses the screen; omitted/nil or an incomplete position falls back to the current cursor. Returns **0–100 percent on success, nil on failure** on either platform. Windows uses DDC/CI with WMI fallback. WMI uses its first brightness device, not a cursor-matched monitor. Mac supports the built-in display only, read through the private DisplayServices framework loaded at runtime; `pos` is ignored and the screen under the cursor is not matched. It returns nil and logs once when there is no built-in display, the framework is unavailable or the read fails. External DDC is unsupported. Only the Windows legacy `WG.GetBrightness` wrapper retains -1 on failure.
+Optional `{x=integer,y=integer}` chooses the screen; omitted/nil or an incomplete position falls back to the current cursor. Returns **0–100 percent on success, nil on failure** on either platform. Windows uses DDC/CI with WMI fallback. WMI uses its first brightness device, not a cursor-matched monitor. Mac supports the built-in display only, read through the private DisplayServices framework loaded at runtime; `pos` is ignored and the screen under the cursor is not matched. It returns nil when there is no built-in display, the framework is unavailable or the read fails. External DDC is unsupported. Only the Windows legacy `WG.GetBrightness` wrapper retains -1 on failure.
 
 ```lua
 local value = ms.get_brightness()
@@ -283,7 +283,7 @@ if value ~= nil then ms.show_toast(tostring(value)) end
 
 `ms.set_brightness(pos: table | nil, delta: integer) -> integer | nil`
 
-Despite the name, this adjusts by `delta` percentage points; it does not set an absolute percentage. Pass a named `{x=...,y=...}` table or **nil as the first argument** to use the cursor. Success returns the new **0–100 percentage**, clamped to that range; failure returns **nil on both platforms**. Windows uses the same DDC/CI and WMI selection as `get_brightness`. Only the Windows legacy `WG.SetBrightness` wrapper retains -1 on failure. Mac adjusts the built-in display only, through the private DisplayServices framework loaded at runtime; `pos` is ignored. It returns nil and logs once when there is no built-in display, the framework is unavailable or the call fails. External DDC remains unsupported.
+Despite the name, this adjusts by `delta` percentage points; it does not set an absolute percentage. Pass a named `{x=...,y=...}` table or **nil as the first argument** to use the cursor. Success returns the new **0–100 percentage**, clamped to that range; failure returns **nil on both platforms**. Windows uses the same DDC/CI and WMI selection as `get_brightness`. Only the Windows legacy `WG.SetBrightness` wrapper retains -1 on failure. Mac adjusts the built-in display only, through the private DisplayServices framework loaded at runtime; `pos` is ignored. It returns nil when there is no built-in display, the framework is unavailable or the call fails. External DDC remains unsupported.
 
 ```lua
 local value = ms.set_brightness(nil, 5)

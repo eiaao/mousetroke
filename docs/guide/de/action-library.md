@@ -11,8 +11,8 @@ Voreinstellungen beschreiben, was Sie tun möchten, etwa einen Tab schließen od
 ## Eine Aktion auswählen
 
 1. Erstellen oder wählen Sie eine Geste und klicken Sie auf **Aktion auswählen** oder bei einer vorhandenen Aktion auf **Ersetzen**.
-2. Suchen Sie nach Name, Beschreibung, Alias oder Tastenkürzel, etwa `ctrl+w` unter Windows oder `cmd+w` / `⌘w` auf dem Mac. Die Suche umfasst alle Kategorien. Ohne Suchbegriff können Sie **Häufig**, **Browser**, **Bearbeiten**, **Text**, **Fenster**, **Desktop & System**, **Screenshots**, **Medien**, **Öffnen** oder **Mousetroke** durchsehen.
-3. Wählen Sie ein Ergebnis. Aktionen mit Parametern öffnen ein Formular: Geben Sie Text ein, wählen Sie ein Datumsformat oder einen Suchdienst, oder geben Sie eine URL an bzw. wählen Sie eine Datei, einen Ordner oder eine App. Bestätigen Sie mit **Diese Aktion verwenden**. Nicht verfügbare Aktionen sind deaktiviert; ein Hinweis erklärt die Plattformbeschränkung.
+2. Suchen Sie nach Name, Beschreibung, Alias oder Tastenkürzel, etwa `ctrl+w` unter Windows oder `cmd+w` / `⌘w` auf dem Mac. Die Suche umfasst alle Kategorien. Ohne Suchbegriff können Sie **Häufig**, **Browser**, **Bearbeiten**, **Text**, **Fenster**, **Desktop & System**, **Screenshots**, **Medien**, **Öffnen**, **Spaß**, **Mousetroke** oder **Erweitert** durchsehen.
+3. Wählen Sie ein Ergebnis. Aktionen mit Parametern öffnen ein Formular: Geben Sie Text ein, wählen Sie ein Datumsformat oder einen Suchdienst, oder geben Sie eine URL an bzw. wählen Sie eine Datei, einen Ordner oder eine App. Bestätigen Sie mit **Diese Aktion verwenden**. Nicht verfügbare Aktionen sind deaktiviert; ein Hinweis erklärt die Plattformbeschränkung. Die Kategorie **Screenshots** zeigt nur verfügbare Aktionen.
 4. Testen Sie die Geste außerhalb der Einstellungen. Ein leerer Gestenname übernimmt den Namen der gewählten Aktion. Menüeinträge verwenden denselben Auswahldialog.
 
 Beim Öffnen erhält das Suchfeld den Fokus. Mit den Pfeiltasten nach oben und unten wechseln Sie zwischen verfügbaren Ergebnissen, mit Enter wählen Sie eines aus. Esc schließt zuerst das Parameterformular, dann den Auswahldialog. In mehrzeiligen Textfeldern bestätigt Ctrl+Enter oder Command+Enter das Formular.
@@ -138,7 +138,7 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 1
 | Fenster schließen<br>`window.close` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | App beenden<br>`app.quit` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓ |
 | Prozess beenden<br>`app.kill` | Beendet die Ziel-App sofort; ungespeicherte Daten gehen verloren. | — | ✓ | ✓ |
-| Immer im Vordergrund<br>`window.toggle_topmost` | Immer im Vordergrund für das Zielfenster umschalten. | — | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
+| Immer im Vordergrund<br>`window.toggle_topmost` | Immer im Vordergrund für das Zielfenster umschalten. | — | ✓ | macOS unterstützt das dauerhafte Voranstellen fremder App-Fenster nicht |
 | An linke Bildschirmhälfte anpassen<br>`window.snap_left` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | An rechte Bildschirmhälfte anpassen<br>`window.snap_right` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
 | Fenster zentrieren<br>`window.center` | Gilt für das Zielfenster der Geste. | — | ✓ | ✓<br>Erfordert die Berechtigung Bedienungshilfen. |
@@ -157,7 +157,7 @@ Die folgenden Tabellen werden aus der Registrierung erzeugt und enthalten alle 1
 | Nächster virtueller Desktop<br>`desktop.next` | Systemaktion; Verhalten hängt teils von Systemeinstellungen für Kürzel ab. | — | ✓ | ✓ |
 | Startmenü / Spotlight<br>`desktop.launcher` | Systemaktion; Verhalten hängt teils von Systemeinstellungen für Kürzel ab. | — | ✓ | ✓ |
 | Dateimanager öffnen<br>`desktop.files` | Systemaktion; Verhalten hängt teils von Systemeinstellungen für Kürzel ab. | — | ✓ | ✓ |
-| Zwischenablageverlauf<br>`desktop.clipboard_history` | Zwischenablageverlauf öffnen. | — | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
+| Zwischenablageverlauf<br>`desktop.clipboard_history` | Zwischenablageverlauf öffnen. | — | ✓ | Diese Aktion ist noch nicht verfügbar. |
 | Emojis und Symbole<br>`desktop.emoji` | Systemaktion; Verhalten hängt teils von Systemeinstellungen für Kürzel ab. | — | ✓ | ✓ |
 | Mitteilungszentrale<br>`desktop.notifications` | Mitteilungszentrale öffnen. | — | ✓ | Diese Aktion wird nur unter Windows unterstützt. |
 | Bildschirm sperren<br>`system.lock` | Systemaktion; Verhalten hängt teils von Systemeinstellungen für Kürzel ab. | — | ✓ | ✓ |

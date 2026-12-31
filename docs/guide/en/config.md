@@ -46,7 +46,7 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 `settings.mac_reverse_wheel` is a boolean, defaulting to `false`, and only takes effect on macOS: it reverses vertical scrolling for regular mouse wheels, and wheel gestures along with it; trackpads and Magic Mouse stay the same. In Settings it is **Reverse mouse wheel direction** under Preferences.
 
-`settings.trail.glow` is a boolean, defaulting to `true`, and only takes effect on Windows: `false` removes the glow around the trail and draws just a plain line at the configured width. In Settings it is **Appearance → Trail → Glow**.
+`settings.trail.glow` is a boolean, defaulting to `true`, and has no effect on Mac: `false` removes the glow around the trail and draws just a plain line at the configured width. In Settings it is **Appearance → Trail → Glow**.
 
 `settings.trail.gray_unmatched` is a boolean, defaulting to `false`: with `true`, the trail is gray while it doesn’t match a gesture and returns to its configured color once it does. In Settings it is **Appearance → Trail → Gray until recognized**.
 
@@ -56,7 +56,7 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 Under **Import & export → Mousetroke config file**, click **Export…** and save a JSON backup.
 
-**Import…** is for configs other people share. It opens a preview that lists the file's gestures by app; the ones you check are merged into your current config, and nothing you already have is replaced. Gestures that run commands or scripts, or open programs, are imported turned off with “(review)” after the name, so you can check them before turning them on. Gestures with the same drawing as one already set up in the same place aren't imported by default; checking one replaces the existing gesture. Preferences aren't imported unless you check that option, and even then this computer keeps its sync account and language.
+**Import…** is for configs other people share. It opens a preview that lists the file's gestures by app; the ones you check are merged into your current config, and by default nothing you already have is replaced. Gestures that run commands or scripts, or open programs, are imported turned off with “(review)” after the name, so you can check them before turning them on. Gestures with the same drawing as one already turned on in the same place aren't imported by default; checking one replaces the existing gesture. Preferences aren't imported unless you check that option, and even then this computer keeps its sync account and language.
 
 **Restore from backup…** replaces the whole current config, including preferences, with a backup you exported. This computer's sync account is kept. You can undo an import or restore with Ctrl+Z on Windows or ⌘+Z on Mac while settings is open.
 
@@ -86,9 +86,9 @@ Settings can keep a copy of the configuration on a WebDAV server such as Jianguo
 
 The engine watches the configuration's file timestamp. Windows checks about once per second; Mac checks in the maintenance branch scheduled every two seconds. A change received during a gesture is applied after capture ends. Invalid JSON leaves the previous active configuration in use and records an error in the log.
 
-The current settings UI has no reset-to-defaults button. To start with built-in defaults, quit Mousetroke and close settings, back up and remove or rename `config.json`, then reopen. A missing file is initialized from shared defaults, with presets resolved for the current platform. A malformed file is kept intact: startup uses defaults in memory and settings refuses to save over it. Restore or rename the file before saving again.
+While the config file is readable, the settings UI has no reset-to-defaults button. To start with built-in defaults, quit Mousetroke and close settings, back up and remove or rename `config.json`, then reopen. A missing file is initialized from shared defaults, with presets resolved for the current platform. A malformed file is kept intact: startup uses defaults in memory and settings won’t save over it. Click **Use defaults and keep the original file** at the top of the settings window to go back to defaults; the damaged file is renamed and kept in the same folder. You can also repair the file yourself.
 
-Existing version-1 configurations remain readable and are not rewritten on startup. Saving a configuration containing presets writes version 2. Before the first version-2 save over a version-1 file, Mousetroke keeps the original bytes in `config.v1.bak.json` beside it; an existing backup is retained. Saving a configuration containing [app groups](per-app.md#app-groups) writes version 3; before the first version-3 save over a version-2 file, Mousetroke likewise creates `config.v2.bak.json`. Versions 0.3.10 and earlier cannot read version 3, so do not downgrade. Unknown action types and unknown preset IDs are preserved when saving and skipped during execution.
+Existing version-1 configurations remain readable and are not rewritten on startup. Saving a configuration containing presets writes version 2. Before the first version-2 save over a version-1 file, Mousetroke keeps the original bytes in `config.v1.bak.json` beside it; an existing backup is retained. Saving a configuration containing [app groups](per-app.md#app-groups) writes version 3; before the first version-3 save over a version-2 file, Mousetroke likewise creates `config.v2.bak.json`. Versions 0.3.10 and earlier cannot read version 3, so do not downgrade. Saving a configuration containing a side-button **Long press** gesture writes version 4, again with a backup first; versions 0.4.5 and earlier cannot read it. Unknown action types and unknown preset IDs are preserved when saving and skipped during execution.
 
 ## Updates
 

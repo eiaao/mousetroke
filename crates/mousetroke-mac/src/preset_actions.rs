@@ -62,7 +62,7 @@ pub(crate) fn execute(
             Ok(())
         }),
         NativeAction::Settings => crate::settings::open_checked(),
-        // 手势列表由动作队列交给引擎打开（见 actions::tick）；禁用当前程序由引擎处理。
+        // 这两个由动作队列交给引擎处理（见 actions::tick），不会走到这里。
         NativeAction::Cheatsheet | NativeAction::DisableHere => Ok(()),
         // 悬浮按钮暂只支持 Windows（#215），动作在 Mac 上标为不支持
         NativeAction::Floater(_) => Err("The floating button is Windows-only".into()),
