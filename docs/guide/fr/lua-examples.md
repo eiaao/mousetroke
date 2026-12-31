@@ -10,6 +10,8 @@ Collez un bloc complet dans une action **Script Lua** d’un geste. Chaque bloc 
 
 Les recettes multiplateformes utilisent `package.config` pour choisir `^` (Control sous Windows) ou `#` (Command sur Mac). Les recettes presse-papiers ne conservent que le **texte**, pas les images ni les autres formats. Leurs attentes de 200 ms sont des exemples, pas une garantie des applications ; augmentez-les si la destination est lente. Elles remplacent temporairement le contenu du presse-papiers et restaurent le texte enregistré, même si vous copiez autre chose pendant cet intervalle.
 
+Sous Linux, remplacez `or "#"` par `or "^"` dans ces recettes. Les branches qui utilisent `/usr/bin/…`, `com.apple.…` ou `^#q` sont réservées au Mac ; la forme Linux est décrite dans [`ms.run`](lua-api.md#msrun) et [`ms.cmd`](lua-api.md#mscmd).
+
 ## Saisir un texte fixe
 
 Objectif : insérer une phrase réutilisable avec un seul geste de souris.

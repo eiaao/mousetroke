@@ -10,6 +10,8 @@ Incolla un blocco completo nell'azione **Script Lua** di un gesto. Ogni blocco d
 
 Le ricette multipiattaforma usano `package.config` per scegliere `^` (Control su Windows) o `#` (Command su Mac). Le ricette con gli appunti preservano **solo il testo**, non immagini o altri formati. Le loro attese di 200 ms sono esempi, non una garanzia per ogni applicazione; aumentale se la destinazione è lenta. Sostituiscono temporaneamente il contenuto degli appunti e ripristinano il testo salvato, anche se copi altro durante quell'intervallo.
 
+Su Linux, in queste ricette sostituisci `or "#"` con `or "^"`. I rami che usano `/usr/bin/…`, `com.apple.…` o `^#q` valgono solo per Mac; per la forma da usare su Linux vedi [`ms.run`](lua-api.md#msrun) e [`ms.cmd`](lua-api.md#mscmd).
+
 ## Digitare un testo fisso
 
 Scopo: inserire una frase riutilizzabile con un solo gesto del mouse.

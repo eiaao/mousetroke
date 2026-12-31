@@ -32,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-等待非負毫秒數（64 位元無號整數）。兩平台均阻塞目前指令碼工作執行緒，手勢引擎／主執行緒繼續執行。無傳回值，執行時沒有指令碼超時。
+等待非負毫秒數（64 位元無號整數）。兩平台均阻塞目前指令碼工作執行緒，手勢引擎／主執行緒繼續執行。無傳回值。Windows 和 Mac 沒有指令碼超時；Linux 上整個指令碼最多執行 5 秒，等待時間也計算在內。
 
 ```lua
 ms.sleep(100)
@@ -309,6 +309,12 @@ else
 end
 ```
 
+上面的範例只適用於 Windows 和 Mac。Linux 接受應用程式識別碼（`.desktop` 檔名）、`.desktop` 檔案路徑、可執行檔路徑或 `PATH` 裡的程式名稱，按引號規則拆分參數。例如開啟 Konsole：
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -321,6 +327,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+上面的範例只適用於 Windows 和 Mac。Linux 用 `bash -c` 執行命令。例如開啟系統監視器：
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 繼續閱讀：[按鍵語法](key-sequences.md)、[實用範例](lua-examples.md)、[日誌位置](config.md#檔案位置)。

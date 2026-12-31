@@ -441,7 +441,7 @@ fn parse(member: &str, message: &Message) -> Option<Event> {
     })
 }
 
-/// 只列出普通窗口，包括最小化的窗口。脚本参数不含来自用户的字符串。
+/// 只列出普通窗口、对话框和工具窗口，包括最小化的窗口。脚本参数不含来自用户的字符串。
 #[derive(Deserialize)]
 pub(crate) struct AppWindow {
     pub id: String,
@@ -465,7 +465,7 @@ fn window_id(id: &str) -> usize {
 
 pub(crate) fn windows(plugin: &str) -> Result<Vec<AppWindow>, String> {
     let data = named_query(plugin, r#"
-        reply(JSON.stringify(workspace.stackingOrder.filter(w => w.normalWindow).reverse().map(w => ({
+        reply(JSON.stringify(workspace.stackingOrder.filter(w => w.normalWindow || w.dialog || w.utility).reverse().map(w => ({
             id: String(w.internalId), pid: Math.max(0, w.pid), class: String(w.resourceClass),
             desktop: String(w.desktopFileName), title: w.caption,
             state: w.minimized ? "min" : w.fullScreen ? "fullscreen" : w.maximizeMode === 3 ? "max" : "normal"

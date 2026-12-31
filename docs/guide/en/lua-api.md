@@ -32,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-Waits for a nonnegative millisecond count (unsigned 64-bit). Blocks this script worker on both platforms; the gesture engine/main thread continues. No return value and no script timeout is installed.
+Waits for a nonnegative millisecond count (unsigned 64-bit). Blocks this script worker on both platforms; the gesture engine/main thread continues. No return value. Windows and Mac set no script timeout; on Linux the whole script may run for at most 5 seconds, including waits.
 
 ```lua
 ms.sleep(100)
@@ -318,6 +318,12 @@ else
 end
 ```
 
+The example above is for Windows and Mac only. Linux accepts an app ID (the `.desktop` file name), the path of a `.desktop` file, an executable path or a program name on `PATH`; arguments are split with quote handling. For example, to open Konsole:
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -330,6 +336,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+The example above is for Windows and Mac only. Linux runs the command with `bash -c`. For example, to open System Monitor:
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 Continue with [send-keys syntax](key-sequences.md), [recipes](lua-examples.md) or [log locations](config.md#file-locations).

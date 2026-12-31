@@ -10,6 +10,8 @@ Cole um bloco completo na ação **Script Lua** de um gesto. Cada bloco define `
 
 As receitas multiplataforma usam `package.config` para escolher `^` (Control no Windows) ou `#` (Command no Mac). As receitas com a área de transferência preservam **somente texto**, não imagens nem outros formatos. Suas esperas de 200 ms são exemplos, não uma garantia do aplicativo; aumente-as se o destino for lento. Elas substituem o conteúdo da área de transferência temporariamente e restauram o texto salvo, mesmo que você copie outra coisa durante esse intervalo.
 
+No Linux, troque `or "#"` por `or "^"` nestas receitas. Os ramos que usam `/usr/bin/…`, `com.apple.…` ou `^#q` valem somente para Mac; veja a forma para Linux em [`ms.run`](lua-api.md#msrun) e [`ms.cmd`](lua-api.md#mscmd).
+
 ## Digitar um texto fixo
 
 Finalidade: inserir uma frase reutilizável com um gesto de mouse.

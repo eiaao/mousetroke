@@ -10,6 +10,8 @@ order: 10
 
 跨平台示例用 `package.config` 选择 Windows 的 `^`（Control）或 Mac 的 `#`（Command）。剪贴板示例只恢复**文字**，不保留图片等格式。200 ms 等待只是示例，不保证每个程序都足够，较慢时请增加。示例会临时替换剪贴板，之后恢复保存的文字；期间新复制的内容也会被恢复操作覆盖。
 
+在 Linux 上，请把这些示例里的 `or "#"` 改成 `or "^"`。使用 `/usr/bin/…`、`com.apple.…` 或 `^#q` 的分支只适用于 Mac，Linux 写法见 [`ms.run`](lua-api.md#msrun) 和 [`ms.cmd`](lua-api.md#mscmd)。
+
 ## 输出固定文本
 
 用途：用一次鼠标手势输入常用句子。

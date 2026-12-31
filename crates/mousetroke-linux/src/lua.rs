@@ -292,7 +292,7 @@ impl Host {
         // 只插入十六进制编号和编译期固定的命令，不拼接脚本提供的文字。
         let js = format!(
             r#"
-            const w = workspace.windowList().find(w => w.normalWindow &&
+            const w = workspace.windowList().find(w => !w.specialWindow &&
                 String(w.internalId).replace(/[^0-9a-f]/gi, "").slice(0,16).toLowerCase() === "{wid:016x}");
             if (w) {{ {operation} }}
             reply(w ? "ok" : "");
@@ -313,7 +313,7 @@ fn activate(wid: i64, mut query: impl FnMut(&str) -> Option<String>) -> bool {
     loop {
         let js = format!(
             r#"
-            const w = workspace.windowList().find(w => w.normalWindow &&
+            const w = workspace.windowList().find(w => !w.specialWindow &&
                 String(w.internalId).replace(/[^0-9a-f]/gi, "").slice(0,16).toLowerCase() === "{wid:016x}");
             {request}
             reply(!w ? "gone" : workspace.activeWindow === w ? "active" : "waiting");

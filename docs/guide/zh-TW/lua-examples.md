@@ -10,6 +10,8 @@ order: 10
 
 跨平台範例用 `package.config` 選擇 Windows 的 `^`（Control）或 Mac 的 `#`（Command）。剪貼簿範例只還原**文字**，不保留圖片等格式。200 ms 等待只是範例，不保證每個程式都足夠，較慢時請增加。範例會暫時替換剪貼簿，之後還原儲存的文字；期間新複製的內容也會在還原時被覆寫。
 
+在 Linux 上，請把這些範例裡的 `or "#"` 改成 `or "^"`。使用 `/usr/bin/…`、`com.apple.…` 或 `^#q` 的分支只適用於 Mac，Linux 寫法見 [`ms.run`](lua-api.md#msrun) 和 [`ms.cmd`](lua-api.md#mscmd)。
+
 ## 輸出固定文字
 
 用途：用一次滑鼠手勢輸入常用句子。

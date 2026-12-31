@@ -32,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-Espera uma contagem não negativa de milissegundos (sem sinal, 64 bits). Bloqueia o worker deste script nas duas plataformas; o motor de gestos/thread principal continua. Sem valor de retorno e sem tempo limite de script instalado.
+Espera uma contagem não negativa de milissegundos (sem sinal, 64 bits). Bloqueia o worker deste script nas duas plataformas; o motor de gestos/thread principal continua. Sem valor de retorno. No Windows e no Mac não há tempo limite de script; no Linux, o script inteiro pode durar no máximo 5 segundos, incluindo as esperas.
 
 ```lua
 ms.sleep(100)
@@ -309,6 +309,12 @@ else
 end
 ```
 
+O exemplo acima vale somente para Windows e Mac. O Linux aceita um ID de aplicativo (o nome do arquivo `.desktop`), o caminho de um arquivo `.desktop`, o caminho de um executável ou o nome de um programa que esteja no `PATH`; os argumentos são divididos com tratamento de aspas. Por exemplo, para abrir o Konsole:
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -321,6 +327,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+O exemplo acima vale somente para Windows e Mac. O Linux executa o comando com `bash -c`. Por exemplo, para abrir o Monitor do Sistema:
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 Continue com a [sintaxe de envio de teclas](key-sequences.md), as [receitas](lua-examples.md) ou os [locais do log](config.md#locais-dos-arquivos).

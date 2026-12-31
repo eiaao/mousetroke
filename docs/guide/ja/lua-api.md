@@ -32,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-非負のミリ秒数（符号なし 64 ビット）だけ待機します。両プラットフォームでこのスクリプトのワーカーをブロックし、ジェスチャーエンジンとメインスレッドは動き続けます。戻り値はなく、スクリプトのタイムアウトも設けられていません。
+非負のミリ秒数（符号なし 64 ビット）だけ待機します。両プラットフォームでこのスクリプトのワーカーをブロックし、ジェスチャーエンジンとメインスレッドは動き続けます。戻り値はありません。Windows と Mac にはスクリプトのタイムアウトがありませんが、Linux では待機時間を含めてスクリプト全体が最長 5 秒に制限されます。
 
 ```lua
 ms.sleep(100)
@@ -309,6 +309,12 @@ else
 end
 ```
 
+上の例は Windows と Mac 専用です。Linux では、アプリ ID（`.desktop` ファイルの名前）、`.desktop` ファイルのパス、実行ファイルのパス、`PATH` にあるプログラム名を指定できます。引数は引用符を処理して分割されます。たとえば Konsole を開くには次のようにします。
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -321,6 +327,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+上の例は Windows と Mac 専用です。Linux では `bash -c` でコマンドを実行します。たとえばシステムモニターを開くには次のようにします。
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 続けて [キー送信の構文](key-sequences.md)、[使用例](lua-examples.md)、[ログの場所](config.md#ファイルの場所)を参照してください。

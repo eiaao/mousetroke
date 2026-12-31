@@ -32,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-음수가 아닌 밀리초 수(부호 없는 64비트)만큼 기다립니다. 두 플랫폼에서 이 스크립트 워커를 막고, 제스처 엔진/메인 스레드는 계속됩니다. 반환 값이 없고 스크립트 시간 초과도 설치되어 있지 않습니다.
+음수가 아닌 밀리초 수(부호 없는 64비트)만큼 기다립니다. 두 플랫폼에서 이 스크립트 워커를 막고, 제스처 엔진/메인 스레드는 계속됩니다. 반환 값은 없습니다. Windows와 Mac에는 스크립트 시간 제한이 없지만, Linux에서는 대기 시간을 포함해 스크립트 전체가 최대 5초로 제한됩니다.
 
 ```lua
 ms.sleep(100)
@@ -309,6 +309,12 @@ else
 end
 ```
 
+위 예시는 Windows와 Mac 전용입니다. Linux에서는 앱 ID(`.desktop` 파일 이름), `.desktop` 파일 경로, 실행 파일 경로 또는 `PATH`에 있는 프로그램 이름을 받으며, 인수는 따옴표 처리와 함께 나눕니다. 예를 들어 Konsole을 열려면 다음과 같이 합니다.
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -321,6 +327,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+위 예시는 Windows와 Mac 전용입니다. Linux에서는 `bash -c`로 명령을 실행합니다. 예를 들어 시스템 모니터를 열려면 다음과 같이 합니다.
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 다음: [키 보내기 문법](key-sequences.md), [레시피](lua-examples.md) 또는 [로그 위치](config.md#파일-위치).
