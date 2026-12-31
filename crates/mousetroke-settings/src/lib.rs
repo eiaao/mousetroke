@@ -36,6 +36,8 @@ static ABOUT: AtomicBool = AtomicBool::new(false);
 static UPDATED: AtomicBool = AtomicBool::new(false);
 #[cfg(target_os = "macos")]
 static SETUP: AtomicBool = AtomicBool::new(false);
+#[cfg(target_os = "macos")]
+static PERMISSIONS: AtomicBool = AtomicBool::new(false);
 
 /// 打开关于页并把窗口带到前台（第二次启动、Mac 应用菜单共用）。
 pub(crate) fn show_window(app: &tauri::AppHandle, about: bool) {
@@ -88,9 +90,13 @@ struct InitState {
     #[cfg(target_os = "macos")]
     setup: bool,
     #[cfg(target_os = "macos")]
+    open_permissions: bool,
+    #[cfg(target_os = "macos")]
     permissions: mac_permissions::PermissionStatus,
     #[cfg(target_os = "macos")]
-    permission_page: mac_permissions::PermissionPage,
+    permission_page: &'static str,
+    #[cfg(target_os = "macos")]
+    app_name: String,
     platform: &'static str,
     config_path: String,
     /// 文件不存在时为默认配置，`config_exists = false`。
@@ -112,7 +118,7 @@ struct InitState {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ActionCatalog {
-    presets: &'static [action_presets::Preset],
+    presets: Vec<action_presets::Preset>,
     defaults: BTreeMap<&'static str, Params>,
     /// "常用"分类：内置默认配置用到的预置动作，加上输入文字、搜索选中文字、打开网站。
     common_preset_ids: Vec<&'static str>,
@@ -137,10 +143,26 @@ fn common_preset_ids() -> Vec<&'static str> {
     action_presets::REGISTRY.iter().map(|p| p.id).filter(|id| used.contains(*id)).collect()
 }
 
+#[cfg(target_os = "macos")]
+use mousetroke_mac::recognizes_text;
+#[cfg(not(target_os = "macos"))]
+const fn recognizes_text() -> bool { true }
+
+/// 选择器列出的动作。Mac 的系统太旧时，截图动作照样列出，写明原因。
+fn presets(recognizes_text: bool) -> Vec<action_presets::Preset> {
+    let mut presets = action_presets::REGISTRY.to_vec();
+    for preset in &mut presets {
+        if let Some(reason_key) = action_presets::unavailable_on_this_mac(preset.id, recognizes_text) {
+            preset.macos = action_presets::Implementation::Unsupported { reason_key };
+        }
+    }
+    presets
+}
+
 #[tauri::command]
 fn action_catalog() -> ActionCatalog {
     ActionCatalog {
-        presets: action_presets::REGISTRY,
+        presets: presets(recognizes_text()),
         defaults: action_presets::REGISTRY.iter().map(|p| (p.id, p.default_params(mousetroke_core::i18n::lang()))).collect(),
         common_preset_ids: common_preset_ids(),
         known_action_types: Action::KNOWN_TYPES,
@@ -211,9 +233,13 @@ fn init_state(paths: State<AppPaths>) -> InitState {
         #[cfg(target_os = "macos")]
         setup: take_setup_request(),
         #[cfg(target_os = "macos")]
+        open_permissions: take_permissions_request(),
+        #[cfg(target_os = "macos")]
         permissions: mac_permissions::get_permissions(),
         #[cfg(target_os = "macos")]
-        permission_page: mac_permissions::PermissionPage::current(),
+        permission_page: mac_permissions::permission_page(),
+        #[cfg(target_os = "macos")]
+        app_name: mac_permissions::app_name(),
         platform: if cfg!(target_os = "macos") { "macos" } else if cfg!(target_os = "linux") { "linux" } else { "windows" },
         config_path: path.to_string_lossy().into_owned(),
         detached_gesture_refs: config.detached_gesture_refs,
@@ -1192,9 +1218,20 @@ fn take_about_request() -> bool { ABOUT.swap(false, Ordering::AcqRel) }
 fn take_setup_request() -> bool { SETUP.swap(false, Ordering::AcqRel) }
 
 #[cfg(target_os = "macos")]
+#[tauri::command]
+fn take_permissions_request() -> bool { PERMISSIONS.swap(false, Ordering::AcqRel) }
+
+#[cfg(target_os = "macos")]
 fn show_setup(app: &tauri::AppHandle) {
     SETUP.store(true, Ordering::Release);
     let _ = app.emit("show-setup", ());
+    focus_window(app);
+}
+
+#[cfg(target_os = "macos")]
+fn show_permissions(app: &tauri::AppHandle) {
+    PERMISSIONS.store(true, Ordering::Release);
+    let _ = app.emit("show-permissions", ());
     focus_window(app);
 }
 
@@ -1297,6 +1334,8 @@ pub fn run(config: Option<PathBuf>) {
     ABOUT.store(updated || std::env::args().any(|s| s == "--about"), Ordering::Release);
     #[cfg(target_os = "macos")]
     SETUP.store(std::env::args().any(|s| s == "--setup"), Ordering::Release);
+    #[cfg(target_os = "macos")]
+    PERMISSIONS.store(std::env::args().any(|s| s == "--permissions"), Ordering::Release);
     let handler: fn(tauri::ipc::Invoke) -> bool = tauri::generate_handler![
         init_state,
         reload_if_changed,
@@ -1347,6 +1386,8 @@ pub fn run(config: Option<PathBuf>) {
         #[cfg(target_os = "macos")]
         take_setup_request,
         #[cfg(target_os = "macos")]
+        take_permissions_request,
+        #[cfg(target_os = "macos")]
         mac_permissions::get_permissions,
         #[cfg(target_os = "macos")]
         mac_permissions::request_permission,
@@ -1378,6 +1419,11 @@ pub fn run(config: Option<PathBuf>) {
             #[cfg(target_os = "macos")]
             if argv.iter().any(|a| a == "--setup") {
                 show_setup(app);
+                return;
+            }
+            #[cfg(target_os = "macos")]
+            if argv.iter().any(|a| a == "--permissions") {
+                show_permissions(app);
                 return;
             }
             show_window(app, argv.iter().any(|a| a == "--about"));
@@ -1559,6 +1605,17 @@ mod tests {
         let mut empty = Params::new();
         empty.insert("url".into(), serde_json::json!(""));
         assert_eq!(expand_preset("open.website".into(), empty, "en-US".into()).unwrap_err().key, "preset.status.invalid_param");
+    }
+
+    #[test]
+    fn older_macs_list_the_capture_actions_with_the_reason() {
+        let reason = |supported, key| presets(supported).iter().filter_map(|p| match p.macos {
+            action_presets::Implementation::Unsupported { reason_key } if reason_key == key => Some(p.id),
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert_eq!(reason(false, "preset.status.needs_macos_14"), ["capture.ocr"]);
+        assert_eq!(reason(false, "preset.status.needs_macos_14_later"), ["capture.snip", "capture.pin", "capture.llm"]);
+        assert!(reason(true, "preset.status.needs_macos_14").is_empty() && reason(true, "preset.status.needs_macos_14_later").is_empty());
     }
 
     #[cfg(target_os = "macos")]

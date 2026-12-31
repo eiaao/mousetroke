@@ -14,7 +14,7 @@ Windows 10 1809 or later and Windows 11, 64-bit, are supported. Settings uses Mi
 
 On Mac, download `Mousetroke.dmg`, open it and drag **Mousetroke** into **Applications**. The universal app supports Apple silicon and Intel on macOS 11 or later. If opened inside the DMG, the app offers **Move to Applications** and reopens the installed copy.
 
-The Mac beta is self-signed and not notarized. If blocked, use **System Settings → Privacy & Security → Open Anyway**; on older macOS, use **right-click → Open**. In setup, click **Grant…** and enable Mousetroke under **Accessibility**. Wait for **Ready — you can use gestures now**. Screen Recording permission is not required. Setup offers **Input Monitoring** if listening still fails on systems that need it; enable it when requested.
+The Mac beta is self-signed and not notarized. If blocked, use **System Settings → Privacy & Security → Open Anyway**; on older macOS, use **right-click → Open**. In setup, click **Grant…** and enable Mousetroke under **Accessibility**. Wait for **Ready — you can use gestures now**. Gestures don’t need Screen Recording permission; only “Screenshot to text” needs it, and macOS asks the first time you use it. When System Settings opens for a permission, a small helper window appears beside it so you can drag the app icon straight into the list if it isn’t already there. Setup offers **Input Monitoring** if listening still fails on systems that need it; enable it when requested. You can also check Accessibility, Input Monitoring, and Screen & System Audio Recording status and grant them anytime in **Preferences → System permissions**.
 
 ## Open settings and finish the guide
 

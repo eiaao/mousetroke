@@ -118,8 +118,8 @@ fn layout_excludes_both_shells_without_blocking_normal_app_windows() {
 fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
     for (platform, implemented, unsupported) in [
         (Platform::Windows, 116, vec!["app.hide", "system.force_quit_dialog"]),
-        (Platform::Macos, 102, vec![
-            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications", "capture.snip", "capture.pin", "capture.ocr", "capture.llm",
+        (Platform::Macos, 103, vec![
+            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications", "capture.snip", "capture.pin", "capture.llm",
             // 悬浮按钮暂只支持 Windows（#215）
             "mousetroke.floater_toggle", "mousetroke.floater_show", "mousetroke.floater_hide",
             // 程序音量、显示器对比度没有公开接口

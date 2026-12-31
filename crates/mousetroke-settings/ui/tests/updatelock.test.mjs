@@ -126,3 +126,65 @@ test("undo, redo and dropped apps are ignored while the update dialog is running
   assert.ok(!dialog());
   assert.ok(!app.hasAttribute("inert"));
 });
+
+test("show-permissions is deferred while the update dialog is active and runs after unlock", async (context) => {
+  const config = JSON.parse(readFileSync(new URL("../../../../tools/uitest/config.json", import.meta.url), "utf8"));
+  const engine = { running: true, autostart: false, exeFound: true };
+  const permissions = { accessibility: true, input_monitoring: true, screen_recording: false, engine_ready: true };
+  let install, pendingPermissions = false, saved = 0;
+  mockWindows("main");
+  mockIPC((cmd) => {
+    switch (cmd) {
+      case "init_state": return { platform: "macos", permissions, permissionPage: "device_control", configPath: "/c.json", config, configExists: true, loadError: null, engine, systemLangs: ["zh-CN"], resolvedLang: "zh-CN", actionCatalog: { presets: [], defaults: {}, commonPresetIds: [], knownActionTypes: [], unknownActionKey: "preset.status.unknown" } };
+      case "action_catalog": return { presets: [], defaults: {}, commonPresetIds: [], knownActionTypes: [], unknownActionKey: "preset.status.unknown" };
+      case "get_permissions": return permissions;
+      case "get_engine_status": return engine;
+      case "take_permissions_request": { const v = pendingPermissions; pendingPermissions = false; return v; }
+      case "take_setup_request": return false;
+      case "app_info": return { version: "0.4.15" };
+      case "save_config": saved++; return null;
+      case "check_update": return { current: "0.4.15", latest: "0.4.16", newer: true, notes_url: "", notes: [] };
+      case "install_update": return new Promise((resolve, reject) => { install = { resolve, reject }; });
+      case "cancel_update": return null;
+      case "running_apps": case "installed_apps": case "preset_apps": case "group_templates": return [];
+      case "app_names": case "app_icons": case "apps_installed": case "pinyin_table": return {};
+      default: return null;
+    }
+  }, { shouldMockEvents: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  context.after(async () => { await act(async () => root.unmount()); el.remove(); });
+  await act(async () => root.render(createElement(App)));
+  await wait(50);
+
+  // 进入关于页并开始更新，进入编辑锁定状态
+  await click(about());
+  await click(document.querySelector(".update-check"));
+  await click(document.querySelector(".update-install"));
+  await wait(20);
+  await send("update-progress", { phase: "downloading", received: 10, total: 100, mirror: false });
+  const app = document.querySelector(".app");
+  assert.ok(dialog(), "更新进度框已显示");
+  assert.ok(app.hasAttribute("inert"), "更新期间界面锁定");
+  assert.ok([...dialog().querySelectorAll("button")].some((b) => b.textContent === t("common.cancel")), "取消入口可见");
+
+  // 更新期间收到 show-permissions（例如点击录屏提醒卡片的“前往偏好设置”）
+  pendingPermissions = true;
+  await send("show-permissions");
+  await wait(50);
+
+  // 必须保持更新锁与进度框，不能切走关于页，不能暴露可编辑控件
+  assert.ok(dialog(), "收到 show-permissions 后进度框仍在");
+  assert.ok([...dialog().querySelectorAll("button")].some((b) => b.textContent === t("common.cancel")), "取消入口仍在");
+  assert.ok(app.hasAttribute("inert"), "inert 编辑锁仍在");
+  assert.equal(document.querySelector("#mac-permissions"), null, "锁定期间不切换到偏好设置");
+  assert.equal(saved, 0, "锁定期间不会产生配置保存");
+
+  // 取消更新、解除锁定后，自动消费暂存的直达请求并跳到偏好设置的系统权限区域
+  await act(async () => install.reject({ key: "update.error.cancelled", params: {} }));
+  await wait(50);
+  assert.ok(!dialog(), "更新对话框已关闭");
+  assert.ok(!app.hasAttribute("inert"), "编辑锁已解除");
+  assert.ok(document.querySelector("#mac-permissions"), "解锁后自动跳转到系统权限区");
+});

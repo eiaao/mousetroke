@@ -568,6 +568,8 @@ impl Engine {
     /// 取消进行中的捕获（例如权限被撤销），不改变暂停状态。
     pub fn cancel_capture(&mut self) {
         self.abort_capture();
+        // “按住左键 + 键”也作废：已吞下的键抬起照样吞
+        self.left_hold = None;
     }
 
     /// 覆盖层当前覆盖的虚拟屏 (x, y, w, h)。

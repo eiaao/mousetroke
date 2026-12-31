@@ -113,6 +113,11 @@ pub fn request_permission(accessibility: bool) -> io::Result<()> {
     })
 }
 
+pub fn request_screen_recording() -> io::Result<()> {
+    let pid = engine_pid().ok_or(io::ErrorKind::NotConnected)?;
+    crate::control::send(pid, crate::control::Request::ScreenRecording)
+}
+
 pub fn request_restart() -> io::Result<()> {
     let pid = engine_pid().ok_or(io::ErrorKind::NotConnected)?;
     crate::control::send(pid, crate::control::Request::Restart)

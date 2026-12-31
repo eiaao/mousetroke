@@ -335,8 +335,10 @@ export interface InitState {
   /** 刚通过应用内更新重启时为当前版本号。 */
   updated?: string | null;
   setup?: boolean;
+  openPermissions?: boolean;
   permissions?: PermissionStatus;
   permissionPage?: PermissionPage;
+  appName?: string;
   configPath: string;
   config: Config;
   configExists: boolean;
@@ -355,13 +357,14 @@ export interface PermissionStatus {
   accessibility: boolean;
   // 监听访问可由辅助功能提供，不等同于单独授予输入监控。
   input_monitoring: boolean;
+  screen_recording?: boolean;
   engine_ready?: boolean | null;
 }
 
 /** 辅助功能授权页的样子，由后端按 macOS 版本判断。 */
 export type PermissionPage = "checkbox" | "accessibility" | "device_control" | "add_app";
 
-export type PermissionName = "accessibility" | "input_monitoring";
+export type PermissionName = "accessibility" | "input_monitoring" | "screen_recording";
 
 export interface RunningApp {
   exe: string;

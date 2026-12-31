@@ -48,13 +48,36 @@ pub fn set_desktop(on: bool) {
 
 /// 快照：屏幕上的窗口，含桌面元素（访达的桌面、墙纸）。
 fn list() -> Vec<Window> {
-    windows(1)
+    windows(1, |_| true)
+}
+/// 框选只排除桌面背景条及以下各层、自己的轨迹窗。紧邻背景条上方的小组件仍可选。
+fn seen(w: &Window) -> bool {
+    const DESKTOP_BACKDROP: i32 = -2147483602;
+    w.layer > DESKTOP_BACKDROP && !(w.pid == std::process::id() && w.layer == 1000)
+}
+/// 框选时现查窗口，从前到后排除桌面元素；手势定位的 list() 仍需要桌面。
+pub(crate) fn on_screen() -> Vec<Window> {
+    windows(1 | 16, |_| true).into_iter().filter(seen).collect()
+}
+/// 屏幕上属于这几个程序的窗口。程序名不需要屏幕录制权限。
+pub(crate) fn owned_by(names: &[&str]) -> Vec<Window> {
+    windows(1 | 16, |row| {
+        // 安全：`row` 是窗口列表里的字典，键来自 CoreGraphics。
+        unsafe { ax::string(ax::dict(row, kCGWindowOwnerName)) }.is_some_and(|name| names.contains(&name.as_str()))
+    })
+}
+/// 屏幕上属于指定 PID 的普通层窗口；不需要屏幕录制权限，也不受界面语言影响。
+pub(crate) fn windows_of_pid(pid: u32) -> Vec<Window> {
+    windows(1 | 16, |row| {
+        // 安全：`row` 是窗口列表里的字典，键来自 CoreGraphics。
+        unsafe { ax::number(ax::dict(row, kCGWindowOwnerPID)) }.is_some_and(|p| p == pid as i64)
+    })
 }
 /// Lua 操作按需读取新快照；查询状态和还原时也需要最小化窗口。
 pub(crate) fn lua_windows(on_screen_only: bool) -> Vec<Window> {
-    windows(if on_screen_only { 1 | 16 } else { 16 })
+    windows(if on_screen_only { 1 | 16 } else { 16 }, |_| true)
 }
-fn windows(options: u32) -> Vec<Window> {
+fn windows(options: u32, wanted: impl Fn(Raw) -> bool) -> Vec<Window> {
     // 安全：公开选项 OnScreenOnly(1)/All(0)|ExcludeDesktopElements(16)，接管 Copy 引用。
     let Some(list) = (unsafe { Cf::owned(CGWindowListCopyWindowInfo(options, 0)) }) else {
         crate::log!("读取 CG 窗口快照失败");
@@ -63,6 +86,7 @@ fn windows(options: u32) -> Vec<Window> {
     ax::array(list.raw())
         .into_iter()
         .take(4096)
+        .filter(|row| wanted(*row))
         .filter_map(|row| {
             // 安全：键来自 CoreGraphics；不读取需要屏幕录制权限的 kCGWindowName。
             unsafe {
@@ -409,6 +433,15 @@ mod shell_tests {
         (Some("com.apple.WindowManager"), -2147483624, FULL),
         (None, -2147483626, FULL),
     ];
+
+    #[test]
+    fn selection_keeps_widgets_but_desktop_hit_testing_still_sees_finder() {
+        snapshot(SHOWN, &[MAIN]);
+        let layers = SNAPSHOT.with(|s| s.borrow().rows.iter().filter(|w| seen(w)).map(|w| w.layer).collect::<Vec<_>>());
+        assert_eq!(layers, [24, 20, 18, 0, -2147483601]);
+        set_desktop(true);
+        assert!(at(800, 500).is_desktop);
+    }
 
     /// 没配“桌面”作用域时，桌面照旧按前台程序处理；配了才算桌面，目标是访达的桌面窗口。小组件始终放行。
     #[test]

@@ -2,7 +2,7 @@ import { currentPlatform, example, has, isMac, unsupportedAction, supportedActio
 import { useEffect, useRef, useState } from "react";
 import type { Action, ActionPreset, AdvancedAction, MenuItem, PresetAction } from "../types";
 import { isAdvancedAction, isPresetAction } from "../types";
-import { actionKeys, presetCanExpand, presetDefinition, presetName, presetKeys, presetDescription, presetParamValues, visibleParams } from "../actions";
+import { actionKeys, presetCanExpand, presetDefinition, presetName, presetKeys, presetDescription, presetParamDisplay, presetParamValues, visibleParams } from "../actions";
 import { ACTION_ORDER, SYSTEM_KEYS, WINDOW_OPS, actionDetail, actionName, actionSummary, defaultAction } from "../gesture";
 import { currentLang, t, type MsgKey } from "../i18n";
 import { api, errText } from "../api";
@@ -124,8 +124,7 @@ function PresetCard({ action, preset, onChange, depth = 0 }: { action: PresetAct
     .filter((param) => param.kind.type !== "elevate" && param.kind.type !== "llm" && (param.kind.type !== "prompt" || action.params?.[param.name]))
     .map((param) => {
       const value = values[param.name] ?? "";
-      const choice = param.kind.type === "choice" ? param.kind.choices.find((c) => c.value === value) : undefined;
-      const display = choice ? t(choice.label_key as MsgKey) : value;
+      const display = presetParamDisplay(preset, param.name, value);
       return { label: t(param.label_key as MsgKey), display };
     })
     .filter((x) => x.display.trim());

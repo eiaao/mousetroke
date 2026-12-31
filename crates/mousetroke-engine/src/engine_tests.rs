@@ -3679,3 +3679,17 @@ fn deliberate_holds_are_never_stall_cancelled() {
     t.wheel(-1);
     assert_eq!(t.executed().last().unwrap(), "vol_up");
 }
+
+#[test]
+fn cancelling_drops_a_held_left_combo() {
+    let mut t = T::with_config(left_config());
+    t.down(B::Left);
+    t.tap(VK_B);
+    t.e.cancel_capture();
+    assert_eq!(t.up(B::Left), Verdict::Pass, "按下没拦，抬起也放行");
+    assert!(t.executed().is_empty(), "框选接管后仍执行了 {:?}", t.executed());
+    t.down(B::Left);
+    t.tap(VK_B);
+    t.up(B::Left);
+    assert_eq!(t.executed(), ["bing"], "之后照常");
+}

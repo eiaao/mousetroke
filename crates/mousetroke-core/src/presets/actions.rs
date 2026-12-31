@@ -124,7 +124,7 @@ const fn can_expand(implementation: Implementation) -> bool {
     matches!(implementation, Implementation::Implemented(expansion) if !matches!(expansion, Expansion::Native(_)))
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Preset {
     pub id: &'static str,
     pub category: Category,
@@ -141,7 +141,7 @@ pub struct Preset {
     pub advanced_expansion: AdvancedExpansion,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct PlatformNotes {
     pub windows: Option<&'static str>,
     pub macos: Option<&'static str>,
@@ -162,6 +162,8 @@ const fn platform_notes(id: &str) -> PlatformNotes {
         Some("preset.note.fun_no_capture")
     } else if matches!(id.as_bytes(), b"media.mic_mute") {
         Some("preset.note.mic_mute_mac")
+    } else if matches!(id.as_bytes(), b"capture.ocr") {
+        Some("preset.note.ocr_mac")
     } else { None };
     let windows = if matches!(id.as_bytes(), b"media.mic_mute") {
         Some("preset.note.mic_mute_windows")
@@ -376,7 +378,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("system.sleep", Desktop, native(NativePreset::Sleep), native(NativePreset::Sleep)),
     preset!("capture.snip", Capture, native(NativePreset::Snip), WINDOWS_ONLY, SNIP_PARAMS),
     preset!("capture.pin", Capture, native(NativePreset::SnipPin), WINDOWS_ONLY, PIN_PARAMS),
-    preset!("capture.ocr", Capture, native(NativePreset::Ocr), WINDOWS_ONLY, OCR_PARAMS),
+    preset!("capture.ocr", Capture, native(NativePreset::Ocr), native(NativePreset::Ocr), OCR_PARAMS),
     preset!("capture.llm", Capture, native(NativePreset::Ask), WINDOWS_ONLY, ASK_PARAMS),
     preset!("capture.region", Capture, keys("#+s"), keys("#+4")),
     preset!("capture.screen", Capture, keys("#{PRTSC}"), keys("#+3")),
@@ -512,6 +514,17 @@ pub fn expand(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> R
     match resolve(id, platform, params, ui_lang)? {
         PreparedAction::Advanced(action) => Ok(action),
         PreparedAction::Native(_) => Err(PresetError::NativeOnly),
+    }
+}
+
+/// 四个截图动作在 Mac 上要 macOS 14（`supported`）；更早的系统上为什么不能用。
+/// 其中只有识别文字已经开放，另外三个升级系统后也还不能用。
+pub fn unavailable_on_this_mac(id: &str, supported: bool) -> Option<&'static str> {
+    match id {
+        _ if supported => None,
+        "capture.ocr" => Some("preset.status.needs_macos_14"),
+        "capture.snip" | "capture.pin" | "capture.llm" => Some("preset.status.needs_macos_14_later"),
+        _ => None,
     }
 }
 

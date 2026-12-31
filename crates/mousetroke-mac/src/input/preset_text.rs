@@ -10,6 +10,11 @@ use std::{sync::Mutex, time::Duration};
 
 static PASTE_LOCK: Mutex<()> = Mutex::new(());
 
+/// 正在复制，或者粘贴完还没恢复剪贴板（Lua 里的粘贴不经过动作队列）。
+pub(crate) fn uses_clipboard() -> bool {
+    matches!(PASTE_LOCK.try_lock(), Err(std::sync::TryLockError::WouldBlock))
+}
+
 fn is_text_type(kind: &NSString) -> bool {
     kind == unsafe { NSPasteboardTypeString }
         || matches!(kind.to_string().as_str(), "public.utf8-plain-text" | "public.text")
