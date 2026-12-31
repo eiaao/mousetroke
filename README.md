@@ -27,8 +27,8 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
   media & system keys, popup menu, Lua script
 - Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen
 - Screenshot to text (Windows, macOS 14 or later): circle text to copy, translate or search it, using the
-  OCR built into the system or, on Windows, the one in your installed WeChat
-- Circle to ask AI (Windows): circle anything on screen and have an AI model explain, summarize,
+  built-in OCR, an AI model or, on Windows, the OCR in your installed WeChat
+- Circle to ask AI (Windows, macOS 14 or later): circle anything on screen and have an AI model explain, summarize,
   translate, extract a table or solve it. Use your own provider and API key, or a local model such as
   Ollama; screenshots go straight to the service you set up, never through our servers
 - A gesture library to reuse one gesture in several apps; copy or move gestures between apps
@@ -106,8 +106,8 @@ same release's `SHA256SUMS.txt` (which also lists the Windows exe). Mirror:
    mouse gestures, control windows and send keyboard shortcuts. Setup shows **Ready** once
    the engine’s event taps are active, then a short guide.
    Try holding the right button and drawing `←` in a window. You can skip and grant later
-   from the menu bar. Gestures don’t need **Screen Recording**; only “Screenshot to text”
-   needs it, and macOS asks the first time you use it. When System Settings opens for a
+   from the menu bar. Gestures don’t need **Screen Recording**; “Screenshot to text” and
+   “Screenshot to AI model” need it, and macOS asks the first time you use it. When System Settings opens for a
    permission, a small helper window appears beside it so you can drag the app icon straight
    into the list if macOS didn’t add it automatically. You can also view Accessibility, Input
    Monitoring and Screen & System Audio Recording status and launch the grant flow anytime in

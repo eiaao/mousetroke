@@ -1768,7 +1768,7 @@ test("menu items show their action and keep their own expanded state through edi
   await view.close();
 });
 
-test("on Mac only the built-in recognition is offered, an engine kept from Windows says what it does, and older systems see why it is off", async () => {
+test("Mac offers local and AI recognition, keeps WeChat as automatic and requires macOS 14 for both actions", async () => {
   setup();
   platform.initPlatform("macos");
   const native = { status: "implemented", value: { type: "native", value: { type: "ocr" } } };
@@ -1777,6 +1777,10 @@ test("on Mac only the built-in recognition is offered, an engine kept from Windo
   ocr.params = [{ name: "engine", label_key: "preset.param.ocr_engine", kind: { type: "choice", choices: ["ocr_auto", "ocr_wechat", "ocr_system", "ocr_llm"].map((c) => ({ value: c, label_key: `preset.choice.${c}` })) }, default: { kind: "literal", value: "ocr_auto" } }];
   catalog.defaults["capture.ocr"] = { engine: "ocr_auto" };
   ocr.macos = native;
+  const ask = catalog.presets.find((p) => p.id === "capture.llm");
+  ask.macos = ask.windows;
+  catalog.presets.push({ ...ask, id: "capture.pin", params: [] });
+  api.llmGet = async () => ({ vendors: JSON.parse(readFileSync(new URL("../../../mousetroke-core/assets/llm-vendors.json", import.meta.url), "utf8")).vendors, choice: null, saved: {} });
   actions.initActionCatalog(catalog);
   const engines = async (engine) => {
     const picked = [];
@@ -1784,27 +1788,33 @@ test("on Mac only the built-in recognition is offered, an engine kept from Windo
     try {
       const names = [...view.el.querySelectorAll("[role=radio] b")].map((b) => b.textContent);
       const on = view.el.querySelector('[role=radio][aria-checked="true"] b').textContent;
-      assert.equal(view.el.querySelector(".llm-change"), null, "不提供大模型设置");
+      assert.equal(!!view.el.querySelector(".llm-change"), engine === "ocr_llm");
+      assert.equal(view.el.querySelector(".llm-modal"), null);
       await click(button(view.el, t("ui.actpick.apply")));
       return { names, on, saved: picked.at(-1).engine };
     } finally { await view.close(); }
   };
   try {
     const [auto, system] = [t("preset.choice.ocr_auto_mac"), t("preset.choice.ocr_system_mac")];
-    assert.deepEqual(await engines("ocr_auto"), { names: [auto, system], on: auto, saved: "ocr_auto" });
-    for (const engine of ["ocr_wechat", "ocr_llm"]) {
-      const kept = t(`preset.choice.${engine}_on_mac`);
-      assert.deepEqual(await engines(engine), { names: [kept, system], on: kept, saved: engine }, "原值保留");
-      assert.equal(actions.presetParamDisplay(ocr, "engine", engine), kept);
-    }
+    const llm = t("preset.choice.ocr_llm"), kept = t("preset.choice.ocr_wechat_on_mac");
+    assert.deepEqual(await engines("ocr_auto"), { names: [auto, system, llm], on: auto, saved: "ocr_auto" });
+    assert.deepEqual(await engines("ocr_wechat"), { names: [kept, system, llm], on: kept, saved: "ocr_wechat" });
+    assert.deepEqual(await engines("ocr_llm"), { names: [auto, system, llm], on: llm, saved: "ocr_llm" });
+    const picker = await mount(createElement(ActionPicker, { initialId: "capture.ocr", onPick() {}, onClose() {} }));
+    try {
+      await click(picker.el.querySelectorAll("[role=radio]")[2]);
+      assert.ok(picker.el.querySelector(".llm-modal"));
+      await click(picker.el.querySelector(".llm-modal .modal-head .icon-btn"));
+      assert.equal(picker.el.querySelector('[role=radio][aria-checked="true"] b').textContent, auto);
+    } finally { await picker.close(); }
     // macOS 13 及更早：都列出来，写明要 macOS 14；还没开放的另外说明，不能让人以为升级就能用
-    const later = catalog.presets.filter((p) => p.category === "capture" && !["capture.ocr", "capture.region"].includes(p.id));
+    const later = catalog.presets.filter((p) => p.category === "capture" && !["capture.ocr", "capture.llm", "capture.region"].includes(p.id));
     assert.ok(later.length > 0);
-    ocr.macos = { status: "unsupported", value: { reason_key: "preset.status.needs_macos_14" } };
+    ask.macos = ocr.macos = { status: "unsupported", value: { reason_key: "preset.status.needs_macos_14" } };
     for (const p of later) p.macos = { status: "unsupported", value: { reason_key: "preset.status.needs_macos_14_later" } };
     actions.initActionCatalog(catalog);
     assert.deepEqual(actions.visiblePresets("capture", "").map((p) => p.id), catalog.presets.filter((p) => p.category === "capture").map((p) => p.id));
-    for (const [id, reason] of [["capture.ocr", "preset.status.needs_macos_14"], ...later.map((p) => [p.id, "preset.status.needs_macos_14_later"])]) {
+    for (const [id, reason] of [["capture.ocr", "preset.status.needs_macos_14"], ["capture.llm", "preset.status.needs_macos_14"], ...later.map((p) => [p.id, "preset.status.needs_macos_14_later"])]) {
       const view = await mount(createElement(ActionPicker, { initialId: id, onPick() {}, onClose() {} }));
       try {
         assert.equal(view.el.querySelector(".field-warn").textContent, t(reason));

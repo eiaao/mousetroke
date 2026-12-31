@@ -14,7 +14,7 @@ mod panel;
 mod rich;
 mod table;
 
-pub(crate) use markdown::as_tabs;
+pub(crate) use mousetroke_core::llm::markdown::as_tabs;
 
 use mousetroke_core::i18n::keys;
 use mousetroke_core::ocr::OcrEngine;

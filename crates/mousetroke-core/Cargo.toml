@@ -13,5 +13,8 @@ serde_json = { workspace = true }
 # 手势列表按拼音搜索（#210）：只要不带声调的拼音和多音字
 pinyin = { version = "0.11", default-features = false, features = ["plain", "heteronym"] }
 
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+pulldown-cmark = { version = "0.13", default-features = false }
+
 [build-dependencies]
 serde_json = { workspace = true }

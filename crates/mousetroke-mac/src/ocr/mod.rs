@@ -1,11 +1,14 @@
-//! 识别文字（`capture.ocr`，macOS 14 起）：圈一下就识别圈内的文字，显示在小面板里，或直接复制。
+//! 识别文字和交给大模型（`capture.ocr`、`capture.llm`，macOS 14 起）：圈一下就识别圈内的文字，显示在小面板里，或直接复制。
 //!
 //! 截图识别，要有屏幕录制权限；没有时不截图，直接引导授权（[`access`]）。
-//! 识别只用系统自带的（[`vision`]），不联网：导入的配置里选了微信或大模型时也在本机识别。
+//! 自动、系统和从 Windows 带来的微信识别用本机 Vision；只有明确选用大模型才发送选区。
 //! 截图和识别都在自己的线程里，不占用手势。图和文字不写日志、不落盘。
 pub(crate) mod access;
 mod capture;
 mod coords;
+mod markdown;
+#[cfg(test)]
+mod model_test;
 mod panel;
 mod select;
 pub(crate) mod vision;
@@ -16,7 +19,8 @@ use crate::permissions::ScreenRecording;
 use block2::RcBlock;
 use capture::{Error, Image};
 use mousetroke_core::i18n::{keys, t, tf};
-use mousetroke_core::presets::native::{ReadPanel, SnipSelection};
+use mousetroke_core::ocr::OcrEngine;
+use mousetroke_core::presets::native::{Ask, ReadPanel, SnipSelection};
 use mousetroke_core::schema::{Action, Config};
 use mousetroke_core::snip::Rect;
 use objc2::MainThreadMarker;
@@ -101,7 +105,7 @@ pub(crate) fn prepare(config: &Config) {
 fn uses(config: &Config) -> bool {
     let mut found = false;
     for binding in config.all_bindings().filter(|b| !b.disabled && !b.draft) {
-        binding.action.visit(&mut |action| found |= matches!(action, Action::Preset { id, .. } if id == "capture.ocr"));
+        binding.action.visit(&mut |action| found |= matches!(action, Action::Preset { id, params } if id == "capture.ocr" && params.get("engine").and_then(|e| e.as_str()) != Some("ocr_llm")));
     }
     found
 }
@@ -167,15 +171,29 @@ pub(crate) fn selecting() -> bool {
     select::is_open()
 }
 
-/// 开始一次识别，立即返回；只在主线程调用。`links` 为空时直接复制，不显示面板；
-/// `stroke` 是手势画的范围。
-pub(crate) fn start(selection: SnipSelection, links: Option<ReadPanel>, stroke: Option<Rect>, job: Job) -> Result<(), String> {
+pub(crate) enum Operation {
+    System(Option<ReadPanel>),
+    Model(Option<ReadPanel>),
+    Ask { ask: Ask, panel: bool },
+}
+
+impl Operation {
+    pub fn read(engine: OcrEngine, panel: Option<ReadPanel>) -> Self {
+        match engine {
+            OcrEngine::Llm => Self::Model(panel),
+            OcrEngine::Auto | OcrEngine::System | OcrEngine::WeChat => Self::System(panel),
+        }
+    }
+}
+
+/// 开始一次识别，立即返回；只在主线程调用。`stroke` 是手势画的范围。
+pub(crate) fn start(selection: SnipSelection, operation: Operation, stroke: Option<Rect>, job: Job) -> Result<(), String> {
     let Job(task, guidance) = job;
     close_windows();
     let screens = crate::preset_actions::monitors(main_thread())?;
     let screens: Vec<Rect> = screens.iter().map(|m| Rect::new(m.bounds.x as i32, m.bounds.y as i32, m.bounds.width as i32, m.bounds.height as i32)).collect();
     let run = move || {
-        if let Err(error) = run(selection, links, stroke, &screens, &task, &guidance) {
+        if let Err(error) = run(selection, operation, stroke, &screens, &task, &guidance) {
             failed(&task, &error);
         }
     };
@@ -223,7 +241,7 @@ fn tell_toast(task: &Task, text: String, ms: u64) -> Result<(), String> {
     })
 }
 
-fn run(selection: SnipSelection, links: Option<ReadPanel>, stroke: Option<Rect>, screens: &[Rect], task: &Task, guidance: &access::Guidance) -> Result<(), String> {
+fn run(selection: SnipSelection, operation: Operation, stroke: Option<Rect>, screens: &[Rect], task: &Task, guidance: &access::Guidance) -> Result<(), String> {
     let started = Instant::now();
     let stroke = stroke.and_then(|area| usable(area, screens));
     let mut access = ScreenRecording::check_fresh()?;
@@ -236,11 +254,20 @@ fn run(selection: SnipSelection, links: Option<ReadPanel>, stroke: Option<Rect>,
         let before = Prompts::before_capture();
         let Some(frozen) = allowed(&mut access, task, || capture::freeze(task))? else { return access::guide(access, task, guidance) };
         let stroke = stroke.filter(|_| selection == SnipSelection::Gesture);
-        let Some(area) = choose(&frozen, screens, stroke, &before, task)? else { return Ok(()) };
+        let label = match &operation {
+            Operation::System(_) => t(keys::PIN_OCR),
+            Operation::Model(_) => t(keys::READ_SOURCE_LLM),
+            Operation::Ask { ask, .. } => &ask.name,
+        };
+        let Some(area) = choose(&frozen, screens, stroke, &before, task, label.to_string())? else { return Ok(()) };
         (area, frozen.crop(area).map_err(|e| format!("{e:?}"))?)
     };
     crate::log!("识别文字：截图 {}×{}，{} ms", image.w, image.h, started.elapsed().as_millis());
-    recognize(image, links, area, task)
+    match operation {
+        Operation::System(links) => recognize(image, links, area, task),
+        Operation::Model(links) => model(image, area, task, None, links.is_some(), links),
+        Operation::Ask { ask, panel } => model(image, area, task, Some(ask), panel, None),
+    }
 }
 
 /// 有权限才截图。被系统拒绝（刚关掉权限，或者拒绝了再次确认）时按没有权限处理，不当成出错。
@@ -266,7 +293,7 @@ fn usable(area: Rect, screens: &[Rect]) -> Option<Rect> {
 }
 
 /// 让用户框选，取消时返回 `None`。
-fn choose(frozen: &capture::Frozen, screens: &[Rect], stroke: Option<Rect>, before: &Prompts, task: &Task) -> Result<Option<Rect>, String> {
+fn choose(frozen: &capture::Frozen, screens: &[Rect], stroke: Option<Rect>, before: &Prompts, task: &Task, label: String) -> Result<Option<Rect>, String> {
     let pictures = frozen.0.iter().map(|(d, p)| (d.frame, p.clone())).collect();
     let windows = crate::targeting::on_screen()
         .iter()
@@ -281,7 +308,7 @@ fn choose(frozen: &capture::Frozen, screens: &[Rect], stroke: Option<Rect>, befo
     let (tx, rx) = mpsc::channel();
     if step(task, {
         let task = task.clone();
-        move || select::open(main_thread(), pictures, windows, stroke, task, tx)
+        move || select::open(main_thread(), pictures, windows, stroke, &label, task, tx)
     })?.is_none() {
         return Ok(None);
     }
@@ -316,6 +343,54 @@ fn selection_closed(task: &Task, asking: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// 只有在圈选或框选确认后，才会把裁好的选区交给已设置的服务商。
+fn model(image: Image, area: Rect, task: &Task, ask: Option<Ask>, panel: bool, links: Option<ReadPanel>) -> Result<(), String> {
+    if panel {
+        let busy = task.clone();
+        step(task, move || panel::wait(main_thread(), area, links, busy))?;
+    } else {
+        let note = t(if ask.is_some() { keys::ASK_GENERATING } else { keys::READ_RECOGNIZING });
+        step(task, move || {
+            toast(note.into(), 1600);
+            Ok(())
+        })?;
+    }
+    task.live()?;
+    let result = objc2::rc::autoreleasepool(|_| {
+        let store = crate::llm::load().map_err(|e| tf(keys::ERROR_READ_FILE, &[("path", "Keychain"), ("err", &e)]))?;
+        let settings = store.settings().map_err(|e| e.message())?;
+        let image = crate::labs::image(&image.px, image.w, image.h).ok_or("Create image")?;
+        let bytes = crate::llm::encode(&image).map_err(|e| e.message())?;
+        match &ask {
+            Some(ask) => {
+                let answer = crate::llm::ask(&settings, &bytes, ask, task).map_err(|e| e.message())?;
+                let title = tf(keys::ASK_TITLE, &[("name", &ask.name)]);
+                let note = if answer.cut { format!("{title} · {}", t(keys::ASK_CUT)) } else { title };
+                Ok((answer.raw.unwrap_or(answer.text), note, None))
+            }
+            None => {
+                let text = crate::llm::recognize(&settings, &bytes, task).map_err(|e| e.message())?;
+                Ok((text, t(keys::READ_SOURCE_LLM).into(), (!settings.ocr_only).then_some(settings)))
+            }
+        }
+    });
+    let (text, note, translator) = match result {
+        Ok((text, _, _)) if text.trim().is_empty() => (String::new(), t(if ask.is_some() { keys::ASK_EMPTY } else { keys::OCR_EMPTY }).into(), None),
+        Ok(answer) => answer,
+        Err(error) => (String::new(), error, None),
+    };
+    if panel {
+        return tell(task, move || {
+            panel::finish_model(&note, text, translator);
+            Ok(())
+        });
+    }
+    if text.is_empty() {
+        return tell_toast(task, note, 3200);
+    }
+    deliver(None, area, "", text, task)
+}
+
 /// 识别截图；久了就先显示“正在识别”。
 fn recognize(image: Image, links: Option<ReadPanel>, area: Rect, task: &Task) -> Result<(), String> {
     let started = Instant::now();
@@ -328,7 +403,7 @@ fn recognize(image: Image, links: Option<ReadPanel>, area: Rect, task: &Task) ->
         if let Some(links) = links.clone() {
             waiting = true;
             let busy = task.clone();
-            step(task, move || panel::wait(main_thread(), area, links, busy))?;
+            step(task, move || panel::wait(main_thread(), area, Some(links), busy))?;
         }
         if !vision::ready() {
             result = rx.recv_timeout(PREPARING_AFTER - BUSY_AFTER).ok();
@@ -500,13 +575,16 @@ pub(crate) mod tests {
         assert!(allowed::<()>(&mut ScreenRecording::Granted, &task, || Err(Error::Failed("x".into()))).is_err());
     }
 
-    /// 导入的配置里选了微信或大模型时也只在本机识别：动作传进来时就不带引擎，
-    /// 这些文件里也没有联网的代码（“翻译”“搜索”由用户点了才交给浏览器）。
     #[test]
-    fn recognition_never_uploads_whatever_engine_the_config_names() {
-        let source = [include_str!("mod.rs"), include_str!("vision.rs"), include_str!("capture.rs")].map(|s| s.split("#[cfg(test)]").next().unwrap());
-        for word in ["crate::http", "crate::llm", "core::llm", "curl", "NSURL", "TcpStream"] {
-            assert!(source.iter().all(|s| !s.contains(word)), "{word}");
+    fn only_explicit_model_recognition_sends_a_screenshot() {
+        for engine in [OcrEngine::Auto, OcrEngine::System, OcrEngine::WeChat] {
+            assert!(matches!(Operation::read(engine, None), Operation::System(None)));
+        }
+        assert!(matches!(Operation::read(OcrEngine::Llm, None), Operation::Model(None)));
+        for source in [include_str!("vision.rs"), include_str!("capture.rs")] {
+            for word in ["crate::http", "crate::llm", "core::llm", "curl", "NSURL", "TcpStream"] {
+                assert!(!source.split("#[cfg(test)]").next().unwrap().contains(word), "{word}");
+            }
         }
     }
 }

@@ -54,6 +54,8 @@ pub mod log;
 #[cfg(target_os = "macos")]
 mod menu;
 #[cfg(target_os = "macos")]
+pub mod llm;
+#[cfg(target_os = "macos")]
 mod ocr;
 #[cfg(target_os = "macos")]
 pub use ocr::supported as recognizes_text;

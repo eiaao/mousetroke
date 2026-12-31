@@ -373,17 +373,17 @@ export function categoryOfPreset(p: ActionPreset, common: boolean): PickerCatego
 type Choice = { value: string; label_key: string };
 
 /**
- * 单选参数在当前平台上的选项。识别引擎在 Mac 上只有自动和系统自带：
- * 从 Windows 带来的微信、大模型保留原值，写明实际按自动识别。
+ * 单选参数在当前平台上的选项。从 Windows 带来的微信识别保留原值，写明在 Mac 上按自动识别。
  */
 export function paramChoices(param: ActionPreset["params"][number], value: string): Choice[] {
   if (param.kind.type !== "choice") return [];
   const { choices } = param.kind;
   if (!isMac() || !choices.some((c) => c.value === "ocr_auto")) return choices;
-  const kept = value === "ocr_wechat" || value === "ocr_llm";
+  const kept = value === "ocr_wechat";
   return [
     kept ? { value, label_key: `preset.choice.${value}_on_mac` } : { value: "ocr_auto", label_key: "preset.choice.ocr_auto_mac" },
     { value: "ocr_system", label_key: "preset.choice.ocr_system_mac" },
+    { value: "ocr_llm", label_key: "preset.choice.ocr_llm" },
   ];
 }
 

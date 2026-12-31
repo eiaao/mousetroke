@@ -5,6 +5,8 @@
 //!
 //! 每个服务商的密钥分开存，并记下它属于哪个域名；换了服务商或改了地址，旧密钥不会发出去。
 
+#[cfg(any(windows, target_os = "macos"))]
+pub mod markdown;
 pub mod vendors;
 
 use crate::i18n::{keys, Lang};
