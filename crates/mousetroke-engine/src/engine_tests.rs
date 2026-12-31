@@ -2390,6 +2390,14 @@ fn disable_here_adds_disabled_app_scope_to_config_file() {
     t.up(B::Right);
     let again = Config::load(&path).unwrap();
     assert_eq!(again.scopes.iter().filter(|s| s.kind == ScopeKind::App).count(), 1);
+
+    // 从弹出菜单里选中：平台交回引擎，效果相同
+    let action = Action::Preset { id: "mousetroke.disable_here".into(), params: Default::default() };
+    assert!(is_engine_action(&action));
+    let target = Target { wid: 1, pid: 1, exe: Some(r"C:\app\menu.exe".into()), is_desktop: false, class: String::new(), keep_focus: false };
+    t.e.run_engine_action(&action, Some(target), Vars::new(), (0, 0));
+    let from_menu = Config::load(&path).unwrap();
+    assert!(from_menu.scopes.iter().any(|s| s.disabled && s.app.as_ref().is_some_and(|m| matcher::exe_matches(&m.exe, r"C:\app\menu.exe"))));
     // 提示队列是全局的：清掉，免得被后面的测试取到
     TOASTS.lock().unwrap().clear();
     std::fs::remove_file(&path).unwrap();

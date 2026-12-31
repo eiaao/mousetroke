@@ -50,6 +50,12 @@ pub fn push_toast(msg: String, duration_ms: u64) {
     }
 }
 
+/// 由引擎自己处理、不交给平台执行的动作：「显示手势列表」「在当前程序中禁用手势」。
+/// 嵌在菜单里的由平台选中后交回 [`Engine::run_engine_action`]。
+pub fn is_engine_action(action: &Action) -> bool {
+    mousetroke_core::cheatsheet::is_cheatsheet(action) || matches!(action, Action::Preset { id, .. } if id == "mousetroke.disable_here")
+}
+
 /// 动作是否就是按音量加 / 减键（不含静音）：预设、系统功能键，或只有音量键的按键序列（如 `{VOLUME_UP 2}`）。
 /// 提示要不要带音量、执行时要不要读音量都看这里（#315）。
 pub fn adjusts_volume(action: &Action) -> bool {
@@ -1877,19 +1883,24 @@ impl Engine {
     /// 跳过桌面上不适用的动作；None = 不执行。
     /// “在当前程序中禁用手势”和“显示手势列表”在这里由引擎自己处理（所有触发方式都经过这里）。
     fn prepare_action(&mut self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) -> Option<Action> {
-        if matches!(&action, Action::Preset { id, .. } if id == "mousetroke.disable_here") {
-            self.disable_here(target.as_ref());
+        if is_engine_action(&action) {
+            self.run_engine_action(&action, target, vars, pos);
             return None;
         }
         if target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
             crate::log!("桌面上跳过窗口操作、退出与结束程序");
             return None;
         }
-        if mousetroke_core::cheatsheet::is_cheatsheet(&action) {
-            self.show_cheatsheet(target, vars, pos);
-            return None;
-        }
         Some(action)
+    }
+
+    /// 执行 [`is_engine_action`] 的动作。嵌在菜单里的由平台选中后在引擎线程调用这里。
+    pub fn run_engine_action(&mut self, action: &Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
+        if mousetroke_core::cheatsheet::is_cheatsheet(action) {
+            self.show_cheatsheet(target, vars, pos);
+        } else {
+            self.disable_here(target.as_ref());
+        }
     }
 
     /// 关闭面板（暂停、配置重新载入、显示器变化时：面板上的内容和位置都可能已失效）。
@@ -1900,8 +1911,8 @@ impl Engine {
     }
 
     /// 打开「显示手势列表」面板，列出 `target` 可用的手势；选中的手势带着 `target`、`vars`、`pos` 执行。
-    /// 没有可列出的手势时提示，不打开。嵌在菜单里的由平台选中后调用这里。
-    pub fn show_cheatsheet(&mut self, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
+    /// 没有可列出的手势时提示，不打开。
+    fn show_cheatsheet(&mut self, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
         use mousetroke_core::i18n::{display_name, t};
         let t_ref = target.as_ref();
         let scopes = matcher::resolve_scopes(&self.cfg, t_ref.is_some_and(|t| t.is_desktop), t_ref.and_then(|t| t.exe.as_deref()));

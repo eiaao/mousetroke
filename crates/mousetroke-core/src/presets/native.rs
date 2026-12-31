@@ -166,7 +166,7 @@ pub enum NativeAction {
     /// 引擎打开手势列表面板（见 [`crate::cheatsheet`]、[`crate::panel`]）；
     /// 嵌在菜单里时平台选中后交回引擎打开。
     Cheatsheet,
-    /// 引擎在执行前处理（改配置），平台只会在菜单里选中它时收到，忽略即可。
+    /// 引擎改配置；嵌在菜单里时同样由平台选中后交回引擎。
     DisableHere,
     /// 显示、隐藏或切换悬浮按钮（仅 Windows）。
     Floater(FloaterOp),

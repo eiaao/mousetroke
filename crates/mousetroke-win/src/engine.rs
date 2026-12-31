@@ -281,9 +281,9 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
         crate::log!("桌面上跳过窗口操作、退出与结束程序");
         return;
     }
-    // 嵌在菜单里的「显示手势列表」：选中后交给引擎线程打开面板（直接触发的引擎已处理）
-    if mousetroke_core::cheatsheet::is_cheatsheet(&action) {
-        crate::tray::request_cheatsheet(target.map(Into::into), vars, pos);
+    // 嵌在菜单里的「显示手势列表」「在当前程序中禁用手势」：选中后交给引擎线程（直接触发的引擎已处理）
+    if mousetroke_engine::is_engine_action(&action) {
+        crate::tray::request_engine_action(action, target.map(Into::into), vars, pos);
         return;
     }
     // 只有会向目标窗口发送输入或操作窗口的动作才受 UIPI 影响；启动程序、打开网址等不提示。
