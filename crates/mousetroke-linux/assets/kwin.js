@@ -90,7 +90,7 @@ const commands = {
     },
     refocus(pid, id) {
         const w = find(id), active = workspace.activeWindow;
-        if (w && active && String(active.pid) === pid) workspace.activeWindow = w;
+        if (w && !w.minimized && active && String(active.pid) === pid) workspace.activeWindow = w;
     },
     window(operation, id) {
         const w = find(id);

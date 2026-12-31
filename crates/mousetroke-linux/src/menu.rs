@@ -232,7 +232,10 @@ impl Menu {
             return Outcome::None;
         }
         self.open(k, None);
-        self.levels[k].scroll = to;
+        let l = &mut self.levels[k];
+        l.scroll = to;
+        // 指针在留白处时不会选中新的行，滚出去的选中项不能留着给键盘用
+        l.selected = l.selected.filter(|i| (to..to + l.shown).contains(i));
         self.moved(at, now);
         Outcome::Redraw
     }
@@ -371,5 +374,9 @@ mod tests {
         m.wheel(first, 100, t);
         assert_eq!(m.cards()[0].rows.last().unwrap().label, "49");
         assert!(matches!(m.wheel(first, 1, t), Outcome::None));
+        // 指针在留白处：滚出可见范围的选中项不再响应回车
+        m.key(0x26);
+        m.wheel((first.0, 1.0), -100, t);
+        assert_eq!(picked(m.key(0x0D)), "-");
     }
 }
