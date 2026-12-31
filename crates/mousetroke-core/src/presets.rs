@@ -71,6 +71,18 @@ pub const MAC_DISABLE_SUGGESTIONS: &[(&str, &str, PresetCategory)] = &[
     ("com.epicgames.UnrealEditor", keys::PRESET_APP_UNREALEDITOR, PresetCategory::GameDev),
 ];
 
+/// KWin 报告的程序标识，逐个装上后核对过；拿不准的（如 VMware、VirtualBox 的虚拟机窗口）不列。
+pub const LINUX_DISABLE_SUGGESTIONS: &[(&str, &str, PresetCategory)] = &[
+    ("org.remmina.Remmina", keys::PRESET_APP_REMMINA, PresetCategory::Remote),
+    ("org.kde.krdc", keys::PRESET_APP_KRDC, PresetCategory::Remote),
+    ("rustdesk", keys::PRESET_APP_RUSTDESK, PresetCategory::Remote),
+    ("com.teamviewer.TeamViewer", keys::PRESET_APP_TEAMVIEWER, PresetCategory::Remote),
+    ("virt-manager", keys::PRESET_APP_VIRT_MANAGER, PresetCategory::Remote),
+    ("remote-viewer", keys::PRESET_APP_REMOTE_VIEWER, PresetCategory::Remote),
+    ("org.gnome.Boxes", keys::PRESET_APP_GNOME_BOXES, PresetCategory::Remote),
+    ("blender", keys::PRESET_APP_BLENDER, PresetCategory::Design),
+];
+
 /// 内置分组模板（#148）：新用户的默认配置带这 4 个分组；“新建分组”时作为推荐。
 pub struct GroupTemplate {
     /// 模板 id，也是默认配置里分组的作用域 id（`group-<id>`）。
@@ -115,7 +127,13 @@ pub fn group_templates_for(platform: crate::caps::Platform) -> &'static [GroupTe
 }
 
 pub fn disable_suggestions() -> &'static [(&'static str, &'static str, PresetCategory)] {
-    if cfg!(target_os = "macos") { MAC_DISABLE_SUGGESTIONS } else { DISABLE_SUGGESTIONS }
+    if cfg!(target_os = "macos") {
+        MAC_DISABLE_SUGGESTIONS
+    } else if cfg!(target_os = "linux") {
+        LINUX_DISABLE_SUGGESTIONS
+    } else {
+        DISABLE_SUGGESTIONS
+    }
 }
 
 /// 程序（exe 名或完整路径）在建议清单里时，返回它显示名的词条键（preset.app.*）。
@@ -138,13 +156,16 @@ mod tests {
         if cfg!(target_os = "macos") {
             assert_eq!(name_key("com.vmware.fusion"), Some(keys::PRESET_APP_FUSION));
             assert_eq!(name_key("ORG.BLENDERFOUNDATION.BLENDER"), Some(keys::PRESET_APP_BLENDER));
+        } else if cfg!(target_os = "linux") {
+            assert_eq!(name_key("org.kde.krdc"), Some(keys::PRESET_APP_KRDC));
+            assert_eq!(name_key("blender.exe"), None);
         } else {
             assert_eq!(name_key("C:\\Program Files\\Cinema 4D.exe"), Some(keys::PRESET_APP_CINEMA_4D));
             assert_eq!(name_key("MSTSC.EXE"), Some(keys::PRESET_APP_MSTSC));
         }
         assert_eq!(name_key("chrome.exe"), None);
         // 每个键都真实存在于词条库（不断言具体译文：当前语言是进程全局，别的测试会切换它）
-        for (_, k, cat) in DISABLE_SUGGESTIONS.iter().chain(MAC_DISABLE_SUGGESTIONS) {
+        for (_, k, cat) in DISABLE_SUGGESTIONS.iter().chain(MAC_DISABLE_SUGGESTIONS).chain(LINUX_DISABLE_SUGGESTIONS) {
             assert!(crate::i18n::try_t(k).is_some(), "缺少词条 {k}");
             assert!(crate::i18n::try_t(cat.key()).is_some(), "缺少词条 {}", cat.key());
         }

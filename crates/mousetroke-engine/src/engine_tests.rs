@@ -3357,7 +3357,9 @@ fn stalling_mid_stroke_cancels_like_escape() {
     t.drag(960, 700);
     stall(&mut t, 1900);
     assert_eq!(t.e.capture.as_ref().unwrap().state, CaptureState::Active, "没到时间不取消");
+    assert_eq!(t.e.stall_deadline(), Some(t.e.capture.as_ref().unwrap().still.0 + Duration::from_secs(2)));
     stall(&mut t, 200);
+    assert_eq!(t.e.stall_deadline(), None, "取消后不再计时");
     assert!(t.log.borrow().finishes > 0 && t.log.borrow().shown.is_none(), "轨迹和提示立即消失");
     t.drag(960, 900);
     assert_eq!(t.up(B::Right), Verdict::Swallow);

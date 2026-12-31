@@ -2,6 +2,7 @@
 #![cfg(target_os = "linux")]
 #![deny(unsafe_op_in_unsafe_fn)]
 
+pub use mousetroke_engine::curl::webdav;
 /// 供导出的 `log!` 宏引用，调用方无需直接依赖引擎 crate。
 #[doc(hidden)]
 pub use mousetroke_engine as __engine;
@@ -24,6 +25,7 @@ pub mod system;
 mod text;
 mod tray;
 mod typing;
+pub mod update;
 
 #[macro_export]
 macro_rules! log {

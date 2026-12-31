@@ -124,10 +124,14 @@ test("Linux follows the shared capability cases and hides missing features", () 
   assert.equal(platform.appIdentity("org.kde.dolphin"), "org.kde.dolphin");
   // 窗口没有路径，按路径存的规则匹配不上
   assert.equal(platform.appIdentity("/opt/tools/my-app"), "my-app");
-  // 界面文案用 Linux 版本，关于页不提供更新检查
+  // 界面文案用 Linux 版本，关于页能检查更新，但只给下载，不自动安装
   assert.match(t("ui.about.subtitle", { version: "1", status: "" }), /Linux/);
   const about = renderToStaticMarkup(createElement(About, { engine: { running: true, autostart: false, exeFound: true }, onShowGuide() {}, notify() {} }));
-  assert.doesNotMatch(about, /update-check/);
+  assert.match(about, /update-check/);
+  const update = { current: "0.2.0", latest: "0.2.1", newer: true, notes_url: "", notes: [] };
+  const status = renderToStaticMarkup(createElement(UpdateStatus, { update, busy: null, error: null, onInstall() {}, onDownload() {}, onNotes() {} }));
+  assert.ok(status.includes(t("linux.ui.update.package")));
+  assert.doesNotMatch(status, /update-install/);
 });
 
 test("macOS About retains project links and enables manual update checks", () => {

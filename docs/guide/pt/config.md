@@ -90,11 +90,13 @@ Enquanto o arquivo de configuração puder ser lido, a interface não tem um bot
 
 ## Atualizações
 
-**Preferências → Verificar atualizações automaticamente** vem ativado por padrão e consulta o GitHub uma vez por dia. Desative ali para interromper as verificações automáticas. Use **Sobre → Verificar atualizações** para uma verificação manual e **Novidades** para as notas da versão. Um item de menu de nova versão também abre o Sobre. Se não for possível acessar o GitHub, a verificação e o download passam automaticamente para o espelho `dl.mousetroke.com`, com a mesma verificação SHA-256.
+**Preferências → Verificar atualizações automaticamente** vem ativado por padrão e consulta o GitHub uma vez por dia. Desative ali para interromper as verificações automáticas. Use **Sobre → Verificar atualizações** para uma verificação manual e **Novidades** para as notas da versão. Um item de menu de nova versão também abre o Sobre. Se não for possível acessar o GitHub, a verificação passa automaticamente para o espelho `dl.mousetroke.com`. No Windows e no Mac, o download pelo aplicativo também passa para o espelho, com a mesma verificação SHA-256.
 
 No Windows, **Atualizar agora** baixa o executável, verifica o SHA-256 dele, substitui a cópia em execução e reinicia. **Abrir página de download** fica disponível para instalação manual.
 
 No Mac, **Atualizar agora** baixa o DMG, confere SHA-256, identidade do bundle, versão e o requisito de assinatura, substitui o aplicativo e reinicia. O bundle antigo vai para a Lixeira após o encerramento; falha na substituição ou na transferência do reinício o restaura. **Baixar manualmente** fica disponível se a pasta de instalação não permitir gravação ou se a atualização falhar. As atualizações dentro do aplicativo evitam outro aviso de quarentena do navegador e preservam a identidade de instalação usada pelas permissões. Um download novo pelo navegador pode precisar de **Abrir Mesmo Assim** novamente.
+
+No Linux, nada é baixado nem instalado automaticamente. Quando sai uma versão nova, aparecem uma notificação e um item no menu da bandeja. **Baixar pacote** baixa o deb no navegador; clique duas vezes nele para instalar e abra o Mousetroke de novo pelo menu de aplicativos. Aqui o SHA-256 não é conferido automaticamente; se precisar, compare com o `SHA256SUMS.txt` na página da versão.
 
 ## Desinstalar
 

@@ -90,11 +90,13 @@ Tant que le fichier de configuration est lisible, l’interface des paramètres 
 
 ## Mises à jour
 
-**Préférences → Rechercher les mises à jour automatiquement** est activé par défaut et interroge GitHub une fois par jour. Désactivez-le là pour arrêter les vérifications automatiques. Utilisez **À propos → Rechercher des mises à jour** pour une vérification manuelle et **Nouveautés** pour les notes de version. Un élément de menu de nouvelle version ouvre aussi À propos. Si GitHub est inaccessible, la vérification et le téléchargement basculent automatiquement vers le miroir `dl.mousetroke.com`, avec la même vérification SHA-256.
+**Préférences → Rechercher les mises à jour automatiquement** est activé par défaut et interroge GitHub une fois par jour. Désactivez-le là pour arrêter les vérifications automatiques. Utilisez **À propos → Rechercher des mises à jour** pour une vérification manuelle et **Nouveautés** pour les notes de version. Un élément de menu de nouvelle version ouvre aussi À propos. Si GitHub est inaccessible, la vérification bascule automatiquement vers le miroir `dl.mousetroke.com`. Sous Windows et sur Mac, le téléchargement dans l’application bascule aussi, avec la même vérification SHA-256.
 
 Sous Windows, **Mettre à jour** télécharge l’exécutable, vérifie son SHA-256, remplace la copie en cours d’exécution et redémarre. **Ouvrir la page de téléchargement** est disponible pour une installation manuelle.
 
 Sur Mac, **Mettre à jour** télécharge le DMG, vérifie le SHA-256, l’identité du bundle, la version et l’exigence de signature, remplace l’application et redémarre. L’ancien bundle va à la Corbeille après l’arrêt ; un échec de remplacement ou de passation au redémarrage le restaure. **Télécharger manuellement** est disponible si le dossier d’installation n’est pas inscriptible ou si la mise à jour échoue. Les mises à jour dans l’application évitent une nouvelle invite de quarantaine du navigateur et préservent l’identité d’installation utilisée pour les autorisations. Un nouveau téléchargement depuis le navigateur peut de nouveau exiger **Ouvrir quand même**.
+
+Sous Linux, rien n’est téléchargé ni installé automatiquement. Quand une nouvelle version sort, une notification et une entrée dans le menu de la zone de notification l’indiquent. **Télécharger le paquet** télécharge le deb dans le navigateur ; double-cliquez dessus pour l’installer, puis rouvrez Mousetroke depuis le menu des applications. Le SHA-256 n’est pas vérifié automatiquement ici ; au besoin, comparez-le avec `SHA256SUMS.txt` sur la page de la version.
 
 ## Désinstallation
 

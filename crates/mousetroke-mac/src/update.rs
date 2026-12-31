@@ -1,9 +1,9 @@
 //! 系统 curl 下载，CommonCrypto 校验，按当前签名身份原地替换并交接重启。
-mod http;
 mod install;
 mod relaunch;
 mod sha256;
 
+use mousetroke_engine::curl::update as http;
 use std::path::PathBuf;
 use std::sync::mpsc;
 

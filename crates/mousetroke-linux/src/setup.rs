@@ -64,8 +64,8 @@ fn command() -> String {
     if plain { format!("{program} setup") } else { format!("'{}' setup", program.replace('\'', "'\\''")) }
 }
 
-const NOTIFICATIONS: &str = "org.freedesktop.Notifications";
-const NOTIFICATIONS_PATH: &str = "/org/freedesktop/Notifications";
+pub(crate) const NOTIFICATIONS: &str = "org.freedesktop.Notifications";
+pub(crate) const NOTIFICATIONS_PATH: &str = "/org/freedesktop/Notifications";
 /// 正在显示的权限通知，0 = 没有。
 static SHOWN: AtomicU32 = AtomicU32::new(0);
 /// 已发出、桌面还没答复。这时不知道编号，再发就会多出一条。

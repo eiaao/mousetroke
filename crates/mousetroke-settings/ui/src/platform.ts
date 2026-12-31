@@ -11,13 +11,13 @@ export function currentPlatform(): Platform { return platform; }
 /** 不是每个平台都有的功能。组件只问 `has(...)`，不自己判断平台。 */
 export type Feature =
   | "edges" | "keyboard_steps" | "ignore_keys" | "pause_hotkey" // 触发：屏幕边角、键盘参与的手势、快捷键
-  | "tray_switch" | "updates" | "webdav" | "labs" | "strokesplus" // 应用：托盘开关、更新、同步、实验功能、导入
+  | "tray_switch" | "self_update" | "webdav" | "labs" | "strokesplus" // 应用：托盘开关、自动下载并安装更新、同步、实验功能、导入
   | "fun" | "menu" | "lua" | "elevate" | "text_method" | "brightness"; // 动作
 const MISSING: Record<Platform, readonly Feature[]> = {
   windows: [],
   macos: ["elevate", "strokesplus"],
   linux: [
-    "edges", "keyboard_steps", "ignore_keys", "pause_hotkey", "tray_switch", "updates", "webdav", "labs", "strokesplus",
+    "edges", "keyboard_steps", "ignore_keys", "pause_hotkey", "tray_switch", "self_update", "labs", "strokesplus",
     "fun", "menu", "lua", "elevate", "text_method", "brightness",
   ],
 };

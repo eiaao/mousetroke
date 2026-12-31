@@ -27,8 +27,8 @@ missing=$(ldd "$from/mousetroke" "$from/mousetroke-settings" | sed -n 's/^\s*\(\
 请先运行：sudo apt install libwebkit2gtk-4.1-0 libxkbcommon0" \
   "Missing system libraries: $missing
 Run this first: sudo apt install libwebkit2gtk-4.1-0 libxkbcommon0"
-for tool in busctl wpctl kscreen-doctor xdg-open; do
-  command -v $tool >/dev/null || say "提示：没有找到 $tool，部分动作不能使用。" "Note: $tool was not found; some actions will not work."
+for tool in busctl wpctl kscreen-doctor xdg-open curl; do
+  command -v $tool >/dev/null || say "提示：没有找到 $tool，部分功能不能使用。" "Note: $tool was not found; some features will not work."
 done
 
 mkdir -p ~/.local/bin

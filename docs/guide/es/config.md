@@ -90,11 +90,13 @@ Mientras el archivo de configuración se pueda leer, la interfaz no tiene ningú
 
 ## Actualizaciones
 
-**Preferencias → Buscar actualizaciones automáticamente** está activado de forma predeterminada y consulta GitHub una vez al día. Desactívalo ahí para detener las comprobaciones automáticas. Usa **Acerca de → Buscar actualizaciones** para una comprobación manual y **Novedades** para las notas de la versión. Un elemento de menú de nueva versión también abre Acerca de. Si no se puede acceder a GitHub, la comprobación y la descarga cambian automáticamente al mirror `dl.mousetroke.com`, con la misma verificación SHA-256.
+**Preferencias → Buscar actualizaciones automáticamente** está activado de forma predeterminada y consulta GitHub una vez al día. Desactívalo ahí para detener las comprobaciones automáticas. Usa **Acerca de → Buscar actualizaciones** para una comprobación manual y **Novedades** para las notas de la versión. Un elemento de menú de nueva versión también abre Acerca de. Si no se puede acceder a GitHub, la comprobación cambia automáticamente al mirror `dl.mousetroke.com`. En Windows y Mac, la descarga desde la aplicación también cambia, con la misma verificación SHA-256.
 
 En Windows, **Actualizar ahora** descarga el ejecutable, verifica su SHA-256, sustituye la copia en ejecución y reinicia. **Abrir página de descarga** está disponible para la instalación manual.
 
 En Mac, **Actualizar ahora** descarga el DMG, comprueba el SHA-256, la identidad del bundle, la versión y el requisito de firma, sustituye la aplicación y reinicia. El bundle antiguo va a la Papelera tras el apagado; si falla la sustitución o el relevo al reiniciar, se restaura. **Descargar manualmente** está disponible si la carpeta de instalación no permite escritura o si la actualización falla. Las actualizaciones desde la aplicación evitan otro aviso de cuarentena del navegador y conservan la identidad de instalación usada para los permisos. Una descarga nueva desde el navegador puede necesitar **Abrir igualmente** de nuevo.
+
+En Linux no se descarga ni se instala nada automáticamente. Cuando hay una versión nueva, aparecen una notificación y una entrada en el menú de la bandeja. **Descargar paquete** descarga el deb en el navegador; haz doble clic para instalarlo y vuelve a abrir Mousetroke desde el menú de aplicaciones. Aquí el SHA-256 no se comprueba automáticamente; si lo necesitas, compáralo con `SHA256SUMS.txt` en la página de la versión.
 
 ## Desinstalar
 

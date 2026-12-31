@@ -3,7 +3,7 @@ Version: @VERSION@
 Architecture: amd64
 Maintainer: Mousetroke <mousetroke@maiplan.site>
 Installed-Size: @SIZE@
-Depends: @SHLIBS@, kwin-wayland (>= 4:6.6), fontconfig, xdg-utils, acl, procps
+Depends: @SHLIBS@, kwin-wayland (>= 4:6.6), fontconfig, curl, xdg-utils, acl, procps
 Recommends: wireplumber, libkscreen-bin
 Section: utils
 Priority: optional

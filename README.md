@@ -32,7 +32,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
   translate, extract a table or solve it. Use your own provider and API key, or a local model such as
   Ollama; screenshots go straight to the service you set up, never through our servers
 - A gesture library to reuse one gesture in several apps; copy or move gestures between apps
-- Config sync over WebDAV (Windows, Mac): keep a copy of the configuration on Jianguoyun or another WebDAV server and
+- Config sync over WebDAV: keep a copy of the configuration on Jianguoyun or another WebDAV server and
   download it on another computer; the uploaded copy leaves out the account and app password
 - Show or hide the trail, the direction arrows and the gesture name separately, with a live preview
 - [Experimental features](docs/guide/en/labs.md) are off by default: keystroke overlays and a desktop pet with
@@ -158,7 +158,7 @@ Download `mousetroke_amd64.deb` from the [latest release](https://github.com/eia
 sudo apt install ./mousetroke_amd64.deb
 ```
 
-You can also double-click the file and click **Install** in Discover. To update, run the same command with the new file. To uninstall, run `sudo apt remove mousetroke`; your
+You can also double-click the file and click **Install** in Discover. Mousetroke checks for new versions daily (you can turn this off) and tells you when there is one, but never downloads or installs it by itself. To update, run the same command with the new file. To uninstall, run `sudo apt remove mousetroke`; your
 settings are kept. If you installed with the script before, uninstall that copy first: see the
 [Linux guide](crates/mousetroke-linux/README.md) (in Chinese), which also lists features and known limits.
 

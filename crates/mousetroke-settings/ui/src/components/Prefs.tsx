@@ -102,11 +102,11 @@ export function Prefs({
           onChange={onAutostart}
         />
         {has("tray_switch") && <Toggle label={t("ui.prefs.show_tray")} checked={s.show_tray} onChange={(v) => onChange((x) => ({ ...x, show_tray: v }))} />}
-        {has("updates") && <div className="update-preference">
+        <div className="update-preference">
           <Toggle label={t("ui.prefs.update_check")} help={t("ui.prefs.update_check_help")} checked={s.update_check ?? true} onChange={(v) => onChange((x) => ({ ...x, update_check: v }))} />
           {/* macOS 不发系统通知，新版本只在菜单栏菜单和设置窗口中标记 */}
           {!isMac() && <Toggle label={t("ui.prefs.update_notify")} help={t("ui.prefs.update_notify_help")} checked={s.update_notify ?? true} disabled={s.update_check === false} onChange={(v) => onChange((x) => ({ ...x, update_notify: v }))} />}
-        </div>}
+        </div>
         {has("pause_hotkey") && <div className="pref-row">
           <span className="pref-label">
             {t("ui.prefs.pause_hotkey")}

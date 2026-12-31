@@ -1,24 +1,25 @@
-//! 禁用 curl 配置和自动重定向；每一跳在连接之前验证协议、端口和主机。
-use super::{Error, Source};
-use crate::update_helpers::{redirect, response};
+//! 检查更新与下载：禁用 curl 配置和自动重定向；每一跳在连接之前验证协议、端口和主机。
+use mousetroke_core::update::{Error, Source};
 use std::io::Read;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Mutex, MutexGuard};
 
 /// 取消开关：结束正在运行的 curl，并拒绝之后的请求，直到 reset。
-pub(super) struct Cancel(Mutex<CancelState>);
+#[derive(Default)]
+pub struct Cancel(Mutex<CancelState>);
+#[derive(Default)]
 struct CancelState {
     requested: bool,
     child: Option<Child>,
 }
 impl Cancel {
-    pub(super) const fn new() -> Self {
+    pub const fn new() -> Self {
         Self(Mutex::new(CancelState { requested: false, child: None }))
     }
     fn state(&self) -> MutexGuard<'_, CancelState> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
-    pub(super) fn request(&self) {
+    pub fn request(&self) {
         let mut state = self.state();
         state.requested = true;
         if let Some(child) = &mut state.child {
@@ -26,21 +27,21 @@ impl Cancel {
             let _ = child.kill();
         }
     }
-    pub(super) fn check(&self) -> Result<(), Error> {
+    pub fn check(&self) -> Result<(), Error> {
         if self.state().requested { Err(Error::Cancelled) } else { Ok(()) }
     }
-    pub(super) fn reset(&self) {
+    pub fn reset(&self) {
         self.state().requested = false;
     }
 }
 
-pub(super) fn get(source: &Source, url: &str, api: bool, cap: usize, cancel: &Cancel) -> Result<Vec<u8>, Error> {
+pub fn get(source: &Source, url: &str, api: bool, cap: usize, cancel: &Cancel) -> Result<Vec<u8>, Error> {
     fetch(source, url, api, cap, cancel, None)
 }
 
 /// 下载安装文件：慢网不限总时长到两分钟，只在连续 30 秒几乎没有数据时放弃。
 /// `received` 收到当前这一跳已读的字节数。
-pub(super) fn download(source: &Source, url: &str, cap: usize, cancel: &Cancel, received: &dyn Fn(u64)) -> Result<Vec<u8>, Error> {
+pub fn download(source: &Source, url: &str, cap: usize, cancel: &Cancel, received: &dyn Fn(u64)) -> Result<Vec<u8>, Error> {
     fetch(source, url, false, cap, cancel, Some(received))
 }
 
@@ -148,17 +149,46 @@ fn fetch(source: &Source, url: &str, api: bool, cap: usize, cancel: &Cancel, rec
     Err(Error::Network)
 }
 
+fn redirect(source: &Source, url: &str, api: bool) -> Result<String, Error> {
+    if url.len() > 8192 || !source.allowed(url, api) {
+        return Err(Error::Network);
+    }
+    Ok(url.into())
+}
+
+/// curl 的两个尾字段从后往前拆分，DMG 中的换行不会影响状态码解析。
+fn response(data: &[u8], cap: usize) -> Result<(&[u8], u16, &str), Error> {
+    let last = data
+        .iter()
+        .rposition(|&b| b == b'\n')
+        .ok_or(Error::Network)?;
+    let status_start = data[..last]
+        .iter()
+        .rposition(|&b| b == b'\n')
+        .ok_or(Error::Network)?;
+    let status = std::str::from_utf8(&data[status_start + 1..last]).map_err(|_| Error::Network)?;
+    if status.len() != 3 || !status.bytes().all(|b| b.is_ascii_digit()) || status_start > cap {
+        return Err(Error::Network);
+    }
+    let next = std::str::from_utf8(&data[last + 1..]).map_err(|_| Error::Network)?;
+    Ok((
+        &data[..status_start],
+        status.parse().map_err(|_| Error::Network)?,
+        next,
+    ))
+}
+
 #[cfg(test)]
-pub(super) mod tests {
+mod tests {
     use super::*;
     use std::io::Write;
     use std::net::TcpListener;
     use std::time::{Duration, Instant};
 
-    pub(crate) type Reply = Box<dyn FnOnce(&mut std::net::TcpStream) + Send>;
+    type Reply = Box<dyn FnOnce(&mut std::net::TcpStream) + Send>;
 
     /// 每个连接按顺序用一个处理函数应答，返回只允许访问它的来源。
-    pub(crate) fn serve(replies: Vec<Reply>) -> Source {
+    fn serve(replies: Vec<Reply>) -> Source {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let source = Source::local(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
         std::thread::spawn(move || {
@@ -230,5 +260,63 @@ pub(super) mod tests {
         cancel.reset();
         let ok = serve(vec![Box::new(|s| s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok").unwrap())]);
         assert_eq!(get(&ok, &url(&ok), false, 100, &cancel).unwrap(), b"ok");
+    }
+
+    #[test]
+    fn each_asset_redirect_must_match_the_source_allowlist() {
+        let source = Source::production();
+        for url in [
+            "https://github.com/a",
+            "https://objects.githubusercontent.com/a",
+            "https://release-assets.githubusercontent.com/a?sig=abc",
+        ] {
+            assert!(redirect(&source, url, false).is_ok());
+            assert!(redirect(&source, url, true).is_err());
+        }
+        assert!(redirect(&source, "https://api.github.com/a", true).is_ok());
+        for url in [
+            "http://github.com/a",
+            "https://github.com.evil.test/a",
+            "https://github.com:444/a",
+            "https://user@github.com/a",
+            "https://evil.test/a",
+            "file:///tmp/a",
+            "//github.com/a",
+            "https://github.com/a\r\nX: y",
+            "https://github.com/a#fragment",
+        ] {
+            assert!(redirect(&source, url, false).is_err(), "{url}");
+        }
+        let local = Source::local("http://127.0.0.1:8770").unwrap();
+        assert!(redirect(&local, "http://127.0.0.1:8770/Mousetroke.dmg", false).is_ok());
+        for url in [
+            "http://127.0.0.1:8771/a",
+            "http://127.0.0.1:87700/a",
+            "http://localhost:8770/a",
+            "https://github.com/a",
+        ] {
+            assert!(redirect(&local, url, false).is_err());
+        }
+    }
+
+    #[test]
+    fn curl_trailer_handles_binary_newlines_and_caps_the_actual_body() {
+        assert_eq!(
+            response(b"\0\n200\n\xff\n200\n", 8).unwrap(),
+            (&b"\0\n200\n\xff"[..], 200, "")
+        );
+        assert_eq!(
+            response(b"\n302\nhttps://github.com/asset", 0).unwrap(),
+            (&b""[..], 302, "https://github.com/asset")
+        );
+        for bytes in [
+            &b"body\n200\n"[..],
+            b"\n20\n",
+            b"\nxyz\n",
+            b"\n200",
+            b"\n200\n\xff",
+        ] {
+            assert_eq!(response(bytes, 0), Err(Error::Network));
+        }
     }
 }

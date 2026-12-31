@@ -1,7 +1,7 @@
 //! WebDAV 配置同步的纯逻辑：目标地址、认证头、状态码映射。
 //!
 //! 上传/下载都只由设置界面的显式操作发起；这里不含网络实现，
-//! 平台层（Windows 的 WinHTTP、mac 的系统 curl）按 [`Method`] 发请求。
+//! 平台层（Windows 的 WinHTTP、macOS 与 Linux 的系统 curl）按 [`Method`] 发请求。
 
 use crate::i18n::keys;
 use crate::update::parse_url;

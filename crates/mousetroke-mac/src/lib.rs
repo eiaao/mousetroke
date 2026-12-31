@@ -122,6 +122,6 @@ mod first_run;
 #[cfg(target_os = "macos")]
 pub mod update;
 #[cfg(target_os = "macos")]
-pub mod webdav;
+pub use mousetroke_engine::curl::webdav;
 #[cfg(any(target_os = "macos", test))]
 mod update_helpers;

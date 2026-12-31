@@ -22,7 +22,7 @@
 - 截图（Windows）：框选或点选窗口，标注、取色，可以钉在屏幕上；画个圈就能识别文字，再复制、翻译或搜索，可用 Windows 自带或本机微信的识别引擎
 - 圈一下交给大模型（Windows）：圈出屏幕上的内容，让大模型解释、总结、翻译、提取表格或解题。用你自己的服务商和密钥，也可以用 Ollama 等本机模型；截图直接发给你设置的服务，不经过我们的服务器
 - 手势库：同一个手势可以在多个程序里共用；也可以跨程序复制或移动手势
-- 配置同步（Windows、Mac）：把配置存到坚果云等 WebDAV 服务器，在另一台电脑上下载；上传的副本不含账号和应用密码
+- 配置同步：把配置存到坚果云等 WebDAV 服务器，在另一台电脑上下载；上传的副本不含账号和应用密码
 - 轨迹、方向箭头、手势名可以分别显示或隐藏，带动态预览
 - [实验性功能](docs/guide/zh-CN/labs.md) 提供按键显示、可自由搭配外设的桌宠（Windows、Mac）和触屏用的悬浮按钮（Windows），默认关闭
 - 全屏游戏、视频、演示时默认自动暂停，可全局关闭或按程序设置；`Win+Esc` 随时暂停（Mac 为 `Control+Option+Command+P`，Linux 从托盘暂停）
@@ -60,7 +60,7 @@ Mac 卸载：从菜单栏退出，删除应用、`~/Library/Application Support/
 sudo apt install ./mousetroke_amd64.deb
 ```
 
-也可以双击文件，在 Discover 里点“安装”。更新时用新文件运行同一条命令；卸载用 `sudo apt remove mousetroke`，配置保留。以前用脚本装过的，先按 [Linux 说明](crates/mousetroke-linux/README.md)卸载旧版。功能与已知限制也在那里。
+也可以双击文件，在 Discover 里点“安装”。Mousetroke 每天检查一次新版本（可关闭），有新版本会提醒，但不会自动下载或安装。更新时用新文件运行同一条命令；卸载用 `sudo apt remove mousetroke`，配置保留。以前用脚本装过的，先按 [Linux 说明](crates/mousetroke-linux/README.md)卸载旧版。功能与已知限制也在那里。
 
 ## 从源码构建
 

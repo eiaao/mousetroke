@@ -1,7 +1,7 @@
 # 更新实现与本机回归
 
 更新协议与每日调度由 `mousetroke-core/src/update.rs` 共用；Windows 和 macOS 的网络入口
-分别位于各自的 `src/update.rs` 和 `update/http.rs`，不使用 Tauri updater。
+分别是 `mousetroke-win/src/update/http.rs`（WinHTTP）和 `mousetroke-engine/src/curl/update.rs`（系统的 curl，与 Linux 共用），不使用 Tauri updater。
 默认每天先下载 GitHub Release 的 `latest.txt` 版本标记，再顺序请求现有 Release API，
 可在偏好设置中关闭；不发送其他信息。API 是唯一依据，标记不能触发或抑制提示，
 也不能改变返回的检查结果。标记请求失败、内容无效或与 API 版本不一致只记本地日志；
@@ -21,6 +21,7 @@ API 失败仍按原有方式处理。
 系统通知失败时回退到托盘气泡。成功提交后记入 `last_notified`，同一版本不再通知。点击通知或"查看更新"
 通过 `settings --about` 启动设置；已有设置窗口时由单实例插件转交参数，发出 `show-about` 事件定位关于页；
 按钮回调由运行中的引擎处理，引擎重启后点击旧通知无效。
+Linux 通过桌面通知服务发同样的通知，按钮相同，60 秒后收起；关于页只提供 `mousetroke_amd64.deb` 的下载地址，由浏览器下载，不自动下载或安装。
 macOS 不发系统通知，只靠菜单栏菜单项和设置窗口内的标记，偏好设置中也不显示该开关。
 关于页在有待更新版本时自动检查一次以显示更新内容。
 
