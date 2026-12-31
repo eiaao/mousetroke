@@ -306,7 +306,7 @@ pub struct Engine {
     vars: Vars,
     last_pos: (i32, i32),
     label_deadline: Option<Instant>,
-    /// 本次手势的标签位置（手势开始时按所在显示器确定，之后不动）。
+    /// 本次手势的标签位置（手势开始时按所在显示器确定；显示音量时改按调音量时所在的显示器）。
     label_at: (i32, i32),
     /// 最近一次手势开始的时刻；None = 已归还工作集。
     active_at: Option<Instant>,
@@ -1570,6 +1570,9 @@ impl Engine {
         }
         let (x, y) = self.last_pos;
         let volume = matched && adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
+        if volume {
+            self.label_at = self.host.label_anchor(x, y); // 可能是从别的屏画过来的
+        }
         // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不闪
         let showing = self.live_label.is_some() || self.label_deadline.is_some();
         self.volume = volume.then(|| self.volume.flatten().filter(|_| showing));

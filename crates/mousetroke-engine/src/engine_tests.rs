@@ -25,6 +25,8 @@ struct Log {
     labels: Vec<String>,
     /// 屏幕上此刻的标签：结束轨迹（清除或淡出）会把标签一起清掉，和真实覆盖层一样。
     shown: Option<String>,
+    /// 最近一次画音量的位置。
+    volume_at: Option<(i32, i32)>,
     /// 每次传给绘制面的光晕开关。
     glows: Vec<bool>,
     /// 每次传给绘制面的渐变：起点颜色，以及画的过程中会不会换色。
@@ -78,8 +80,10 @@ impl Canvas for FakeCanvas {
         l.labels.push(text.into());
         l.shown = Some(text.into());
     }
-    fn draw_volume(&mut self, level: u8, _: i32, _: i32) {
-        self.0.borrow_mut().shown = Some(format!("{level}%"));
+    fn draw_volume(&mut self, level: u8, x: i32, y: i32) {
+        let mut l = self.0.borrow_mut();
+        l.shown = Some(format!("{level}%"));
+        l.volume_at = Some((x, y));
     }
     fn clear_label(&mut self) {
         let mut l = self.0.borrow_mut();
@@ -163,8 +167,8 @@ impl Host for FakeHost {
     fn volume_bar_hidden_at(&self, x: i32, _: i32) -> bool {
         x >= 1920 // 主屏右边是副屏
     }
-    fn label_anchor(&self, _: i32, _: i32) -> (i32, i32) {
-        (960, 864)
+    fn label_anchor(&self, x: i32, _: i32) -> (i32, i32) {
+        (if x >= 1920 { 2880 } else { 960 }, 864)
     }
     fn panel_area(&self, _: i32, _: i32) -> Area {
         Area { work: (0, 0, 1920, 1080), unit: 1., scale: 1. }
@@ -2529,6 +2533,14 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     let mut t = run(2900, false);
     t.e.show_volume(None);
     assert_eq!(shown(&t).as_deref(), Some("音量加"), "读不到音量");
+    drop(t);
+
+    // 在主屏按下，移到副屏才调：音量显示在副屏
+    let mut t = run(1915, false);
+    t.to(1922, 540);
+    t.wheel(-1);
+    t.e.show_volume(Some(46));
+    assert_eq!((shown(&t).as_deref(), t.log.borrow().volume_at), (Some("46%"), Some((2880, 864))));
     drop(t);
 
     for (x, hide, expected) in [(960, false, Some("音量加")), (2900, true, None)] {

@@ -86,6 +86,8 @@ pub struct Overlay {
     fade_frames: u8,
     // 标签（手势名）渲染的暂存资源与位置
     label_rect: Option<(i32, i32, i32, i32)>, // 本地坐标
+    /// 当前标签是音量提示时，画它的参数（音量和屏幕坐标）；标签已清掉时无意义。
+    volume_label: Option<(u8, i32, i32)>,
     /// 标签层（预乘 ARGB，按 label_rect 行优先）与其下方原有内容。
     /// 清除标签时还原下方内容，不会把轨迹擦掉一块。淡出时丢弃（整体一起淡出）。
     label_layer: Vec<u32>,
@@ -228,6 +230,7 @@ impl Overlay {
                 content_bounds: None,
                 fade_frames: 0,
                 label_rect: None,
+                volume_label: None,
                 label_layer: Vec::new(),
                 label_under: Vec::new(),
                 scratch_dc: HDC(std::ptr::null_mut()),
@@ -740,6 +743,10 @@ impl Overlay {
         if self.fade_frames > 0 {
             self.finish(); // 同 draw_label
         }
+        // 连续调时会反复要求画同一个音量：已经显示着就不重画
+        if self.label_rect.is_some() && self.volume_label == Some((level, x, y)) {
+            return;
+        }
         let screens = crate::labs::window::screens();
         let Some(screen) = screens.iter().find(|s| s.contains([x, y])) else { return };
         let Some((w, h, layer)) = crate::volume_hint::render(level, screen.scale.into(), crate::volume_hint::Theme::system()) else { return };
@@ -752,11 +759,13 @@ impl Overlay {
         self.clear_label_inner();
         // 安全：上面已确认整块都在缓冲区内
         unsafe { self.put_label(layer, (bx, by, w, h), old) };
+        self.volume_label = Some((level, x, y));
     }
 
     /// 把标签层 `layer` 合成到本地坐标 (x, y, w, h) 处并提交；`old` 是刚清掉的旧标签的范围，一起提交。
     /// 该范围必须在缓冲区内。
     unsafe fn put_label(&mut self, layer: Vec<u32>, (bx, by, bw, bh): (i32, i32, i32, i32), old: Option<(i32, i32, i32, i32)>) {
+        self.volume_label = None;
         unsafe {
             // 保存下方内容，合成上屏
             let mut under = Vec::with_capacity(layer.len());
@@ -985,6 +994,13 @@ mod tests {
             assert!((x0 + x1 + o.vx * 2 - l - r).abs() <= 1, "{level}: 居中");
             assert_eq!(y1 + o.vy, b, "{level}: 底部");
             assert_eq!((x1 - x0, y1 - y0), ((252.0 * screen.scale).round() as i32, (76.0 * screen.scale).round() as i32), "{level}: 大小");
+            let presented = o.last_present;
+            o.draw_volume(level, l + 10, t + 10);
+            assert_eq!(o.last_present, presented, "{level}: 没变就不重画");
+            o.finish();
+            assert!(o.label_rect.is_none());
+            o.draw_volume(level, l + 10, t + 10);
+            assert!(o.label_rect.is_some(), "{level}: 清掉后要重画");
         }
     }
 
