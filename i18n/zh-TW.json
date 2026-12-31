@@ -1163,6 +1163,8 @@
   "linux.preset.action.text.type.description": "可輸入文字的程式；優先直接輸入，不經過剪貼簿。",
   "linux.preset.action.desktop.launcher.name": "應用程式選單",
   "linux.ui.pattern.left_keys_help": "左鍵照常點擊和拖曳。按住左鍵時按下這裡設定的滑鼠鍵，放開左鍵執行。也可以只加一步滾輪：按下左鍵後不移動、直接滾動，每格執行一次；拖曳過就照常捲動。放開左鍵時，按下處仍會收到一次點擊。",
+  "linux.ui.update.package": "下載安裝檔",
+  "linux.ui.update.package_help": "會在瀏覽器中下載。下載後按兩下安裝，安裝時 Mousetroke 會結束，裝好後從應用程式選單重新開啟。",
   "overlay.no_selection": "沒有讀到選取的文字",
   "overlay.elevated_target": "這個視窗以管理員身份執行，Mousetroke 也需要以管理員身份執行才能控制它",
   "toast.restart_as_admin": "以管理員身份重新啟動",

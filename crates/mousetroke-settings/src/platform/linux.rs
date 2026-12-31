@@ -12,7 +12,7 @@ pub mod picker;
 
 pub use mousetroke_core::schema::default_config_path;
 pub use mousetroke_linux::system::{languages as system_langs, log_path};
-pub use mousetroke_linux::webdav;
+pub use mousetroke_linux::{update, webdav};
 
 /// 设置程序单独构建（主程序不依赖 WebKitGTK），主程序在同一文件夹。
 pub fn engine_exe() -> Option<PathBuf> {
@@ -187,15 +187,6 @@ pub mod keycapture {
     pub fn stop() {}
     pub fn next(_wait: Duration) -> Result<Option<CapturedKey>, String> {
         Err("not available".into())
-    }
-}
-
-/// 首版不检查更新，界面不显示入口。
-pub mod update {
-    pub use mousetroke_core::update::{Check, Error, RELEASES_URL};
-
-    pub fn check() -> Result<Check, Error> {
-        Err(Error::Network)
     }
 }
 

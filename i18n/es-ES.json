@@ -1163,6 +1163,8 @@
   "linux.preset.action.text.type.description": "Campos de texto; se escribe directamente siempre que es posible, sin usar el portapapeles.",
   "linux.preset.action.desktop.launcher.name": "Lanzador de aplicaciones",
   "linux.ui.pattern.left_keys_help": "El botón izquierdo sigue haciendo clic y arrastrando como siempre. Mantén pulsado el botón izquierdo, pulsa los botones del ratón definidos aquí y suéltalo para ejecutar la acción. O añade un único paso de rueda: pulsa el botón izquierdo, no muevas el ratón y gira la rueda para ejecutar la acción en cada paso; si has arrastrado, la rueda desplaza como siempre. Al soltarlo, el botón izquierdo sigue haciendo clic donde lo pulsaste.",
+  "linux.ui.update.package": "Descargar paquete",
+  "linux.ui.update.package_help": "El paquete se descarga en el navegador. Haz doble clic para instalarlo. Mousetroke se cierra durante la instalación; vuelve a abrirlo desde el menú de aplicaciones.",
   "overlay.no_selection": "No se encontró texto seleccionado",
   "overlay.elevated_target": "Esta ventana se ejecuta como administrador. Ejecuta Mousetroke también como administrador para controlarla.",
   "toast.restart_as_admin": "Reiniciar como administrador",

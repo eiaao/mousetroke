@@ -1163,6 +1163,8 @@
   "linux.preset.action.text.type.description": "Champs de texte ; saisie directe si possible, sans passer par le presse-papiers.",
   "linux.preset.action.desktop.launcher.name": "Lanceur d’applications",
   "linux.ui.pattern.left_keys_help": "Le bouton gauche clique et glisse comme d’habitude. Maintenez-le enfoncé, appuyez sur les boutons de souris définis ici, puis relâchez-le pour exécuter l’action. Ou ajoutez une seule étape de molette : appuyez sur le bouton gauche sans bouger la souris, puis tournez la molette pour exécuter l’action à chaque cran ; après un glissement, la molette défile normalement. Au relâchement, le bouton gauche clique quand même là où vous avez appuyé.",
+  "linux.ui.update.package": "Télécharger le paquet",
+  "linux.ui.update.package_help": "Le paquet se télécharge dans le navigateur. Double-cliquez dessus pour l’installer. Mousetroke se ferme pendant l’installation ; rouvrez-le depuis le menu des applications.",
   "overlay.no_selection": "Aucun texte sélectionné trouvé",
   "overlay.elevated_target": "Cette fenêtre s’exécute en tant qu’administrateur. Exécutez aussi Mousetroke en tant qu’administrateur pour la contrôler.",
   "toast.restart_as_admin": "Redémarrer en tant qu’administrateur",

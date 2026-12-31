@@ -25,6 +25,7 @@ pub mod system;
 mod text;
 mod tray;
 mod typing;
+pub mod update;
 
 #[macro_export]
 macro_rules! log {

@@ -465,9 +465,15 @@ mod tests {
 
     #[test]
     fn cancel_after_the_last_byte_still_stops_before_verification() {
-        use std::io::Write;
+        use std::io::{Read, Write};
         for cancel_at_end in [false, true] {
-            let source = http::tests::serve(vec![Box::new(|s| s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata").unwrap())]);
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let source = Source::local(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
+            std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                assert!(stream.read(&mut [0; 4096]).unwrap() > 0);
+                stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndata").unwrap();
+            });
             let release = Release {
                 latest: "999.0.0".into(),
                 notes_url: String::new(),

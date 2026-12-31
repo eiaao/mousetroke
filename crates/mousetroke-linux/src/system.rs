@@ -74,10 +74,11 @@ pub fn sibling(name: &str) -> PathBuf {
     std::env::current_exe().ok().map(|p| p.with_file_name(name)).filter(|p| p.exists()).unwrap_or_else(|| name.into())
 }
 
-/// 启动设置程序。返回 false 表示没找到。
-pub fn open_settings(config: &std::path::Path) -> bool {
+/// 启动设置程序，`about` 为 true 时打开关于页。返回 false 表示没找到。
+pub fn open_settings(config: &std::path::Path, about: bool) -> bool {
     let program = sibling("mousetroke-settings");
-    crate::launch::run(&program, [config]).map_err(|e| crate::log!("启动 {} 失败: {e}", program.display())).is_ok()
+    let about = about.then_some("--about".as_ref());
+    crate::launch::run(&program, std::iter::once(config.as_os_str()).chain(about)).map_err(|e| crate::log!("启动 {} 失败: {e}", program.display())).is_ok()
 }
 
 #[cfg(test)]

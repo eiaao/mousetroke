@@ -143,7 +143,7 @@ export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, not
         </button>
       </div>
 
-      {has("updates") && <div className="pref-group update-group" aria-busy={busy !== null}>
+      <div className="pref-group update-group" aria-busy={busy !== null}>
         <div className="pref-row">
           <span className="pref-label">{t("ui.update.version")}<small>{info?.version ?? "…"}{info?.portable && ` · ${t("ui.about.portable")}`}</small></span>
           <button type="button" className="btn small update-check" disabled={busy !== null} onClick={checkUpdate}>
@@ -152,12 +152,12 @@ export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, not
           </button>
         </div>
         <UpdateStatus update={update} busy={busy} error={error} onInstall={installUpdate}
-          onDownload={() => isMac() && !error ? downloadUpdate() : open("releases")} onNotes={() => open("releases")} onIgnore={(v) => ignoreUpdateVersion(v)} />
+          onDownload={() => (isMac() || !has("self_update")) && !error ? downloadUpdate() : open("releases")} onNotes={() => open("releases")} onIgnore={(v) => ignoreUpdateVersion(v)} />
         {progress && update && createPortal(
           <UpdateDialog version={update.latest} progress={progress} error={error} canCancel={canCancel} cancelling={cancelling} onCancel={cancelUpdate}
             onRetry={installUpdate}
             onDownload={() => open("releases")} onClose={() => setProgress(null)} />, document.body)}
-      </div>}
+      </div>
 
       <div className="pref-group about-project" role="group" aria-labelledby="about-project-title">
         <h2 id="about-project-title">{t("ui.about.project_group")}</h2>
@@ -290,7 +290,7 @@ export function About({ engine, onShowGuide, onBeforeUpdate, onUpdateDialog, not
   );
 }
 
-/** 两个平台共用更新状态和主要操作，Mac 另外保留手动下载。 */
+/** 各平台共用更新状态；Mac 另外保留手动下载，Linux 只能手动下载。 */
 export function UpdateStatus({ update, busy, error, onInstall, onDownload, onNotes, onIgnore }: {
   update: Awaited<ReturnType<typeof api.checkUpdate>> | null;
   busy: "check" | "install" | null;
@@ -314,8 +314,11 @@ export function UpdateStatus({ update, busy, error, onInstall, onDownload, onNot
         {onIgnore && <button type="button" className="btn small update-ignore" disabled={busy !== null} onClick={() => onIgnore(update.latest)}>{t("ui.update.ignore")}</button>}
         <button type="button" className="btn small update-notes" disabled={busy !== null} onClick={onNotes}>{t("ui.update.notes")}</button>
         {isMac() && <button type="button" className="btn small update-download" disabled={busy !== null} onClick={onDownload}>{t("mac.ui.update.download")}</button>}
-        <button type="button" className="btn primary update-install" disabled={busy !== null} onClick={onInstall}>{t("ui.update.install")}</button>
+        {has("self_update")
+          ? <button type="button" className="btn primary update-install" disabled={busy !== null} onClick={onInstall}>{t("ui.update.install")}</button>
+          : <button type="button" className="btn primary update-download" disabled={busy !== null} onClick={onDownload}>{t("linux.ui.update.package")}</button>}
       </div>
+      {!has("self_update") && <p className="field-help">{t("linux.ui.update.package_help")}</p>}
     </> : <p>{t("ui.update.current")}</p>)}
   </div>;
 }

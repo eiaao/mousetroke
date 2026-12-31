@@ -1222,17 +1222,17 @@ fn ignore_update(version: String, paths: State<AppPaths>) -> MsgResult<()> {
         .map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.display().to_string()), ("err", e.to_string())]))
 }
 
-/// macOS 的手动下载后备入口；安装入口仍在原生侧重新解析发布信息。
+/// 在浏览器里下载安装文件：macOS 的后备入口，Linux 的唯一入口。下载地址在原生侧重新解析。
 #[tauri::command]
 async fn download_update() -> MsgResult<()> {
-    #[cfg(target_os = "macos")]
+    #[cfg(not(windows))]
     {
         let url = tauri::async_runtime::spawn_blocking(platform::update::download).await
             .map_err(|_| Msg::new(keys::UPDATE_ERROR_NETWORK, &[]))?
             .map_err(|e| Msg::new(e.key(), &[]))?;
         platform::open_url(&url)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
     Err(Msg::new(keys::UPDATE_ERROR_NETWORK, &[]))
 }
 

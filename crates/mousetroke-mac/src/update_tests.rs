@@ -1,5 +1,5 @@
 use super::*;
-use mousetroke_core::update::{checksum_for, select_release_for};
+use mousetroke_core::update::{checksum_for, select_release_for, Source};
 
 #[test]
 fn bundle_root_requires_exact_executable_layout() {
@@ -104,64 +104,6 @@ fn every_architecture_is_listed_from_the_codesign_description() {
     assert_eq!(architectures(&format("universal (x86_64 arm64)")), Ok(vec!["x86_64", "arm64"]));
     assert_eq!(architectures(&format("thin (arm64)")), Ok(vec!["arm64"]));
     assert_eq!(architectures("Format=bundle"), Err(Error::Signature));
-}
-
-#[test]
-fn each_asset_redirect_must_match_the_source_allowlist() {
-    let source = Source::production();
-    for url in [
-        "https://github.com/a",
-        "https://objects.githubusercontent.com/a",
-        "https://release-assets.githubusercontent.com/a?sig=abc",
-    ] {
-        assert!(redirect(&source, url, false).is_ok());
-        assert!(redirect(&source, url, true).is_err());
-    }
-    assert!(redirect(&source, "https://api.github.com/a", true).is_ok());
-    for url in [
-        "http://github.com/a",
-        "https://github.com.evil.test/a",
-        "https://github.com:444/a",
-        "https://user@github.com/a",
-        "https://evil.test/a",
-        "file:///tmp/a",
-        "//github.com/a",
-        "https://github.com/a\r\nX: y",
-        "https://github.com/a#fragment",
-    ] {
-        assert!(redirect(&source, url, false).is_err(), "{url}");
-    }
-    let local = Source::local("http://127.0.0.1:8770").unwrap();
-    assert!(redirect(&local, "http://127.0.0.1:8770/Mousetroke.dmg", false).is_ok());
-    for url in [
-        "http://127.0.0.1:8771/a",
-        "http://127.0.0.1:87700/a",
-        "http://localhost:8770/a",
-        "https://github.com/a",
-    ] {
-        assert!(redirect(&local, url, false).is_err());
-    }
-}
-
-#[test]
-fn curl_trailer_handles_binary_newlines_and_caps_the_actual_body() {
-    assert_eq!(
-        response(b"\0\n200\n\xff\n200\n", 8).unwrap(),
-        (&b"\0\n200\n\xff"[..], 200, "")
-    );
-    assert_eq!(
-        response(b"\n302\nhttps://github.com/asset", 0).unwrap(),
-        (&b""[..], 302, "https://github.com/asset")
-    );
-    for bytes in [
-        &b"body\n200\n"[..],
-        b"\n20\n",
-        b"\nxyz\n",
-        b"\n200",
-        b"\n200\n\xff",
-    ] {
-        assert_eq!(response(bytes, 0), Err(Error::Network));
-    }
 }
 
 #[test]

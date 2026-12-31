@@ -21,7 +21,7 @@ use crate::overlay::{Handle, Overlay};
 use crate::session::{Guarded, Port, Session};
 use crate::text::{self, Mask};
 use crate::tray::{self, State};
-use crate::{log, presence, setup, system};
+use crate::{log, presence, setup, system, update};
 
 /// 标签中心在工作区高度的位置，与 Windows 相同。
 const LABEL_Y: f64 = 0.8;
@@ -227,7 +227,9 @@ struct App {
     next_config: Instant,
     /// 设置程序上报的录制画布。
     canvas: Option<[f64; 6]>,
-    tray: Sender<State>,
+    tray: Sender<(State, Option<String>)>,
+    /// 托盘菜单里提示的新版本。
+    update: Option<String>,
     needs_permission: bool,
     /// 紧急释放或守护放弃之后，要用户恢复。
     released: bool,
@@ -287,6 +289,8 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
     if problem.is_some() {
         push_toast(t(keys::TRAY_RELOAD_FAILED).into(), 3000);
     }
+    let settings = &engine.config().settings;
+    update::start_automatic(config_path.clone(), settings.update_check, settings.update_notify);
     let needs_permission = setup::missing();
     let to_main = mailbox.clone();
     let state = if needs_permission { State::NeedsPermission } else { State::Running };
@@ -314,6 +318,7 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         next_config: now + CONFIG_TICK,
         canvas: None,
         tray,
+        update: None,
         needs_permission,
         released: false,
         ready: false,
@@ -377,6 +382,7 @@ impl App {
         if now >= self.next_config {
             self.next_config = now + CONFIG_TICK;
             self.poll_config();
+            self.poll_update();
         }
         if self.read_handedness_at.take_if(|at| now >= *at).is_some() {
             let (bridge, mailbox) = (self.bridge.clone(), self.mailbox.clone());
@@ -401,6 +407,8 @@ impl App {
                 log!("配置已更新: scopes={scopes}, bindings={bindings}");
                 self.update_watch();
                 self.update_tray(); // 界面语言可能变了
+                let settings = &self.engine.config().settings;
+                update::set_automatic(settings.update_check, settings.update_notify);
                 if !quiet {
                     self.toast(t(keys::TOAST_CONFIG_UPDATED), 1200);
                 }
@@ -410,6 +418,19 @@ impl App {
                 self.toast(t(keys::TRAY_RELOAD_FAILED), 3000);
             }
             None => {}
+        }
+    }
+
+    /// 更新线程的结果：发通知、更新托盘菜单。
+    fn poll_update(&mut self) {
+        if let Some((version, ack)) = update::take_notice() {
+            let mailbox = self.mailbox.clone();
+            update::notify(self.config_path.clone(), version, ack, move || mailbox.send(Message::Command("Update")));
+        }
+        let pending = update::pending();
+        if pending != self.update {
+            self.update = pending;
+            self.update_tray();
         }
     }
 
@@ -438,11 +459,12 @@ impl App {
     }
 
     fn update_tray(&self) {
-        let _ = self.tray.send(match (self.needs_permission, self.released || self.engine.is_paused()) {
+        let state = match (self.needs_permission, self.released || self.engine.is_paused()) {
             (true, _) => State::NeedsPermission,
             (_, true) => State::Paused,
             _ => State::Running,
-        });
+        };
+        let _ = self.tray.send((state, self.update.clone()));
     }
 
     /// 让会话处理一件事，再把引擎要求补发的键交给守护。
@@ -557,11 +579,13 @@ impl App {
                 self.update_watch();
                 self.update_tray();
             }
-            Request::Settings => {
-                if !system::open_settings(&self.config_path) {
-                    self.toast(t(keys::OVERLAY_SETTINGS_MISSING), 4000);
-                }
-            }
+            Request::Settings => self.open_settings(false),
+        }
+    }
+
+    fn open_settings(&mut self, about: bool) {
+        if !system::open_settings(&self.config_path, about) {
+            self.toast(t(keys::OVERLAY_SETTINGS_MISSING), 4000);
         }
     }
 
@@ -622,7 +646,8 @@ impl App {
                 self.update_tray();
             }
             "Pause" => self.request(Request::TogglePause),
-            "Settings" => self.request(Request::Settings),
+            "Settings" => self.open_settings(false),
+            "Update" => self.open_settings(true),
             "Permission" => setup::notify(),
             "Canvas" => self.canvas = parse_canvas(argument),
             "Quit" => self.quit = true,

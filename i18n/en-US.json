@@ -1163,6 +1163,8 @@
   "linux.preset.action.text.type.description": "Text fields in apps; typed directly where possible, without using the clipboard.",
   "linux.preset.action.desktop.launcher.name": "Application launcher",
   "linux.ui.pattern.left_keys_help": "Left-click and drag work as usual. Hold the left button, press the mouse buttons set here, then release it to run the action. Or add a single wheel step: press the left button, keep the mouse still and scroll to run it once per notch; after a drag, the wheel scrolls as usual. The left button still clicks where you pressed it when released.",
+  "linux.ui.update.package": "Download package",
+  "linux.ui.update.package_help": "The package downloads in your browser. Double-click it to install. Mousetroke quits during installation; open it again from the application menu.",
   "overlay.no_selection": "No selected text found",
   "overlay.elevated_target": "This window runs as administrator. Run Mousetroke as administrator too to control it.",
   "toast.restart_as_admin": "Restart as administrator",

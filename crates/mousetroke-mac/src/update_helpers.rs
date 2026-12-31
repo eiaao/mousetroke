@@ -1,5 +1,5 @@
 //! 不依赖 Apple API 的更新协议、路径与替换事务，可在 Windows 回归。
-use mousetroke_core::update::{Error, Source};
+use mousetroke_core::update::Error;
 use std::path::{Component, Path, PathBuf};
 
 pub(crate) const BUNDLE_ID: &str = "io.github.eiaao.mousetroke";
@@ -141,35 +141,6 @@ pub(crate) fn architectures(output: &str) -> Result<Vec<&str>, Error> {
         .and_then(|(_, list)| list.strip_suffix(')'))
         .map(|list| list.split_whitespace().collect())
         .ok_or(Error::Signature)
-}
-
-pub(crate) fn redirect(source: &Source, url: &str, api: bool) -> Result<String, Error> {
-    if url.len() > 8192 || !source.allowed(url, api) {
-        return Err(Error::Network);
-    }
-    Ok(url.into())
-}
-
-/// curl 的两个尾字段从后往前拆分，DMG 中的换行不会影响状态码解析。
-pub(crate) fn response(data: &[u8], cap: usize) -> Result<(&[u8], u16, &str), Error> {
-    let last = data
-        .iter()
-        .rposition(|&b| b == b'\n')
-        .ok_or(Error::Network)?;
-    let status_start = data[..last]
-        .iter()
-        .rposition(|&b| b == b'\n')
-        .ok_or(Error::Network)?;
-    let status = std::str::from_utf8(&data[status_start + 1..last]).map_err(|_| Error::Network)?;
-    if status.len() != 3 || !status.bytes().all(|b| b.is_ascii_digit()) || status_start > cap {
-        return Err(Error::Network);
-    }
-    let next = std::str::from_utf8(&data[last + 1..]).map_err(|_| Error::Network)?;
-    Ok((
-        &data[..status_start],
-        status.parse().map_err(|_| Error::Network)?,
-        next,
-    ))
 }
 
 #[cfg(test)]

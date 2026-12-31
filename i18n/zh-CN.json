@@ -1163,6 +1163,8 @@
   "linux.preset.action.text.type.description": "可输入文字的程序；优先直接输入，不经过剪贴板。",
   "linux.preset.action.desktop.launcher.name": "应用程序菜单",
   "linux.ui.pattern.left_keys_help": "左键照常点击和拖动。按住左键时按下这里设置的鼠标键，松开左键执行。也可以只加一步滚轮：按下左键后不移动、直接滚动，每格执行一次；拖动过就照常滚动。松开左键时，按下处仍会收到一次点击。",
+  "linux.ui.update.package": "下载安装包",
+  "linux.ui.update.package_help": "会在浏览器里下载。下载后双击安装，安装时 Mousetroke 会退出，装好后从应用程序菜单重新打开。",
   "overlay.no_selection": "没有读到选中的文字",
   "overlay.elevated_target": "这个窗口以管理员身份运行，Mousetroke 也需要以管理员身份运行才能控制它",
   "toast.restart_as_admin": "以管理员身份重启",

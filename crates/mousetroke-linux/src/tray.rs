@@ -3,7 +3,7 @@ use std::sync::mpsc::{channel, Sender};
 
 use ksni::blocking::TrayMethods;
 use ksni::menu::{MenuItem, StandardItem};
-use mousetroke_core::i18n::{keys, t};
+use mousetroke_core::i18n::{keys, t, tf};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum State {
@@ -15,6 +15,8 @@ pub enum State {
 
 struct Icon {
     state: State,
+    /// 有新版本时为它的版本号。
+    update: Option<String>,
     command: Box<dyn Fn(&'static str) + Send>,
 }
 
@@ -36,29 +38,32 @@ impl ksni::Tray for Icon {
         (self.command)(if self.state == State::NeedsPermission { "Permission" } else { "Settings" });
     }
     fn menu(&self) -> Vec<MenuItem<Self>> {
-        let item = |key: &'static str, command: &'static str| -> MenuItem<Self> {
-            StandardItem { label: t(key).into(), activate: Box::new(move |tray: &mut Self| (tray.command)(command)), ..Default::default() }.into()
+        let entry = |label: String, command: &'static str| -> MenuItem<Self> {
+            StandardItem { label, activate: Box::new(move |tray: &mut Self| (tray.command)(command)), ..Default::default() }.into()
         };
+        let item = |key: &'static str, command| entry(t(key).into(), command);
         let first = match self.state {
             State::Running => item(keys::TRAY_MENU_PAUSE, "Pause"),
             State::Paused => item(keys::TRAY_MENU_RESUME, "Resume"),
             State::NeedsPermission => item(keys::LINUX_PERMISSION_MENU, "Permission"),
         };
-        vec![first, item(keys::TRAY_MENU_SETTINGS, "Settings"), MenuItem::Separator, item(keys::TRAY_MENU_QUIT, "Quit")]
+        let update = self.update.as_ref().map(|version| entry(tf(keys::UPDATE_AVAILABLE, &[("version", version)]), "Update"));
+        let rest = [first, item(keys::TRAY_MENU_SETTINGS, "Settings"), MenuItem::Separator, item(keys::TRAY_MENU_QUIT, "Quit")];
+        update.into_iter().flat_map(|u| [u, MenuItem::Separator]).chain(rest).collect()
     }
 }
 
-/// 显示托盘图标；菜单命令交给 `command`。之后把状态发给返回的通道（语言变了也要再发一次）。
-pub fn spawn(state: State, command: impl Fn(&'static str) + Send + 'static) -> std::io::Result<Sender<State>> {
+/// 显示托盘图标；菜单命令交给 `command`。之后把状态和新版本号发给返回的通道（语言变了也要再发一次）。
+pub fn spawn(state: State, command: impl Fn(&'static str) + Send + 'static) -> std::io::Result<Sender<(State, Option<String>)>> {
     let (sender, states) = channel();
     std::thread::Builder::new().name("tray".into()).spawn(move || {
         // 开机自启时可能比面板先启动：等它出现
-        let icon = match (Icon { state, command: Box::new(command) }).assume_sni_available(true).spawn() {
+        let icon = match (Icon { state, update: None, command: Box::new(command) }).assume_sni_available(true).spawn() {
             Ok(icon) => icon,
             Err(e) => return crate::log!("无法显示托盘图标: {e}"),
         };
-        for state in states {
-            icon.update(|tray| tray.state = state);
+        for (state, update) in states {
+            icon.update(|tray| (tray.state, tray.update) = (state, update));
         }
     })?;
     Ok(sender)
