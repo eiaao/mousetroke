@@ -38,6 +38,7 @@ pub struct Job {
 /// 需要主循环做的动作。
 pub enum Request {
     Script(crate::lua::Ticket, Box<Request>),
+    Capture(NativeAction, Vars, (i32, i32)),
     TogglePause,
     SetPaused(bool),
     Settings,
@@ -110,6 +111,10 @@ impl Runner {
             return;
         }
         let (name, result) = match action {
+            PreparedAction::Native(action @ (NativeAction::Ocr { .. } | NativeAction::Ask { .. })) => {
+                request(Request::Capture(action, job.vars, job.pos));
+                return;
+            }
             PreparedAction::Native(action) => (action.id(), self.native(action, job.target, layout, request)),
             PreparedAction::Advanced(action) => self.advanced(Job { action, ..job }, layout, request),
         };

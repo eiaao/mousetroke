@@ -14,6 +14,8 @@ macro_rules! plasma {
 pub(super) fn implementation(id: &str) -> Implementation {
     use Expansion::{App, Keys, Launch, Native, OpenPath, Search, SelectedUrl, Shell, SystemKey, Translate, Website, Window};
     Implementation::Implemented(match id {
+        "capture.ocr" => Native(NativePreset::Ocr),
+        "capture.llm" => Native(NativePreset::Ask),
         "browser.back" => Keys("%{LEFT}"),
         "browser.forward" => Keys("%{RIGHT}"),
         "browser.reload" => Keys("{F5}"),

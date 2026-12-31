@@ -10,6 +10,10 @@ Select or create a gesture, then click **Choose action** under **Action**. Searc
 
 Existing actions show **Change**. Presets that map to an editable advanced action also offer **Convert to advanced action**; native presets explain why conversion is unavailable. **Send a shortcut…** at the top of the picker records a key combination on the spot; the **Advanced** category opens commands, Lua and menus. The editors below remain available, including through **Change action type**.
 
+**Linux · Screenshot to text / Screenshot to AI model** — Circle a region or drag a rectangle to copy text or show it in a panel. Only model actions send the selection to your configured service. KDE Wallet stores the key. Packages for screenshots and local recognition
+
+`sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng`
+
 ## Send keys
 
 To create this action, click **Send a shortcut…** at the top of the picker, record or type a combination, then click **Use this action**; edit it here afterwards. Enter a [key sequence](key-sequences.md), or click **Record**, press the shortcut and click **Done**. For example, `^c` copies on Windows; `#c` copies on Mac. **Syntax help** opens the syntax guide.

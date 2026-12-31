@@ -10,6 +10,10 @@ Sélectionnez ou créez un geste, puis cliquez sur **Choisir une action** sous *
 
 Les actions existantes affichent **Remplacer**. Les actions prédéfinies qui correspondent à une action avancée modifiable proposent aussi **Convertir en action avancée** ; les actions natives expliquent pourquoi la conversion est indisponible. **Envoyer un raccourci…**, en haut du sélecteur, enregistre une combinaison de touches sur place ; la catégorie **Avancées** ouvre les commandes, Lua et les menus. Les éditeurs ci-dessous restent accessibles, y compris par **Changer le type d'action**.
 
+**Linux · Capturer et reconnaître le texte / Capturer et envoyer à l’IA** — Entourez une zone ou tracez un rectangle pour copier le texte ou l’afficher dans un panneau. Seules les actions avec un modèle envoient la sélection au service configuré. Le portefeuille KDE conserve la clé. Paquets pour les captures et la reconnaissance locale
+
+`sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra`
+
 ## Envoyer des touches
 
 Pour créer cette action, cliquez sur **Envoyer un raccourci…** en haut du sélecteur, enregistrez ou saisissez une combinaison, puis cliquez sur **Utiliser cette action** ; modifiez-la ensuite ici. Saisissez une [séquence de touches](key-sequences.md), ou cliquez sur **Enregistrer**, appuyez sur le raccourci puis cliquez sur **Terminé**. Par exemple, `^c` copie sous Windows ; `#c` copie sur Mac. **Aide sur la syntaxe** ouvre le guide de syntaxe.

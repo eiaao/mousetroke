@@ -10,6 +10,10 @@ Wählen oder erstellen Sie eine Geste und klicken Sie unter **Aktion** auf **Akt
 
 Vorhandene Aktionen zeigen **Ersetzen**. Voreinstellungen, die sich als bearbeitbare erweiterte Aktion darstellen lassen, bieten außerdem **In erweiterte Aktion umwandeln**; native Voreinstellungen erklären, warum die Umwandlung nicht verfügbar ist. **Tastenkürzel senden…** oben in der Auswahl nimmt eine Tastenkombination direkt auf; die Kategorie **Erweitert** öffnet Befehle, Lua und Menüs. Die folgenden Editoren bleiben verfügbar, auch über **Aktionstyp ändern**.
 
+**Linux · Screenshot mit Texterkennung / Screenshot an KI-Modell** — Kreise einen Bereich ein oder ziehe ein Rechteck auf, um Text zu kopieren oder anzuzeigen. Nur Modellaktionen senden die Auswahl an den eingerichteten Dienst. Die KDE-Brieftasche speichert den Schlüssel. Pakete für Bildschirmfotos und lokale Erkennung
+
+`sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng tesseract-ocr-deu`
+
 ## Tasten senden
 
 Um diese Aktion anzulegen, klicken Sie oben in der Auswahl auf **Tastenkürzel senden…**, nehmen eine Kombination auf oder tippen sie ein und klicken auf **Diese Aktion verwenden**; danach bearbeiten Sie sie hier. Geben Sie eine [Tastenfolge](key-sequences.md) ein, oder klicken Sie auf **Aufnehmen**, drücken Sie das Kürzel und klicken Sie auf **Fertig**. Zum Beispiel kopiert `^c` unter Windows und `#c` auf dem Mac. **Syntaxhilfe** öffnet die Syntaxanleitung.

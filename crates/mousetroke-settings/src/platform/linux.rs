@@ -12,7 +12,7 @@ pub mod picker;
 
 pub use mousetroke_core::schema::default_config_path;
 pub use mousetroke_linux::system::{languages as system_langs, log_path};
-pub use mousetroke_linux::{update, webdav};
+pub use mousetroke_linux::{llm, update, webdav};
 
 /// 设置程序单独构建（主程序不依赖 WebKitGTK），主程序在同一文件夹。
 pub fn engine_exe() -> Option<PathBuf> {
@@ -188,13 +188,4 @@ pub mod keycapture {
     pub fn next(_wait: Duration) -> Result<Option<CapturedKey>, String> {
         Err("not available".into())
     }
-}
-
-/// 大模型识别文字只在 Windows 上有，界面不显示这一项。
-pub mod llm {
-    use mousetroke_core::llm::{vendors::Model, Error, Store};
-    pub fn load() -> Store { Store::default() }
-    pub fn save(_: &Store) -> Result<(), String> { Err("This feature is Windows-only".into()) }
-    pub fn test(_: &Store) -> Result<bool, Error> { Err(Error::NotSet) }
-    pub fn models(_: &Store) -> Result<Vec<Model>, Error> { Err(Error::NotSet) }
 }

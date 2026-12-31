@@ -10,6 +10,10 @@ Selecciona o crea un gesto y haz clic en **Elegir acción** dentro de **Acción*
 
 Las acciones existentes muestran **Cambiar**. Las acciones predefinidas que se pueden representar como una acción avanzada editable también ofrecen **Convertir en acción avanzada**; las nativas explican por qué no se pueden convertir. **Enviar un atajo…**, arriba del selector, graba una combinación de teclas en el momento; la categoría **Avanzadas** abre los comandos, Lua y los menús. Los editores siguientes siguen disponibles, también desde **Cambiar tipo de acción**.
 
+**Linux · Capturar y reconocer texto / Capturar y enviar a la IA** — Rodea una zona o arrastra un rectángulo para copiar el texto o verlo en un panel. Solo las acciones con modelo envían la selección al servicio configurado. La cartera de KDE guarda la clave. Paquetes para capturas y reconocimiento local
+
+`sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng tesseract-ocr-spa`
+
 ## Enviar teclas
 
 Para crear esta acción, haz clic en **Enviar un atajo…** arriba del selector, graba o escribe una combinación y haz clic en **Usar esta acción**; después edítala aquí. Introduce una [secuencia de teclas](key-sequences.md), o haz clic en **Grabar**, pulsa el atajo y haz clic en **Hecho**. Por ejemplo, `^c` copia en Windows; `#c` copia en Mac. **Ayuda de sintaxis** abre la guía de sintaxis.

@@ -10,6 +10,10 @@ Seleziona o crea un gesto, poi clicca **Scegli azione** sotto **Azione**. Cerca 
 
 Le azioni esistenti mostrano **Cambia**. Le azioni predefinite che corrispondono a un’azione avanzata modificabile offrono anche **Converti in azione avanzata**; quelle native spiegano perché la conversione non è disponibile. **Invia una scorciatoia…**, in cima al selettore, registra subito una combinazione di tasti; la categoria **Avanzate** apre comandi, Lua e menu. Gli editor seguenti restano disponibili, anche da **Cambia tipo di azione**.
 
+**Linux · Cattura e riconosci testo / Cattura e invia all’IA** — Cerchia un’area o traccia un rettangolo per copiare il testo o mostrarlo in un pannello. Solo le azioni con un modello inviano la selezione al servizio configurato. Il portafogli di KDE conserva la chiave. Pacchetti per le schermate e il riconoscimento locale
+
+`sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng tesseract-ocr-ita`
+
 ## Inviare tasti
 
 Per creare questa azione clicca **Invia una scorciatoia…** in cima al selettore, registra o digita una combinazione e clicca **Usa questa azione**; poi modificala qui. Inserisci una [sequenza di tasti](key-sequences.md), oppure clicca **Registra**, premi la scorciatoia e clicca **Fatto**. Per esempio, `^c` copia su Windows; `#c` copia su Mac. **Guida alla sintassi** apre la guida dedicata alla sintassi.

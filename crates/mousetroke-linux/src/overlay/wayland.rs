@@ -210,8 +210,21 @@ impl Display {
 
     /// 显示或更新浮层；换了屏幕时重建窗口。
     pub fn show_popup(&mut self, screen: &Screen, cards: Vec<Card>) {
+        self.cards(screen, cards, KeyboardInteractivity::OnDemand);
+    }
+
+    // 圈选窗口单独连接，不画轨迹；打开后 Esc 立即可用。
+    pub fn capture(&mut self, screen: &Screen, cards: Vec<Card>) {
+        self.cards(screen, cards, KeyboardInteractivity::Exclusive);
+    }
+
+    pub fn step(&mut self, readable: bool, screen: &Screen) -> io::Result<()> {
+        self.pump(readable, &Scene::default(), std::slice::from_ref(screen))
+    }
+
+    fn cards(&mut self, screen: &Screen, cards: Vec<Card>, keyboard: KeyboardInteractivity) {
         if self.globals.popup.as_ref().is_none_or(|p| p.surface.screen != screen.name) {
-            let surface = self.create_surface(screen, KeyboardInteractivity::OnDemand);
+            let surface = self.create_surface(screen, keyboard);
             self.globals.popup = surface.map(|surface| Popup { surface, origin: (screen.x, screen.y), cards: Vec::new(), focused: false });
         }
         let (handle, globals) = (self.queue.handle(), &mut self.globals);

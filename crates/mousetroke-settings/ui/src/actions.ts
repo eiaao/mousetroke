@@ -378,7 +378,13 @@ type Choice = { value: string; label_key: string };
 export function paramChoices(param: ActionPreset["params"][number], value: string): Choice[] {
   if (param.kind.type !== "choice") return [];
   const { choices } = param.kind;
-  if (!isMac() || !choices.some((c) => c.value === "ocr_auto")) return choices;
+  if (!choices.some((c) => c.value === "ocr_auto")) return choices;
+  if (currentPlatform() === "linux") return [
+    { value: value === "ocr_wechat" ? value : "ocr_auto", label_key: "preset.choice.ocr_auto_linux" },
+    { value: "ocr_system", label_key: "preset.choice.ocr_system_linux" },
+    { value: "ocr_llm", label_key: "preset.choice.ocr_llm" },
+  ];
+  if (!isMac()) return choices;
   const kept = value === "ocr_wechat";
   return [
     kept ? { value, label_key: `preset.choice.${value}_on_mac` } : { value: "ocr_auto", label_key: "preset.choice.ocr_auto_mac" },
