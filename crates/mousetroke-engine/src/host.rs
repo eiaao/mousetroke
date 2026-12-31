@@ -50,6 +50,8 @@ pub trait Canvas {
     /// 同一位置已经显示着同样的音量时不必重画。彩蛋会给出 0..=100 以外的值（-100..=200）。
     /// 只有 [`Host::volume_bar_hidden_at`] 会返回 true 的平台用得到。
     fn draw_volume(&mut self, _level: i32, _x: i32, _y: i32) {}
+    /// 音量彩蛋走满（刚画完 200 或 -100）：提示就地烧毁或摔碎，轨迹一并清掉。动画自行播放，不得等待。
+    fn end_volume(&mut self) {}
     /// 清除标签；输入回调或计时器调用。
     fn clear_label(&mut self);
     /// 返回缓存的虚拟屏矩形 (x, y, w, h)；输入回调内频繁查询。

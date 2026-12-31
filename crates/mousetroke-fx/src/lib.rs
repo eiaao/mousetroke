@@ -12,6 +12,7 @@ mod hearts;
 mod meteors;
 mod money;
 mod snow;
+pub mod volume;
 
 pub use canvas::Canvas;
 

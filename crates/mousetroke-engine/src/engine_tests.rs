@@ -27,6 +27,8 @@ struct Log {
     shown: Option<String>,
     /// 最近一次画音量的位置。
     volume_at: Option<(i32, i32)>,
+    /// 音量彩蛋的动画放了几次、放的是哪个数字。
+    eggs: Vec<String>,
     /// 每次传给绘制面的光晕开关。
     glows: Vec<bool>,
     /// 每次传给绘制面的渐变：起点颜色，以及画的过程中会不会换色。
@@ -84,6 +86,11 @@ impl Canvas for FakeCanvas {
         let mut l = self.0.borrow_mut();
         l.shown = Some(format!("{level}%"));
         l.volume_at = Some((x, y));
+    }
+    fn end_volume(&mut self) {
+        let mut l = self.0.borrow_mut();
+        let last = l.shown.take().unwrap();
+        l.eggs.push(last);
     }
     fn clear_label(&mut self) {
         let mut l = self.0.borrow_mut();
@@ -1488,7 +1495,7 @@ fn edge_button_repeats_without_leaving_edge() {
     t.down(B::Right);
     t.up(B::Right);
     assert_eq!(t.replays(), [(B::Right, true)]);
-    assert_eq!(t.executed().len(), 4);
+    assert_eq!(t.log.borrow().actions.len(), 4);
 }
 
 #[test]
@@ -2535,11 +2542,11 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     assert_eq!(shown(&t).as_deref(), Some("音量加"), "读不到音量");
     drop(t);
 
-    // 彩蛋：到头后继续调，数字往 200 / -100 走（音量加每次 4，音量减每次 2），走满各放一次特效
-    use mousetroke_core::presets::native::FunEffect;
-    for (limit, d, step, full, effect) in [(100, -1, 4, 200, FunEffect::Crack), (0, 1, -2, -100, FunEffect::BlackHole)] {
+    // 彩蛋：到头后继续调，数字往 200 / -100 走（音量加每次 4，音量减每次 2），走满放动画并结束手势
+    for (limit, d, step, full) in [(100, -1, 4, "200%"), (0, 1, -2, "-100%")] {
         let mut t = run(2900, false);
         let is = |t: &T, v: i32, why: &str| assert_eq!(shown(t), Some(format!("{v}%")), "{limit}: {why}");
+        let fill = |t: &mut T| (0..60).for_each(|_| assert_eq!(t.wheel(d), Verdict::Swallow));
         t.e.show_volume(Some(50));
         t.wheel(d);
         t.wheel(d);
@@ -2555,31 +2562,52 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
         t.wheel(d);
         is(&t, limit, "反方向之后还没读到新音量，不算到头");
         t.e.show_volume(Some(limit as u8));
-        for _ in 0..60 {
-            t.wheel(d);
-        }
-        is(&t, full, "走满就停");
-        t.e.volume.as_mut().unwrap().fired = Some(Instant::now() - VOLUME_EGG_HOLD);
-        t.e.toast_tick();
-        is(&t, limit, "放完回到真实音量");
+        let before = t.log.borrow().actions.len();
+        fill(&mut t);
+        assert_eq!(t.log.borrow().actions.len() - before, (100 / step.unsigned_abs()) as usize, "走满后的滚轮吞掉、不再调音量");
+        assert_eq!(t.log.borrow().eggs, [full], "只放一次");
+        t.e.show_volume(Some(limit as u8));
+        assert_eq!(shown(&t), None, "晚到的读数不会让提示又出现");
+        assert_eq!(t.up(B::Right), Verdict::Swallow);
+        assert!(t.replays().is_empty(), "松开不弹右键菜单");
+        t.down(B::Right);
         t.wheel(d);
-        is(&t, limit, "提示消失前不再累计");
-        assert_eq!(t.log.borrow().effects, [(effect, 2900, 540)], "只放一次");
+        assert_eq!(shown(&t), None, "松开后重新开始，先读真实音量");
+        t.e.show_volume(Some(limit as u8));
+        fill(&mut t);
+        assert_eq!(t.log.borrow().eggs, [full, full], "可以再次触发");
+        // 走到一半按 Esc 取消，不带进下一次
         t.up(B::Right);
-        t.e.label_deadline = Some(Instant::now());
-        t.e.toast_tick();
         t.down(B::Right);
         t.wheel(d);
         t.e.show_volume(Some(limit as u8));
         t.wheel(d);
-        is(&t, limit + step, "提示消失后重新开始");
+        t.key(0x1B);
+        t.up(B::Right);
+        t.down(B::Right);
+        t.wheel(d);
+        assert_eq!(shown(&t), None);
     }
+    // 贴边滚（没按键）：动画期间的滚轮吞掉、不调音量，放完恢复
+    let mut cfg = config(false);
+    let edge = cfg.scopes[0].bindings.iter_mut().find(|b| b.name == "vol_up").unwrap();
+    edge.action = Action::SystemKey { key: "VOLUME_UP".into(), step: Some(50) };
+    let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+    t.dwell(2900, 0);
+    t.wheel(-1);
+    t.e.show_volume(Some(100));
+    (0..5).for_each(|_| assert_eq!(t.wheel(-1), Verdict::Swallow));
+    assert_eq!((t.log.borrow().actions.len(), t.log.borrow().eggs.len()), (3, 1));
+    t.e.capture.as_mut().unwrap().wheel_off_until = Some(Instant::now());
+    t.wheel(-1);
+    assert_eq!(t.log.borrow().actions.len(), 4);
+    drop(t);
     let mut t = run(960, false);
     t.e.show_volume(Some(100));
     for _ in 0..60 {
         t.wheel(-1);
     }
-    assert_eq!((shown(&t).as_deref(), t.log.borrow().effects.len()), (Some("音量加"), 0), "主屏没有彩蛋");
+    assert_eq!((shown(&t).as_deref(), t.log.borrow().eggs.len()), (Some("音量加"), 0), "主屏没有彩蛋");
     drop(t);
 
     // 在主屏按下，移到副屏才调：音量显示在副屏

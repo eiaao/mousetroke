@@ -65,3 +65,39 @@ fn capture_list_matches_effects() {
     }
     assert!(wants_capture("bomb") && wants_capture("black_hole") && !wants_capture("crack"));
 }
+
+/// 音量提示的两个动画：第一帧与原提示完全重合，约 2.5 秒内播完，结束时全透明。
+#[test]
+fn volume_endings_start_from_the_hint_and_leave_nothing() {
+    use volume::{create, Ending, Hint};
+    for scale in [1.0, 1.25, 2.0] {
+        // 仿真的提示：半透明阴影围着不透明的底板
+        let (w, h) = ((252.0 * scale) as i32, (76.0 * scale) as i32);
+        let m = (16.0 * scale) as i32;
+        let hint = |i: i32| {
+            let (x, y) = (i % w, i / w);
+            if x >= m && y >= m && x < w - m && y < h - m { 0xFF2C_2C2C } else { 0x2000_0000 }
+        };
+        for ending in [Ending::Burn, Ending::Freeze] {
+            let hint = Hint { px: (0..w * h).map(hint).collect(), w, h, scale };
+            let (cw, ch, left, top) = hint.stage();
+            let first = hint.px.clone();
+            let mut fx = create(ending, hint);
+            let mut px = vec![0u32; (cw * ch) as usize];
+            let mut n = 0;
+            while fx.frame(&mut Canvas { px: &mut px, w: cw, h: ch }, n as f32 / 60.0, 1.0 / 60.0) {
+                if n == 0 {
+                    let at = |i: i32| px[((i / w + top) * cw + i % w + left) as usize];
+                    assert!((0..w * h).all(|i| at(i) == first[i as usize]), "{ending:?} {scale}: first frame differs from the hint");
+                }
+                for &p in &px {
+                    let a = p >> 24;
+                    assert!((p >> 16 & 255) <= a && (p >> 8 & 255) <= a && (p & 255) <= a, "{ending:?}: pixel {p:08x} is not premultiplied");
+                }
+                n += 1;
+                assert!(n <= 150, "{ending:?} never finished");
+            }
+            assert!(n > 120 && px.iter().all(|p| *p == 0), "{ending:?} {scale}: {n}");
+        }
+    }
+}

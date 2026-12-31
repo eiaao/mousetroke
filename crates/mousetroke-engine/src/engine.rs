@@ -98,7 +98,7 @@ fn volume_delta(action: &Action) -> Option<i32> {
 }
 
 /// 副屏的音量提示（#315）。带一个彩蛋：已经到 100 还继续加，数字接着往 200 走；到 0 还继续减，往 -100 走；
-/// 走满各放一次特效。只是显示，不影响真实音量。提示消失时整个清掉。
+/// 走满时提示烧成灰或冻住摔碎，手势随之结束。只是显示，不影响真实音量。提示消失时整个清掉。
 #[derive(Clone, Copy, Default)]
 struct VolumeHint {
     /// 真实音量；还没读到时为 None。
@@ -107,31 +107,20 @@ struct VolumeHint {
     settled: bool,
     /// 到头后又多调了多少（-100..=100）。
     extra: i32,
-    /// 特效开始的时刻；放过之后，直到提示消失都不再累计。
-    fired: Option<Instant>,
 }
 
-/// 走满后停在 200 / -100 的时间，约等于特效的时长；之后回到真实音量。
-const VOLUME_EGG_HOLD: Duration = Duration::from_millis(3200);
+/// 彩蛋动画的时长（见 `mousetroke-fx` 的 `volume`）；贴边滚触发的，这段时间里滚轮不起作用。
+const VOLUME_EGG_TIME: Duration = Duration::from_millis(2500);
 
 impl VolumeHint {
-    /// 又调了 `delta`；刚好走满时返回要放的特效。
-    fn press(&mut self, delta: i32) -> Option<FunEffect> {
+    /// 又调了 `delta`；返回彩蛋是否刚好走满。
+    fn press(&mut self, delta: i32) -> bool {
         if !self.settled || !matches!((self.level, delta), (Some(100), 1..) | (Some(0), ..=-1)) {
             (self.settled, self.extra) = (false, 0);
-            return None;
-        }
-        if self.fired.is_some() {
-            return None;
+            return false;
         }
         self.extra = (self.extra + delta).clamp(-100, 100);
-        let effect = match self.extra {
-            100 => FunEffect::Crack,
-            -100 => FunEffect::BlackHole,
-            _ => return None,
-        };
-        self.fired = Some(Instant::now());
-        Some(effect)
+        self.extra.abs() == 100
     }
 
     /// 读到了真实音量。
@@ -205,7 +194,7 @@ enum CaptureState {
     Passthrough,
     /// 已执行（识别即执行）或已取消（Esc），等待按键释放，释放被吞且不补发。
     Done,
-    /// 笔画过长，等待按键释放；停止追踪与绘制，释放被吞且不补发。
+    /// 笔画过长，或音量彩蛋已走满：等待按键释放；停止追踪与绘制，释放被吞且不补发。
     Cancelled,
 }
 
@@ -239,6 +228,8 @@ struct Capture {
     mods: Vec<PatternKey>,
     /// 从悬浮按钮起笔（#215）：作用在前台程序；没画出手势时不补发点击，按住不动也不交还原生拖拽。
     floater: bool,
+    /// 贴着边滚出了音量彩蛋：到这时为止，贴边的滚轮只吞掉、不执行。
+    wheel_off_until: Option<Instant>,
 }
 
 type Steps = Vec<mousetroke_core::schema::Step>;
@@ -276,6 +267,8 @@ struct LeftHold {
     wheel_passed: bool,
     /// 这次按住执行过“左键 + 滚轮”：之后按的键交给程序，松开时结束显示。
     wheel_ran: bool,
+    /// 这次按住滚出了音量彩蛋：松开之前的滚轮只吞掉、不执行。
+    wheel_off: bool,
 }
 
 impl Capture {
@@ -641,11 +634,6 @@ impl Engine {
                 self.volume = None;
             }
         }
-        // 彩蛋的特效放完了，提示还在就回到真实音量
-        if let Some(hint) = self.volume.as_mut().filter(|v| v.extra != 0 && v.fired.is_some_and(|t| t.elapsed() >= VOLUME_EGG_HOLD)) {
-            hint.extra = 0;
-            self.redraw_hit_label();
-        }
     }
 
     /// 钩子回调入口。返回 [`Verdict::Swallow`] 表示拦截该事件。
@@ -965,6 +953,9 @@ impl Engine {
                 self.end_edge_capture();
                 return Verdict::Pass;
             }
+            if cap.wheel_off_until.is_some_and(|t| Instant::now() < t) {
+                return Verdict::Swallow;
+            }
         }
         let Some(cap) = &self.capture else { return Verdict::Pass };
         let key = PatternKey::Wheel(delta.signum());
@@ -1059,7 +1050,7 @@ impl Engine {
         if self.host.ignore_target(&target) || self.host.is_settings_target(&target) || matcher::gestures_off(&self.cfg, target.is_desktop, target.exe.as_deref()) {
             return;
         }
-        self.left_hold = Some(LeftHold { target, pos: (x, y), started: Instant::now(), presses: Vec::new(), expired: false, moved: false, wheel_passed: false, wheel_ran: false });
+        self.left_hold = Some(LeftHold { target, pos: (x, y), started: Instant::now(), presses: Vec::new(), expired: false, moved: false, wheel_passed: false, wheel_ran: false, wheel_off: false });
     }
 
     /// 按住左键时按下一个键：能接上某个左键手势才吞下，否则放行。
@@ -1131,6 +1122,9 @@ impl Engine {
         let Some(hold) = &mut self.left_hold else {
             return Verdict::Pass;
         };
+        if hold.wheel_off {
+            return Verdict::Swallow;
+        }
         if hold.moved || hold.wheel_passed || !hold.presses.is_empty() {
             hold.wheel_passed = true;
             return Verdict::Pass;
@@ -1271,6 +1265,7 @@ impl Engine {
             as_button: None,
             mods,
             floater: false,
+            wheel_off_until: None,
         });
     }
 
@@ -1324,6 +1319,7 @@ impl Engine {
         self.overlay.clear_label();
         self.capture = None;
         self.live_label = None;
+        self.volume = None;
         self.target = None;
     }
 
@@ -1379,6 +1375,7 @@ impl Engine {
         self.overlay.finish();
         self.overlay.clear_label();
         self.live_label = None;
+        self.volume = None;
     }
 
     /// 画出轨迹后停住不动超过设定时间：取消这次手势（#246、#284）；0 = 关闭。
@@ -1658,14 +1655,34 @@ impl Engine {
         // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不闪
         let showing = self.live_label.is_some() || self.label_deadline.is_some();
         let mut hint = self.volume.filter(|_| showing).unwrap_or_default();
-        let effect = delta.and_then(|d| hint.press(d));
+        let full = delta.is_some_and(|d| hint.press(d));
         self.volume = delta.map(|_| hint);
         self.live_label = Some(name.to_string());
         self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
         self.redraw_hit_label();
-        // 和涂鸦彩蛋一样，前台全屏时不放
-        if let Some(effect) = effect.filter(|_| self.host.fullscreen_target().is_none()) {
-            self.host.play_effect(effect, x, y);
+        if full {
+            self.end_with_egg();
+        }
+    }
+
+    /// 音量彩蛋走满：放动画（和涂鸦彩蛋一样，前台全屏时不放），提示和轨迹清掉，这次手势到此为止。
+    /// 还按着的键松开之前，滚轮都吞掉；没按键、贴着边滚的，动画放完再恢复。
+    fn end_with_egg(&mut self) {
+        if self.host.fullscreen_target().is_none() {
+            self.overlay.end_volume();
+        } else {
+            self.overlay.finish();
+            self.overlay.clear_label();
+        }
+        (self.live_label, self.label_deadline, self.volume) = (None, None, None);
+        if let Some(cap) = &mut self.capture {
+            if matches!(cap.trigger, Trigger::Edge(_)) && cap.held.is_empty() {
+                cap.wheel_off_until = Some(Instant::now() + VOLUME_EGG_TIME);
+            } else {
+                cap.state = CaptureState::Cancelled;
+            }
+        } else if let Some(hold) = &mut self.left_hold {
+            hold.wheel_off = true;
         }
     }
 

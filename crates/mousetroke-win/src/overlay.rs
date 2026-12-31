@@ -21,7 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SetWindowPos, ShowWindow, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
     SWP_NOSENDCHANGING, SWP_NOSIZE, UpdateLayeredWindow, UpdateLayeredWindowIndirect, CS_HREDRAW, CS_VREDRAW,
     SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
-    SW_SHOWNOACTIVATE, UPDATELAYEREDWINDOWINFO, WM_TIMER, WNDCLASSW, WS_EX_LAYERED,
+    SW_SHOWNOACTIVATE, PostMessageW, UPDATELAYEREDWINDOWINFO, WM_APP, WM_TIMER, WNDCLASSW, WS_EX_LAYERED,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
@@ -29,6 +29,8 @@ use mousetroke_core::gradient::{self, Palette};
 
 const CLASS_NAME: &str = "MousetrokeOverlay";
 const FADE_TIMER_ID: usize = 1;
+/// 音量彩蛋的动画第一帧已上屏，可以清掉原来的提示了。
+const WM_VOLUME_GONE: u32 = WM_APP + 1;
 const FADE_FRAMES: u8 = 5;
 const FADE_INTERVAL_MS: u32 = 16;
 
@@ -88,6 +90,8 @@ pub struct Overlay {
     label_rect: Option<(i32, i32, i32, i32)>, // 本地坐标
     /// 当前标签是音量提示时，画它的参数（音量和屏幕坐标）；标签已清掉时无意义。
     volume_label: Option<(i32, i32, i32)>,
+    /// 音量提示已交给动画，等 [`WM_VOLUME_GONE`] 来清掉。
+    volume_leaving: bool,
     /// 标签层（预乘 ARGB，按 label_rect 行优先）与其下方原有内容。
     /// 清除标签时还原下方内容，不会把轨迹擦掉一块。淡出时丢弃（整体一起淡出）。
     label_layer: Vec<u32>,
@@ -231,6 +235,7 @@ impl Overlay {
                 fade_frames: 0,
                 label_rect: None,
                 volume_label: None,
+                volume_leaving: false,
                 label_layer: Vec::new(),
                 label_under: Vec::new(),
                 scratch_dc: HDC(std::ptr::null_mut()),
@@ -421,6 +426,10 @@ impl Overlay {
 
     /// 淡出动画的一帧（由 overlay wndproc 的 WM_TIMER 调用）。
     pub fn tick_fade(&mut self) {
+        if std::mem::take(&mut self.volume_leaving) && self.label_rect.is_some() && self.volume_label.is_some() {
+            self.finish(); // 音量提示的动画已经盖在上面
+            return;
+        }
         if self.fade_frames == 0 {
             return;
         }
@@ -762,6 +771,26 @@ impl Overlay {
         self.volume_label = Some((level, x, y));
     }
 
+    /// 音量彩蛋走满：把正显示的提示交给动画（见 [`crate::fx::play_volume`]），等动画的第一帧上屏再清掉这里的。
+    pub fn end_volume(&mut self) {
+        if let (Some((value, x, y)), Some((l, t, r, b))) = (self.volume_label, self.label_rect) {
+            let screens = crate::labs::window::screens();
+            let scale = screens.iter().find(|s| s.contains([x, y])).map_or(1.0, |s| s.scale);
+            let ending = if value > 0 { mousetroke_fx::volume::Ending::Burn } else { mousetroke_fx::volume::Ending::Freeze };
+            let hint = mousetroke_fx::volume::Hint { px: self.label_layer.clone(), w: r - l, h: b - t, scale };
+            let hwnd = self.hwnd.0 as usize;
+            let shown = move || {
+                // 安全：只投递消息；窗口已销毁时投递失败，不访问内存
+                let _ = unsafe { PostMessageW(Some(HWND(hwnd as _)), WM_VOLUME_GONE, WPARAM(0), LPARAM(0)) };
+            };
+            self.volume_leaving = crate::fx::play_volume(ending, hint, (l + self.vx, t + self.vy), shown);
+        }
+        if !self.volume_leaving {
+            self.finish();
+            self.clear_label();
+        }
+    }
+
     /// 把标签层 `layer` 合成到本地坐标 (x, y, w, h) 处并提交；`old` 是刚清掉的旧标签的范围，一起提交。
     /// 该范围必须在缓冲区内。
     unsafe fn put_label(&mut self, layer: Vec<u32>, (bx, by, bw, bh): (i32, i32, i32, i32), old: Option<(i32, i32, i32, i32)>) {
@@ -929,7 +958,7 @@ unsafe extern "system" fn overlay_wndproc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
-    if msg == WM_TIMER && wparam.0 == FADE_TIMER_ID {
+    if msg == WM_TIMER && wparam.0 == FADE_TIMER_ID || msg == WM_VOLUME_GONE {
         // 淡出动画帧（引擎线程消息循环泵送，不阻塞钩子回调）
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::TrailFade, 0);
         crate::engine::with_engine(|e| e.overlay_tick());
