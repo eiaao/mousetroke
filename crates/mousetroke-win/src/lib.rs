@@ -44,6 +44,7 @@ mod toast;
 pub mod tray;
 pub mod update;
 mod volume;
+mod volume_hint;
 pub mod watchdog;
 pub mod webdav;
 

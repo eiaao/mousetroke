@@ -25,6 +25,10 @@ struct Log {
     labels: Vec<String>,
     /// 屏幕上此刻的标签：结束轨迹（清除或淡出）会把标签一起清掉，和真实覆盖层一样。
     shown: Option<String>,
+    /// 最近一次画音量的位置。
+    volume_at: Option<(i32, i32)>,
+    /// 音量彩蛋的动画放了几次、放的是哪个数字。
+    eggs: Vec<String>,
     /// 每次传给绘制面的光晕开关。
     glows: Vec<bool>,
     /// 每次传给绘制面的渐变：起点颜色，以及画的过程中会不会换色。
@@ -77,6 +81,16 @@ impl Canvas for FakeCanvas {
         let mut l = self.0.borrow_mut();
         l.labels.push(text.into());
         l.shown = Some(text.into());
+    }
+    fn draw_volume(&mut self, level: i32, x: i32, y: i32) {
+        let mut l = self.0.borrow_mut();
+        l.shown = Some(format!("{level}%"));
+        l.volume_at = Some((x, y));
+    }
+    fn end_volume(&mut self) {
+        let mut l = self.0.borrow_mut();
+        let last = l.shown.take().unwrap();
+        l.eggs.push(last);
     }
     fn clear_label(&mut self) {
         let mut l = self.0.borrow_mut();
@@ -160,8 +174,8 @@ impl Host for FakeHost {
     fn volume_bar_hidden_at(&self, x: i32, _: i32) -> bool {
         x >= 1920 // 主屏右边是副屏
     }
-    fn label_anchor(&self, _: i32, _: i32) -> (i32, i32) {
-        (960, 864)
+    fn label_anchor(&self, x: i32, _: i32) -> (i32, i32) {
+        (if x >= 1920 { 2880 } else { 960 }, 864)
     }
     fn panel_area(&self, _: i32, _: i32) -> Area {
         Area { work: (0, 0, 1920, 1080), unit: 1., scale: 1. }
@@ -1481,7 +1495,7 @@ fn edge_button_repeats_without_leaving_edge() {
     t.down(B::Right);
     t.up(B::Right);
     assert_eq!(t.replays(), [(B::Right, true)]);
-    assert_eq!(t.executed().len(), 4);
+    assert_eq!(t.log.borrow().actions.len(), 4);
 }
 
 #[test]
@@ -2471,7 +2485,7 @@ fn volume_actions_are_recognized_in_every_form() {
     }
 }
 
-/// 副屏看不到 Windows 的音量条：手势名后面接上音量，连续调时跟着更新；主屏、隐藏提示、读不到音量时不变（#315）。
+/// 副屏看不到 Windows 的音量条：手势名换成音量，连续调时跟着更新；读不到音量时显示手势名，主屏、隐藏提示时不变（#315）。
 #[test]
 fn volume_label_shows_the_level_off_the_primary_screen() {
     let run = |x: i32, hide: bool| {
@@ -2492,40 +2506,154 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     let shown = |t: &T| t.log.borrow().shown.clone();
 
     let mut t = run(2900, false);
-    assert_eq!(shown(&t).as_deref(), Some("音量加"), "还没读到（或读不到）音量");
-    t.e.show_volume(46);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 46%"));
+    assert_eq!(shown(&t).as_deref(), None, "还没读到音量，先不闪手势名");
+    t.e.show_volume(Some(46));
+    assert_eq!(shown(&t).as_deref(), Some("46%"));
     t.wheel(-1);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 46%"), "等新数字时不闪回手势名");
+    assert_eq!(shown(&t).as_deref(), Some("46%"), "等新数字时不变");
     t.wheel(1);
-    assert_eq!(shown(&t).as_deref(), Some("音量减 46%"), "换方向只换手势名");
-    t.e.show_volume(44);
-    assert_eq!(shown(&t).as_deref(), Some("音量减 44%"));
+    assert_eq!(shown(&t).as_deref(), Some("46%"), "换方向也不变");
+    t.e.show_volume(Some(44));
+    assert_eq!(shown(&t).as_deref(), Some("44%"));
     t.wheel(-1);
-    t.e.show_volume(100);
+    t.e.show_volume(Some(80));
     t.up(B::Right);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "松开后照常停留");
+    assert_eq!(shown(&t).as_deref(), Some("80%"), "松开后照常停留");
     t.down(B::Right);
     t.wheel(-1);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "停留期内再次触发也不闪回");
+    assert_eq!(shown(&t).as_deref(), Some("80%"), "停留期内再次触发也不闪回");
     let hide = |t: &mut T, on| t.e.cfg.scopes[0].bindings.iter_mut().for_each(|b| b.hide_label = on);
     hide(&mut t, true);
     t.wheel(1);
-    t.e.show_volume(98);
-    assert_eq!(shown(&t).as_deref(), Some("音量加 100%"), "隐藏提示的手势不更新上一条提示");
+    t.e.show_volume(Some(98));
+    assert_eq!(shown(&t).as_deref(), Some("80%"), "隐藏提示的手势不更新上一条提示");
     hide(&mut t, false);
     t.wheel(-1);
     push_toast("已复制".into(), 900);
     t.e.toast_tick();
     let deadline = t.e.label_deadline;
-    t.e.show_volume(98);
+    t.e.show_volume(Some(98));
     assert_eq!(shown(&t).as_deref(), Some("已复制"), "晚到的音量不盖掉普通提示");
     assert_eq!(t.e.label_deadline, deadline);
     drop(t);
 
+    let mut t = run(2900, false);
+    t.e.show_volume(None);
+    assert_eq!(shown(&t).as_deref(), Some("音量加"), "读不到音量");
+    drop(t);
+
+    // 彩蛋：到头后继续调，数字往 200 / -100 走（音量加每次 4，音量减每次 2），走满放动画并结束手势
+    for (limit, d, step, full) in [(100, -1, 4, "200%"), (0, 1, -2, "-100%")] {
+        let mut t = run(2900, false);
+        let is = |t: &T, v: i32, why: &str| assert_eq!(shown(t), Some(format!("{v}%")), "{limit}: {why}");
+        let fill = |t: &mut T| (0..60).for_each(|_| assert_eq!(t.wheel(d), Verdict::Swallow));
+        t.e.show_volume(Some(50));
+        t.wheel(d);
+        t.wheel(d);
+        is(&t, 50, "还没读到新音量");
+        t.e.show_volume(Some(limit as u8));
+        is(&t, limit, "刚到头不算");
+        t.wheel(d);
+        is(&t, limit + step, "到头后继续调");
+        t.e.show_volume(Some(limit as u8));
+        is(&t, limit + step, "晚到的读数不影响");
+        t.wheel(-d);
+        is(&t, limit, "反方向立即退出");
+        t.wheel(d);
+        is(&t, limit, "反方向之后还没读到新音量，不算到头");
+        t.e.show_volume(Some(limit as u8));
+        let before = t.log.borrow().actions.len();
+        fill(&mut t);
+        assert_eq!(t.log.borrow().actions.len() - before, (100 / step.unsigned_abs()) as usize, "走满后的滚轮吞掉、不再调音量");
+        assert_eq!(t.log.borrow().eggs, [full], "只放一次");
+        t.e.show_volume(Some(limit as u8));
+        assert_eq!(shown(&t), None, "晚到的读数不会让提示又出现");
+        assert_eq!(t.up(B::Right), Verdict::Swallow);
+        assert!(t.replays().is_empty(), "松开不弹右键菜单");
+        t.down(B::Right);
+        t.wheel(d);
+        assert_eq!(shown(&t), None, "松开后重新开始，先读真实音量");
+        t.e.show_volume(Some(limit as u8));
+        fill(&mut t);
+        assert_eq!(t.log.borrow().eggs, [full, full], "可以再次触发");
+        // 走到一半按 Esc 取消，不带进下一次
+        t.up(B::Right);
+        t.down(B::Right);
+        t.wheel(d);
+        t.e.show_volume(Some(limit as u8));
+        t.wheel(d);
+        t.key(0x1B);
+        t.up(B::Right);
+        t.down(B::Right);
+        t.wheel(d);
+        assert_eq!(shown(&t), None);
+    }
+    // 贴边滚（没按键）：动画期间的滚轮吞掉、不调音量，放完恢复
+    let mut cfg = config(false);
+    let edge = cfg.scopes[0].bindings.iter_mut().find(|b| b.name == "vol_up").unwrap();
+    edge.action = Action::SystemKey { key: "VOLUME_UP".into(), step: Some(50) };
+    let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+    t.dwell(2900, 0);
+    t.wheel(-1);
+    t.e.show_volume(Some(100));
+    (0..5).for_each(|_| assert_eq!(t.wheel(-1), Verdict::Swallow));
+    assert_eq!((t.log.borrow().actions.len(), t.log.borrow().eggs.len()), (3, 1));
+    t.e.capture.as_mut().unwrap().wheel_off_until = Some(Instant::now());
+    t.wheel(-1);
+    assert_eq!(t.log.borrow().actions.len(), 4);
+    drop(t);
+    // 在边上按住右键滚到走满，移到屏幕中间才松开：不再算贴边，滚轮交给程序
+    let mut cfg = config(false);
+    let mut up = bind("音量加", vec![Step::Edge { edge: TOP }, RIGHT, press(PatternKey::Wheel(-1))]);
+    up.action = Action::SystemKey { key: "VOLUME_UP".into(), step: Some(50) };
+    cfg.scopes[0].bindings.push(up);
+    let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+    t.dwell(2900, 0);
+    t.down(B::Right);
+    t.wheel(-1);
+    t.e.show_volume(Some(100));
+    (0..3).for_each(|_| assert_eq!(t.wheel(-1), Verdict::Swallow));
+    assert_eq!((t.log.borrow().actions.len(), t.log.borrow().eggs.len()), (3, 1));
+    t.to(2900, 540);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.wheel(-1), Verdict::Pass);
+    drop(t);
+    // 按住左键滚到走满后暂停，暂停期间松开左键：恢复后滚轮照常交给程序
+    let mut cfg = config(false);
+    let mut up = bind("音量加", vec![LEFT, press(PatternKey::Wheel(-1))]);
+    up.action = Action::SystemKey { key: "VOLUME_UP".into(), step: Some(50) };
+    cfg.scopes[0].bindings.push(up);
+    let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+    t.to(2900, 540);
+    t.down(B::Left);
+    t.wheel(-1);
+    t.e.show_volume(Some(100));
+    (0..3).for_each(|_| assert_eq!(t.wheel(-1), Verdict::Swallow));
+    assert_eq!((t.log.borrow().actions.len(), t.log.borrow().eggs.len()), (3, 1));
+    t.e.set_paused(true);
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    t.e.set_paused(false);
+    assert_eq!(t.wheel(-1), Verdict::Pass);
+    drop(t);
+    let mut t = run(960, false);
+    t.e.show_volume(Some(100));
+    for _ in 0..60 {
+        t.wheel(-1);
+    }
+    assert_eq!((shown(&t).as_deref(), t.log.borrow().eggs.len()), (Some("音量加"), 0), "主屏没有彩蛋");
+    drop(t);
+
+    // 在主屏按下，移到副屏才调：音量显示在副屏
+    let mut t = run(1915, false);
+    t.to(1922, 540);
+    t.wheel(-1);
+    t.e.show_volume(Some(46));
+    assert_eq!((shown(&t).as_deref(), t.log.borrow().volume_at), (Some("46%"), Some((2880, 864))));
+    drop(t);
+
     for (x, hide, expected) in [(960, false, Some("音量加")), (2900, true, None)] {
         let mut t = run(x, hide);
-        t.e.show_volume(46);
+        t.e.show_volume(Some(46));
         assert_eq!(shown(&t).as_deref(), expected, "x={x} hide={hide}");
     }
 }

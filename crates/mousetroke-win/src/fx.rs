@@ -22,11 +22,39 @@ const FRAME: Duration = Duration::from_micros(16_667);
 /// 兜底：任何特效最多播这么久。
 const MAX_DURATION: Duration = Duration::from_secs(15);
 
+/// 音量彩蛋（见 [`mousetroke_fx::volume`]）：`hint` 是正显示着的提示，(x, y) 是它在屏幕上的左上角。
+/// 只开提示周围的一小块窗口；第一帧上屏后调用 `shown`，这时再撤掉原来的提示，交接不闪。
+/// 正在播放别的特效时不播，返回 false。
+pub(crate) fn play_volume(ending: mousetroke_fx::volume::Ending, hint: mousetroke_fx::volume::Hint, (x, y): (i32, i32), shown: impl FnOnce() + Send + 'static) -> bool {
+    start("volume", move || {
+        // 窗口建不出来也要撤掉原来的提示
+        struct Shown<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for Shown<F> {
+            fn drop(&mut self) {
+                if let Some(f) = self.0.take() {
+                    f();
+                }
+            }
+        }
+        let shown = Shown(Some(shown));
+        let (w, h, left, top) = hint.stage();
+        let mut fx = mousetroke_fx::volume::create(ending, hint);
+        let mut surface = Surface::new((x - left, y - top, w, h)).ok_or("Failed to create the effect window")?;
+        animate(&mut surface, fx.as_mut(), move || drop(shown));
+        Ok(())
+    })
+}
+
 /// 在 at（屏幕物理坐标；None 为当前鼠标位置）所在的显示器上播放。正在播放时忽略本次。
 pub fn play(effect: FunEffect, at: Option<(i32, i32)>) {
+    start(effect.name(), move || run(effect, at));
+}
+
+/// 在独立线程上播放；已有特效在播时返回 false。
+fn start(name: &'static str, run: impl FnOnce() -> Result<(), String> + Send + 'static) -> bool {
     if PLAYING.swap(true, Ordering::AcqRel) {
-        crate::log!("特效 {} 正在播放，忽略新的请求", effect.name());
-        return;
+        crate::log!("已有特效正在播放，忽略 {name}");
+        return false;
     }
     let spawned = std::thread::Builder::new().name("fx".into()).spawn(move || {
         // 线程异常退出也要复位，免得之后再也播不了
@@ -37,13 +65,14 @@ pub fn play(effect: FunEffect, at: Option<(i32, i32)>) {
             }
         }
         let _reset = Reset;
-        if let Err(e) = run(effect, at) {
-            crate::log!("特效 {} 播放失败: {e}", effect.name());
+        if let Err(e) = run() {
+            crate::log!("特效 {name} 播放失败: {e}");
         }
     });
     if spawned.is_err() {
         PLAYING.store(false, Ordering::Release);
     }
+    spawned.is_ok()
 }
 
 fn run(effect: FunEffect, at: Option<(i32, i32)>) -> Result<(), String> {
@@ -54,6 +83,14 @@ fn run(effect: FunEffect, at: Option<(i32, i32)>) -> Result<(), String> {
     let name = effect.name();
     let capture = mousetroke_fx::wants_capture(name).then(|| surface.capture_screen());
     let mut fx = mousetroke_fx::create(name, w, h, ((x - rect.0) as f32, (y - rect.1) as f32), capture).ok_or("Unknown effect")?;
+    animate(&mut surface, fx.as_mut(), || {});
+    Ok(())
+}
+
+/// 逐帧播放到结束；第一帧上屏后调用 `shown`。
+fn animate(surface: &mut Surface, fx: &mut dyn mousetroke_fx::Effect, shown: impl FnOnce()) {
+    let (w, h) = (surface.w, surface.h);
+    let mut shown = Some(shown);
     let start = Instant::now();
     let mut last = start;
     loop {
@@ -63,8 +100,11 @@ fn run(effect: FunEffect, at: Option<(i32, i32)>) -> Result<(), String> {
         last = now;
         let more = fx.frame(&mut mousetroke_fx::Canvas { px: surface.pixels(), w, h }, t, dt);
         surface.present();
+        if let Some(shown) = shown.take() {
+            shown();
+        }
         if !more || now - start > MAX_DURATION {
-            return Ok(());
+            return;
         }
         if let Some(rest) = FRAME.checked_sub(now.elapsed()) {
             std::thread::sleep(rest);

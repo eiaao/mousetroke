@@ -75,7 +75,7 @@ pub(crate) fn report_after(press: impl FnOnce()) {
             // 已经到头时再按也不会变，不必等到最后才报
             if done || now != level || (round == 3 && matches!(now, 0 | 100)) {
                 level = now;
-                crate::tray::post_volume(level);
+                crate::tray::post_volume(Some(level));
             }
             if done {
                 *until = None;
@@ -86,6 +86,7 @@ pub(crate) fn report_after(press: impl FnOnce()) {
     });
     if let Err(e) = result {
         *reading() = None;
+        crate::tray::post_volume(None);
         crate::log!("读取系统音量失败，提示不显示音量: {e}");
     }
 }

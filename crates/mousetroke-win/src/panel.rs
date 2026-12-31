@@ -106,12 +106,17 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
 
 /// 应用是否使用深色模式；旧系统没有这个值，按浅色。
 pub(crate) fn dark() -> bool {
+    dark_mode(w!("AppsUseLightTheme"))
+}
+
+/// 应用（`AppsUseLightTheme`）或系统与任务栏（`SystemUsesLightTheme`）是否为深色。
+pub(crate) fn dark_mode(name: PCWSTR) -> bool {
     let (mut value, mut size) = (1u32, 4u32);
     let read = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
             w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
-            w!("AppsUseLightTheme"),
+            name,
             RRF_RT_REG_DWORD,
             None,
             Some((&mut value as *mut u32).cast()),
@@ -202,7 +207,7 @@ unsafe fn draw(hwnd: HWND, panel: &Panel) {
         return;
     };
     dib.px().copy_from_slice(&img.px);
-    if !draw_texts(&mut dib, &img) {
+    if !draw_texts(&mut dib, &img, mousetroke_core::i18n::ui_font(mousetroke_core::i18n::lang())) {
         crate::log!("手势列表面板：创建文字位图失败");
     }
     let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
@@ -218,8 +223,8 @@ unsafe fn draw(hwnd: HWND, panel: &Panel) {
 
 /// 用 GDI 灰度抗锯齿把文字画进遮罩，再按颜色混合到预乘像素上（TextOut 直接画会破坏 alpha）。
 /// 创建遮罩位图失败返回 false。
-unsafe fn draw_texts(dst: &mut Dib, img: &Image) -> bool {
-    let face: Vec<u16> = mousetroke_core::i18n::ui_font(mousetroke_core::i18n::lang()).encode_utf16().chain([0]).collect();
+pub(crate) unsafe fn draw_texts(dst: &mut Dib, img: &Image, face: &str) -> bool {
+    let face: Vec<u16> = face.encode_utf16().chain([0]).collect();
     let mut fonts = BTreeMap::new();
     let mut ok = true;
     for t in &img.texts {

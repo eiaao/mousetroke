@@ -21,7 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SetWindowPos, ShowWindow, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
     SWP_NOSENDCHANGING, SWP_NOSIZE, UpdateLayeredWindow, UpdateLayeredWindowIndirect, CS_HREDRAW, CS_VREDRAW,
     SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
-    SW_SHOWNOACTIVATE, UPDATELAYEREDWINDOWINFO, WM_TIMER, WNDCLASSW, WS_EX_LAYERED,
+    SW_SHOWNOACTIVATE, PostMessageW, UPDATELAYEREDWINDOWINFO, WM_APP, WM_TIMER, WNDCLASSW, WS_EX_LAYERED,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
@@ -29,6 +29,8 @@ use mousetroke_core::gradient::{self, Palette};
 
 const CLASS_NAME: &str = "MousetrokeOverlay";
 const FADE_TIMER_ID: usize = 1;
+/// 音量彩蛋的动画第一帧已上屏，可以清掉原来的提示了。
+const WM_VOLUME_GONE: u32 = WM_APP + 1;
 const FADE_FRAMES: u8 = 5;
 const FADE_INTERVAL_MS: u32 = 16;
 
@@ -86,6 +88,10 @@ pub struct Overlay {
     fade_frames: u8,
     // 标签（手势名）渲染的暂存资源与位置
     label_rect: Option<(i32, i32, i32, i32)>, // 本地坐标
+    /// 当前标签是音量提示时，画它的参数（音量和屏幕坐标）；标签已清掉时无意义。
+    volume_label: Option<(i32, i32, i32)>,
+    /// 音量提示已交给动画，等 [`WM_VOLUME_GONE`] 来清掉。
+    volume_leaving: bool,
     /// 标签层（预乘 ARGB，按 label_rect 行优先）与其下方原有内容。
     /// 清除标签时还原下方内容，不会把轨迹擦掉一块。淡出时丢弃（整体一起淡出）。
     label_layer: Vec<u32>,
@@ -228,6 +234,8 @@ impl Overlay {
                 content_bounds: None,
                 fade_frames: 0,
                 label_rect: None,
+                volume_label: None,
+                volume_leaving: false,
                 label_layer: Vec::new(),
                 label_under: Vec::new(),
                 scratch_dc: HDC(std::ptr::null_mut()),
@@ -418,6 +426,10 @@ impl Overlay {
 
     /// 淡出动画的一帧（由 overlay wndproc 的 WM_TIMER 调用）。
     pub fn tick_fade(&mut self) {
+        if std::mem::take(&mut self.volume_leaving) && self.label_rect.is_some() && self.volume_label.is_some() {
+            self.finish(); // 音量提示的动画已经盖在上面
+            return;
+        }
         if self.fade_frames == 0 {
             return;
         }
@@ -605,11 +617,6 @@ impl Overlay {
     /// 以 (cx, cy)（屏幕坐标）为中心绘制手势名：深色半透明圆角底板 + 文字
     /// （GDI 灰度抗锯齿 → alpha 掩码）。底板保证白底网页上也看得清。
     pub fn draw_label(&mut self, text: &str, cx: i32, cy: i32, color: &str) {
-        self.draw_hint(text, None, cx, cy, color);
-    }
-
-    /// 同 [`Self::draw_label`]；给了 `volume`（%）就在同一行接上音量条和百分比（#315）。
-    pub fn draw_hint(&mut self, text: &str, volume: Option<u8>, cx: i32, cy: i32, color: &str) {
         // 轨迹淡出中再画提示（如手势执行后的提示）会被一起淡掉、一闪而过：
         // 先结束淡出并清掉旧轨迹（与 Mac 覆盖层一致）
         if self.fade_frames > 0 {
@@ -655,19 +662,6 @@ impl Overlay {
             let mut size = windows::Win32::Foundation::SIZE::default();
             if !GetTextExtentPoint32W(self.scratch_dc, &wide, &mut size).as_bool() {
                 return;
-            }
-            // 音量条接在文字后面；百分比靠右对齐，位置按最宽的 100% 留，数字变化时整体不动
-            let bar = volume.map(|v| VolumeBar::new(v, self.font_size as f32, size.cx));
-            let percent: Vec<u16> = volume.map(|v| format!("{v}%").encode_utf16().collect()).unwrap_or_default();
-            let mut percent_x = 0;
-            if let Some(bar) = &bar {
-                let (mut widest, mut own) = (size, size);
-                let full: Vec<u16> = "100%".encode_utf16().collect();
-                let _ = GetTextExtentPoint32W(self.scratch_dc, &full, &mut widest);
-                let _ = GetTextExtentPoint32W(self.scratch_dc, &percent, &mut own);
-                size.cx = bar.end() + widest.cx;
-                size.cy = size.cy.max(own.cy); // 手势名可以为空
-                percent_x = size.cx - own.cx;
             }
             const PAD_X: i32 = 12;
             const PAD_Y: i32 = 5;
@@ -717,9 +711,6 @@ impl Overlay {
             );
             let _ = windows::Win32::Graphics::Gdi::SetBkColor(self.scratch_dc, COLORREF(0));
             let _ = TextOutW(self.scratch_dc, 0, 0, &wide);
-            if bar.is_some() {
-                let _ = TextOutW(self.scratch_dc, percent_x, 0, &percent);
-            }
 
             let (a, r, g, b) = parse_argb(color);
             // 底板几何（本地坐标）：文字四周留白，圆角
@@ -752,17 +743,59 @@ impl Overlay {
                     }
                 }
             }
-            if let Some(bar) = &bar {
-                // 字的视觉中心比行中线略低
-                let middle = size.cy as f32 / 2.0 + (self.font_size as f32 / 20.0).round();
-                for row in 0..size.cy {
-                    for col in bar.x as i32..bar.end() {
-                        let cov = bar.cover(col as f32 + 0.5, row as f32 + 0.5 - middle);
-                        let k = ((row + PAD_Y) * bw + col + PAD_X) as usize;
-                        layer[k] = over(premul((a as f32 * cov) as u8, r, g, b), layer[k]);
-                    }
-                }
-            }
+            self.put_label(layer, (bx, by, bw, bh), old);
+        }
+    }
+
+    /// 在 (x, y)（屏幕坐标）所在屏幕的底部中间画音量提示（#315），样式见 [`crate::volume_hint`]。
+    pub fn draw_volume(&mut self, level: i32, x: i32, y: i32) {
+        if self.fade_frames > 0 {
+            self.finish(); // 同 draw_label
+        }
+        // 连续调时会反复要求画同一个音量：已经显示着就不重画
+        if self.label_rect.is_some() && self.volume_label == Some((level, x, y)) {
+            return;
+        }
+        let screens = crate::labs::window::screens();
+        let Some(screen) = screens.iter().find(|s| s.contains([x, y])) else { return };
+        let Some((w, h, layer)) = crate::volume_hint::render(level, screen.scale.into(), crate::volume_hint::Theme::system()) else { return };
+        let [l, _, r, b] = screen.area;
+        let (bx, by) = ((l + r - w) / 2 - self.vx, b - h - self.vy);
+        if bx < 0 || by < 0 || bx + w > self.width || by + h > self.height {
+            return;
+        }
+        let old = self.label_rect;
+        self.clear_label_inner();
+        // 安全：上面已确认整块都在缓冲区内
+        unsafe { self.put_label(layer, (bx, by, w, h), old) };
+        self.volume_label = Some((level, x, y));
+    }
+
+    /// 音量彩蛋走满：把正显示的提示交给动画（见 [`crate::fx::play_volume`]），等动画的第一帧上屏再清掉这里的。
+    pub fn end_volume(&mut self) {
+        if let (Some((value, x, y)), Some((l, t, r, b))) = (self.volume_label, self.label_rect) {
+            let screens = crate::labs::window::screens();
+            let scale = screens.iter().find(|s| s.contains([x, y])).map_or(1.0, |s| s.scale);
+            let ending = if value > 0 { mousetroke_fx::volume::Ending::Burn } else { mousetroke_fx::volume::Ending::Freeze };
+            let hint = mousetroke_fx::volume::Hint { px: self.label_layer.clone(), w: r - l, h: b - t, scale };
+            let hwnd = self.hwnd.0 as usize;
+            let shown = move || {
+                // 安全：只投递消息；窗口已销毁时投递失败，不访问内存
+                let _ = unsafe { PostMessageW(Some(HWND(hwnd as _)), WM_VOLUME_GONE, WPARAM(0), LPARAM(0)) };
+            };
+            self.volume_leaving = crate::fx::play_volume(ending, hint, (l + self.vx, t + self.vy), shown);
+        }
+        if !self.volume_leaving {
+            self.finish();
+            self.clear_label();
+        }
+    }
+
+    /// 把标签层 `layer` 合成到本地坐标 (x, y, w, h) 处并提交；`old` 是刚清掉的旧标签的范围，一起提交。
+    /// 该范围必须在缓冲区内。
+    unsafe fn put_label(&mut self, layer: Vec<u32>, (bx, by, bw, bh): (i32, i32, i32, i32), old: Option<(i32, i32, i32, i32)>) {
+        self.volume_label = None;
+        unsafe {
             // 保存下方内容，合成上屏
             let mut under = Vec::with_capacity(layer.len());
             for row in 0..bh {
@@ -925,7 +958,7 @@ unsafe extern "system" fn overlay_wndproc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
-    if msg == WM_TIMER && wparam.0 == FADE_TIMER_ID {
+    if msg == WM_TIMER && wparam.0 == FADE_TIMER_ID || msg == WM_VOLUME_GONE {
         // 淡出动画帧（引擎线程消息循环泵送，不阻塞钩子回调）
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::TrailFade, 0);
         crate::engine::with_engine(|e| e.overlay_tick());
@@ -941,7 +974,7 @@ fn premul(a: u8, r: u8, g: u8, b: u8) -> u32 {
 }
 
 /// 预乘 ARGB 合成：src over dst。
-fn over(src: u32, dst: u32) -> u32 {
+pub(crate) fn over(src: u32, dst: u32) -> u32 {
     let k = 255 - (src >> 24);
     let ch = |sh: u32| (((src >> sh) & 0xff) + ((dst >> sh) & 0xff) * k / 255).min(255) << sh;
     ch(24) | ch(16) | ch(8) | ch(0)
@@ -960,62 +993,9 @@ fn rounded_cover(x: f32, y: f32, w: f32, h: f32, r: f32) -> f32 {
     (0.5 - outside).clamp(0.0, 1.0)
 }
 
-/// 手势提示里的音量条（#315）：圆头细条加圆点，尺寸都按提示字号算。坐标从文字左端、条的中线起。
-struct VolumeBar {
-    x: f32,
-    width: f32,
-    thickness: f32,
-    knob: f32,
-    gap: f32,
-    /// 圆点中心；0% 和 100% 时圆点正好贴着两端。
-    at: f32,
-}
-
-impl VolumeBar {
-    fn new(level: u8, font: f32, text_width: i32) -> Self {
-        let (width, knob, gap) = ((font * 5.0).round(), (font * 0.54).round(), (font * 0.55).round());
-        let x = text_width as f32 + gap;
-        let at = x + knob / 2.0 + (width - knob) * f32::from(level.min(100)) / 100.0;
-        Self { x, width, thickness: (font / 6.0).round(), knob, gap, at }
-    }
-
-    /// 音量条连同右侧间距的结束位置，百分比从这里开始排。
-    fn end(&self) -> i32 {
-        (self.x + self.width + self.gap) as i32
-    }
-
-    /// (x, y) 处的不透明度：圆点和已填充的部分为 1，其余的条较淡。
-    fn cover(&self, x: f32, y: f32) -> f32 {
-        let t = self.thickness;
-        let track = rounded_cover(x - self.x, y + t / 2.0, self.width, t, t / 2.0);
-        let knob = rounded_cover(x - self.at + self.knob / 2.0, y + self.knob / 2.0, self.knob, self.knob, self.knob / 2.0);
-        knob.max(if x <= self.at { track } else { track * 0.3 })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// 音量从 0% 到 100%：提示的位置和宽度不变，圆点从最左走到最右（#315）。
-    #[test]
-    fn volume_hint_keeps_its_size() {
-        let mut o = Overlay::new("#00C2FF08", 2.0).expect("overlay");
-        o.visible = true; // 只画进缓冲区，不把窗口显示出来
-        let (x, y) = (o.vx + o.width / 2, o.vy + o.height / 2);
-        let mut rects = Vec::new();
-        for level in [0, 9, 46, 100] {
-            o.draw_hint("音量加", Some(level), x, y, "#FFFFFFFF");
-            rects.push(o.label_rect);
-        }
-        assert!(rects[0].is_some() && rects.iter().all(|r| *r == rects[0]), "{rects:?}");
-        o.draw_hint("", Some(46), x, y, "#FFFFFFFF");
-        let height = |r: Option<(i32, i32, i32, i32)>| r.map(|(_, t, _, b)| b - t);
-        assert_eq!(height(o.label_rect), height(rects[0]), "手势名为空时音量照样画得出来");
-        let (empty, full) = (VolumeBar::new(0, 24.0, 72), VolumeBar::new(100, 24.0, 72));
-        assert_eq!(empty.at - empty.knob / 2.0, empty.x);
-        assert_eq!(full.at + full.knob / 2.0, full.x + full.width);
-    }
 
     /// 显示器布局变化会在同一进程里重建覆盖层：类已注册不能导致创建失败，旧的要能正常释放。
     #[test]
@@ -1027,6 +1007,29 @@ mod tests {
             o.line_to(o.vx + 40, o.vy + 10);
             o.draw_label("测试", o.vx + 100, o.vy + 100, "#FFFFFF08");
             o.finish();
+        }
+    }
+
+    /// 音量提示（#315）：各档音量的位置和大小都一样，贴着工作区底部居中。
+    #[test]
+    fn volume_hint_stays_at_the_bottom_center() {
+        let mut o = Overlay::new("#00C2FF08", 2.0).expect("overlay");
+        o.visible = true; // 只画进缓冲区，不把窗口显示出来
+        let screen = &crate::labs::window::screens()[0];
+        let [l, t, r, b] = screen.area;
+        for level in [0, 9, 46, 100] {
+            o.draw_volume(level, l + 10, t + 10);
+            let (x0, y0, x1, y1) = o.label_rect.expect("画出来了");
+            assert!((x0 + x1 + o.vx * 2 - l - r).abs() <= 1, "{level}: 居中");
+            assert_eq!(y1 + o.vy, b, "{level}: 底部");
+            assert_eq!((x1 - x0, y1 - y0), ((252.0 * screen.scale).round() as i32, (76.0 * screen.scale).round() as i32), "{level}: 大小");
+            let presented = o.last_present;
+            o.draw_volume(level, l + 10, t + 10);
+            assert_eq!(o.last_present, presented, "{level}: 没变就不重画");
+            o.finish();
+            assert!(o.label_rect.is_none());
+            o.draw_volume(level, l + 10, t + 10);
+            assert!(o.label_rect.is_some(), "{level}: 清掉后要重画");
         }
     }
 

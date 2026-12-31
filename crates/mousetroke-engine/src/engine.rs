@@ -30,6 +30,7 @@ use mousetroke_core::edge::{self, ScreenRect};
 use mousetroke_core::gradient;
 use mousetroke_core::matcher::{self, Trigger};
 use mousetroke_core::panel::{Panel, Row};
+use mousetroke_core::presets::native::FunEffect;
 use mousetroke_core::recognizer::{self, PathTracker, Segment};
 use mousetroke_core::schema::{Action, Binding, Config, MouseButton, PatternKey, Scope, Step};
 use mousetroke_core::shape;
@@ -59,15 +60,80 @@ pub fn is_engine_action(action: &Action) -> bool {
 /// 动作是否就是按音量加 / 减键（不含静音）：预设、系统功能键，或只有音量键的按键序列（如 `{VOLUME_UP 2}`）。
 /// 提示要不要带音量、执行时要不要读音量都看这里（#315）。
 pub fn adjusts_volume(action: &Action) -> bool {
+    volume_delta(action).is_some()
+}
+
+/// Windows 音量键每下 2%：幅度折算成按几下，至少一下。
+pub fn volume_presses(step: Option<u32>) -> u32 {
+    step.map_or(1, |s| s.min(50).div_ceil(2)).max(1)
+}
+
+/// [`adjusts_volume`] 的动作一共调多少（%，负数为减），按每个音量键 2% 算；别的动作为 None。
+fn volume_delta(action: &Action) -> Option<i32> {
     use mousetroke_core::keyseq::{parse, Action as KeyAction, Key};
+    let presses = |up: bool, n: u32| n.min(100) as i32 * if up { 2 } else { -2 };
     match action {
-        Action::Preset { id, .. } => matches!(id.as_str(), "media.volume_up" | "media.volume_down"),
-        Action::SystemKey { key, .. } => ["VOLUME_UP", "VOLUME_DOWN", "SOUND_UP", "SOUND_DOWN"].iter().any(|k| key.eq_ignore_ascii_case(k)),
-        Action::KeySequence { keys, .. } => parse(keys, false).is_ok_and(|seq| {
-            let volume = |a: &KeyAction| matches!(a, KeyAction::Key { key: Key::Vk(0xAE | 0xAF), mods, .. } if mods.is_empty());
-            !seq.actions.is_empty() && seq.actions.iter().all(volume)
-        }),
-        _ => false,
+        Action::Preset { id, params } => {
+            let up = match id.as_str() {
+                "media.volume_up" => true,
+                "media.volume_down" => false,
+                _ => return None,
+            };
+            Some(presses(up, volume_presses(params.get("step").and_then(|v| v.as_str()?.trim().parse().ok()))))
+        }
+        Action::SystemKey { key, step } => {
+            let is = |names: [&str; 2]| names.iter().any(|k| key.eq_ignore_ascii_case(k));
+            let up = is(["VOLUME_UP", "SOUND_UP"]);
+            (up || is(["VOLUME_DOWN", "SOUND_DOWN"])).then(|| presses(up, volume_presses(*step)))
+        }
+        Action::KeySequence { keys, .. } => {
+            let seq = parse(keys, false).ok().filter(|seq| !seq.actions.is_empty())?;
+            seq.actions.iter().map(|a| match a {
+                KeyAction::Key { key: Key::Vk(vk @ (0xAE | 0xAF)), mods, repeat } if mods.is_empty() => Some(presses(*vk == 0xAF, *repeat)),
+                _ => None,
+            }).sum()
+        }
+        _ => None,
+    }
+}
+
+/// 副屏的音量提示（#315）。带一个彩蛋：已经到 100 还继续加，数字接着往 200 走；到 0 还继续减，往 -100 走；
+/// 走满时提示烧成灰或冻住摔碎，手势随之结束。只是显示，不影响真实音量。提示消失时整个清掉。
+#[derive(Clone, Copy, Default)]
+struct VolumeHint {
+    /// 真实音量；还没读到时为 None。
+    level: Option<u8>,
+    /// `level` 是最近一次调整之后读到的。音量是异步读的，没读到新的之前不知道是否真的到头。
+    settled: bool,
+    /// 到头后又多调了多少（-100..=100）。
+    extra: i32,
+}
+
+/// 彩蛋动画的时长（见 `mousetroke-fx` 的 `volume`）；贴边滚触发的，这段时间里滚轮不起作用。
+const VOLUME_EGG_TIME: Duration = Duration::from_millis(2500);
+
+impl VolumeHint {
+    /// 又调了 `delta`；返回彩蛋是否刚好走满。
+    fn press(&mut self, delta: i32) -> bool {
+        if !self.settled || !matches!((self.level, delta), (Some(100), 1..) | (Some(0), ..=-1)) {
+            (self.settled, self.extra) = (false, 0);
+            return false;
+        }
+        self.extra = (self.extra + delta).clamp(-100, 100);
+        self.extra.abs() == 100
+    }
+
+    /// 读到了真实音量。
+    fn read(&mut self, level: u8) {
+        if self.level != Some(level) {
+            self.extra = 0;
+        }
+        (self.level, self.settled) = (Some(level), true);
+    }
+
+    /// 要显示的数字。
+    fn shown(&self) -> Option<i32> {
+        self.level.map(|l| i32::from(l) + self.extra)
     }
 }
 
@@ -128,7 +194,7 @@ enum CaptureState {
     Passthrough,
     /// 已执行（识别即执行）或已取消（Esc），等待按键释放，释放被吞且不补发。
     Done,
-    /// 笔画过长，等待按键释放；停止追踪与绘制，释放被吞且不补发。
+    /// 笔画过长，或音量彩蛋已走满：等待按键释放；停止追踪与绘制，释放被吞且不补发。
     Cancelled,
 }
 
@@ -162,6 +228,8 @@ struct Capture {
     mods: Vec<PatternKey>,
     /// 从悬浮按钮起笔（#215）：作用在前台程序；没画出手势时不补发点击，按住不动也不交还原生拖拽。
     floater: bool,
+    /// 贴着边滚出了音量彩蛋：到这时为止，贴边的滚轮只吞掉、不执行。
+    wheel_off_until: Option<Instant>,
 }
 
 type Steps = Vec<mousetroke_core::schema::Step>;
@@ -199,6 +267,8 @@ struct LeftHold {
     wheel_passed: bool,
     /// 这次按住执行过“左键 + 滚轮”：之后按的键交给程序，松开时结束显示。
     wheel_ran: bool,
+    /// 这次按住滚出了音量彩蛋：松开之前的滚轮只吞掉、不执行。
+    wheel_off: bool,
 }
 
 impl Capture {
@@ -296,8 +366,8 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
-    /// 当前提示要带音量（#315）；里层是音量，还没读到时为 None。
-    volume: Option<Option<u8>>,
+    /// 当前提示显示音量而不是手势名（#315）。
+    volume: Option<VolumeHint>,
     /// 本次轨迹当前显示为灰色（#274）。
     trail_gray: bool,
     /// 上次刷新实时名称时的光标位置。
@@ -306,7 +376,7 @@ pub struct Engine {
     vars: Vars,
     last_pos: (i32, i32),
     label_deadline: Option<Instant>,
-    /// 本次手势的标签位置（手势开始时按所在显示器确定，之后不动）。
+    /// 本次手势的标签位置（手势开始时按所在显示器确定；显示音量时改按调音量时所在的显示器）。
     label_at: (i32, i32),
     /// 最近一次手势开始的时刻；None = 已归还工作集。
     active_at: Option<Instant>,
@@ -787,10 +857,10 @@ impl Engine {
     }
 
     fn on_mouse_move(&mut self, x: i32, y: i32) -> Verdict {
+        self.last_pos = (x, y);
         if self.capture.as_ref().is_some_and(|c| c.state == CaptureState::Cancelled) {
             return Verdict::Pass;
         }
-        self.last_pos = (x, y);
         let slop = self.click_slop();
         let trail_slop = (self.cfg.settings.min_stroke_px as i32 / 2).max(slop);
         let drag_timeout = Duration::from_millis(self.cfg.settings.drag_timeout_ms as u64);
@@ -882,6 +952,9 @@ impl Engine {
             if !self.pressed_at_edge(x, y) {
                 self.end_edge_capture();
                 return Verdict::Pass;
+            }
+            if cap.wheel_off_until.is_some_and(|t| Instant::now() < t) {
+                return Verdict::Swallow;
             }
         }
         let Some(cap) = &self.capture else { return Verdict::Pass };
@@ -977,7 +1050,7 @@ impl Engine {
         if self.host.ignore_target(&target) || self.host.is_settings_target(&target) || matcher::gestures_off(&self.cfg, target.is_desktop, target.exe.as_deref()) {
             return;
         }
-        self.left_hold = Some(LeftHold { target, pos: (x, y), started: Instant::now(), presses: Vec::new(), expired: false, moved: false, wheel_passed: false, wheel_ran: false });
+        self.left_hold = Some(LeftHold { target, pos: (x, y), started: Instant::now(), presses: Vec::new(), expired: false, moved: false, wheel_passed: false, wheel_ran: false, wheel_off: false });
     }
 
     /// 按住左键时按下一个键：能接上某个左键手势才吞下，否则放行。
@@ -1049,6 +1122,9 @@ impl Engine {
         let Some(hold) = &mut self.left_hold else {
             return Verdict::Pass;
         };
+        if hold.wheel_off {
+            return Verdict::Swallow;
+        }
         if hold.moved || hold.wheel_passed || !hold.presses.is_empty() {
             hold.wheel_passed = true;
             return Verdict::Pass;
@@ -1189,6 +1265,7 @@ impl Engine {
             as_button: None,
             mods,
             floater: false,
+            wheel_off_until: None,
         });
     }
 
@@ -1241,7 +1318,9 @@ impl Engine {
         self.overlay.finish();
         self.overlay.clear_label();
         self.capture = None;
+        self.left_hold = None;
         self.live_label = None;
+        self.volume = None;
         self.target = None;
     }
 
@@ -1297,6 +1376,7 @@ impl Engine {
         self.overlay.finish();
         self.overlay.clear_label();
         self.live_label = None;
+        self.volume = None;
     }
 
     /// 画出轨迹后停住不动超过设定时间：取消这次手势（#246、#284）；0 = 关闭。
@@ -1351,7 +1431,7 @@ impl Engine {
             return false;
         }
         self.last_scribble_bomb = Some(Instant::now());
-        self.host.play_effect(mousetroke_core::presets::native::FunEffect::Bomb, x, y);
+        self.host.play_effect(FunEffect::Bomb, x, y);
         true
     }
 
@@ -1569,22 +1649,55 @@ impl Engine {
             return;
         }
         let (x, y) = self.last_pos;
-        let volume = matched && adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
-        // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不忽窄忽宽
+        let delta = volume_delta(&b.action).filter(|_| matched && self.host.volume_bar_hidden_at(x, y));
+        if delta.is_some() {
+            self.label_at = self.host.label_anchor(x, y); // 可能是从别的屏画过来的
+        }
+        // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不闪
         let showing = self.live_label.is_some() || self.label_deadline.is_some();
-        self.volume = volume.then(|| self.volume.flatten().filter(|_| showing));
+        let mut hint = self.volume.filter(|_| showing).unwrap_or_default();
+        let full = delta.is_some_and(|d| hint.press(d));
+        self.volume = delta.map(|_| hint);
         self.live_label = Some(name.to_string());
         self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
         self.redraw_hit_label();
+        if full {
+            self.end_with_egg();
+        }
     }
 
-    /// 手势名还显示着时，在后面接上调整后的音量（#315）；宿主读到新音量后在引擎线程调用。
-    pub fn show_volume(&mut self, level: u8) {
+    /// 音量彩蛋走满：放动画（和涂鸦彩蛋一样，前台全屏时不放），提示和轨迹清掉，这次手势到此为止。
+    /// 还按着的键松开之前，滚轮都吞掉；没按键、贴着边滚的，动画放完再恢复。
+    fn end_with_egg(&mut self) {
+        if self.host.fullscreen_target().is_none() {
+            self.overlay.end_volume();
+        } else {
+            self.overlay.finish();
+            self.overlay.clear_label();
+        }
+        (self.live_label, self.label_deadline, self.volume) = (None, None, None);
+        if let Some(cap) = &mut self.capture {
+            if matches!(cap.trigger, Trigger::Edge(_)) && cap.held.is_empty() {
+                cap.wheel_off_until = Some(Instant::now() + VOLUME_EGG_TIME);
+            } else {
+                cap.state = CaptureState::Cancelled;
+            }
+        } else if let Some(hold) = &mut self.left_hold {
+            hold.wheel_off = true;
+        }
+    }
+
+    /// 刚调音量的提示还在停留期内时，显示调整后的音量（#315）；宿主读到新音量后在引擎线程调用，
+    /// 读不到（None）就改为显示手势名。
+    pub fn show_volume(&mut self, level: Option<u8>) {
         if !self.keeps_hit_label() {
             return;
         }
-        let Some(shown) = &mut self.volume else { return };
-        *shown = Some(level.min(100));
+        let Some(hint) = &mut self.volume else { return };
+        match level {
+            Some(level) => hint.read(level.min(100)),
+            None => self.volume = None,
+        }
         self.label_deadline = Some(Instant::now() + self.hit_label());
         self.redraw_hit_label();
     }
@@ -1612,14 +1725,16 @@ impl Engine {
         self.label_deadline.is_some() && self.live_label.is_some()
     }
 
-    /// 画当前手势名（带音量的连同音量）；结束轨迹会清掉标签，之后也用它重画。
+    /// 画当前手势名，调音量时改画音量；结束轨迹会清掉标签，之后也用它重画。
     fn redraw_hit_label(&mut self) {
         if let Some(text) = self.live_label.clone() {
             let (x, y) = self.label_at;
             let color = self.cfg.settings.label.color_normal.clone();
-            match self.volume {
-                Some(Some(level)) => self.overlay.draw_volume(&text, level, x, y, &color),
-                _ => self.overlay.draw_label(&text, x, y, &color),
+            match self.volume.map(|v| v.shown()) {
+                Some(Some(level)) => self.overlay.draw_volume(level, x, y),
+                // 音量马上读到：先空着，免得手势名在别的位置闪一下
+                Some(None) => self.overlay.clear_label(),
+                None => self.overlay.draw_label(&text, x, y, &color),
             }
         }
     }
