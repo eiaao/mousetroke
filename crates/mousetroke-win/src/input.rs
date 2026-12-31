@@ -875,16 +875,11 @@ pub fn inject_system_key(key: &str, step: Option<u32>) {
             return;
         }
     };
-    let presses = if matches!(vk, 0xAE | 0xAF) { volume_presses(step) } else { 1 };
+    let presses = if matches!(vk, 0xAE | 0xAF) { mousetroke_engine::volume_presses(step) } else { 1 };
     for _ in 0..presses {
         send_vk(vk, true);
         send_vk(vk, false);
     }
-}
-
-/// Windows 音量键每下 2%：幅度折算成按几下，至少一下。
-fn volume_presses(step: Option<u32>) -> u32 {
-    step.map_or(1, |s| s.min(50).div_ceil(2)).max(1)
 }
 
 /// 在 (x, y) 弹出自定义菜单（**必须在专用工作线程调用**——模态循环），
@@ -1571,7 +1566,7 @@ mod selection_capture_tests {
 
 #[cfg(test)]
 mod volume_step_tests {
-    use super::*;
+    use mousetroke_engine::volume_presses;
 
     #[test]
     fn volume_step_becomes_key_presses() {

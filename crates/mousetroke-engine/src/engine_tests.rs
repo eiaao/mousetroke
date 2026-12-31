@@ -80,7 +80,7 @@ impl Canvas for FakeCanvas {
         l.labels.push(text.into());
         l.shown = Some(text.into());
     }
-    fn draw_volume(&mut self, level: u8, x: i32, y: i32) {
+    fn draw_volume(&mut self, level: i32, x: i32, y: i32) {
         let mut l = self.0.borrow_mut();
         l.shown = Some(format!("{level}%"));
         l.volume_at = Some((x, y));
@@ -2509,17 +2509,17 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     t.e.show_volume(Some(44));
     assert_eq!(shown(&t).as_deref(), Some("44%"));
     t.wheel(-1);
-    t.e.show_volume(Some(100));
+    t.e.show_volume(Some(80));
     t.up(B::Right);
-    assert_eq!(shown(&t).as_deref(), Some("100%"), "松开后照常停留");
+    assert_eq!(shown(&t).as_deref(), Some("80%"), "松开后照常停留");
     t.down(B::Right);
     t.wheel(-1);
-    assert_eq!(shown(&t).as_deref(), Some("100%"), "停留期内再次触发也不闪回");
+    assert_eq!(shown(&t).as_deref(), Some("80%"), "停留期内再次触发也不闪回");
     let hide = |t: &mut T, on| t.e.cfg.scopes[0].bindings.iter_mut().for_each(|b| b.hide_label = on);
     hide(&mut t, true);
     t.wheel(1);
     t.e.show_volume(Some(98));
-    assert_eq!(shown(&t).as_deref(), Some("100%"), "隐藏提示的手势不更新上一条提示");
+    assert_eq!(shown(&t).as_deref(), Some("80%"), "隐藏提示的手势不更新上一条提示");
     hide(&mut t, false);
     t.wheel(-1);
     push_toast("已复制".into(), 900);
@@ -2533,6 +2533,53 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     let mut t = run(2900, false);
     t.e.show_volume(None);
     assert_eq!(shown(&t).as_deref(), Some("音量加"), "读不到音量");
+    drop(t);
+
+    // 彩蛋：到头后继续调，数字往 200 / -100 走（音量加每次 4，音量减每次 2），走满各放一次特效
+    use mousetroke_core::presets::native::FunEffect;
+    for (limit, d, step, full, effect) in [(100, -1, 4, 200, FunEffect::Crack), (0, 1, -2, -100, FunEffect::BlackHole)] {
+        let mut t = run(2900, false);
+        let is = |t: &T, v: i32, why: &str| assert_eq!(shown(t), Some(format!("{v}%")), "{limit}: {why}");
+        t.e.show_volume(Some(50));
+        t.wheel(d);
+        t.wheel(d);
+        is(&t, 50, "还没读到新音量");
+        t.e.show_volume(Some(limit as u8));
+        is(&t, limit, "刚到头不算");
+        t.wheel(d);
+        is(&t, limit + step, "到头后继续调");
+        t.e.show_volume(Some(limit as u8));
+        is(&t, limit + step, "晚到的读数不影响");
+        t.wheel(-d);
+        is(&t, limit, "反方向立即退出");
+        t.wheel(d);
+        is(&t, limit, "反方向之后还没读到新音量，不算到头");
+        t.e.show_volume(Some(limit as u8));
+        for _ in 0..60 {
+            t.wheel(d);
+        }
+        is(&t, full, "走满就停");
+        t.e.volume.as_mut().unwrap().fired = Some(Instant::now() - VOLUME_EGG_HOLD);
+        t.e.toast_tick();
+        is(&t, limit, "放完回到真实音量");
+        t.wheel(d);
+        is(&t, limit, "提示消失前不再累计");
+        assert_eq!(t.log.borrow().effects, [(effect, 2900, 540)], "只放一次");
+        t.up(B::Right);
+        t.e.label_deadline = Some(Instant::now());
+        t.e.toast_tick();
+        t.down(B::Right);
+        t.wheel(d);
+        t.e.show_volume(Some(limit as u8));
+        t.wheel(d);
+        is(&t, limit + step, "提示消失后重新开始");
+    }
+    let mut t = run(960, false);
+    t.e.show_volume(Some(100));
+    for _ in 0..60 {
+        t.wheel(-1);
+    }
+    assert_eq!((shown(&t).as_deref(), t.log.borrow().effects.len()), (Some("音量加"), 0), "主屏没有彩蛋");
     drop(t);
 
     // 在主屏按下，移到副屏才调：音量显示在副屏

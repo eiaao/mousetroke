@@ -87,7 +87,7 @@ pub struct Overlay {
     // 标签（手势名）渲染的暂存资源与位置
     label_rect: Option<(i32, i32, i32, i32)>, // 本地坐标
     /// 当前标签是音量提示时，画它的参数（音量和屏幕坐标）；标签已清掉时无意义。
-    volume_label: Option<(u8, i32, i32)>,
+    volume_label: Option<(i32, i32, i32)>,
     /// 标签层（预乘 ARGB，按 label_rect 行优先）与其下方原有内容。
     /// 清除标签时还原下方内容，不会把轨迹擦掉一块。淡出时丢弃（整体一起淡出）。
     label_layer: Vec<u32>,
@@ -739,7 +739,7 @@ impl Overlay {
     }
 
     /// 在 (x, y)（屏幕坐标）所在屏幕的底部中间画音量提示（#315），样式见 [`crate::volume_hint`]。
-    pub fn draw_volume(&mut self, level: u8, x: i32, y: i32) {
+    pub fn draw_volume(&mut self, level: i32, x: i32, y: i32) {
         if self.fade_frames > 0 {
             self.finish(); // 同 draw_label
         }

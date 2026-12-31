@@ -54,7 +54,7 @@ impl Theme {
 }
 
 /// 喇叭图标在系统图标字体里的字符：0 带叉，其余平分三档声波。
-fn icon(level: u8) -> char {
+fn icon(level: i32) -> char {
     match level {
         0 => '\u{E74F}',
         1..=32 => '\u{E993}',
@@ -85,13 +85,17 @@ fn icon_font() -> &'static str {
 }
 
 /// 画出提示（含四周的阴影）：(宽, 高, 预乘 ARGB 像素)。`scale` 是所在屏幕的缩放。
-pub(crate) fn render(level: u8, scale: f64, theme: Theme) -> Option<(i32, i32, Vec<u32>)> {
-    let level = level.min(100);
+/// `value` 一般是 0..=100 的音量；彩蛋里超过 100 的部分用红色盖住细条，低于 0 的部分让底条从右往左消失。
+pub(crate) fn render(value: i32, scale: f64, theme: Theme) -> Option<(i32, i32, Vec<u32>)> {
+    let level = value.clamp(0, 100);
     let px = |v: f64| (v * scale).round(); // 边缘落在整像素上，各种缩放下都清晰
     let (margin, bw, bh) = (px(MARGIN), px(SIZE.0), px(SIZE.1));
     let (w, h) = ((bw + margin * 2.0) as u32, (bh + margin * 2.0) as u32);
-    let (bg, ink, track, edge, edge_alpha, shadow) =
-        if theme.dark { (0x2C2C2C, 0xFFFFFF, 0x6B6B6B, 0xFFFFFF, 0.1, 0.4) } else { (0xF7F7F7, 0x1B1B1B, 0xC6C6C6, 0x000000, 0.1, 0.14) };
+    let (bg, ink, track, red, edge, edge_alpha, shadow) = if theme.dark {
+        (0x2C2C2C, 0xFFFFFF, 0x6B6B6B, 0xFF4D4F, 0xFFFFFF, 0.1, 0.4)
+    } else {
+        (0xF7F7F7, 0x1B1B1B, 0xC6C6C6, 0xE81123, 0x000000, 0.1, 0.14)
+    };
 
     let line = scale.floor().max(1.0);
     let radius = 9.0 * scale;
@@ -106,13 +110,19 @@ pub(crate) fn render(level: u8, scale: f64, theme: Theme) -> Option<(i32, i32, V
     );
     let (bar_x, bar_w, bar_h) = (margin + px(47.0), px(120.0), px(4.0));
     let bar_y = margin + ((bh - bar_h) / 2.0).round();
-    let bar = |width: f64, color: u32| rounded(bar_x, bar_y, width, bar_h, bar_h / 2.0, &format!(r#"fill="{}""#, hex(color)));
-    let filled = if level > 0 { bar(bar_w * f64::from(level) / 100.0, theme.accent) } else { String::new() };
+    let bar = |percent: i32, color: u32| {
+        if percent <= 0 {
+            return String::new();
+        }
+        rounded(bar_x, bar_y, bar_w * f64::from(percent) / 100.0, bar_h, bar_h / 2.0, &format!(r#"fill="{}""#, hex(color)))
+    };
     let doc = format!(
-        r##"<filter id="s" filterUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="{}" stdDeviation="{}" flood-color="#000" flood-opacity="{shadow}"/></filter><g filter="url(#s)">{body}</g>{border}{}{filled}"##,
+        r##"<filter id="s" filterUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="{}" stdDeviation="{}" flood-color="#000" flood-opacity="{shadow}"/></filter><g filter="url(#s)">{body}</g>{border}{}{}{}"##,
         4.0 * scale,
         6.0 * scale,
-        bar(bar_w, track),
+        bar(100 + value.min(0), track),
+        bar(level, theme.accent),
+        bar(value - 100, red),
     );
     let mut pm = sk::Pixmap::new(w, h)?;
     svg(&mut pm.as_mut(), (0, 0), &doc);
@@ -122,7 +132,7 @@ pub(crate) fn render(level: u8, scale: f64, theme: Theme) -> Option<(i32, i32, V
     // (内容, 字体, 左边, 宽, 垂直中心, 字号, 对齐)，逻辑像素；数字没有下伸的部分，上移一点才居中
     let texts = [
         (icon(level).to_string(), icon_font(), 17.0, 20.0, SIZE.1 / 2.0, 16.0, Align::Left),
-        (level.to_string(), "Segoe UI", 179.0, 26.0, SIZE.1 / 2.0 - 1.0, 14.0, Align::Right),
+        (value.to_string(), "Segoe UI", 171.0, 34.0, SIZE.1 / 2.0 - 1.0, 14.0, Align::Right),
     ];
     for (text, face, left, width, middle, size, align) in texts {
         let (tw, th) = (px(width) as usize, bh as usize);

@@ -30,6 +30,7 @@ use mousetroke_core::edge::{self, ScreenRect};
 use mousetroke_core::gradient;
 use mousetroke_core::matcher::{self, Trigger};
 use mousetroke_core::panel::{Panel, Row};
+use mousetroke_core::presets::native::FunEffect;
 use mousetroke_core::recognizer::{self, PathTracker, Segment};
 use mousetroke_core::schema::{Action, Binding, Config, MouseButton, PatternKey, Scope, Step};
 use mousetroke_core::shape;
@@ -59,15 +60,91 @@ pub fn is_engine_action(action: &Action) -> bool {
 /// 动作是否就是按音量加 / 减键（不含静音）：预设、系统功能键，或只有音量键的按键序列（如 `{VOLUME_UP 2}`）。
 /// 提示要不要带音量、执行时要不要读音量都看这里（#315）。
 pub fn adjusts_volume(action: &Action) -> bool {
+    volume_delta(action).is_some()
+}
+
+/// Windows 音量键每下 2%：幅度折算成按几下，至少一下。
+pub fn volume_presses(step: Option<u32>) -> u32 {
+    step.map_or(1, |s| s.min(50).div_ceil(2)).max(1)
+}
+
+/// [`adjusts_volume`] 的动作一共调多少（%，负数为减），按每个音量键 2% 算；别的动作为 None。
+fn volume_delta(action: &Action) -> Option<i32> {
     use mousetroke_core::keyseq::{parse, Action as KeyAction, Key};
+    let presses = |up: bool, n: u32| n.min(100) as i32 * if up { 2 } else { -2 };
     match action {
-        Action::Preset { id, .. } => matches!(id.as_str(), "media.volume_up" | "media.volume_down"),
-        Action::SystemKey { key, .. } => ["VOLUME_UP", "VOLUME_DOWN", "SOUND_UP", "SOUND_DOWN"].iter().any(|k| key.eq_ignore_ascii_case(k)),
-        Action::KeySequence { keys, .. } => parse(keys, false).is_ok_and(|seq| {
-            let volume = |a: &KeyAction| matches!(a, KeyAction::Key { key: Key::Vk(0xAE | 0xAF), mods, .. } if mods.is_empty());
-            !seq.actions.is_empty() && seq.actions.iter().all(volume)
-        }),
-        _ => false,
+        Action::Preset { id, params } => {
+            let up = match id.as_str() {
+                "media.volume_up" => true,
+                "media.volume_down" => false,
+                _ => return None,
+            };
+            Some(presses(up, volume_presses(params.get("step").and_then(|v| v.as_str()?.trim().parse().ok()))))
+        }
+        Action::SystemKey { key, step } => {
+            let is = |names: [&str; 2]| names.iter().any(|k| key.eq_ignore_ascii_case(k));
+            let up = is(["VOLUME_UP", "SOUND_UP"]);
+            (up || is(["VOLUME_DOWN", "SOUND_DOWN"])).then(|| presses(up, volume_presses(*step)))
+        }
+        Action::KeySequence { keys, .. } => {
+            let seq = parse(keys, false).ok().filter(|seq| !seq.actions.is_empty())?;
+            seq.actions.iter().map(|a| match a {
+                KeyAction::Key { key: Key::Vk(vk @ (0xAE | 0xAF)), mods, repeat } if mods.is_empty() => Some(presses(*vk == 0xAF, *repeat)),
+                _ => None,
+            }).sum()
+        }
+        _ => None,
+    }
+}
+
+/// 副屏的音量提示（#315）。带一个彩蛋：已经到 100 还继续加，数字接着往 200 走；到 0 还继续减，往 -100 走；
+/// 走满各放一次特效。只是显示，不影响真实音量。提示消失时整个清掉。
+#[derive(Clone, Copy, Default)]
+struct VolumeHint {
+    /// 真实音量；还没读到时为 None。
+    level: Option<u8>,
+    /// `level` 是最近一次调整之后读到的。音量是异步读的，没读到新的之前不知道是否真的到头。
+    settled: bool,
+    /// 到头后又多调了多少（-100..=100）。
+    extra: i32,
+    /// 特效开始的时刻；放过之后，直到提示消失都不再累计。
+    fired: Option<Instant>,
+}
+
+/// 走满后停在 200 / -100 的时间，约等于特效的时长；之后回到真实音量。
+const VOLUME_EGG_HOLD: Duration = Duration::from_millis(3200);
+
+impl VolumeHint {
+    /// 又调了 `delta`；刚好走满时返回要放的特效。
+    fn press(&mut self, delta: i32) -> Option<FunEffect> {
+        if !self.settled || !matches!((self.level, delta), (Some(100), 1..) | (Some(0), ..=-1)) {
+            (self.settled, self.extra) = (false, 0);
+            return None;
+        }
+        if self.fired.is_some() {
+            return None;
+        }
+        self.extra = (self.extra + delta).clamp(-100, 100);
+        let effect = match self.extra {
+            100 => FunEffect::Crack,
+            -100 => FunEffect::BlackHole,
+            _ => return None,
+        };
+        self.fired = Some(Instant::now());
+        Some(effect)
+    }
+
+    /// 读到了真实音量。
+    fn read(&mut self, level: u8) {
+        if self.level != Some(level) {
+            self.extra = 0;
+        }
+        (self.level, self.settled) = (Some(level), true);
+    }
+
+    /// 要显示的数字。
+    fn shown(&self) -> Option<i32> {
+        self.level.map(|l| i32::from(l) + self.extra)
     }
 }
 
@@ -296,8 +373,8 @@ pub struct Engine {
     edge_triggers: Vec<u8>,
     paused: bool,
     live_label: Option<String>,
-    /// 当前提示显示音量而不是手势名（#315）；里层是音量，还没读到时为 None。
-    volume: Option<Option<u8>>,
+    /// 当前提示显示音量而不是手势名（#315）。
+    volume: Option<VolumeHint>,
     /// 本次轨迹当前显示为灰色（#274）。
     trail_gray: bool,
     /// 上次刷新实时名称时的光标位置。
@@ -563,6 +640,11 @@ impl Engine {
                 self.live_label = None;
                 self.volume = None;
             }
+        }
+        // 彩蛋的特效放完了，提示还在就回到真实音量
+        if let Some(hint) = self.volume.as_mut().filter(|v| v.extra != 0 && v.fired.is_some_and(|t| t.elapsed() >= VOLUME_EGG_HOLD)) {
+            hint.extra = 0;
+            self.redraw_hit_label();
         }
     }
 
@@ -1351,7 +1433,7 @@ impl Engine {
             return false;
         }
         self.last_scribble_bomb = Some(Instant::now());
-        self.host.play_effect(mousetroke_core::presets::native::FunEffect::Bomb, x, y);
+        self.host.play_effect(FunEffect::Bomb, x, y);
         true
     }
 
@@ -1569,25 +1651,35 @@ impl Engine {
             return;
         }
         let (x, y) = self.last_pos;
-        let volume = matched && adjusts_volume(&b.action) && self.host.volume_bar_hidden_at(x, y);
-        if volume {
+        let delta = volume_delta(&b.action).filter(|_| matched && self.host.volume_bar_hidden_at(x, y));
+        if delta.is_some() {
             self.label_at = self.host.label_anchor(x, y); // 可能是从别的屏画过来的
         }
         // 连续调时（包括换方向）保留上一个音量，等新的来了再换，提示不闪
         let showing = self.live_label.is_some() || self.label_deadline.is_some();
-        self.volume = volume.then(|| self.volume.flatten().filter(|_| showing));
+        let mut hint = self.volume.filter(|_| showing).unwrap_or_default();
+        let effect = delta.and_then(|d| hint.press(d));
+        self.volume = delta.map(|_| hint);
         self.live_label = Some(name.to_string());
         self.label_deadline = matched.then(|| Instant::now() + self.hit_label());
         self.redraw_hit_label();
+        // 和涂鸦彩蛋一样，前台全屏时不放
+        if let Some(effect) = effect.filter(|_| self.host.fullscreen_target().is_none()) {
+            self.host.play_effect(effect, x, y);
+        }
     }
 
     /// 刚调音量的提示还在停留期内时，显示调整后的音量（#315）；宿主读到新音量后在引擎线程调用，
     /// 读不到（None）就改为显示手势名。
     pub fn show_volume(&mut self, level: Option<u8>) {
-        if !self.keeps_hit_label() || self.volume.is_none() {
+        if !self.keeps_hit_label() {
             return;
         }
-        self.volume = level.map(|v| Some(v.min(100)));
+        let Some(hint) = &mut self.volume else { return };
+        match level {
+            Some(level) => hint.read(level.min(100)),
+            None => self.volume = None,
+        }
         self.label_deadline = Some(Instant::now() + self.hit_label());
         self.redraw_hit_label();
     }
@@ -1620,7 +1712,7 @@ impl Engine {
         if let Some(text) = self.live_label.clone() {
             let (x, y) = self.label_at;
             let color = self.cfg.settings.label.color_normal.clone();
-            match self.volume {
+            match self.volume.map(|v| v.shown()) {
                 Some(Some(level)) => self.overlay.draw_volume(level, x, y),
                 // 音量马上读到：先空着，免得手势名在别的位置闪一下
                 Some(None) => self.overlay.clear_label(),
