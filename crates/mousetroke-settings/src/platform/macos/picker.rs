@@ -18,6 +18,8 @@ use std::{
 pub struct PickedApp {
     pub exe: String,
     pub title: String,
+    /// 点在了桌面上（此时 exe 为空）。
+    pub desktop: bool,
 }
 
 pub fn resolve_app(path: &str) -> MsgResult<String> {
@@ -167,16 +169,12 @@ pub fn pick_window() -> MsgResult<Option<PickedApp>> {
             NSEventType::KeyDown if event.keyCode() == 53 => return Ok(None),
             NSEventType::LeftMouseDown => {
                 let point = NSEvent::mouseLocation();
-                let result = mousetroke_mac::pick_app_at(
-                    point.x,
-                    primary_height - point.y,
-                    std::process::id(),
-                );
+                let result = mousetroke_mac::pick_at(mtm, point.x, primary_height - point.y).map(|picked| match picked {
+                    mousetroke_mac::Picked::App { identity, name } => PickedApp { exe: identity, title: name, desktop: false },
+                    mousetroke_mac::Picked::Desktop => PickedApp { exe: String::new(), title: String::new(), desktop: true },
+                });
                 // 连抬起事件也吞掉，避免把半次点击漏给底下的窗口。
-                clicked = Some((
-                    NSEventType::LeftMouseUp,
-                    result.map(|(exe, title)| PickedApp { exe, title }),
-                ));
+                clicked = Some((NSEventType::LeftMouseUp, result));
             }
             kind if clicked.as_ref().is_some_and(|(up, _)| *up == kind) => {
                 return Ok(clicked.take().and_then(|(_, result)| result))

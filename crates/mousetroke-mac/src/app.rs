@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use block2::RcBlock;
 use mousetroke_core::{
     i18n::{keys, t},
-    schema::{default_config_path, Config},
+    schema::{default_config_path, Config, ScopeKind, SpecialArea},
 };
 use mousetroke_engine::{Engine, Reload};
 use objc2::{
@@ -140,6 +140,7 @@ pub(crate) use mousetroke_engine::with_engine;
 fn apply_settings(config: &Config, selftest: bool) {
     menu::set_visible(config.settings.show_tray);
     events::set_pause_hotkey(&config.settings.pause_hotkey);
+    crate::targeting::set_desktop(config.scopes.iter().any(|s| s.kind == ScopeKind::Special && s.special == Some(SpecialArea::Desktop)));
     events::set_reverse_wheel(config.settings.mac_reverse_wheel);
     crate::update::set_automatic(config.settings.update_check, config.settings.update_notify);
     if !selftest {

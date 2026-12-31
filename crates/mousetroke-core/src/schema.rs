@@ -1410,7 +1410,7 @@ mod builtin_tests {
                 assert!(g.members.iter().all(|m| m.exe.to_ascii_lowercase().ends_with(".exe") == (platform == Platform::Windows)));
             }
             assert_eq!(cfg.saved_version(), 3);
-            // 桌面作用域只在 Windows（mac 暂不识别桌面）；默认沿用通用手势与触发角。
+            // 只有 Windows 内置桌面作用域，Mac 由用户自己添加；默认沿用通用手势与触发角。
             let desktop = cfg.scopes.iter().find(|s| s.kind == ScopeKind::Special && s.special == Some(SpecialArea::Desktop));
             assert_eq!(desktop.is_some(), platform == Platform::Windows);
             if let Some(desktop) = desktop {

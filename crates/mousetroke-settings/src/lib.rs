@@ -944,7 +944,7 @@ fn resolve_app(path: String) -> MsgResult<String> {
     picker::resolve_app(&path)
 }
 
-/// 内置的“桌面”作用域（Windows；mac 暂不识别桌面，返回 None）。
+/// 内置的“桌面”作用域（只有 Windows 有；Mac、Linux 返回 None，添加时是空的）。
 /// 手势按画法对上当前配置的手势库，对不上的保持内联。
 #[tauri::command]
 fn desktop_scope(config: Config) -> Option<mousetroke_core::schema::Scope> {

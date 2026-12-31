@@ -1,14 +1,15 @@
 //! 250ms 窗口快照：WindowServer 在工作线程查询，tap 只做有界命中测试与缓存读取。
 use crate::{
     ax::{self, Cf, Raw},
-    helpers::{self, Window},
-    overlay::geometry::Rect,
+    helpers::{self, Spot, Window},
+    overlay::{geometry::Rect, rect},
 };
 use mousetroke_engine::Target;
-use objc2_app_kit::{NSRunningApplication, NSWorkspace};
+use objc2::MainThreadMarker;
+use objc2_app_kit::{NSRunningApplication, NSScreen, NSWorkspace};
 use objc2_core_foundation::CGRect;
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::HashMap,
     sync::mpsc,
     time::{Duration, Instant},
@@ -20,6 +21,7 @@ unsafe extern "C" {
     fn CGRectMakeWithDictionaryRepresentation(dict: Raw, rect: *mut CGRect) -> bool;
     static kCGWindowLayer: Raw;
     static kCGWindowOwnerPID: Raw;
+    static kCGWindowOwnerName: Raw;
     static kCGWindowNumber: Raw;
     static kCGWindowBounds: Raw;
 }
@@ -37,13 +39,22 @@ struct Snapshot {
     screens: Vec<Rect>,
 }
 thread_local! { static SNAPSHOT: RefCell<Snapshot> = RefCell::new(Snapshot::default()); }
+thread_local! { static DESKTOP: Cell<bool> = const { Cell::new(false) }; }
 
+/// 配置里有没有“桌面”作用域。没有时桌面照旧按前台程序处理，不影响没配过的人。
+pub fn set_desktop(on: bool) {
+    DESKTOP.with(|d| d.set(on));
+}
+
+/// 快照：屏幕上的窗口，含桌面元素（访达的桌面、墙纸）。
 fn list() -> Vec<Window> {
-    lua_windows(true)
+    windows(1)
 }
 /// Lua 操作按需读取新快照；查询状态和还原时也需要最小化窗口。
 pub(crate) fn lua_windows(on_screen_only: bool) -> Vec<Window> {
-    let options = if on_screen_only { 1 | 16 } else { 16 };
+    windows(if on_screen_only { 1 | 16 } else { 16 })
+}
+fn windows(options: u32) -> Vec<Window> {
     // 安全：公开选项 OnScreenOnly(1)/All(0)|ExcludeDesktopElements(16)，接管 Copy 引用。
     let Some(list) = (unsafe { Cf::owned(CGWindowListCopyWindowInfo(options, 0)) }) else {
         crate::log!("读取 CG 窗口快照失败");
@@ -74,6 +85,7 @@ pub(crate) fn lua_windows(on_screen_only: bool) -> Vec<Window> {
                     pid,
                     wid,
                     layer,
+                    server: ax::string(ax::dict(row, kCGWindowOwnerName)).as_deref() == Some("Window Server"),
                     bounds: Rect {
                         x: rect.origin.x,
                         y: rect.origin.y,
@@ -106,7 +118,8 @@ fn target(app: &NSRunningApplication, wid: usize) -> Target {
     }
 }
 pub fn ignored(target: &Target) -> bool {
-    target.pid == std::process::id() || ignored_bundle(&target.class)
+    // 没有进程的桌面：那一点上是什么认不清（`Spot::Unknown`）
+    target.pid == std::process::id() || ignored_bundle(&target.class) || (target.is_desktop && target.pid == 0)
 }
 
 /// 本程序的设置窗口（不含引擎自身进程）；按键手势只在其录制画布上放行。
@@ -137,19 +150,45 @@ pub fn ignored_bundle(id: &str) -> bool {
     )
 }
 
-/// 设置点选器只读所属应用与边界，不读取窗口标题，不需要屏幕录制权限。
-pub fn pick_app_at(x: f64, y: f64, excluded_pid: u32) -> Option<(String, String)> {
-    for window in list().iter().filter(|w| w.layer == 0 && w.pid != excluded_pid && w.bounds.contains(x, y)) {
-        let Some(app) = NSRunningApplication::runningApplicationWithProcessIdentifier(window.pid as i32) else { continue };
+/// 设置点选器选中的对象。
+pub enum Picked {
+    App { identity: String, name: String },
+    Desktop,
+}
+
+/// 设置点选器只读所属应用与边界，不读取窗口标题，不需要屏幕录制权限。桌面的判定与手势相同。
+pub fn pick_at(mtm: MainThreadMarker, x: f64, y: f64) -> Option<Picked> {
+    let windows = list();
+    let app = |w: &Window| NSRunningApplication::runningApplicationWithProcessIdentifier(w.pid as i32);
+    for window in windows.iter().filter(|w| w.layer == 0 && w.pid != std::process::id() && w.bounds.contains(x, y)) {
+        let Some(app) = app(window) else { continue };
         if app.activationPolicy() != objc2_app_kit::NSApplicationActivationPolicy::Regular { continue; }
         let target = target(&app, window.wid);
         if ignored(&target) { continue; }
         if let Some(identity) = target.exe {
             let name = app.localizedName().map(|s| s.to_string()).unwrap_or_else(|| identity.clone());
-            return Some((identity, name));
+            return Some(Picked::App { identity, name });
         }
     }
-    None
+    let frames: Vec<_> = NSScreen::screens(mtm).iter().map(|screen| rect(screen.frame())).collect();
+    let primary = frames.first()?.h;
+    let screens: Vec<_> = frames.into_iter().map(|r| r.quartz(primary)).collect();
+    let owner = |w: &Window| app(w).map(|app| app.bundleIdentifier().map(|id| id.to_string()).unwrap_or_default());
+    // 引擎在另一个进程里，正在播放的特效也点得穿
+    let engine = crate::instance::engine_pid();
+    let windows: Vec<_> = windows.iter().filter(|w| w.layer < 1000 || Some(w.pid) != engine).cloned().collect();
+    matches!(helpers::spot(&windows, &screens, x, y, owner), Spot::Desktop(_)).then_some(Picked::Desktop)
+}
+/// 重新查询窗口：这一点现在是不是访达（`finder`）露出来的桌面。在工作线程调用。
+pub fn on_desktop(finder: u32, x: f64, y: f64, screens: &[Rect]) -> bool {
+    let owner = |w: &Window| {
+        NSRunningApplication::runningApplicationWithProcessIdentifier(w.pid as i32)
+            .map(|app| app.bundleIdentifier().map(|id| id.to_string()).unwrap_or_default())
+    };
+    matches!(helpers::spot(&list(), screens, x, y, owner), Spot::Desktop(w) if w.pid == finder)
+}
+pub fn screens() -> Vec<Rect> {
+    SNAPSHOT.with(|s| s.borrow().screens.clone())
 }
 /// 从空闲恢复时调用：快照可能已过期，下一拍立即重新查询。
 pub fn invalidate() {
@@ -249,10 +288,20 @@ pub fn at(x: i32, y: i32) -> Target {
                     && !covers_screen(&w.bounds, &snapshot.screens)
                     && snapshot.targets.get(&(w.pid, w.wid)).is_some_and(ignored)
             });
+        let desktop = || {
+            let owner = |w: &Window| snapshot.targets.get(&(w.pid, w.wid)).map(|t| t.class.clone());
+            let (pid, wid) = match helpers::spot(&snapshot.rows, &snapshot.screens, x as f64, y as f64, owner) {
+                Spot::Desktop(w) => (w.pid, w.wid),
+                Spot::MenuBar => return None,
+                Spot::Unknown => (0, 0), // 放行，见 `ignored`
+            };
+            Some(Target { wid, pid, exe: None, is_desktop: true, class: "com.apple.finder".into(), keep_focus: false })
+        };
         let row = shell.or_else(|| helpers::hit_test(&snapshot.rows, x as f64, y as f64));
         let target = row
             .and_then(|w| snapshot.targets.get(&(w.pid, w.wid)))
             .cloned()
+            .or_else(|| DESKTOP.with(Cell::get).then(desktop).flatten())
             .or_else(|| snapshot.front.clone())
             .unwrap_or(Target {
                 pid: 0,
@@ -329,5 +378,83 @@ mod shell_tests {
         // 菜单栏、Dock 条只占一部分，仍算遮挡
         assert!(!covers_screen(&Rect { x: 0.0, y: 0.0, w: 2560.0, h: 30.0 }, &[screen]));
         assert!(!covers_screen(&Rect { x: 600.0, y: 1360.0, w: 1300.0, h: 80.0 }, &[screen]));
+    }
+
+    /// 一份快照：`rows` 从前到后，(所属程序, 层, 位置大小)。没有所属程序的是 Window Server；"self" 是本程序；"gone" 是查不到进程的程序。
+    /// 进程号取行号加一；访达在前台以外，前台程序是 Chrome。
+    fn snapshot(rows: &[(Option<&str>, i32, [f64; 4])], screens: &[Rect]) {
+        let mut targets = HashMap::new();
+        let rows = rows.iter().enumerate().map(|(i, &(owner, layer, [x, y, w, h]))| {
+            let pid = if owner == Some("self") { std::process::id() } else { i as u32 + 1 };
+            if let Some(class) = owner.filter(|o| *o != "gone") {
+                targets.insert((pid, i), Target { wid: i, pid, exe: Some(class.into()), is_desktop: false, class: class.into(), keep_focus: false });
+            }
+            Window { pid, wid: i, layer, server: owner.is_none(), bounds: Rect { x, y, w, h } }
+        }).collect();
+        let front = Target { wid: 900, pid: 900, exe: Some("com.google.Chrome".into()), is_desktop: false, class: "com.google.Chrome".into(), keep_focus: false };
+        SNAPSHOT.with(|s| *s.borrow_mut() = Snapshot { rows, targets, front: Some(front), screens: screens.to_vec(), ..Default::default() });
+    }
+    const MAIN: Rect = Rect { x: 0.0, y: 0.0, w: 1920.0, h: 1080.0 };
+    const FULL: [f64; 4] = [0.0, 0.0, 1920.0, 1080.0];
+    /// macOS 27 真机快照（1920×1080 单屏），“点按墙纸以显示桌面”之后：18 层是 WindowManager 多出来的一层，
+    /// 普通窗口移到屏幕边上，横条盖在访达的桌面上面。
+    const SHOWN: &[(Option<&str>, i32, [f64; 4])] = &[
+        (None, 24, [0.0, 0.0, 1920.0, 30.0]),
+        (Some("com.apple.dock"), 20, FULL),
+        (Some("com.apple.WindowManager"), 18, FULL),
+        (Some("com.apple.finder"), 0, [500.0, 1068.0, 920.0, 464.0]),
+        (Some("com.apple.notificationcenterui"), -2147483601, [8.0, 243.0, 180.0, 180.0]),
+        (None, -2147483602, [0.0, 0.0, 1920.0, 91.0]),
+        (Some("com.apple.finder"), -2147483603, FULL),
+        (Some("com.apple.WindowManager"), -2147483624, FULL),
+        (None, -2147483626, FULL),
+    ];
+
+    /// 没配“桌面”作用域时，桌面照旧按前台程序处理；配了才算桌面，目标是访达的桌面窗口。小组件始终放行。
+    #[test]
+    fn desktop_counts_only_when_configured() {
+        snapshot(SHOWN, &[MAIN]);
+        for on in [false, true] {
+            set_desktop(on);
+            for (x, y) in [(800, 500), (300, 60)] {
+                let t = at(x, y);
+                assert_eq!((t.pid, t.wid, t.is_desktop), if on { (7, 6, true) } else { (900, 900, false) }, "{on} {x},{y}");
+            }
+            assert_eq!(at(300, 5).class, "com.google.Chrome"); // 菜单栏属于前台程序
+            assert_eq!((at(600, 1075).wid, at(600, 1075).is_desktop), (3, false)); // 边上露出的访达窗口
+            assert!(ignored(&at(20, 300)));
+        }
+    }
+
+    /// 桌面上面有认不出的窗口，或找不到访达的桌面窗口：放行，不当成桌面，也不转给前台程序。
+    #[test]
+    fn unclear_desktop_is_left_alone() {
+        set_desktop(true);
+        let app = Some("com.example.overlay");
+        let covered = |top| {
+            let mut rows = SHOWN.to_vec();
+            rows.insert(0, top);
+            snapshot(&rows, &[MAIN]);
+            at(800, 500)
+        };
+        let part = [700.0, 400.0, 300.0, 300.0];
+        let gone = Some("gone");
+        for top in [(app, 3, FULL), (app, 3, part), (app, 1000, part), (app, -1, part), (gone, 1000, part), (gone, -1, part), (gone, 24, part)] {
+            assert!(ignored(&covered(top)), "{top:?}");
+        }
+        // 自家的轨迹窗和系统光标点得穿
+        for top in [(Some("self"), 1000, FULL), (None, 2147483630, [790.0, 490.0, 28.0, 28.0])] {
+            assert!(covered(top).is_desktop && !ignored(&covered(top)), "{top:?}");
+        }
+        // 访达重启，只剩墙纸；快照还没读到
+        for rows in [&SHOWN[7..], &[]] {
+            snapshot(rows, &[MAIN]);
+            assert!(ignored(&at(800, 500)));
+        }
+        // 左边更大的屏幕上，和主屏差不多大的浮窗不算铺满
+        let left = Rect { x: -2560.0, y: 0.0, w: 2560.0, h: 1440.0 };
+        snapshot(&[(app, 3, [-2500.0, 0.0, 1800.0, 1000.0]), (Some("com.apple.finder"), -2147483603, [left.x, left.y, left.w, left.h])], &[MAIN, left]);
+        assert!(ignored(&at(-1500, 500)));
+        assert!(at(-300, 500).is_desktop);
     }
 }

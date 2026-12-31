@@ -25,13 +25,17 @@ For example, add a browser, create a right-button `↓→` gesture and assign a 
 
 The gesture editor shows where the binding is stored. Right-click the gesture in the list and choose **Copy to / Move to…**, select destination apps, then click **Copy** or **Move**. You can target several added apps at once or add an app from the dialog. Copies have independent settings; moving removes the binding from its original scope. If a destination already has the same drawing, choose whether to skip or replace it. The whole operation can be undone from the toast. A binding copied into an app with gestures turned off is retained but will not run until gestures are enabled there.
 
-## Desktop (Windows and Linux)
+## Desktop
 
 **Desktop** in the sidebar holds gestures drawn on an empty part of the desktop. It works like an app scope: give it its own gestures, choose **Also use global gestures**, or turn off **Use gestures**. On Windows, it uses the global gestures and screen edges by default, plus two desktop gestures: the **New tab** drawing creates a new folder, and holding the right button while clicking the left button renames the selected icon.
 
 On the desktop, closing, minimizing, maximizing or pinning a window, quitting an app and force-quitting an app are skipped, so they cannot open the shutdown dialog or end File Explorer.
 
-Settings carried over from an earlier version have no **Desktop**, and neither do settings where you removed it: choose **Desktop** at the top of the **Add app…** list, or use **Pick a window** and click the desktop. Adding it brings the two built-in gestures. With **Also use global gestures** turned off, the inherited global screen edges stop responding on the desktop; screen edges set in **Desktop** itself still work. Mac does not distinguish the desktop yet; gestures drawn there apply to the frontmost app. On Linux, **Desktop** can only be added from the **Add app…** list; it starts empty and has no screen edges.
+Settings carried over from an earlier version have no **Desktop**, and neither do settings where you removed it: choose **Desktop** at the top of the **Add app…** list, or use **Pick a window** and click the desktop. On Windows, adding it brings the two built-in gestures. With **Also use global gestures** turned off, the inherited global screen edges stop responding on the desktop; screen edges set in **Desktop** itself still work.
+
+On Mac, **Desktop** can be added both ways and starts empty; until you add it, gestures drawn there apply to the frontmost app. Once added, they work on empty desktop space and on icons, and desktop widgets keep their own right-click menu; Finder windows still count as Finder. A **Desktop** synced from Windows works on Mac too, but its two built-in gestures send Windows keys; on Mac, change them to `#+n` (new folder) and `{ENTER}` (rename). Keystrokes from desktop gestures act where the gesture started. Starting on an icon that is not selected selects it first. Starting on a selected icon or an empty spot sends the keys right away if the desktop has focus, and keeps the selection, including several icons. If the desktop does not have focus, for example because you are using a Finder window, Mousetroke first clicks the desktop once where the gesture started and puts the pointer back: an empty spot keeps the selection, an icon becomes the only one selected. If a modifier key or mouse button is held, the starting point is covered, you press a key or mouse button in the meantime, or the desktop is not ready within 1 second, nothing is sent and you see “Click the desktop first, then draw the gesture again”. Key sequences with only mouse clicks or scrolling do not need desktop focus and run directly. The automatic click was tested on macOS 27; if it does not work on an earlier version, you see the same message.
+
+On Linux, **Desktop** can only be added from the **Add app…** list; it starts empty and has no screen edges.
 
 ## App groups
 

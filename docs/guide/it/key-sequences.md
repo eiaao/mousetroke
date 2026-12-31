@@ -107,6 +107,8 @@ Dipendono dalle impostazioni delle scorciatoie dell'applicazione di destinazione
 | Desktop precedente/successivo | `#^{LEFT}` / `#^{RIGHT}` | `^{LEFT}` / `^{RIGHT}` |
 | Screenshot di un'area | `#+s` | `#+4` |
 | Mostra desktop | `#d` | `{F11}` |
+| Nuova cartella | `^+n` | `#+n` |
+| Rinomina | `{F2}` | `{ENTER}` |
 | Gestione attività / Monitoraggio attività | `^+{ESC}` | Usa Aprire un'app: `com.apple.ActivityMonitor` |
 | Blocca lo schermo | Usa l'azione **Blocca schermo** | `^#q` |
 

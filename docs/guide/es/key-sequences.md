@@ -107,6 +107,8 @@ Estos dependen de la configuración de atajos de la aplicación de destino y del
 | Escritorio anterior/siguiente | `#^{LEFT}` / `#^{RIGHT}` | `^{LEFT}` / `^{RIGHT}` |
 | Recorte de pantalla | `#+s` | `#+4` |
 | Mostrar el escritorio | `#d` | `{F11}` |
+| Nueva carpeta | `^+n` | `#+n` |
+| Cambiar nombre | `{F2}` | `{ENTER}` |
 | Administrador de tareas / Activity Monitor | `^+{ESC}` | Usa Abrir una aplicación: `com.apple.ActivityMonitor` |
 | Bloquear la pantalla | Usa la acción **Bloquear pantalla** | `^#q` |
 

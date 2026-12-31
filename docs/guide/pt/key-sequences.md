@@ -107,6 +107,8 @@ Estes dependem das configurações de atalho do aplicativo de destino e do siste
 | Área de trabalho virtual anterior/seguinte | `#^{LEFT}` / `#^{RIGHT}` | `^{LEFT}` / `^{RIGHT}` |
 | Recortar região da tela | `#+s` | `#+4` |
 | Mostrar a área de trabalho | `#d` | `{F11}` |
+| Nova pasta | `^+n` | `#+n` |
+| Renomear | `{F2}` | `{ENTER}` |
 | Gerenciador de Tarefas / Monitor de Atividade | `^+{ESC}` | Usar Abrir um aplicativo: `com.apple.ActivityMonitor` |
 | Bloquear a tela | Use a ação **Bloquear tela** | `^#q` |
 

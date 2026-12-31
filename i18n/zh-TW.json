@@ -1330,6 +1330,7 @@
   "mac.cert.instructions": "將在專用鑰匙串（~/Library/Keychains/mousetroke-dev.keychain-db）中建立本機 Mousetroke Dev 程式碼簽名證書，SSH 下也可使用，無需輸入密碼。請保留它，重建後權限才能繼續有效。",
   "mac.cert.created": "證書已就緒。執行 bash scripts/mac/bundle.sh；請勿刪除證書或每次重新生成。",
   "mac.action.topmost_unsupported": "macOS 不支援其他程式的視窗置頂",
+  "mac.desktop.click_first": "請先點一下桌面，再畫一次",
   "builtin.gesture.mission_control": "指揮中心",
   "builtin.gesture.spotlight": "聚焦搜尋",
   "mac.hot_corner.conflict": "系統觸發角與 Mousetroke 衝突：{corner}",

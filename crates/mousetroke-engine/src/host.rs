@@ -71,6 +71,10 @@ pub trait Host {
     fn target_at(&self, x: i32, y: i32) -> Target;
     /// 判断设置界面/系统外壳等应直接放行的目标；按键捕获前调用。
     fn ignore_target(&self, target: &Target) -> bool;
+    /// 桌面手势的动作在起笔处生效（Mac）：在屏幕边上停住后沿边移开再按键，涉及桌面时以按下处的目标和坐标为准。
+    fn retarget_desktop_on_edge_press(&self) -> bool {
+        false
+    }
     /// 目标是否为本程序的设置窗口（不含引擎自身的窗口）；录制画布区域据此放行。
     fn is_settings_target(&self, _target: &Target) -> bool {
         false

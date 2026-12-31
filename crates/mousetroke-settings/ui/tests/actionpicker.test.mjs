@@ -1069,7 +1069,7 @@ test("open app picks from running and installed lists; elevate is Windows-only a
     { name: "elevate", label_key: "ui.action.elevate", kind: { type: "elevate" }, default: { kind: "literal", value: "false" } },
   ] };
   actions.initActionCatalog({ ...fixture, presets: [...fixture.presets, app] });
-  const original = { running: api.runningApps, installed: api.installedApps, icons: api.appIcons };
+  const original = { running: api.runningApps, installed: api.installedApps, icons: api.appIcons, pick: api.pickWindow };
   api.runningApps = async () => [{ exe: "C:\\A\\run.exe", title: "Running" }];
   api.appIcons = async () => ({});
   api.installedApps = async () => [{ exe: "C:\\A\\run.exe", title: "Dup" }, { exe: "C:\\B\\inst.exe", title: "Installed App" }];
@@ -1082,6 +1082,12 @@ test("open app picks from running and installed lists; elevate is Windows-only a
     await click(rows[1]);
     assert.equal(document.querySelector(".app-list"), null);
     assert.equal(view.el.querySelector("#param-app").value, "C:\\B\\inst.exe");
+    // 桌面不是能打开的程序：点选到桌面时保留原来选的
+    api.pickWindow = async () => ({ exe: "", title: "", desktop: true });
+    await click(button(view.el, t("ui.picker.from_list")));
+    await click(button(document.querySelector(".picker-foot"), t("ui.picker.pick_window")));
+    assert.equal(view.el.querySelector("#param-app").value, "C:\\B\\inst.exe");
+    await click([...document.querySelectorAll(".modal")].find((m) => m.querySelector(".picker-foot")).querySelector(".icon-btn"));
     const box = view.el.querySelector('input[data-param="elevate"]');
     assert.equal(box.checked, false);
     await view.close();
@@ -1106,7 +1112,7 @@ test("open app picks from running and installed lists; elevate is Windows-only a
     const mac = await mount(createElement(ActionPicker, { initialId: "open.app", onPick() {}, onClose() {} }));
     assert.equal(mac.el.querySelector('input[data-param="elevate"]'), null);
     await mac.close();
-  } finally { api.runningApps = original.running; api.installedApps = original.installed; api.appIcons = original.icons; platform.initPlatform("windows"); }
+  } finally { api.runningApps = original.running; api.installedApps = original.installed; api.appIcons = original.icons; api.pickWindow = original.pick; platform.initPlatform("windows"); }
 });
 
 test("clicking a nonactive parameter row activates it before opening its form", async () => {

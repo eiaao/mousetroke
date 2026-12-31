@@ -1,6 +1,7 @@
 //! 动作上下文和惰性变量；每轮只推进一件任务。AppKit 留在主线程，AX/进程等待交给工作线程。
 use crate::{
     ax,
+    desktop::Ticket,
     helpers::{self, Window},
 };
 use block2::RcBlock;
@@ -39,6 +40,12 @@ struct Request {
     window: Option<Window>,
     /// “按住左键 + 键”：执行前要先补发 `State::held` 里的抬起（#181）。
     release: bool,
+    /// 从桌面起笔的手势才有。
+    ticket: Option<Ticket>,
+}
+/// 触发角（`keep_focus`）不在起笔处生效，不要凭据。
+fn ticket(target: Option<&Target>, vars: &Vars) -> Option<Ticket> {
+    target.filter(|t| t.is_desktop && !t.keep_focus).map(|t| Ticket::new(t.pid, vars))
 }
 struct AxResult {
     request: Request,
@@ -111,6 +118,7 @@ pub fn enqueue(action: Action, target: Option<Target>, vars: Vars, pos: (i32, i3
     let window = target.as_ref().and_then(crate::targeting::window);
     enqueue_request(Request {
         action,
+        ticket: ticket(target.as_ref(), &vars),
         target,
         vars,
         pos,
@@ -129,7 +137,7 @@ pub fn enqueue_after_release(action: Action, target: Option<Target>, vars: Vars,
         crate::host::queue_release(earlier.button);
     }
     let window = target.as_ref().and_then(crate::targeting::window);
-    enqueue_request(Request { action, target, vars, pos, window, release: !after_action });
+    enqueue_request(Request { action, ticket: ticket(target.as_ref(), &vars), target, vars, pos, window, release: !after_action });
 }
 
 fn release_held() {
@@ -191,6 +199,11 @@ pub fn tick() {
     };
     if request.release && !vars::reads_selection(&request.action, mousetroke_core::caps::Platform::Macos, mousetroke_core::i18n::lang()) {
         release_held();
+    }
+    // 弹出菜单里选中的动作不经过引擎的检查，这里与引擎一样在桌面上跳过
+    if request.target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&request.action) {
+        crate::log!("桌面上跳过窗口操作、退出与结束程序");
+        return;
     }
     // 嵌在菜单里的「显示手势列表」「在当前程序中禁用手势」：选中后交给引擎（直接触发的引擎已处理）
     if mousetroke_engine::is_engine_action(&request.action) {
@@ -476,10 +489,15 @@ fn dispatch(request: Request) {
         vars,
         pos,
         window,
+        ticket: desktop,
         ..
     } = &request;
     match action {
         Action::KeySequence { .. } => {
+            if let Some(ticket) = desktop {
+                crate::input::enqueue_to_desktop(action.clone(), ticket.clone());
+                return;
+            }
             // 按键发给手势开始时鼠标下的窗口：先激活其应用并把该窗口提到最前（#159）；
             // 触发角发给当前前台（#166）
             let Some(target) = target.as_ref().filter(|t| !t.keep_focus) else {
@@ -548,7 +566,8 @@ fn dispatch(request: Request) {
         Action::Menu { items, .. } => {
             if let Some(mtm) = MainThreadMarker::new() {
                 if let Some(action) = crate::menu::popup(items, *pos, mtm) {
-                    enqueue_request(Request { action, release: false, ..request });
+                    // 在菜单里的点按不算用户接管：凭据从选中这一刻算起
+                    enqueue_request(Request { action, release: false, ticket: ticket(target.as_ref(), vars), ..request.clone() });
                 }
             }
         }
@@ -740,6 +759,185 @@ fn system_key(key: &str, step: Option<u32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{desktop::tests::RESULT, events::tests::PRESSED, input::tests::{FRONT, SENT_TO}};
+
+    /// 弹出菜单里选中的动作直接入队，不经过引擎的检查：“退出程序”会向访达发 ⌘Q，“强制结束程序”会结束访达。
+    #[test]
+    fn desktop_skips_quit_chosen_from_a_menu() {
+        initialize(true);
+        for (is_desktop, sent) in [(true, false), (false, true)] {
+            let target = Target { wid: 1, pid: 1, exe: None, is_desktop, class: String::new(), keep_focus: false };
+            let action = Action::Preset { id: "app.quit".into(), params: Default::default() };
+            enqueue_request(Request { action, target: Some(target), vars: Vars::new(), pos: (0, 0), window: None, release: false, ticket: None });
+            tick();
+            assert_eq!(crate::input::busy(), sent);
+        }
+    }
+
+    /// 不存在的进程，激活它没有任何效果。
+    const FINDER: u32 = u32::MAX;
+    const OTHER: u32 = 1;
+    /// 在桌面上画手势发 `keys`；不真的发键。
+    fn desktop_keys(keys: &str, front: u32, keep_focus: bool) {
+        crate::input::initialize(true);
+        FRONT.set(Some(front));
+        PRESSED.set(Some(1));
+        if RESULT.get().is_none() { RESULT.set(Some(Ok(()))); }
+        let vars = Vars::from([("MS_MOUSE_X".into(), "10".into()), ("MS_MOUSE_Y".into(), "20".into())]);
+        let target = Target { wid: 1, pid: FINDER, exe: None, is_desktop: true, class: String::new(), keep_focus };
+        let action = Action::KeySequence { keys: keys.into(), mode: Default::default(), secured: false };
+        dispatch(Request { action, ticket: ticket(Some(&target), &vars), target: Some(target), vars, pos: (0, 0), window: None, release: false });
+        // 这一拍激活访达
+        crate::input::tick();
+    }
+    /// 过 `ms` 毫秒后，前台换成 `front`，计时器再走一拍。
+    fn after(ms: u64, front: u32) {
+        std::thread::sleep(Duration::from_millis(ms));
+        FRONT.set(Some(front));
+        crate::input::tick();
+        tick();
+    }
+    /// 每组按键发出时的前台程序；到这里应已全部结束。
+    fn sent() -> Vec<u32> {
+        assert!(!busy() && !crate::input::busy());
+        SENT_TO.take()
+    }
+
+    #[test]
+    fn desktop_keys_stop_when_finder_loses_the_front_after_the_check() {
+        desktop_keys("#n", FINDER, false);
+        after(35, FINDER);
+        after(0, OTHER);
+        after(0, OTHER);
+        assert!(sent().iter().all(|pid| *pid == FINDER));
+    }
+
+    #[test]
+    fn desktop_keys_stop_when_finder_loses_the_front_while_sleeping() {
+        // 等待在中间：余下的丢弃
+        desktop_keys("#a{SLEEP 40}#b", FINDER, false);
+        after(35, FINDER);
+        after(0, FINDER);
+        after(45, OTHER);
+        after(0, OTHER);
+        assert_eq!(sent(), [FINDER]);
+        // 访达一直在前台：照常发完
+        desktop_keys("#a{SLEEP 40}#b", FINDER, false);
+        after(35, FINDER);
+        after(0, FINDER);
+        after(45, FINDER);
+        after(0, FINDER);
+        assert_eq!(sent(), [FINDER, FINDER]);
+    }
+
+    #[test]
+    fn desktop_keys_give_up_after_one_second() {
+        // 一直没到前台：等到时限为止
+        desktop_keys("#n", OTHER, false);
+        after(600, OTHER);
+        assert!(crate::input::busy());
+        after(410, OTHER);
+        assert!(sent().is_empty());
+        // 超过时限访达才到前台，计时器也刚好到这时才走
+        desktop_keys("#n", OTHER, false);
+        after(600, OTHER);
+        after(410, FINDER);
+        after(0, FINDER);
+        assert!(sent().is_empty());
+    }
+
+    /// 访达在前台、桌面却拿不到焦点（焦点还在访达窗口里）：一个键都不发。
+    #[test]
+    fn desktop_keys_are_dropped_without_desktop_focus() {
+        RESULT.set(Some(Err("no focus")));
+        desktop_keys("#n", FINDER, false);
+        after(35, FINDER);
+        after(0, FINDER);
+        assert!(sent().is_empty());
+    }
+
+    /// 走完整的入队流程，但按键只记录不投递。
+    fn enqueue_desktop(keys: &str) {
+        crate::input::initialize(true);
+        STATE.with(|s| s.borrow_mut().dry_run = false);
+        FRONT.set(Some(FINDER));
+        RESULT.set(Some(Ok(())));
+        PRESSED.set(Some(1));
+        let vars = Vars::from([("MS_MOUSE_X".into(), "10".into()), ("MS_MOUSE_Y".into(), "20".into())]);
+        let target = Target { wid: 1, pid: FINDER, exe: None, is_desktop: true, class: String::new(), keep_focus: false };
+        enqueue(Action::KeySequence { keys: keys.into(), mode: Default::default(), secured: false }, Some(target), vars, (0, 0));
+    }
+    /// 走到全部结束。
+    fn finish() -> usize {
+        while busy() || crate::input::busy() { after(5, FINDER); }
+        sent().len()
+    }
+
+    /// 排队时、开头的等待里、两组按键之间，用户又按了鼠标或键盘：整次作废。访达自己一直在前台也一样。
+    #[test]
+    fn desktop_keys_are_void_once_the_user_presses_anything() {
+        enqueue_desktop("{ENTER}");
+        assert_eq!(finish(), 1);
+        enqueue_desktop("{ENTER}");
+        PRESSED.set(Some(2));
+        assert_eq!(finish(), 0, "还在排队");
+        enqueue_desktop("{SLEEP 80}{ENTER}");
+        after(0, FINDER);
+        after(35, FINDER);
+        PRESSED.set(Some(2));
+        assert_eq!(finish(), 0, "开头的等待");
+        enqueue_desktop("#a{SLEEP 80}#b");
+        after(0, FINDER);
+        after(35, FINDER);
+        after(35, FINDER);
+        PRESSED.set(Some(2));
+        assert_eq!(finish(), 1, "两组之间");
+    }
+
+    /// 作废后不用等完余下的等待，后面排队的动作才能接着执行。
+    #[test]
+    fn void_desktop_keys_do_not_hold_up_the_queue() {
+        enqueue_desktop("{SLEEP 60000}{ENTER}");
+        after(0, FINDER);
+        after(0, FINDER);
+        assert!(crate::input::busy());
+        PRESSED.set(Some(2));
+        // 后面排入的动作不用等完 60 秒，且只发新动作的按键
+        enqueue(Action::KeySequence { keys: "{ENTER}".into(), mode: Default::default(), secured: false }, None, Vars::new(), (0, 0));
+        after(0, OTHER);
+        after(0, OTHER);
+        assert_eq!(sent(), [OTHER]);
+    }
+
+    /// 焦点在第一个键之前才确认，开头的等待期间变了也认得出。
+    #[test]
+    fn desktop_focus_is_confirmed_right_before_the_first_key() {
+        enqueue_desktop("{SLEEP 80}{ENTER}");
+        after(0, FINDER);
+        after(35, FINDER);
+        RESULT.set(Some(Err("no focus")));
+        assert_eq!(finish(), 0);
+    }
+
+    /// 只有鼠标、滚轮和等待的序列用不着桌面的焦点，不能为它补点。
+    #[test]
+    fn mouse_only_sequences_do_not_need_the_desktop_focus() {
+        for (keys, groups) in [("{MOUSE_WHEEL 120}", 1), ("{MOUSE_LEFT}", 1), ("{SLEEP 20}", 0), ("{MOUSE_LEFT}{ENTER}", 1)] {
+            enqueue_desktop(keys);
+            RESULT.set(Some(Err("no focus")));
+            assert_eq!(finish(), groups, "{keys}");
+        }
+    }
+
+    /// 触发角的按键照旧发给当前前台，也不去动桌面的焦点。
+    #[test]
+    fn desktop_edge_keys_go_to_the_front_app() {
+        RESULT.set(Some(Err("no focus")));
+        desktop_keys("#n", OTHER, true);
+        after(0, OTHER);
+        assert_eq!(sent(), [OTHER]);
+    }
+
     #[test]
     fn dry_run_discards_side_effects_before_ax_pasteboard_or_appkit() {
         initialize(true);

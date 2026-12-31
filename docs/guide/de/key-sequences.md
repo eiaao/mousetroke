@@ -107,6 +107,8 @@ Diese hängen von den Kürzeleinstellungen der Zielanwendung und des Betriebssys
 | Vorheriger/nächster Desktop | `#^{LEFT}` / `#^{RIGHT}` | `^{LEFT}` / `^{RIGHT}` |
 | Screenshot-Bereich | `#+s` | `#+4` |
 | Desktop anzeigen | `#d` | `{F11}` |
+| Neuer Ordner | `^+n` | `#+n` |
+| Umbenennen | `{F2}` | `{ENTER}` |
 | Task-Manager / Activity Monitor | `^+{ESC}` | App öffnen verwenden: `com.apple.ActivityMonitor` |
 | Bildschirm sperren | Aktion **Bildschirm sperren** verwenden | `^#q` |
 
