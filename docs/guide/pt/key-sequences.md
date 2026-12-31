@@ -41,16 +41,16 @@ A tabela abaixo enumera os nomes aceitos pelo parser, incluindo apelidos e todos
 | `{BACKSPACE}` | Backspace |
 | `{SPACE}` | Espaço |
 | `{CAPSLOCK}` | Caps Lock |
-| `{INSERT}`, `{INS}` | Insert (somente Windows) |
+| `{INSERT}`, `{INS}` | Insert (não disponível no Mac) |
 | `{DELETE}`, `{DEL}` | Delete / delete para frente |
 | `{HOME}`, `{END}` | Home / End |
 | `{PGUP}`, `{PGDN}` | Page Up / Page Down |
 | `{UP}`, `{DOWN}`, `{LEFT}`, `{RIGHT}` | Teclas de seta |
-| `{PRTSC}` | Print Screen (somente Windows) |
-| `{BREAK}` | Break (somente Windows) |
-| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Teclas de mídia (somente Windows em sequências de teclas) |
-| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Teclas de volume (somente Windows em sequências de teclas) |
-| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Teclas do navegador (somente Windows em sequências de teclas) |
+| `{PRTSC}` | Print Screen (não disponível no Mac) |
+| `{BREAK}` | Break (não disponível no Mac) |
+| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Teclas de mídia (não disponível no Mac em sequências de teclas) |
+| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Teclas de volume (não disponível no Mac em sequências de teclas) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Teclas do navegador (não disponível no Mac em sequências de teclas) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (Option no Mac) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Teclas modificadoras esquerda/direita; Alt é Option no Mac |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Tecla Windows; Command no Mac |
@@ -120,4 +120,4 @@ O parser compartilhado não tem limite geral de tamanho de string nem de contage
 
 O Windows executa as sequências em threads de trabalho e faz sleep para `{SLEEP ms}`. O Mac envia a entrada em lotes controlados por temporizador. Strings de ação do Mac maiores que 16.384 bytes são rejeitadas; para entrada Lua já analisada, os limites são 16.384 ações e 16.384 bytes por ação de texto. Sua fila de espera comporta até 64 entradas; o excesso de entrada é descartado e registrado no log.
 
-No Mac, F1–F20, os dígitos do teclado numérico e as teclas de navegação mapeadas estão disponíveis. Insert/INS, PRTSC, BREAK, F21–F24, tokens de mídia/volume e tokens de mouse/roda não têm suporte e são ignorados. Use **Mídia e sistema** para mídia e volume. `ms.keys_down` e `ms.keys_up` são exclusivos do Windows; veja a [API Lua](lua-api.md).
+No Mac, F1–F20, os dígitos do teclado numérico e as teclas de navegação mapeadas estão disponíveis. Insert/INS, PRTSC, BREAK, F21–F24, tokens de mídia/volume e tokens de mouse/roda não têm suporte e são ignorados. Use **Mídia e sistema** para mídia e volume. `ms.keys_down` e `ms.keys_up` funcionam nas duas plataformas; veja a [API Lua](lua-api.md).

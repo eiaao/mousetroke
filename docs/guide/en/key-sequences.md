@@ -41,16 +41,16 @@ The table below enumerates the names accepted by the parser, including aliases a
 | `{BACKSPACE}` | Backspace |
 | `{SPACE}` | Space |
 | `{CAPSLOCK}` | Caps Lock |
-| `{INSERT}`, `{INS}` | Insert (Windows only) |
+| `{INSERT}`, `{INS}` | Insert (not on Mac) |
 | `{DELETE}`, `{DEL}` | Delete / forward delete |
 | `{HOME}`, `{END}` | Home / End |
 | `{PGUP}`, `{PGDN}` | Page Up / Page Down |
 | `{UP}`, `{DOWN}`, `{LEFT}`, `{RIGHT}` | Arrow keys |
-| `{PRTSC}` | Print Screen (Windows only) |
-| `{BREAK}` | Break (Windows only) |
-| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Media keys (Windows only in key sequences) |
-| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Volume keys (Windows only in key sequences) |
-| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Browser keys (Windows only in key sequences) |
+| `{PRTSC}` | Print Screen (not on Mac) |
+| `{BREAK}` | Break (not on Mac) |
+| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Media keys (not on Mac in key sequences) |
+| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Volume keys (not on Mac in key sequences) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Browser keys (not on Mac in key sequences) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (Mac Option) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Left/right modifier keys; Alt is Option on Mac |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows key; Command on Mac |
@@ -120,4 +120,4 @@ The shared parser has no overall string-length or repeat-count cap. Repeat count
 
 Windows executes sequences on worker threads and sleeps for `{SLEEP ms}`. Mac sends input in timer-driven batches. Mac action strings longer than 16,384 bytes are rejected; for already-parsed Lua input, the limits are 16,384 actions and 16,384 bytes per text action. Its waiting queue holds up to 64 entries; excess input is dropped and logged.
 
-On Mac, F1–F20, numpad digits and mapped navigation keys are available. Insert/INS, PRTSC, BREAK, F21–F24, media/volume tokens and mouse/wheel tokens are unsupported and skipped. Use **Media & system** for media and volume. `ms.keys_down` and `ms.keys_up` are Windows-only; see [Lua API](lua-api.md).
+On Mac, F1–F20, numpad digits and mapped navigation keys are available. Insert/INS, PRTSC, BREAK, F21–F24, media/volume tokens and mouse/wheel tokens are unsupported and skipped. Use **Media & system** for media and volume. `ms.keys_down` and `ms.keys_up` work on both platforms; see [Lua API](lua-api.md).

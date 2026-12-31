@@ -11,8 +11,8 @@ Les actions prédéfinies décrivent ce que vous voulez faire, par exemple ferme
 ## Choisir une action
 
 1. Créez ou sélectionnez un geste, puis cliquez sur **Choisir une action**, ou sur **Remplacer** pour une action existante.
-2. Recherchez un nom, une description, un alias ou la notation d’un raccourci, comme `ctrl+w` sous Windows ou `cmd+w` / `⌘w` sur Mac. La recherche couvre toutes les catégories. Sans recherche, parcourez **Fréquentes**, **Navigateur**, **Édition**, **Texte**, **Fenêtres**, **Bureau et système**, **Captures d’écran**, **Médias**, **Ouvrir** ou **Mousetroke**.
-3. Choisissez un résultat. Les actions avec paramètres ouvrent un formulaire : saisissez du texte, choisissez un format de date ou un service de recherche, ou indiquez une URL, un fichier, un dossier ou une application. Cliquez sur **Utiliser cette action** pour confirmer. Les actions indisponibles sont désactivées et précisent la limite de la plateforme.
+2. Recherchez un nom, une description, un alias ou la notation d’un raccourci, comme `ctrl+w` sous Windows ou `cmd+w` / `⌘w` sur Mac. La recherche couvre toutes les catégories. Sans recherche, parcourez **Fréquentes**, **Navigateur**, **Édition**, **Texte**, **Fenêtres**, **Bureau et système**, **Captures d’écran**, **Médias**, **Ouvrir**, **Amusement**, **Mousetroke** ou **Avancées**.
+3. Choisissez un résultat. Les actions avec paramètres ouvrent un formulaire : saisissez du texte, choisissez un format de date ou un service de recherche, ou indiquez une URL, un fichier, un dossier ou une application. Cliquez sur **Utiliser cette action** pour confirmer. Les actions indisponibles sont désactivées et précisent la limite de la plateforme ; la catégorie **Captures d’écran** n’affiche que celles qui sont disponibles.
 4. Essayez le geste en dehors des paramètres. Un nom de geste vide reprend le nom de l’action choisie. Les éléments de menu utilisent le même sélecteur.
 
 À l’ouverture du sélecteur, le champ de recherche reçoit le focus. Les flèches haut et bas parcourent les résultats disponibles et Entrée en sélectionne un. Échap ferme d’abord le formulaire de paramètres, puis le sélecteur. Dans un champ de texte multiligne, Ctrl+Enter ou Command+Enter confirme le formulaire.
@@ -138,7 +138,7 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Fermer la fenêtre<br>`window.close` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Quitter l’application<br>`app.quit` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓ |
 | Terminer le processus<br>`app.kill` | Force l’arrêt de l’app cible ; les données non enregistrées seront perdues. | — | ✓ | ✓ |
-| Toujours au premier plan<br>`window.toggle_topmost` | Basculer le maintien au premier plan de la fenêtre ciblée. | — | ✓ | Cette action est uniquement disponible sur Windows. |
+| Toujours au premier plan<br>`window.toggle_topmost` | Basculer le maintien au premier plan de la fenêtre ciblée. | — | ✓ | macOS ne permet pas de garder les fenêtres des autres apps au premier plan |
 | Placer sur la moitié gauche<br>`window.snap_left` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Placer sur la moitié droite<br>`window.snap_right` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
 | Centrer la fenêtre<br>`window.center` | S’applique à la fenêtre ciblée par le geste. | — | ✓ | ✓<br>Nécessite l’autorisation Accessibilité. |
@@ -157,7 +157,7 @@ Les tableaux ci-dessous sont générés à partir du registre et comprennent les
 | Bureau virtuel suivant<br>`desktop.next` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
 | Menu Démarrer / Spotlight<br>`desktop.launcher` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
 | Ouvrir le gestionnaire de fichiers<br>`desktop.files` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
-| Historique du presse-papiers<br>`desktop.clipboard_history` | Ouvrir l’historique du presse-papiers. | — | ✓ | Cette action est uniquement disponible sur Windows. |
+| Historique du presse-papiers<br>`desktop.clipboard_history` | Ouvrir l’historique du presse-papiers. | — | ✓ | Cette action n’est pas encore disponible. |
 | Emoji et symboles<br>`desktop.emoji` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |
 | Centre de notifications<br>`desktop.notifications` | Ouvrir le centre de notifications. | — | ✓ | Cette action est uniquement disponible sur Windows. |
 | Verrouiller l’écran<br>`system.lock` | Action système ; certains comportements dépendent des raccourcis configurés. | — | ✓ | ✓ |

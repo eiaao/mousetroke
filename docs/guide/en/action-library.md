@@ -11,8 +11,8 @@ Presets describe what you want to do, such as close a tab or center a window. Mo
 ## Pick an action
 
 1. Create or select a gesture, then click **Choose action** (or **Change** on an existing action).
-2. Search by name, description, alias or shortcut spelling, such as `ctrl+w` on Windows or `cmd+w` / `⌘w` on Mac. Search covers all categories. Without a search, use **Common**, **Browser**, **Edit**, **Text**, **Window**, **Desktop & System**, **Screenshots**, **Media**, **Open** or **Mousetroke**.
-3. Pick a result. Actions with parameters open a form: enter text, choose a date format or search service, or select a URL, file, folder or app. Click **Use this action** to confirm the form. Unavailable actions are disabled with the platform reason.
+2. Search by name, description, alias or shortcut spelling, such as `ctrl+w` on Windows or `cmd+w` / `⌘w` on Mac. Search covers all categories. Without a search, use **Common**, **Browser**, **Edit**, **Text**, **Window**, **Desktop & System**, **Screenshots**, **Media**, **Open**, **Fun**, **Mousetroke** or **Advanced**.
+3. Pick a result. Actions with parameters open a form: enter text, choose a date format or search service, or select a URL, file, folder or app. Click **Use this action** to confirm the form. Unavailable actions are disabled with the platform reason; the **Screenshots** category lists only available ones.
 4. Test the gesture outside settings. An empty gesture name follows the selected action name. Menu items use the same picker.
 
 The search box receives focus when the picker opens. Use Up/Down to move through available results and Enter to select. Esc closes the parameter form first, then the picker. In multiline text, Ctrl+Enter or Command+Enter confirms the form.
@@ -138,7 +138,7 @@ The tables below are generated from the registry and include all 118 entries. �
 | Close window<br>`window.close` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Quit app<br>`app.quit` | Applies to the gesture target window. | — | ✓ | ✓ |
 | Kill process<br>`app.kill` | Force-quits the target app; unsaved work will be lost. | — | ✓ | ✓ |
-| Always on top<br>`window.toggle_topmost` | Toggle always on top for the gesture target window. | — | ✓ | This action is only supported on Windows. |
+| Always on top<br>`window.toggle_topmost` | Toggle always on top for the gesture target window. | — | ✓ | Keeping other apps on top is unavailable on macOS |
 | Snap to left half<br>`window.snap_left` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Snap to right half<br>`window.snap_right` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
 | Center window<br>`window.center` | Applies to the gesture target window. | — | ✓ | ✓<br>Requires Accessibility permission. |
@@ -157,7 +157,7 @@ The tables below are generated from the registry and include all 118 entries. �
 | Next desktop<br>`desktop.next` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Start menu / Spotlight<br>`desktop.launcher` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Open file manager<br>`desktop.files` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
-| Clipboard history<br>`desktop.clipboard_history` | Open system clipboard history. | — | ✓ | This action is only supported on Windows. |
+| Clipboard history<br>`desktop.clipboard_history` | Open system clipboard history. | — | ✓ | This action is not available yet. |
 | Emoji and symbols<br>`desktop.emoji` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |
 | Notification center<br>`desktop.notifications` | Open Notification Center. | — | ✓ | This action is only supported on Windows. |
 | Lock screen<br>`system.lock` | System action; some behavior depends on system shortcut settings. | — | ✓ | ✓ |

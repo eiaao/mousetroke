@@ -92,7 +92,7 @@ ms.keys("Hello", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-Solo Windows: analizza in modalità tasti e preme tasti/modificatori senza rilasciarli. Le ripetizioni non vengono ripetute in questa fase; le azioni rotella scattano una volta. Una sintassi non valida genera un errore Lua. Abbinala a `keys_up` per rilasciare. Su Mac registra il log non supportato e non fa nulla. Nessun valore restituito.
+Analizza in modalità tasti e preme tasti/modificatori senza rilasciarli. Le ripetizioni non vengono ripetute in questa fase; su Windows le azioni rotella scattano una volta, mentre Mac salta le azioni di mouse e rotella. Una sintassi non valida genera un errore Lua. Abbinala a `keys_up` per rilasciare. Nessun valore restituito.
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-Solo Windows: rilascia la sequenza analizzata in ordine d'azione inverso, con i modificatori rilasciati per ultimi. I passaggi sleep attendono comunque. Gli errori di sintassi generano un errore Lua. Su Mac registra il log non supportato e non fa nulla. Nessun valore restituito.
+Rilascia la sequenza analizzata in ordine d'azione inverso, con i modificatori rilasciati per ultimi. I passaggi sleep attendono comunque. Gli errori di sintassi generano un errore Lua. Mac salta le azioni di mouse e rotella. Nessun valore restituito.
 
 ```lua
 ms.keys_down("{SHIFT}")
@@ -263,7 +263,7 @@ if s then ms.log(s.right - s.left, s.bottom - s.top) end
 
 `ms.get_brightness(pos?: table) -> integer | nil`
 
-La `{x=integer,y=integer}` facoltativa sceglie lo schermo; omessa/nil o una posizione incompleta ricade sul cursore attuale. Restituisce **0–100 percento in caso di successo, nil in caso di fallimento** su entrambe le piattaforme. Windows usa DDC/CI con fallback WMI. WMI usa il suo primo dispositivo di luminosità, non un monitor corrispondente al cursore. Mac attualmente restituisce nil e registra il log una volta: il suo backend di luminosità esistente invia solo eventi dei tasti di luminosità del display integrato, che non possono leggere una percentuale. DDC esterno non è supportato. Solo il wrapper legacy Windows `WG.GetBrightness` mantiene -1 in caso di fallimento.
+La `{x=integer,y=integer}` facoltativa sceglie lo schermo; omessa/nil o una posizione incompleta ricade sul cursore attuale. Restituisce **0–100 percento in caso di successo, nil in caso di fallimento** su entrambe le piattaforme. Windows usa DDC/CI con fallback WMI. WMI usa il suo primo dispositivo di luminosità, non un monitor corrispondente al cursore. Mac supporta solo il display integrato e ignora `pos`; restituisce nil se non c’è un display integrato o se la lettura fallisce. DDC esterno non è supportato. Solo il wrapper legacy Windows `WG.GetBrightness` mantiene -1 in caso di fallimento.
 
 ```lua
 local value = ms.get_brightness()
@@ -274,7 +274,7 @@ if value ~= nil then ms.show_toast(tostring(value)) end
 
 `ms.set_brightness(pos: table | nil, delta: integer) -> integer | nil`
 
-Nonostante il nome, regola di `delta` punti percentuali; non imposta una percentuale assoluta. Passa una table con nome `{x=...,y=...}` oppure **nil come primo argomento** per usare il cursore. In caso di successo restituisce la nuova **percentuale 0–100**, limitata a quell'intervallo; in caso di fallimento restituisce **nil su entrambe le piattaforme**. Windows usa la stessa selezione DDC/CI e WMI di `get_brightness`. Solo il wrapper legacy Windows `WG.SetBrightness` mantiene -1 in caso di fallimento. Mac restituisce nil e registra il log una volta: il backend Media e sistema esistente invia solo i tasti di luminosità del display integrato, senza lettura numerica né controllo a punti percentuali. Questa chiamata Lua non modifica la luminosità; per i tasti di luminosità usa quelle azioni integrate. DDC esterno resta non supportato.
+Nonostante il nome, regola di `delta` punti percentuali; non imposta una percentuale assoluta. Passa una table con nome `{x=...,y=...}` oppure **nil come primo argomento** per usare il cursore. In caso di successo restituisce la nuova **percentuale 0–100**, limitata a quell'intervallo; in caso di fallimento restituisce **nil su entrambe le piattaforme**. Windows usa la stessa selezione DDC/CI e WMI di `get_brightness`. Solo il wrapper legacy Windows `WG.SetBrightness` mantiene -1 in caso di fallimento. Mac regola solo il display integrato e ignora `pos`; restituisce nil se non c’è un display integrato o se la chiamata fallisce. DDC esterno resta non supportato.
 
 ```lua
 local value = ms.set_brightness(nil, 5)

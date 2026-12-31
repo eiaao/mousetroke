@@ -14,7 +14,7 @@ Le azioni esistenti mostrano **Cambia**. Le azioni predefinite che corrispondono
 
 Per creare questa azione clicca **Invia una scorciatoia…** in cima al selettore, registra o digita una combinazione e clicca **Usa questa azione**; poi modificala qui. Inserisci una [sequenza di tasti](key-sequences.md), oppure clicca **Registra**, premi la scorciatoia e clicca **Fatto**. Per esempio, `^c` copia su Windows; `#c` copia su Mac. **Guida alla sintassi** apre la guida dedicata alla sintassi.
 
-Prima di inviare, Mousetroke attiva la finestra che era sotto il cursore all’inizio del gesto (su Mac la porta anche in primo piano) e i tasti vanno a quella finestra invece che al programma con il focus. Per inserire testo letterale, scegli **Inserisci testo** nella [libreria delle azioni](action-library.md), oppure usa l'[input in modalità testo](key-sequences.md#testo-ed-escape) tramite Lua.
+Prima di inviare, Mousetroke attiva la finestra che era sotto il cursore all’inizio del gesto (su Mac la porta anche in primo piano) e i tasti vanno a quella finestra invece che al programma con il focus. Fanno eccezione i gesti sui bordi dello schermo: i loro tasti vanno all’app in primo piano. Per inserire testo letterale, scegli **Inserisci testo** nella [libreria delle azioni](action-library.md), oppure usa l'[input in modalità testo](key-sequences.md#testo-ed-escape) tramite Lua.
 
 ## Azioni sulla finestra
 
@@ -63,7 +63,7 @@ Su Mac, usa **Aprire un'app** con `com.apple.ActivityMonitor`.
 
 L'editor offre **Riproduci / pausa**, **Traccia successiva**, **Traccia precedente**, **Alza il volume**, **Abbassa il volume**, **Silenzia**, **Aumenta luminosità** e **Riduci luminosità**.
 
-La luminosità su Windows si regola di 10 punti percentuali usando DDC/CI con fallback WMI. La luminosità su Mac invia i tasti di luminosità per lo schermo integrato; DDC/CI esterno non è supportato. Queste azioni di sistema su Mac sono disponibili anche se le funzioni Lua per la luminosità non sono supportate. Vedi [bordi dello schermo](screen-edges.md).
+La luminosità su Windows si regola per impostazione predefinita di 10 punti percentuali (da 1 a 50, impostabile nell’azione) usando DDC/CI con fallback WMI. La luminosità su Mac invia i tasti di luminosità per lo schermo integrato; DDC/CI esterno non è supportato. Su Mac, le funzioni Lua per la luminosità possono leggere e regolare lo schermo integrato. Vedi [bordi dello schermo](screen-edges.md).
 
 ## Mostrare un menu
 

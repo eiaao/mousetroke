@@ -92,7 +92,7 @@ ms.keys("你好", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-僅 Windows：按按鍵模式解析，只按下按鍵／修飾鍵，不鬆開。該階段不重複次數，滾輪動作傳送一次。語法無效會丟擲 Lua 錯誤。請配合 `keys_up` 釋放。Mac 記錄不支援並無操作，無傳回值。
+按按鍵模式解析，只按下按鍵／修飾鍵，不鬆開。該階段不重複次數；Windows 滾輪動作傳送一次，Mac 跳過滑鼠和滾輪動作。語法無效會丟擲 Lua 錯誤。請配合 `keys_up` 釋放。無傳回值。
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-僅 Windows：按動作逆序釋放解析出的序列，修飾鍵最後釋放；延遲步驟仍會等待。語法錯誤會丟擲 Lua 錯誤。Mac 記錄不支援並無操作，無傳回值。
+按動作逆序釋放解析出的序列，修飾鍵最後釋放；延遲步驟仍會等待。語法錯誤會丟擲 Lua 錯誤。Mac 跳過滑鼠和滾輪動作，無傳回值。
 
 ```lua
 ms.keys_down("{SHIFT}")
@@ -263,7 +263,7 @@ if s then ms.log(s.right - s.left, s.bottom - s.top) end
 
 `ms.get_brightness(pos?: table) -> integer | nil`
 
-可選 `{x=整数,y=整数}` 指定螢幕，省略／nil 或位置不完整時使用目前滑鼠。兩平台統一為**成功傳回 0–100 的亮度百分比，失敗傳回 nil**。Windows 使用 DDC/CI，失敗時改用 WMI；WMI 使用第一個亮度裝置，並未依滑鼠所在位置選擇裝置。Mac 目前傳回 nil 並僅記錄一次日誌：現有亮度後端僅傳送內建螢幕亮度鍵，不能讀取百分比，也不支援外接 DDC。僅 Windows 舊介面 `WG.GetBrightness` 保留失敗傳回 -1。
+可選 `{x=整数,y=整数}` 指定螢幕，省略／nil 或位置不完整時使用目前滑鼠。兩平台統一為**成功傳回 0–100 的亮度百分比，失敗傳回 nil**。Windows 使用 DDC/CI，失敗時改用 WMI；WMI 使用第一個亮度裝置，並未依滑鼠所在位置選擇裝置。Mac 僅支援內建螢幕，忽略 `pos`；沒有內建螢幕或讀取失敗時傳回 nil，不支援外接 DDC。僅 Windows 舊介面 `WG.GetBrightness` 保留失敗傳回 -1。
 
 ```lua
 local value = ms.get_brightness()
@@ -274,7 +274,7 @@ if value ~= nil then ms.show_toast(tostring(value)) end
 
 `ms.set_brightness(pos: table | nil, delta: integer) -> integer | nil`
 
-雖然叫 set，但它是增減 `delta` 個百分點，不是設定絕對亮度。第一個參數請傳入命名欄位表 `{x=...,y=...}`，或**明確傳 nil** 使用目前滑鼠。成功傳回限制在 **0–100 的新亮度百分比**，兩平台失敗均為 **nil**。Windows 的 DDC/CI 與 WMI 裝置選擇同 `get_brightness`；僅 Windows 舊介面 `WG.SetBrightness` 保留失敗傳回 -1。Mac 傳回 nil 並僅記錄一次日誌：現有「媒體與系統」後端只傳送內建螢幕亮度鍵，沒有數值讀取或按百分點控制能力。本 Lua 呼叫不改變亮度；亮度鍵請使用內建動作，外接 DDC 仍不支援。
+雖然叫 set，但它是增減 `delta` 個百分點，不是設定絕對亮度。第一個參數請傳入命名欄位表 `{x=...,y=...}`，或**明確傳 nil** 使用目前滑鼠。成功傳回限制在 **0–100 的新亮度百分比**，兩平台失敗均為 **nil**。Windows 的 DDC/CI 與 WMI 裝置選擇同 `get_brightness`；僅 Windows 舊介面 `WG.SetBrightness` 保留失敗傳回 -1。Mac 僅調整內建螢幕，忽略 `pos`；沒有內建螢幕或呼叫失敗時傳回 nil，外接 DDC 仍不支援。
 
 ```lua
 local value = ms.set_brightness(nil, 5)

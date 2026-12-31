@@ -46,7 +46,7 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 
 `settings.mac_reverse_wheel` è booleano, con valore predefinito `false`, e ha effetto solo su macOS: inverte lo scorrimento verticale delle normali rotelle del mouse e anche i gesti con la rotella; trackpad e Magic Mouse restano invariati. Nelle preferenze l’opzione è **Inverti la direzione della rotella del mouse**.
 
-`settings.trail.glow` è booleano, con valore predefinito `true`, e ha effetto solo su Windows: con `false` l’alone attorno alla scia sparisce e viene disegnata solo una linea uniforme dello spessore configurato. Nelle preferenze l’opzione è **Aspetto → Scia → Alone**.
+`settings.trail.glow` è booleano, con valore predefinito `true`, e non ha effetto su Mac: con `false` l’alone attorno alla scia sparisce e viene disegnata solo una linea uniforme dello spessore configurato. Nelle preferenze l’opzione è **Aspetto → Scia → Alone**.
 
 `settings.trail.gray_unmatched` è booleano, con valore predefinito `false`: con `true` la scia è grigia finché non corrisponde a un gesto, poi riprende il colore configurato. Nelle preferenze l’opzione è **Aspetto → Scia → Grigia se non riconosciuta**.
 
@@ -56,7 +56,7 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 
 Sotto **Importa ed esporta → File di configurazione di Mousetroke**, clicca **Esporta…** e salva un backup JSON.
 
-**Importa…** serve per le configurazioni condivise da altre persone. Apre un’anteprima che elenca i gesti del file per app; quelli che selezioni vengono uniti alla tua configurazione attuale e nulla di ciò che hai già viene sostituito. I gesti che eseguono comandi o script, o aprono programmi, vengono importati disattivati, con «(da verificare)» dopo il nome, così puoi controllarli prima di attivarli. I gesti con lo stesso disegno di uno già impostato nello stesso punto non vengono importati per impostazione predefinita; se ne selezioni uno, sostituisce il gesto esistente. Le preferenze non vengono importate a meno che tu non selezioni quell’opzione, e anche in quel caso questo computer mantiene il proprio account di sincronizzazione e la lingua.
+**Importa…** serve per le configurazioni condivise da altre persone. Apre un’anteprima che elenca i gesti del file per app; quelli che selezioni vengono uniti alla tua configurazione attuale e, per impostazione predefinita, nulla di ciò che hai già viene sostituito. I gesti che eseguono comandi o script, o aprono programmi, vengono importati disattivati, con «(da verificare)» dopo il nome, così puoi controllarli prima di attivarli. I gesti con lo stesso disegno di uno già impostato nello stesso punto non vengono importati per impostazione predefinita; se ne selezioni uno, sostituisce il gesto esistente. Le preferenze non vengono importate a meno che tu non selezioni quell’opzione, e anche in quel caso questo computer mantiene il proprio account di sincronizzazione e la lingua.
 
 **Ripristina da backup…** sostituisce l’intera configurazione attuale, preferenze comprese, con un backup che hai esportato. L’account di sincronizzazione di questo computer viene mantenuto. Puoi annullare un’importazione o un ripristino con Ctrl+Z su Windows o ⌘+Z su Mac mentre le impostazioni sono aperte.
 
@@ -86,7 +86,7 @@ Le impostazioni possono tenere una copia della configurazione su un server WebDA
 
 Il motore osserva il timestamp del file di configurazione. Windows controlla circa una volta al secondo; Mac controlla nel ramo di manutenzione pianificato ogni due secondi. Una modifica ricevuta durante un gesto viene applicata al termine della cattura. Un JSON non valido lascia in uso la configurazione attiva precedente e registra un errore nel log.
 
-L'interfaccia attuale delle impostazioni non ha un pulsante di ripristino dei valori predefiniti. Per ripartire dai valori integrati, chiudi Mousetroke e le impostazioni, fai un backup e rimuovi o rinomina `config.json`, poi riapri. Un file mancante viene inizializzato con i valori predefiniti specifici della piattaforma. Un file malformato non è una richiesta di ripristino.
+Finché il file di configurazione è leggibile, l'interfaccia delle impostazioni non ha un pulsante di ripristino dei valori predefiniti. Per ripartire dai valori integrati, chiudi Mousetroke e le impostazioni, fai un backup e rimuovi o rinomina `config.json`, poi riapri. Un file mancante viene inizializzato con i valori predefiniti specifici della piattaforma. Un file danneggiato non viene sovrascritto. Clicca **Usa i valori predefiniti e conserva il file originale** in alto nella finestra delle impostazioni per tornare ai valori predefiniti; il file danneggiato viene rinominato e conservato nella stessa cartella.
 
 ## Aggiornamenti
 

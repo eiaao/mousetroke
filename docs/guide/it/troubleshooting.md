@@ -43,7 +43,7 @@ Per testi ricchi di punteggiatura, testo non latino o app con gestione IME insol
 
 Assicurati che il codice definisca `function ms_action(...) ... end`. Il runtime scrive gli errori di caricamento e di esecuzione nel [log di runtime](config.md#posizioni-dei-file). Aprilo tramite **Informazioni → Apri registro**. Usa `ms.log` per i valori e `ms.show_toast` per un rapido controllo a schermo. Una funzione non supportata su Mac può solo registrare un avviso e restituire `nil`; non trattare un valore mancante come un successo.
 
-Le chiamate di scoperta/stato delle finestre su Mac richiedono l'autorizzazione Accessibilità; le query sullo stato dei tasti restituiscono false senza di essa. Controlla prima quell'autorizzazione se mancano risultati. Always-on-top tra app e luminosità numerica restano non supportati; le azioni integrate dei tasti di luminosità non forniscono una percentuale. Su entrambe le piattaforme `ms.get_brightness` / `ms.set_brightness` restituiscono nil in caso di fallimento.
+Le chiamate di scoperta/stato delle finestre su Mac richiedono l'autorizzazione Accessibilità; le query sullo stato dei tasti restituiscono false senza di essa. Controlla prima quell'autorizzazione se mancano risultati. Always-on-top tra app resta non supportato; le funzioni Lua per la luminosità supportano solo lo schermo integrato. Su entrambe le piattaforme `ms.get_brightness` / `ms.set_brightness` restituiscono nil in caso di fallimento.
 
 Il limite di allocazione Lua è 8 MiB. Non c'è timeout per l'esecuzione degli script; evita i cicli infiniti e vedi [Nozioni di base su Lua](lua-basics.md#runtime-e-limiti) per il comportamento bloccante.
 

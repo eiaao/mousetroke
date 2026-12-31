@@ -14,7 +14,7 @@ Vorhandene Aktionen zeigen **Ersetzen**. Voreinstellungen, die sich als bearbeit
 
 Um diese Aktion anzulegen, klicken Sie oben in der Auswahl auf **Tastenkürzel senden…**, nehmen eine Kombination auf oder tippen sie ein und klicken auf **Diese Aktion verwenden**; danach bearbeiten Sie sie hier. Geben Sie eine [Tastenfolge](key-sequences.md) ein, oder klicken Sie auf **Aufnehmen**, drücken Sie das Kürzel und klicken Sie auf **Fertig**. Zum Beispiel kopiert `^c` unter Windows und `#c` auf dem Mac. **Syntaxhilfe** öffnet die Syntaxanleitung.
 
-Vor dem Senden aktiviert Mousetroke das Fenster, das beim Start der Geste unter dem Cursor lag (auf dem Mac holt es dieses Fenster außerdem nach vorn), und die Tasten gehen an dieses Fenster statt an das Programm mit dem Fokus. Für unveränderten Text wählen Sie **Text einfügen** in der [Aktionsbibliothek](action-library.md) oder nutzen die [Text-zuerst-Eingabe](key-sequences.md#text-und-escaping) über Lua.
+Vor dem Senden aktiviert Mousetroke das Fenster, das beim Start der Geste unter dem Cursor lag (auf dem Mac holt es dieses Fenster außerdem nach vorn), und die Tasten gehen an dieses Fenster statt an das Programm mit dem Fokus. Ausnahme sind Gesten an Bildschirmrändern: Ihre Tasten gehen an die App im Vordergrund. Für unveränderten Text wählen Sie **Text einfügen** in der [Aktionsbibliothek](action-library.md) oder nutzen die [Text-zuerst-Eingabe](key-sequences.md#text-und-escaping) über Lua.
 
 ## Fensteraktionen
 
@@ -63,7 +63,7 @@ Auf dem Mac verwenden Sie stattdessen **App öffnen** mit `com.apple.ActivityMon
 
 Der Editor bietet **Wiedergabe / Pause**, **Nächster Titel**, **Vorheriger Titel**, **Lauter**, **Leiser**, **Stumm**, **Heller** und **Dunkler**.
 
-Die Windows-Helligkeit stellt um 10 Prozentpunkte über DDC/CI mit WMI-Fallback ein. Die Mac-Helligkeit sendet Helligkeitstasten für den eingebauten Bildschirm; externes DDC/CI wird nicht unterstützt. Diese Mac-Systemaktionen sind verfügbar, obwohl Lua-Helligkeitsfunktionen nicht unterstützt werden. Siehe [Bildschirmränder](screen-edges.md).
+Die Windows-Helligkeit stellt standardmäßig um 10 Prozentpunkte (in der Aktion 1–50 wählbar) über DDC/CI mit WMI-Fallback ein. Die Mac-Helligkeit sendet Helligkeitstasten für den eingebauten Bildschirm; externes DDC/CI wird nicht unterstützt. Die Lua-Helligkeitsfunktionen können auf dem Mac die Helligkeit des eingebauten Bildschirms lesen und ändern. Siehe [Bildschirmränder](screen-edges.md).
 
 ## Menü anzeigen
 

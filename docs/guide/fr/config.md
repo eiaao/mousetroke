@@ -46,7 +46,7 @@ Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `ed
 
 `settings.mac_reverse_wheel` est un booléen valant `false` par défaut, effectif uniquement sous macOS : il inverse le défilement vertical des molettes classiques, ainsi que les gestes à la molette ; le trackpad et la Magic Mouse ne changent pas. Dans les préférences, l’option s’appelle **Inverser le sens de la molette**.
 
-`settings.trail.glow` est un booléen valant `true` par défaut, effectif uniquement sous Windows : avec `false`, le halo autour de la traînée disparaît et seul un trait uni de l’épaisseur configurée est dessiné. Dans les préférences, l’option s’appelle **Apparence → Traînée → Halo**.
+`settings.trail.glow` est un booléen valant `true` par défaut, sans effet sur Mac : avec `false`, le halo autour de la traînée disparaît et seul un trait uni de l’épaisseur configurée est dessiné. Dans les préférences, l’option s’appelle **Apparence → Traînée → Halo**.
 
 `settings.trail.gray_unmatched` est un booléen valant `false` par défaut : avec `true`, la traînée est grise tant qu’elle ne correspond à aucun geste, puis reprend la couleur configurée. Dans les préférences, l’option s’appelle **Apparence → Traînée → Gris si non reconnu**.
 
@@ -56,7 +56,7 @@ Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `ed
 
 Sous **Importer et exporter → Fichier de configuration Mousetroke**, cliquez sur **Exporter…** et enregistrez une sauvegarde JSON.
 
-**Importer…** sert aux configurations partagées par d’autres personnes. Il ouvre un aperçu qui liste les gestes du fichier par application ; ceux que vous cochez sont fusionnés avec votre configuration actuelle, et rien de ce que vous avez déjà n’est remplacé. Les gestes qui exécutent des commandes ou des scripts, ou ouvrent des programmes, sont importés désactivés, avec « (à vérifier) » après le nom, pour que vous puissiez les vérifier avant de les activer. Les gestes ayant le même tracé qu’un geste déjà configuré au même endroit ne sont pas importés par défaut ; en cocher un remplace le geste existant. Les préférences ne sont importées que si vous cochez cette option, et même alors cet ordinateur conserve son compte de synchronisation et sa langue.
+**Importer…** sert aux configurations partagées par d’autres personnes. Il ouvre un aperçu qui liste les gestes du fichier par application ; ceux que vous cochez sont fusionnés avec votre configuration actuelle, et, par défaut, rien de ce que vous avez déjà n’est remplacé. Les gestes qui exécutent des commandes ou des scripts, ou ouvrent des programmes, sont importés désactivés, avec « (à vérifier) » après le nom, pour que vous puissiez les vérifier avant de les activer. Les gestes ayant le même tracé qu’un geste déjà configuré au même endroit ne sont pas importés par défaut ; en cocher un remplace le geste existant. Les préférences ne sont importées que si vous cochez cette option, et même alors cet ordinateur conserve son compte de synchronisation et sa langue.
 
 **Restaurer depuis une sauvegarde…** remplace toute la configuration actuelle, préférences comprises, par une sauvegarde que vous avez exportée. Le compte de synchronisation de cet ordinateur est conservé. Vous pouvez annuler un import ou une restauration avec Ctrl+Z sous Windows ou ⌘+Z sur Mac tant que les paramètres sont ouverts.
 
@@ -86,7 +86,7 @@ Les paramètres peuvent conserver une copie de la configuration sur un serveur W
 
 Le moteur surveille l’horodatage du fichier de configuration. Windows vérifie environ une fois par seconde ; Mac vérifie dans la branche de maintenance planifiée toutes les deux secondes. Un changement reçu pendant un geste est appliqué après la fin de la capture. Un JSON invalide laisse la configuration active précédente en vigueur et enregistre une erreur dans le journal.
 
-L’interface des paramètres actuelle n’a pas de bouton de réinitialisation aux valeurs par défaut. Pour repartir des valeurs intégrées, quittez Mousetroke et fermez les paramètres, sauvegardez puis supprimez ou renommez `config.json`, puis rouvrez. Un fichier manquant est initialisé avec les valeurs par défaut de la plateforme. Un fichier mal formé n’est pas une demande de réinitialisation.
+Tant que le fichier de configuration est lisible, l’interface des paramètres n’a pas de bouton de réinitialisation aux valeurs par défaut. Pour repartir des valeurs intégrées, quittez Mousetroke et fermez les paramètres, sauvegardez puis supprimez ou renommez `config.json`, puis rouvrez. Un fichier manquant est initialisé avec les valeurs par défaut de la plateforme. Un fichier endommagé n’est pas écrasé. Cliquez sur **Utiliser les valeurs par défaut et conserver le fichier original** en haut de la fenêtre des paramètres pour revenir aux valeurs par défaut ; le fichier endommagé est renommé et conservé dans le même dossier.
 
 ## Mises à jour
 

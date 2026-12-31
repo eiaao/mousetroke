@@ -41,16 +41,16 @@ Lua `ms.is_keys_pressed` 在两平台查询所有键和修饰键的并集：`^ac
 | `{BACKSPACE}` | 退格 |
 | `{SPACE}` | 空格 |
 | `{CAPSLOCK}` | 大写锁定 |
-| `{INSERT}`, `{INS}` | 插入（仅 Windows） |
+| `{INSERT}`, `{INS}` | 插入（Mac 不支持） |
 | `{DELETE}`, `{DEL}` | 删除／向前删除 |
 | `{HOME}`, `{END}` | 开头／末尾 |
 | `{PGUP}`, `{PGDN}` | 上一页／下一页 |
 | `{UP}`, `{DOWN}`, `{LEFT}`, `{RIGHT}` | 方向键 |
-| `{PRTSC}` | 截屏（仅 Windows） |
-| `{BREAK}` | 中断（仅 Windows） |
-| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | 媒体键（按键序列中仅 Windows） |
-| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 音量键（按键序列中仅 Windows） |
-| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | 浏览器键（按键序列中仅 Windows） |
+| `{PRTSC}` | 截屏（Mac 不支持） |
+| `{BREAK}` | 中断（Mac 不支持） |
+| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | 媒体键（按键序列中 Mac 不支持） |
+| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | 音量键（按键序列中 Mac 不支持） |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | 浏览器键（按键序列中 Mac 不支持） |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control／Alt（Mac 为 Option）／Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | 左右修饰键，Mac 的 Alt 为 Option |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows 键，Mac 为 Command |
@@ -120,4 +120,4 @@ Ctrl+Alt+Del 是 Windows 的安全注意序列（Secure Attention Sequence）。
 
 Windows 在线程中发送序列，`{SLEEP ms}` 会等待。Mac 使用计时器分批发送：动作字符串超过 16,384 字节会拒绝；Lua 已解析序列限制为 16,384 个动作，单个文本动作最多 16,384 字节。等待队列最多容纳 64 项，超出会丢弃并记日志。
 
-Mac 支持 F1–F20、小键盘数字和已映射的导航键；Insert／INS、PRTSC、BREAK、F21–F24、媒体／音量及鼠标／滚轮记号尚不支持，会跳过。媒体和音量请使用“媒体与系统”。`ms.keys_down` 和 `ms.keys_up` 仅 Windows 支持，详见 [Lua API](lua-api.md)。
+Mac 支持 F1–F20、小键盘数字和已映射的导航键；Insert／INS、PRTSC、BREAK、F21–F24、媒体／音量及鼠标／滚轮记号尚不支持，会跳过。媒体和音量请使用“媒体与系统”。`ms.keys_down` 和 `ms.keys_up` 在两个平台都可用，详见 [Lua API](lua-api.md)。

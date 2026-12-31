@@ -174,7 +174,7 @@ function ms_action()
 end
 ```
 
-Changez `5` en `-5` pour un second geste, plus sombre. Windows a besoin de matériel DDC/CI ou WMI compatible ; WMI retombe sur son premier périphérique de luminosité, qui peut être un autre écran. Le succès est un pourcentage 0–100 ; l’échec est nil sur les deux plateformes. Mac renvoie nil ici : son backend existant n’envoie que des touches de luminosité et ne peut ni renvoyer un pourcentage ni appliquer un delta en points de pourcentage. Utilisez **Média et système → Luminosité + / Luminosité −** pour les touches de luminosité de l’écran intégré, sans sélection de l’écran sous le curseur ni DDC/CI externe.
+Changez `5` en `-5` pour un second geste, plus sombre. Windows a besoin de matériel DDC/CI ou WMI compatible ; WMI retombe sur son premier périphérique de luminosité, qui peut être un autre écran. Le succès est un pourcentage 0–100 ; l’échec est nil sur les deux plateformes. Mac ne règle que l’écran intégré, sans sélection de l’écran sous le curseur ni DDC/CI externe, et renvoie nil en l’absence d’écran intégré.
 
 ## Ouvrir un dossier
 

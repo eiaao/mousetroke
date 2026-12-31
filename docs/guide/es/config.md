@@ -46,7 +46,7 @@ Cuando `mousetroke.ini` está junto a `mousetroke.exe` y contiene `edition=porta
 
 `settings.mac_reverse_wheel` es booleano, su valor predeterminado es `false` y solo tiene efecto en macOS: invierte el desplazamiento vertical de las ruedas de ratón normales y también los gestos con la rueda; el trackpad y el Magic Mouse no cambian. En las preferencias aparece como **Invertir la dirección de la rueda del ratón**.
 
-`settings.trail.glow` es booleano, su valor predeterminado es `true` y solo tiene efecto en Windows: con `false` se quita el resplandor alrededor del rastro y solo se dibuja una línea lisa del grosor configurado. En las preferencias aparece como **Aspecto → Rastro → Resplandor**.
+`settings.trail.glow` es booleano, su valor predeterminado es `true` y no tiene efecto en Mac: con `false` se quita el resplandor alrededor del rastro y solo se dibuja una línea lisa del grosor configurado. En las preferencias aparece como **Aspecto → Rastro → Resplandor**.
 
 `settings.trail.gray_unmatched` es booleano y su valor predeterminado es `false`: con `true`, el rastro es gris mientras no coincide con ningún gesto y recupera el color configurado cuando coincide. En las preferencias aparece como **Aspecto → Rastro → Gris hasta reconocerse**.
 
@@ -56,7 +56,7 @@ Cuando `mousetroke.ini` está junto a `mousetroke.exe` y contiene `edition=porta
 
 En **Importar y exportar → Archivo de configuración de Mousetroke**, haz clic en **Exportar…** y guarda una copia de seguridad JSON.
 
-**Importar…** sirve para configuraciones que comparten otras personas. Abre una vista previa que lista los gestos del archivo por aplicación; los que marques se combinan con tu configuración actual y no se sustituye nada de lo que ya tienes. Los gestos que ejecutan comandos o scripts, o abren programas, se importan desactivados, con «(revisar)» detrás del nombre, para que los revises antes de activarlos. Los gestos con el mismo trazo que uno ya configurado en el mismo sitio no se importan por defecto; si marcas uno, sustituye al gesto existente. Las preferencias no se importan salvo que marques esa opción, y aun así este equipo conserva su cuenta de sincronización y su idioma.
+**Importar…** sirve para configuraciones que comparten otras personas. Abre una vista previa que lista los gestos del archivo por aplicación; los que marques se combinan con tu configuración actual y, por defecto, no se sustituye nada de lo que ya tienes. Los gestos que ejecutan comandos o scripts, o abren programas, se importan desactivados, con «(revisar)» detrás del nombre, para que los revises antes de activarlos. Los gestos con el mismo trazo que uno ya configurado en el mismo sitio no se importan por defecto; si marcas uno, sustituye al gesto existente. Las preferencias no se importan salvo que marques esa opción, y aun así este equipo conserva su cuenta de sincronización y su idioma.
 
 **Restaurar desde una copia de seguridad…** sustituye toda la configuración actual, incluidas las preferencias, por una copia de seguridad que exportaste. Se conserva la cuenta de sincronización de este equipo. Puedes deshacer una importación o una restauración con Ctrl+Z en Windows o ⌘+Z en Mac mientras la configuración esté abierta.
 
@@ -86,7 +86,7 @@ La configuración puede guardar una copia de la configuración en un servidor We
 
 El motor vigila la marca de tiempo del archivo de configuración. Windows comprueba aproximadamente una vez por segundo; Mac comprueba en la rama de mantenimiento programada cada dos segundos. Un cambio recibido durante un gesto se aplica cuando termina la captura. Un JSON no válido deja en uso la configuración activa anterior y registra un error en el registro.
 
-La interfaz de configuración actual no tiene ningún botón de restablecimiento a los valores predeterminados. Para empezar con los valores integrados, sal de Mousetroke y cierra la configuración, haz una copia de seguridad y elimina o renombra `config.json`, y vuelve a abrir. Un archivo ausente se inicializa con los valores predeterminados de la plataforma. Un archivo mal formado no es una petición de restablecimiento.
+Mientras el archivo de configuración se pueda leer, la interfaz no tiene ningún botón de restablecimiento a los valores predeterminados. Para empezar con los valores integrados, sal de Mousetroke y cierra la configuración, haz una copia de seguridad y elimina o renombra `config.json`, y vuelve a abrir. Un archivo ausente se inicializa con los valores predeterminados de la plataforma. Un archivo dañado no se sobrescribe. Haz clic en **Usar valores predeterminados y conservar el archivo original** en la parte superior de la ventana de configuración para volver a los valores predeterminados; el archivo dañado se conserva con otro nombre en la misma carpeta.
 
 ## Actualizaciones
 

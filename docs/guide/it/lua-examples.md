@@ -174,7 +174,7 @@ function ms_action()
 end
 ```
 
-Cambia `5` in `-5` per un secondo gesto che abbassa. Windows richiede hardware DDC/CI o WMI compatibile; WMI ricade sul suo primo dispositivo di luminosità, che può essere uno schermo diverso. Il successo è una percentuale 0–100; il fallimento è nil su entrambe le piattaforme. Su Mac qui si ottiene nil: il backend esistente invia solo tasti di luminosità e non può restituire una percentuale né applicare un delta a punti percentuali. Per i tasti di luminosità dello schermo integrato, senza selezione dello schermo sotto il cursore né DDC/CI esterno, usa **Media e sistema → Aumenta luminosità / Riduci luminosità**.
+Cambia `5` in `-5` per un secondo gesto che abbassa. Windows richiede hardware DDC/CI o WMI compatibile; WMI ricade sul suo primo dispositivo di luminosità, che può essere uno schermo diverso. Il successo è una percentuale 0–100; il fallimento è nil su entrambe le piattaforme. Mac regola solo lo schermo integrato, senza selezione dello schermo sotto il cursore né DDC/CI esterno, e restituisce nil se non c’è uno schermo integrato.
 
 ## Aprire una cartella
 

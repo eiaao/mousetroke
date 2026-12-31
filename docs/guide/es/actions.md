@@ -14,7 +14,7 @@ Las acciones existentes muestran **Cambiar**. Las acciones predefinidas que se p
 
 Para crear esta acción, haz clic en **Enviar un atajo…** arriba del selector, graba o escribe una combinación y haz clic en **Usar esta acción**; después edítala aquí. Introduce una [secuencia de teclas](key-sequences.md), o haz clic en **Grabar**, pulsa el atajo y haz clic en **Hecho**. Por ejemplo, `^c` copia en Windows; `#c` copia en Mac. **Ayuda de sintaxis** abre la guía de sintaxis.
 
-Antes de enviar, Mousetroke activa la ventana que estaba bajo el cursor cuando empezó el gesto (en Mac además la trae al frente), y las teclas van a ella en lugar de al programa que tiene el foco. Para escribir texto literalmente, elige **Insertar texto** en la [biblioteca de acciones](action-library.md), o usa la [entrada en modo texto](key-sequences.md#texto-y-escape) mediante Lua.
+Antes de enviar, Mousetroke activa la ventana que estaba bajo el cursor cuando empezó el gesto (en Mac además la trae al frente), y las teclas van a ella en lugar de al programa que tiene el foco. La excepción son los gestos de los bordes de pantalla: sus teclas van a la aplicación en primer plano. Para escribir texto literalmente, elige **Insertar texto** en la [biblioteca de acciones](action-library.md), o usa la [entrada en modo texto](key-sequences.md#texto-y-escape) mediante Lua.
 
 ## Acciones de ventana
 
@@ -63,7 +63,7 @@ En Mac, usa **Abrir una aplicación** con `com.apple.ActivityMonitor` en su luga
 
 El editor ofrece **Reproducir / pausar**, **Pista siguiente**, **Pista anterior**, **Subir volumen**, **Bajar volumen**, **Silenciar**, **Subir brillo** y **Bajar brillo**.
 
-El brillo en Windows se ajusta en 10 puntos porcentuales usando DDC/CI con una alternativa WMI. El brillo en Mac envía las teclas de brillo de la pantalla integrada; el DDC/CI externo no está admitido. Estas acciones de sistema de Mac están disponibles aunque las funciones de Lua de brillo no lo estén. Consulta los [bordes de pantalla](screen-edges.md).
+El brillo en Windows se ajusta por defecto en 10 puntos porcentuales (de 1 a 50, configurable en la acción) usando DDC/CI con una alternativa WMI. El brillo en Mac envía las teclas de brillo de la pantalla integrada; el DDC/CI externo no está admitido. En Mac, las funciones de brillo de Lua pueden leer y ajustar la pantalla integrada. Consulta los [bordes de pantalla](screen-edges.md).
 
 ## Mostrar un menú
 

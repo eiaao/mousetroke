@@ -14,7 +14,7 @@ As ações existentes mostram **Trocar**. As ações predefinidas que correspond
 
 Para criar esta ação, clique em **Enviar um atalho…** no topo do seletor, grave ou digite uma combinação e clique em **Usar esta ação**; depois edite-a aqui. Digite uma [sequência de teclas](key-sequences.md), ou clique em **Gravar**, pressione o atalho e clique em **Concluir**. Por exemplo, `^c` copia no Windows; `#c` copia no Mac. A **Ajuda de sintaxe** abre o guia de sintaxe.
 
-Antes de enviar, o Mousetroke ativa a janela que estava sob o cursor quando o gesto começou (no Mac, também a traz para a frente), e as teclas vão para ela, não para o aplicativo com o foco. Para inserir texto literal, escolha **Inserir texto** na [biblioteca de ações](action-library.md), ou use a [entrada em modo texto](key-sequences.md#texto-e-escape) por meio do Lua.
+Antes de enviar, o Mousetroke ativa a janela que estava sob o cursor quando o gesto começou (no Mac, também a traz para a frente), e as teclas vão para ela, não para o aplicativo com o foco. A exceção são os gestos nas bordas da tela: as teclas deles vão para o aplicativo em primeiro plano. Para inserir texto literal, escolha **Inserir texto** na [biblioteca de ações](action-library.md), ou use a [entrada em modo texto](key-sequences.md#texto-e-escape) por meio do Lua.
 
 ## Ações de janela
 
@@ -63,7 +63,7 @@ No Mac, use **Abrir um aplicativo** com `com.apple.ActivityMonitor`.
 
 O editor oferece **Reproduzir / pausar**, **Faixa seguinte**, **Faixa anterior**, **Aumentar volume**, **Diminuir volume**, **Sem som**, **Aumentar brilho** e **Diminuir brilho**.
 
-O brilho no Windows ajusta em 10 pontos percentuais usando DDC/CI com fallback WMI. O brilho no Mac envia as teclas de brilho da tela integrada; DDC/CI externo não é suportado. Essas ações de sistema do Mac estão disponíveis ainda que as funções de Lua de brilho não tenham suporte. Veja [bordas da tela](screen-edges.md).
+O brilho no Windows ajusta por padrão em 10 pontos percentuais (de 1 a 50, configurável na ação) usando DDC/CI com fallback WMI. O brilho no Mac envia as teclas de brilho da tela integrada; DDC/CI externo não é suportado. No Mac, as funções de brilho do Lua podem ler e ajustar a tela integrada. Veja [bordas da tela](screen-edges.md).
 
 ## Mostrar um menu
 

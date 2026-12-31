@@ -43,7 +43,7 @@ Para texto com muita pontuação, texto não latino ou aplicativos com tratament
 
 Confirme que o código define `function ms_action(...) ... end`. O tempo de execução grava erros de carregamento e de execução no [log do tempo de execução](config.md#locais-dos-arquivos). Abra-o por **Sobre → Abrir log**. Use `ms.log` para valores e `ms.show_toast` para um ponto de verificação breve na tela. Uma função sem suporte no Mac pode apenas registrar um aviso e devolver `nil`; não trate um valor ausente como sucesso.
 
-As chamadas de descoberta/estado de janela do Mac exigem a permissão de Acessibilidade; as consultas de estado de teclas devolvem falso sem ela. Confira primeiro essa permissão se faltarem resultados. Sempre no topo entre aplicativos e brilho numérico continuam sem suporte; as ações integradas de teclas de brilho não informam uma porcentagem. Nas duas plataformas, `ms.get_brightness` / `ms.set_brightness` devolvem nil na falha.
+As chamadas de descoberta/estado de janela do Mac exigem a permissão de Acessibilidade; as consultas de estado de teclas devolvem falso sem ela. Confira primeiro essa permissão se faltarem resultados. Sempre no topo entre aplicativos continua sem suporte; as funções de brilho do Lua só funcionam com a tela integrada. Nas duas plataformas, `ms.get_brightness` / `ms.set_brightness` devolvem nil na falha.
 
 O limite de alocação do Lua é 8 MiB. Não há tempo limite de execução de script; evite loops infinitos e veja [Noções básicas de Lua](lua-basics.md#tempo-de-execução-e-limites) para o comportamento de bloqueio.
 

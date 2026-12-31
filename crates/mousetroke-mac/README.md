@@ -133,10 +133,10 @@ Each gesture starts a fresh VM on a worker, after obtaining the captured target'
 | `ms.find_win_by_class`, `ms.find_win_by_title` | On-screen CG windows, Rust regex on bundle ID or AX title; up to 32 `{text, hwnd}` entries; AX on worker, app identity on main thread |
 | `ms.set_win_state`, `ms.get_win_state` | AX minimized/fullscreen attributes and built-in zoom button on worker; main-thread work-area geometry identifies `max`; app-defined content-sized zoom may still report `normal` |
 | `ms.set_win_top` | No operation + one log: no public API for cross-app topmost, as with the built-in action |
-| `ms.get_brightness`, `ms.set_brightness` | nil + one log: existing backend only sends built-in-display brightness keys, with no numeric readback or percentage-point control; no external DDC |
+| `ms.get_brightness`, `ms.set_brightness` | Built-in display only, through DisplayServices loaded at runtime; the position is ignored and external DDC is unsupported. nil on failure |
 | `ms.show_settings` | Opens the independent settings process using the current engine config |
 | `ms.is_keys_pressed` | Combined-session CG key state and modifier flags; all listed keys/modifiers must be down together; missing Accessibility permission returns false + one log |
-| `ms.keys_down`, `ms.keys_up` | Unsupported; no operation + one log |
+| `ms.keys_down`, `ms.keys_up` | Supported; posted directly from the script worker, mouse and wheel items skipped |
 | `WG`, `User32`, `luanet`, `import` | Windows-only shims, absent on macOS |
 
 Window discovery/state calls require Accessibility; missing permission returns nil for queries and skips writes, with one permission log. CGWindowID-to-AX matching reuses PID/bounds, so identical overlapping bounds remain ambiguous. `min`, `max`, `normal`/`norm`/`restore` and `fullscreen` are accepted on Mac; other state names are ignored. `max` recognizes frames within 2 logical points of a work area. Content-sized zoom has no universal public AX state flag: repeated `max` may toggle it and restore cannot reliably undo it; use the built-in toggle for those apps. Numeric brightness failures now return nil in `ms.*` on both platforms; only Windows legacy brightness wrappers retain -1.

@@ -174,7 +174,7 @@ function ms_action()
 end
 ```
 
-Cambia `5` por `-5` para un segundo gesto que baje el brillo. Windows necesita hardware compatible con DDC/CI o WMI; WMI recurre a su primer dispositivo de brillo, que puede ser otra pantalla. El éxito es un porcentaje de 0 a 100; el error es nil en ambas plataformas. Aquí Mac devuelve nil: su backend existente solo envía teclas de brillo y no puede devolver un porcentaje ni aplicar un delta en puntos porcentuales. Usa **Medios y sistema → Subir brillo / Bajar brillo** para las teclas de brillo de la pantalla integrada, sin selección de la pantalla del cursor ni DDC/CI externo.
+Cambia `5` por `-5` para un segundo gesto que baje el brillo. Windows necesita hardware compatible con DDC/CI o WMI; WMI recurre a su primer dispositivo de brillo, que puede ser otra pantalla. El éxito es un porcentaje de 0 a 100; el error es nil en ambas plataformas. Mac solo ajusta la pantalla integrada, sin selección de la pantalla del cursor ni DDC/CI externo, y devuelve nil si no hay pantalla integrada.
 
 ## Abrir una carpeta
 

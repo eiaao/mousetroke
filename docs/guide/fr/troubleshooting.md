@@ -43,7 +43,7 @@ Pour du texte riche en ponctuation, du texte non latin ou des applications à la
 
 Assurez-vous que le code définit `function ms_action(...) ... end`. Le moteur d’exécution écrit les erreurs de chargement et d’exécution dans le [journal d’exécution](config.md#emplacements-des-fichiers). Ouvrez-le via **À propos → Ouvrir le journal**. Utilisez `ms.log` pour les valeurs et `ms.show_toast` pour un point de contrôle bref à l’écran. Une fonction non prise en charge sur Mac peut seulement journaliser un avertissement et renvoyer `nil` ; ne prenez pas une valeur manquante pour un succès.
 
-Les appels de découverte/d’état de fenêtre sur Mac exigent l’autorisation d’Accessibilité ; les requêtes d’état des touches renvoient false sans elle. Vérifiez d’abord cette autorisation si des résultats manquent. Le premier plan entre applications et la luminosité numérique restent non pris en charge ; les actions intégrées de touches de luminosité ne fournissent pas de pourcentage. Sur les deux plateformes, `ms.get_brightness` / `ms.set_brightness` renvoient nil en cas d’échec.
+Les appels de découverte/d’état de fenêtre sur Mac exigent l’autorisation d’Accessibilité ; les requêtes d’état des touches renvoient false sans elle. Vérifiez d’abord cette autorisation si des résultats manquent. Le premier plan entre applications reste non pris en charge ; les fonctions Lua de luminosité ne prennent en charge que l’écran intégré. Sur les deux plateformes, `ms.get_brightness` / `ms.set_brightness` renvoient nil en cas d’échec.
 
 La limite d’allocation Lua est de 8 Mio. Il n’y a pas de délai d’exécution de script ; évitez les boucles infinies et voir les [bases de Lua](lua-basics.md#exécution-et-limites) pour le comportement bloquant.
 

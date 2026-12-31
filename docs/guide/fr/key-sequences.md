@@ -41,16 +41,16 @@ Le tableau ci-dessous énumère les noms acceptés par l’analyseur, y compris 
 | `{BACKSPACE}` | Retour arrière |
 | `{SPACE}` | Espace |
 | `{CAPSLOCK}` | Verr. Maj |
-| `{INSERT}`, `{INS}` | Inser (Windows uniquement) |
+| `{INSERT}`, `{INS}` | Inser (pas sur Mac) |
 | `{DELETE}`, `{DEL}` | Suppr / suppression vers l’avant |
 | `{HOME}`, `{END}` | Début / Fin |
 | `{PGUP}`, `{PGDN}` | Page préc. / Page suiv. |
 | `{UP}`, `{DOWN}`, `{LEFT}`, `{RIGHT}` | Touches fléchées |
-| `{PRTSC}` | Impr. écran (Windows uniquement) |
-| `{BREAK}` | Break (Windows uniquement) |
-| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Touches média (Windows uniquement dans les séquences de touches) |
-| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Touches de volume (Windows uniquement dans les séquences de touches) |
-| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Touches de navigateur (Windows uniquement dans les séquences de touches) |
+| `{PRTSC}` | Impr. écran (pas sur Mac) |
+| `{BREAK}` | Break (pas sur Mac) |
+| `{MEDIA_NEXT}`, `{MEDIA_PREV}`, `{MEDIA_STOP}`, `{MEDIA_PLAY}`, `{MEDIA_PLAY_PAUSE}` | Touches média (pas sur Mac dans les séquences de touches) |
+| `{VOLUME_MUTE}`, `{VOLUME_DOWN}`, `{VOLUME_UP}` | Touches de volume (pas sur Mac dans les séquences de touches) |
+| `{BROWSER_BACK}`, `{BROWSER_FORWARD}`, `{BROWSER_REFRESH}`, `{BROWSER_STOP}`, `{BROWSER_SEARCH}`, `{BROWSER_FAVORITES}`, `{BROWSER_HOME}` | Touches de navigateur (pas sur Mac dans les séquences de touches) |
 | `{CTRL}`, `{ALT}`, `{SHIFT}` | Control / Alt (Option sur Mac) / Shift |
 | `{LCTRL}`, `{RCTRL}`, `{LSHIFT}`, `{RSHIFT}`, `{LALT}`, `{RALT}` | Touches modificateurs gauche/droite ; Alt est Option sur Mac |
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Touche Windows ; Command sur Mac |
@@ -120,4 +120,4 @@ L’analyseur commun n’a pas de limite globale de longueur de chaîne ni de no
 
 Windows exécute les séquences sur des threads de travail et s’endort pendant `{SLEEP ms}`. Mac envoie l’entrée par lots pilotés par un minuteur. Les chaînes d’actions Mac de plus de 16 384 octets sont rejetées ; pour l’entrée Lua déjà analysée, les limites sont de 16 384 actions et 16 384 octets par action de texte. Sa file d’attente contient jusqu’à 64 entrées ; l’excédent d’entrée est abandonné et journalisé.
 
-Sur Mac, F1–F20, les chiffres du pavé numérique et les touches de navigation mappées sont disponibles. Insert/INS, PRTSC, BREAK, F21–F24, les jetons média/volume et les jetons souris/molette ne sont pas pris en charge et sont ignorés. Utilisez **Média et système** pour le média et le volume. `ms.keys_down` et `ms.keys_up` sont réservés à Windows ; voir l’[API Lua](lua-api.md).
+Sur Mac, F1–F20, les chiffres du pavé numérique et les touches de navigation mappées sont disponibles. Insert/INS, PRTSC, BREAK, F21–F24, les jetons média/volume et les jetons souris/molette ne sont pas pris en charge et sont ignorés. Utilisez **Média et système** pour le média et le volume. `ms.keys_down` et `ms.keys_up` fonctionnent sur les deux plateformes ; voir l’[API Lua](lua-api.md).

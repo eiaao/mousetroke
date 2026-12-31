@@ -29,7 +29,7 @@ As ações de canto não precisam de botão: empurre o cursor contra o canto. A 
 1. Escolha **Bordas da tela → Nova borda** no escopo do aplicativo desejado ou em **Todos os aplicativos**.
 2. Em **Como começa**, escolha **Borda da tela** e selecione um lado ou canto no diagrama.
 3. Deixe **Depois** vazio para uma ação de canto, ou use **+ Adicionar etapa** para adicionar rolar para cima/baixo, um clique do mouse ou um traçado ao longo da borda.
-4. Escolha uma [ação](actions.md). Para volume, escolha **Mídia e sistema → Aumentar volume** ou **Diminuir volume**. Ative **Executar assim que reconhecer** para rolagem repetida ou para esfregar sem botão.
+4. Escolha uma [ação](actions.md). Para volume, escolha **Mídia e sistema → Aumentar volume** ou **Diminuir volume**. Com a roda, a ação é executada a cada passo, sem outro ajuste; ative **Executar assim que reconhecer** para esfregar sem botão.
 
 Para esfregar, adicione **Desenhar um traçado** e grave as direções alternadas. Um exemplo útil é `↑↓↑↓` contra a borda direita. Experimente com uma ação inofensiva, como um toast de Lua, antes de atribuir algo disruptivo.
 
@@ -39,9 +39,9 @@ As bordas externas e os cantos de cada monitor podem acionar ações, ou seja, o
 
 ## Brilho e diferenças entre plataformas
 
-O **Aumentar brilho** / **Diminuir brilho** do Windows começa pelo monitor sob o cursor, ajusta em 10 pontos percentuais e mostra o resultado. Ele tenta DDC/CI e depois WMI. Monitores externos precisam suportar e permitir DDC/CI. O fallback WMI usa o primeiro dispositivo de brilho do WMI, normalmente um painel integrado; ele não corresponde ao monitor do cursor. Se ambas as rotas falharem, aparece uma mensagem na tela. Veja [receitas de Lua](lua-examples.md#brilho-sob-o-cursor) para um passo menor.
+O **Aumentar brilho** / **Diminuir brilho** do Windows começa pelo monitor sob o cursor, ajusta por padrão em 10 pontos percentuais e mostra o resultado. Ele tenta DDC/CI e depois WMI. Monitores externos precisam suportar e permitir DDC/CI. O fallback WMI usa o primeiro dispositivo de brilho do WMI, normalmente um painel integrado; ele não corresponde ao monitor do cursor. Se ambas as rotas falharem, aparece uma mensagem na tela. Veja [receitas de Lua](lua-examples.md#brilho-sob-o-cursor) para um passo menor.
 
-O **Mídia e sistema → Aumentar brilho** / **Diminuir brilho** do Mac envia eventos das teclas de brilho do sistema para a tela integrada. Ele não seleciona a tela sob o cursor e não suporta monitores DDC/CI externos. Os padrões da borda inferior vêm desativados. As APIs de Lua para brilho também não têm suporte no Mac.
+O **Mídia e sistema → Aumentar brilho** / **Diminuir brilho** do Mac envia eventos das teclas de brilho do sistema para a tela integrada. Ele não seleciona a tela sob o cursor e não suporta monitores DDC/CI externos. Os padrões da borda inferior vêm desativados. No Mac, as APIs de Lua para brilho só funcionam com a tela integrada, não com monitores externos.
 
 No Mac, o Mousetroke avisa se um canto de acesso rápido do sistema coincidir com um canto configurado. Altere uma das atribuições para evitar ações concorrentes. Atalhos do sistema como F11 ou Control+Up dependem das configurações de atalhos do macOS.
 

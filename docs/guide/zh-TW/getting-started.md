@@ -8,7 +8,7 @@ order: 2
 
 ## 安裝並開啟
 
-Windows 使用者從[最新版本](https://github.com/eiaao/mousetroke/releases/latest)下載 `mousetroke.exe`。這是免安裝版程式：放到準備長期保留的位置，按兩下即可執行。可將下載檔案的 SHA-256 與該版本的 `SHA256SUMS.txt` 對照。
+Windows 使用者從[最新版本](https://github.com/eiaao/mousetroke/releases/latest)下載 `mousetroke.exe`。不用安裝：放到準備長期保留的位置，按兩下即可執行。可將下載檔案的 SHA-256 與該版本的 `SHA256SUMS.txt` 對照。
 
 支援 Windows 10 1809 及以上、Windows 11，均為 64 位。設定視窗需要 Microsoft Edge WebView2，Windows 11 已內建。程式暫未做程式碼簽署；首次啟動若被 SmartScreen 攔截，確認來自官方發布頁後，選擇「其他資訊 → 仍要執行」。
 

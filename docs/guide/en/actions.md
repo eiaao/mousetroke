@@ -14,7 +14,7 @@ Existing actions show **Change**. Presets that map to an editable advanced actio
 
 To create this action, click **Send a shortcut…** at the top of the picker, record or type a combination, then click **Use this action**; edit it here afterwards. Enter a [key sequence](key-sequences.md), or click **Record**, press the shortcut and click **Done**. For example, `^c` copies on Windows; `#c` copies on Mac. **Syntax help** opens the syntax guide.
 
-Before sending, Mousetroke activates the window that was under the cursor when the gesture started (on Mac it also brings that window to the front), and the keys go to it rather than to the program that has focus. For literal text, choose **Type text** from the [action library](action-library.md), or use [text-first input](key-sequences.md#text-and-escaping) through Lua.
+Before sending, Mousetroke activates the window that was under the cursor when the gesture started (on Mac it also brings that window to the front), and the keys go to it rather than to the program that has focus. Screen-edge gestures are the exception: their keys go to the foreground app. For literal text, choose **Type text** from the [action library](action-library.md), or use [text-first input](key-sequences.md#text-and-escaping) through Lua.
 
 ## Window actions
 
@@ -63,7 +63,7 @@ On Mac, use **Open an app** with `com.apple.ActivityMonitor` instead.
 
 The editor offers **Play / pause**, **Next track**, **Previous track**, **Volume up**, **Volume down**, **Mute**, **Brightness up** and **Brightness down**.
 
-Windows brightness adjusts by 10 percentage points using DDC/CI with a WMI fallback. Mac brightness sends brightness keys for the built-in screen; external DDC/CI is unsupported. These Mac system actions are available even though Lua brightness functions are unsupported. See [screen edges](screen-edges.md).
+Windows brightness adjusts by 10 percentage points by default (1–50, set in the action) using DDC/CI with a WMI fallback. Mac brightness sends brightness keys for the built-in screen; external DDC/CI is unsupported. On Mac, the Lua brightness functions can read and adjust the built-in screen. See [screen edges](screen-edges.md).
 
 ## Show a menu
 

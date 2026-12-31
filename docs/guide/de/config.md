@@ -46,7 +46,7 @@ Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, w
 
 `settings.mac_reverse_wheel` ist ein boolescher Wert mit Standard `false` und wirkt nur unter macOS: Er kehrt das vertikale Scrollen normaler Mausräder um, Mausrad-Gesten ebenfalls; Trackpads und Magic Mouse bleiben unverändert. In den Einstellungen heißt die Option **Mausradrichtung umkehren**.
 
-`settings.trail.glow` ist ein boolescher Wert mit Standard `true` und wirkt nur unter Windows: Bei `false` entfällt das Leuchten um die Spur, und es wird nur eine einfarbige Linie in der eingestellten Breite gezeichnet. In den Einstellungen heißt die Option **Erscheinungsbild → Spur → Leuchten**.
+`settings.trail.glow` ist ein boolescher Wert mit Standard `true` und hat auf dem Mac keine Wirkung: Bei `false` entfällt das Leuchten um die Spur, und es wird nur eine einfarbige Linie in der eingestellten Breite gezeichnet. In den Einstellungen heißt die Option **Erscheinungsbild → Spur → Leuchten**.
 
 `settings.trail.gray_unmatched` ist ein boolescher Wert mit Standard `false`: Bei `true` ist die Spur grau, solange sie zu keiner Geste passt, und erhält danach wieder die eingestellte Farbe. In den Einstellungen heißt die Option **Erscheinungsbild → Spur → Grau, bis erkannt**.
 
@@ -56,7 +56,7 @@ Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, w
 
 Klicken Sie unter **Import und Export → Mousetroke-Konfigurationsdatei** auf **Exportieren…** und speichern Sie ein JSON-Backup.
 
-**Importieren…** ist für Konfigurationen, die andere Personen teilen. Es öffnet eine Vorschau, die die Gesten der Datei nach App auflistet; die angehakten werden mit Ihrer aktuellen Konfiguration zusammengeführt, und nichts, was Sie bereits haben, wird ersetzt. Gesten, die Befehle oder Skripte ausführen oder Programme öffnen, werden ausgeschaltet importiert, mit „(prüfen)“ hinter dem Namen, damit Sie sie prüfen können, bevor Sie sie einschalten. Gesten mit derselben Zeichnung wie eine bereits an derselben Stelle eingerichtete werden standardmäßig nicht importiert; wenn Sie eine anhaken, ersetzt sie die vorhandene Geste. Einstellungen werden nur importiert, wenn Sie diese Option anhaken, und auch dann behält dieser Computer sein Sync-Konto und seine Sprache.
+**Importieren…** ist für Konfigurationen, die andere Personen teilen. Es öffnet eine Vorschau, die die Gesten der Datei nach App auflistet; die angehakten werden mit Ihrer aktuellen Konfiguration zusammengeführt, und standardmäßig wird nichts ersetzt, was Sie bereits haben. Gesten, die Befehle oder Skripte ausführen oder Programme öffnen, werden ausgeschaltet importiert, mit „(prüfen)“ hinter dem Namen, damit Sie sie prüfen können, bevor Sie sie einschalten. Gesten mit derselben Zeichnung wie eine bereits an derselben Stelle eingerichtete werden standardmäßig nicht importiert; wenn Sie eine anhaken, ersetzt sie die vorhandene Geste. Einstellungen werden nur importiert, wenn Sie diese Option anhaken, und auch dann behält dieser Computer sein Sync-Konto und seine Sprache.
 
 **Aus Backup wiederherstellen…** ersetzt die gesamte aktuelle Konfiguration, einschließlich der Einstellungen, durch ein von Ihnen exportiertes Backup. Das Sync-Konto dieses Computers bleibt erhalten. Sie können einen Import oder eine Wiederherstellung mit Strg+Z unter Windows oder ⌘+Z auf dem Mac rückgängig machen, solange die Einstellungen geöffnet sind.
 
@@ -86,7 +86,7 @@ Die Einstellungen können eine Kopie der Konfiguration auf einem WebDAV-Server w
 
 Die Engine überwacht den Datei-Zeitstempel der Konfiguration. Windows prüft etwa einmal pro Sekunde; der Mac prüft im Wartungszweig, der alle zwei Sekunden ausgeführt wird. Eine während einer Geste eingegangene Änderung wird nach dem Ende der Aufnahme angewendet. Ungültiges JSON lässt die zuvor aktive Konfiguration in Gebrauch und vermerkt einen Fehler im Protokoll.
 
-Die aktuelle Einstellungen-Oberfläche hat keine Schaltfläche zum Zurücksetzen auf die Standardwerte. Um mit den integrierten Standardwerten zu beginnen, beenden Sie Mousetroke, schließen die Einstellungen, sichern `config.json` und entfernen oder benennen es um und öffnen Mousetroke erneut. Eine fehlende Datei wird mit plattformspezifischen Standardwerten initialisiert. Eine fehlerhafte Datei ist keine Anweisung zum Zurücksetzen.
+Solange die Konfigurationsdatei lesbar ist, bieten die Einstellungen keine Schaltfläche zum Zurücksetzen auf die Standardwerte. Um mit den integrierten Standardwerten zu beginnen, beenden Sie Mousetroke, schließen die Einstellungen, sichern `config.json` und entfernen oder benennen es um und öffnen Mousetroke erneut. Eine fehlende Datei wird mit plattformspezifischen Standardwerten initialisiert. Eine fehlerhafte Datei wird nicht überschrieben. Klicken Sie oben im Einstellungsfenster auf **Standardwerte verwenden und Originaldatei behalten**, um zu den Standardwerten zurückzukehren; die fehlerhafte Datei bleibt umbenannt im selben Ordner.
 
 ## Updates
 

@@ -174,7 +174,7 @@ function ms_action()
 end
 ```
 
-Change `5` to `-5` for a second, dimmer gesture. Windows needs compatible DDC/CI or WMI hardware; WMI falls back to its first brightness device, which may be a different screen. Success is a 0–100 percentage; failure is nil on both platforms. Mac returns nil here: its existing backend only sends brightness keys and cannot return a percentage or apply a percentage-point delta. Use **Media & system → Brightness up / Brightness down** for built-in-screen brightness keys, without cursor-screen selection or external DDC/CI.
+Change `5` to `-5` for a second, dimmer gesture. Windows needs compatible DDC/CI or WMI hardware; WMI falls back to its first brightness device, which may be a different screen. Success is a 0–100 percentage; failure is nil on both platforms. Mac adjusts only the built-in screen, without cursor-screen selection or external DDC/CI, and returns nil when there is no built-in screen.
 
 ## Open a folder
 

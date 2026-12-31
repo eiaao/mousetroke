@@ -278,6 +278,9 @@ const ASK_PARAMS: &[Param] = &[
     Param { name: "model", label_key: "preset.param.llm_model", kind: ParamKind::Llm, default: ParamDefault::Optional, visible_when: None },
 ];
 const WINDOWS_ONLY: Implementation = Implementation::Unsupported { reason_key: "preset.status.windows_only" };
+/// Linux 也支持的动作在 Mac 上不可用的原因，不能写成“仅 Windows”。
+const MAC_NO_TOPMOST: Implementation = Implementation::Unsupported { reason_key: "mac.action.topmost_unsupported" };
+const MAC_NOT_YET: Implementation = Implementation::Unsupported { reason_key: "preset.status.pending" };
 const MAC_ONLY: Implementation = Implementation::Unsupported { reason_key: "preset.status.mac_only" };
 
 macro_rules! preset {
@@ -347,7 +350,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("window.close", Window, window(WindowOpKind::Close), window(WindowOpKind::Close)),
     preset!("app.quit", Window, keys("%{F4}"), keys("#q")),
     preset!("app.kill", Window, shell("taskkill /F /PID %MS_PID%"), shell("/bin/kill -9 %MS_PID%")),
-    preset!("window.toggle_topmost", Window, window(WindowOpKind::ToggleTopmost), WINDOWS_ONLY),
+    preset!("window.toggle_topmost", Window, window(WindowOpKind::ToggleTopmost), MAC_NO_TOPMOST),
     preset!("window.snap_left", Window, native(NativePreset::Layout(LayoutOp::SnapLeft)), native(NativePreset::Layout(LayoutOp::SnapLeft))),
     preset!("window.snap_right", Window, native(NativePreset::Layout(LayoutOp::SnapRight)), native(NativePreset::Layout(LayoutOp::SnapRight))),
     preset!("window.center", Window, native(NativePreset::Layout(LayoutOp::Center)), native(NativePreset::Layout(LayoutOp::Center))),
@@ -361,7 +364,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("desktop.next", Desktop, keys("^#{RIGHT}"), keys("^{RIGHT}")),
     preset!("desktop.launcher", Desktop, keys("^{ESC}"), keys("#{SPACE}")),
     preset!("desktop.files", Desktop, keys("#e"), launch("com.apple.finder")),
-    preset!("desktop.clipboard_history", Desktop, keys("#v"), WINDOWS_ONLY),
+    preset!("desktop.clipboard_history", Desktop, keys("#v"), MAC_NOT_YET),
     preset!("desktop.emoji", Desktop, keys("#."), keys("^#{SPACE}")),
     preset!("desktop.notifications", Desktop, keys("#n"), WINDOWS_ONLY),
     preset!("system.lock", Desktop, native(NativePreset::Lock), keys("^#q")),

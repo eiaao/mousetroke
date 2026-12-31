@@ -46,7 +46,7 @@ Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=p
 
 `settings.mac_reverse_wheel` é booleano, com padrão `false`, e só tem efeito no macOS: inverte a rolagem vertical das rodas de mouse comuns e também os gestos com a roda; o trackpad e o Magic Mouse não mudam. Nas preferências, a opção é **Inverter a direção da roda do mouse**.
 
-`settings.trail.glow` é booleano, com padrão `true`, e só tem efeito no Windows: com `false`, o brilho em volta do rastro some e é desenhada apenas uma linha lisa na espessura configurada. Nas preferências, a opção é **Aparência → Rastro → Brilho**.
+`settings.trail.glow` é booleano, com padrão `true`, e não tem efeito no Mac: com `false`, o brilho em volta do rastro some e é desenhada apenas uma linha lisa na espessura configurada. Nas preferências, a opção é **Aparência → Rastro → Brilho**.
 
 `settings.trail.gray_unmatched` é booleano, com padrão `false`: com `true`, o rastro fica cinza enquanto não corresponde a um gesto e volta à cor configurada quando corresponde. Nas preferências, a opção é **Aparência → Rastro → Cinza até reconhecer**.
 
@@ -56,7 +56,7 @@ Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=p
 
 Em **Importar e exportar → Arquivo de configuração do Mousetroke**, clique em **Exportar…** e salve um backup JSON.
 
-**Importar…** serve para configurações que outras pessoas compartilham. Ele abre uma prévia que lista os gestos do arquivo por aplicativo; os que você marcar são mesclados com a sua configuração atual, e nada do que você já tem é substituído. Gestos que executam comandos ou scripts, ou abrem programas, são importados desativados, com “(revisar)” depois do nome, para que você os confira antes de ativá-los. Gestos com o mesmo desenho de um já configurado no mesmo lugar não são importados por padrão; se você marcar um, ele substitui o gesto existente. As preferências só são importadas se você marcar essa opção, e mesmo assim este computador mantém a própria conta de sincronização e o idioma.
+**Importar…** serve para configurações que outras pessoas compartilham. Ele abre uma prévia que lista os gestos do arquivo por aplicativo; os que você marcar são mesclados com a sua configuração atual, e, por padrão, nada do que você já tem é substituído. Gestos que executam comandos ou scripts, ou abrem programas, são importados desativados, com “(revisar)” depois do nome, para que você os confira antes de ativá-los. Gestos com o mesmo desenho de um já configurado no mesmo lugar não são importados por padrão; se você marcar um, ele substitui o gesto existente. As preferências só são importadas se você marcar essa opção, e mesmo assim este computador mantém a própria conta de sincronização e o idioma.
 
 **Restaurar de um backup…** substitui toda a configuração atual, incluindo as preferências, por um backup que você exportou. A conta de sincronização deste computador é mantida. Você pode desfazer uma importação ou restauração com Ctrl+Z no Windows ou ⌘+Z no Mac enquanto as configurações estiverem abertas.
 
@@ -86,7 +86,7 @@ As configurações podem manter uma cópia da configuração em um servidor WebD
 
 O motor observa o carimbo de data/hora do arquivo de configuração. O Windows verifica cerca de uma vez por segundo; o Mac verifica no ramo de manutenção agendado a cada dois segundos. Uma alteração recebida durante um gesto é aplicada após o fim da captura. JSON inválido mantém a configuração ativa anterior em uso e registra um erro no log.
 
-A interface de configurações atual não tem um botão de restaurar padrões. Para começar com os padrões integrados, encerre o Mousetroke e feche as configurações, faça backup e remova ou renomeie `config.json`, então reabra. Um arquivo ausente é inicializado com padrões específicos da plataforma. Um arquivo malformado não é um pedido de redefinição.
+Enquanto o arquivo de configuração puder ser lido, a interface não tem um botão de restaurar padrões. Para começar com os padrões integrados, encerre o Mousetroke e feche as configurações, faça backup e remova ou renomeie `config.json`, então reabra. Um arquivo ausente é inicializado com padrões específicos da plataforma. Um arquivo danificado não é sobrescrito. Clique em **Usar padrões e preservar o arquivo original** no topo da janela de configurações para voltar aos padrões; o arquivo danificado é renomeado e mantido na mesma pasta.
 
 ## Atualizações
 
