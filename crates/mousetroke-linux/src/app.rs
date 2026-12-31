@@ -287,6 +287,7 @@ struct App {
     next_config: Instant,
     menu: Option<OpenMenu>,
     popup: Popup,
+    capture: Option<Arc<AtomicBool>>,
     /// 设置程序上报的录制画布。
     canvas: Option<[f64; 6]>,
     tray: Sender<(State, Option<String>)>,
@@ -385,6 +386,7 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         next_toast: now,
         next_config: now + CONFIG_TICK,
         menu: None,
+        capture: None,
         popup: Popup { painter, session: 0, open: false, screen: None, changed: false, pointer: (0.0, 0.0), keys: Vec::new(), repeat: None, closing: None, waiting: None, requests: 0 },
         canvas: None,
         tray,
@@ -533,8 +535,15 @@ impl App {
         }
     }
 
+    fn capturing(&self) -> bool {
+        self.capture.as_ref().is_some_and(|live| live.load(Ordering::Acquire))
+    }
+
     fn update_input(&self) {
         let allowed = self.ready && !self.locked && !self.away && !self.released;
+        if !allowed {
+            if let Some(live) = &self.capture { live.store(false, Ordering::Release); }
+        }
         self.input_allowed.store(allowed, Ordering::Release);
         self.shared.scripts.borrow_mut().update(allowed);
     }
@@ -768,6 +777,13 @@ impl App {
                 None
             }
         };
+        // 框选、滚动和右键取消只交给浮层，不能再触发另一条手势。
+        if self.capturing() && self.session.idle() {
+            if let Some(Guarded::Down { seq, .. } | Guarded::Wheel { seq, .. }) = event {
+                self.guard.verdict(seq, false);
+            }
+            return;
+        }
         if self.handedness == Handedness::Mixed {
             // 组合手势进行中，守护对所有键都会询问；主键照样不能拦
             match event {
@@ -844,6 +860,23 @@ impl App {
                 self.update_watch();
                 self.update_tray();
             }
+            Request::Capture(action, vars, pos) => {
+                if !self.input_allowed.load(Ordering::Acquire) || self.capturing() { return; }
+                self.close_popup();
+                let mut overlay = self.shared.overlay.borrow_mut();
+                let Some(screen) = overlay.screen_at(pos.0, pos.1).cloned() else { return };
+                overlay.clear();
+                overlay.pump(false, Instant::now());
+                let live = Arc::new(AtomicBool::new(true));
+                self.capture = Some(live.clone());
+                let desk = overlay.virtual_rect();
+                let mailbox = self.mailbox.clone();
+                std::thread::spawn(move || {
+                    crate::ocr::run(action, vars, screen, desk, live.clone());
+                    live.store(false, Ordering::Release);
+                    mailbox.send(Message::Done);
+                });
+            }
             Request::Settings => self.open_settings(false),
             Request::Menu { items, target, vars, pos } => {
                 if self.input_allowed.load(Ordering::Relaxed) && !items.is_empty() {
@@ -893,7 +926,7 @@ impl App {
                 }
             }
             Event::Corner { x, y, under, active } => {
-                if !self.input_allowed.load(Ordering::Acquire) || self.buttons_held || !self.session.idle() || self.popup.open { return; }
+                if !self.input_allowed.load(Ordering::Acquire) || self.capturing() || self.buttons_held || !self.session.idle() || self.popup.open { return; }
                 self.shared.under.replace(under);
                 self.shared.active.replace(active);
                 self.shared.cursor.set((x, y));

@@ -2180,6 +2180,8 @@ name = "mousetroke-linux"
 version = "0.4.17"
 dependencies = [
  "ab_glyph",
+ "cairo-rs",
+ "gdk-pixbuf",
  "ksni",
  "libc",
  "memmap2",
@@ -2187,6 +2189,7 @@ dependencies = [
  "mousetroke-engine",
  "mousetroke-labs",
  "mousetroke-lua",
+ "pango",
  "regex",
  "resvg",
  "serde",

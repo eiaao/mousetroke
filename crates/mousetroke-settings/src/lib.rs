@@ -1015,7 +1015,7 @@ fn reveal_config(paths: State<AppPaths>) {
     platform::reveal_config(&paths.config);
 }
 
-// ---------------------------------------------------------------- 大模型接口（Windows、macOS）
+// ---------------------------------------------------------------- 大模型接口
 
 /// 给界面看的大模型设置：不含密钥，只说明哪家存过、属于哪个域名。
 #[derive(Serialize)]
@@ -1032,7 +1032,9 @@ fn llm_msg(error: LlmError) -> Msg {
 fn llm_load() -> MsgResult<LlmStore> {
     #[cfg(target_os = "macos")]
     return platform::llm::load().map_err(|e| Msg::new(keys::ERROR_READ_FILE, &[("path", "Keychain".into()), ("err", e)]));
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    return platform::llm::load().map_err(|_| Msg::new(keys::LINUX_WALLET, &[]));
+    #[cfg(windows)]
     Ok(platform::llm::load())
 }
 
@@ -1060,7 +1062,11 @@ async fn llm_get() -> MsgResult<LlmView> {
 async fn llm_save(choice: Choice, key: String) -> MsgResult<()> {
     let store = llm_store(choice, &key)?;
     store.settings().and_then(|s| s.check().and(s.headers())).map_err(llm_msg)?;
+    #[cfg(target_os = "linux")]
+    return platform::llm::save(&store).map_err(|_| Msg::new(keys::LINUX_WALLET, &[]));
+    #[cfg(not(target_os = "linux"))]
     let path = if cfg!(target_os = "macos") { "Keychain" } else { "llm.dat" };
+    #[cfg(not(target_os = "linux"))]
     platform::llm::save(&store).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.into()), ("err", e)]))
 }
 

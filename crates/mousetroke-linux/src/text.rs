@@ -11,6 +11,17 @@ use mousetroke_labs::panel::{Align, Text};
 
 use crate::overlay::paint::{over, premultiplied};
 
+/// 同一个汉字或标点在不同地区有不同字形，优先选用对应的 Noto CJK 字体。
+pub fn fallback(lang: &str) -> &'static str {
+    match lang {
+        "zh-CN" => "Noto Sans CJK SC,sans-serif",
+        "zh-TW" => "Noto Sans CJK TC,sans-serif",
+        "ja-JP" => "Noto Sans CJK JP,sans-serif",
+        "ko-KR" => "Noto Sans CJK KR,sans-serif",
+        _ => "sans-serif",
+    }
+}
+
 pub struct Request {
     pub generation: u32,
     pub text: String,
@@ -215,7 +226,8 @@ impl Fonts {
             }
             family.push(c);
         }
-        let family = if family.is_empty() { "sans-serif".into() } else { format!("{family},sans-serif") };
+        let fallback = fallback(self.lang);
+        let family = if family.is_empty() { format!("Noto Sans,{fallback}") } else { format!("{family},{fallback}") };
         let weight = if self.weight.is_empty() { "bold" } else { self.weight };
         let mut pattern = format!("{family}:{weight}:lang={}", self.lang.to_ascii_lowercase());
         if !set.is_empty() {

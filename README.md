@@ -26,9 +26,9 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script
 - Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen
-- Screenshot to text (Windows, macOS 14 or later): circle text to copy, translate or search it, using the
-  built-in OCR, an AI model or, on Windows, the OCR in your installed WeChat
-- Circle to ask AI (Windows, macOS 14 or later): circle anything on screen and have an AI model explain, summarize,
+- Screenshot to text (Windows, macOS 14+, Linux): circle text to copy, translate or search it, using the
+  built-in OCR (Tesseract on Linux), an AI model or, on Windows, the OCR in your installed WeChat
+- Circle to ask AI (Windows, macOS 14+, Linux): circle anything on screen and have an AI model explain, summarize,
   translate, extract a table or solve it. Use your own provider and API key, or a local model such as
   Ollama; screenshots go straight to the service you set up, never through our servers
 - A gesture library to reuse one gesture in several apps; copy or move gestures between apps

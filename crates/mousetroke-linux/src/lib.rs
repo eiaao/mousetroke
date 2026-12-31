@@ -18,6 +18,8 @@ mod keyboard;
 pub mod lua;
 pub mod kwin;
 pub mod launch;
+pub mod llm;
+mod ocr;
 mod menu;
 mod overlay;
 mod popup;

@@ -5,7 +5,7 @@
 pub mod paint;
 mod wayland;
 
-pub use wayland::Input;
+pub use wayland::{Display, Input};
 
 use std::cell::RefCell;
 use std::os::fd::RawFd;
@@ -256,7 +256,7 @@ impl Overlay {
         Rect { left: a.0.min(b.0) - reach, top: a.1.min(b.1) - reach, right: a.0.max(b.0) + reach, bottom: a.1.max(b.1) + reach }
     }
 
-    fn clear(&mut self) {
+    pub fn clear(&mut self) {
         self.previous = None;
         self.middle = None;
         self.fade = 0;
@@ -348,7 +348,7 @@ impl Overlay {
         let _ = self.text.send(request);
     }
 
-    fn virtual_rect(&self) -> (i32, i32, i32, i32) {
+    pub fn virtual_rect(&self) -> (i32, i32, i32, i32) {
         let all = self.screens.iter().map(|s| Rect { left: s.x, top: s.y, right: s.x + s.width, bottom: s.y + s.height }).reduce(Rect::union);
         all.map_or((0, 0, 1, 1), |r| (r.left as i32, r.top as i32, (r.right - r.left) as i32, (r.bottom - r.top) as i32))
     }
