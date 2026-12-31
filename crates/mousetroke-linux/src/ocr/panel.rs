@@ -509,7 +509,7 @@ impl Session {
 
 #[test]
 fn answer_formats_markdown_but_escapes_model_supplied_markup() {
-    let shown = formatted("**答案**\n\n`<span>1 & 2</span>`");
-    assert!(shown.contains("<b>答案</b>"));
+    let shown = formatted("**Answer**\n\n`<span>1 & 2</span>`");
+    assert!(shown.contains("<b>Answer</b>"));
     assert!(shown.contains("<tt>&lt;span&gt;1 &amp; 2&lt;/span&gt;</tt>"));
 }
