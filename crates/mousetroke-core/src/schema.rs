@@ -1049,10 +1049,10 @@ impl Config {
             cfg.settings.pause_hotkey = "^%#p".into();
             for scope in &mut cfg.scopes {
                 scope.bindings.retain(|b| crate::caps::usable_on(b, platform));
-                // 避开 Plasma 概览、最大化窗口的关闭按钮和应用菜单。
+                // KWin 脚本无法判断触摸板是否正在拖动，触发角默认停用。
                 for b in &mut scope.bindings {
-                    if let [Step::Edge { edge }] = b.pattern.as_slice() {
-                        b.disabled = *edge != crate::edge::RIGHT_BOTTOM;
+                    if matches!(b.pattern.as_slice(), [Step::Edge { .. }]) {
+                        b.disabled = true;
                     }
                 }
             }

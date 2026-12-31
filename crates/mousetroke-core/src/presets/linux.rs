@@ -132,9 +132,9 @@ mod tests {
     fn defaults_only_contain_gestures_that_work() {
         let cfg = Config::builtin_for(Platform::Linux);
         assert!(cfg.all_bindings().count() > 25);
-        assert_eq!(crate::matcher::edge_triggers(&cfg), [crate::edge::RIGHT_BOTTOM]);
+        assert_eq!(cfg.all_bindings().filter(|b| b.disabled).count(), 4);
         for b in cfg.all_bindings() {
-            assert!(!b.disabled || matches!(b.pattern.as_slice(), [Step::Edge { .. }]));
+            assert_eq!(b.disabled, matches!(b.pattern.as_slice(), [Step::Edge { .. }]));
             assert!(action_supported(&b.action, Platform::Linux), "{}", b.name);
             assert!(crate::caps::usable_on(b, Platform::Linux), "{}", b.name);
             assert!(matches!(b.action, Action::Preset { .. }), "{}", b.name);

@@ -87,21 +87,27 @@ impl Runner {
         }
     }
 
+    // Wayland 不能替用户释放物理修饰键。超时跳过，避免发出另一个快捷键。
+    fn wait_for_modifiers(&self) -> bool {
+        let until = Instant::now() + Duration::from_secs(1);
+        while self.modifiers.load(Ordering::Relaxed) != 0 {
+            if !self.input_allowed.load(Ordering::Relaxed) { return false; }
+            if Instant::now() >= until {
+                push_toast(t(keys::LINUX_MODIFIER_HELD).into(), 1500);
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        true
+    }
+
     fn run(&mut self, job: Job, layout: &mut (String, Layout), request: &impl Fn(Request)) {
         let Some(action) = prepare_action(job.action, Platform::Linux, i18n::lang()) else { return };
-        // Wayland 不能替用户释放物理修饰键。只在需要发送输入时等松手，超时跳过，避免发出另一个快捷键。
         if matches!(&action, PreparedAction::Advanced(Action::KeySequence { .. } | Action::Lua { .. })
-            | PreparedAction::Native(NativeAction::TypeText { .. } | NativeAction::DateTime { .. } | NativeAction::CopyPlain))
+            | PreparedAction::Native(NativeAction::TypeText { .. } | NativeAction::DateTime { .. }))
+            && !self.wait_for_modifiers()
         {
-            let until = std::time::Instant::now() + Duration::from_secs(1);
-            while self.modifiers.load(Ordering::Relaxed) != 0 {
-                if !self.input_allowed.load(Ordering::Relaxed) { return; }
-                if Instant::now() >= until {
-                    push_toast(t(keys::LINUX_MODIFIER_HELD).into(), 1500);
-                    return;
-                }
-                std::thread::sleep(Duration::from_millis(10));
-            }
+            return;
         }
         let (name, result) = match action {
             PreparedAction::Native(action) => (action.id(), self.native(action, job.target, layout, request)),
@@ -226,6 +232,7 @@ impl Runner {
             "STOP" | "MEDIA_STOP" => "{MEDIA_STOP}",
             _ => return Err(t(keys::PRESET_STATUS_PENDING).into()),
         };
+        if !self.wait_for_modifiers() { return Ok(()); }
         self.keys(press, None, layout)
     }
 
