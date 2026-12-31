@@ -23,7 +23,7 @@ sudo apt install ./mousetroke_amd64.deb
 
 装好后从应用程序菜单打开 Mousetroke。托盘出现蓝色图标，按住右键画 `↓→` 试试关闭标签页。开机自启在设置里打开。
 
-**更新**：下载新的 deb，再运行同一条命令。更新时 Mousetroke 会退出，要从菜单重新打开。配置会保留。
+**更新**：默认每天检查一次，有新版本时发通知，在“关于”里点“下载安装包”。下载后再运行同一条命令，或双击安装。更新时 Mousetroke 会退出，要从菜单重新打开。配置会保留。
 
 ## 自己构建
 
@@ -32,7 +32,7 @@ sudo apt install ./mousetroke_amd64.deb
 需要 Rust（stable）、Node.js 22.22+、Python 3。在仓库根目录运行：
 
 ```bash
-sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev libxkbcommon-dev python-is-python3
+sudo apt install build-essential pkg-config curl libwebkit2gtk-4.1-dev libxkbcommon-dev python-is-python3
 npm --prefix crates/mousetroke-settings/ui ci
 npm --prefix crates/mousetroke-settings/ui run build
 cargo build --release --locked -p mousetroke -p mousetroke-settings
@@ -92,7 +92,7 @@ bash scripts/linux/uninstall.sh --purge  # 全部删除
 | 轨迹、光晕、未识别时变灰、方向箭头、手势名称，多屏与分数缩放 | 弹出菜单、Lua 脚本 |
 | 发送按键、输入文字、窗口操作、打开程序和网址、运行命令 | 内置截图与文字识别（可用 Spectacle 截图） |
 | 音量、麦克风、媒体键，切换桌面、概览、锁屏、睡眠 | 屏幕亮度、单个程序的音量 |
-| 托盘、开机自启、导入导出配置 | 检查更新（到发布页下载新版）、WebDAV 同步 |
+| 托盘、开机自启、导入导出配置、WebDAV 同步、新版本提醒 | 自动下载并安装更新 |
 
 从其他平台导入的配置里，不支持的动作会保留，触发时提示“暂不支持”。
 

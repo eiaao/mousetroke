@@ -96,6 +96,8 @@ Unter Windows lädt **Jetzt aktualisieren** die ausführbare Datei herunter, pr�
 
 Auf dem Mac lädt **Jetzt aktualisieren** das DMG herunter, prüft SHA-256, Bundle-Identität, Version und die Signieranforderung, ersetzt die App und startet neu. Das alte Bundle wandert nach dem Beenden in den Papierkorb; schlägt das Ersetzen oder die Neustart-Übergabe fehl, wird es wiederhergestellt. **Manuell herunterladen** ist verfügbar, wenn der Installationsordner nicht beschreibbar ist oder das Update fehlschlägt. In-App-Updates vermeiden eine erneute Browser-Quarantäne-Aufforderung und bewahren die Installationsidentität, die für Berechtigungen verwendet wird. Ein frischer Download über den Browser braucht eventuell erneut **Trotzdem öffnen**.
 
+Unter Linux wird nichts automatisch heruntergeladen oder installiert. Bei einer neuen Version erscheinen eine Benachrichtigung und ein Eintrag im Tray-Menü. **Paket herunterladen** lädt das deb im Browser herunter; zum Installieren doppelklicken, danach Mousetroke über das Anwendungsmenü wieder öffnen. SHA-256 wird hier nicht automatisch geprüft; bei Bedarf mit `SHA256SUMS.txt` auf der Release-Seite vergleichen.
+
 ## Deinstallation
 
 Windows: Deaktivieren Sie **Gesten beim Windows-Start automatisch aktivieren** in den Einstellungen, wählen Sie im Infobereich **Beenden**, schließen Sie die Einstellungen und löschen Sie anschließend die ausführbare Datei sowie `%APPDATA%\mousetroke`, wenn Sie Einstellungen oder Protokolle nicht mehr brauchen. Bei der portablen Version genügt es, nach dem Ausschalten des Autostarts den gesamten Ordner zu löschen; zeigt `data=` auf einen anderen Ort, löschen Sie auch diesen Ordner separat.

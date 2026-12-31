@@ -96,6 +96,8 @@ Sous Windows, **Mettre à jour** télécharge l’exécutable, vérifie son SHA-
 
 Sur Mac, **Mettre à jour** télécharge le DMG, vérifie le SHA-256, l’identité du bundle, la version et l’exigence de signature, remplace l’application et redémarre. L’ancien bundle va à la Corbeille après l’arrêt ; un échec de remplacement ou de passation au redémarrage le restaure. **Télécharger manuellement** est disponible si le dossier d’installation n’est pas inscriptible ou si la mise à jour échoue. Les mises à jour dans l’application évitent une nouvelle invite de quarantaine du navigateur et préservent l’identité d’installation utilisée pour les autorisations. Un nouveau téléchargement depuis le navigateur peut de nouveau exiger **Ouvrir quand même**.
 
+Sous Linux, rien n’est téléchargé ni installé automatiquement. Quand une nouvelle version sort, une notification et une entrée dans le menu de la zone de notification l’indiquent. **Télécharger le paquet** télécharge le deb dans le navigateur ; double-cliquez dessus pour l’installer, puis rouvrez Mousetroke depuis le menu des applications. Le SHA-256 n’est pas vérifié automatiquement ici ; au besoin, comparez-le avec `SHA256SUMS.txt` sur la page de la version.
+
 ## Désinstallation
 
 Sous Windows : désactivez **Activer les gestes au démarrage de Windows** dans les Préférences, **Quittez** depuis la zone de notification, fermez les paramètres, puis supprimez l’exécutable et `%APPDATA%\mousetroke` si vous n’avez plus besoin des paramètres ou des journaux. Pour l’édition portable, après avoir désactivé le démarrage avec Windows, il suffit de supprimer le dossier entier ; si `data=` pointe vers un autre emplacement, supprimez aussi ce dossier séparément.

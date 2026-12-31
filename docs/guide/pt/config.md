@@ -96,6 +96,8 @@ No Windows, **Atualizar agora** baixa o executável, verifica o SHA-256 dele, su
 
 No Mac, **Atualizar agora** baixa o DMG, confere SHA-256, identidade do bundle, versão e o requisito de assinatura, substitui o aplicativo e reinicia. O bundle antigo vai para a Lixeira após o encerramento; falha na substituição ou na transferência do reinício o restaura. **Baixar manualmente** fica disponível se a pasta de instalação não permitir gravação ou se a atualização falhar. As atualizações dentro do aplicativo evitam outro aviso de quarentena do navegador e preservam a identidade de instalação usada pelas permissões. Um download novo pelo navegador pode precisar de **Abrir Mesmo Assim** novamente.
 
+No Linux, nada é baixado nem instalado automaticamente. Quando sai uma versão nova, aparecem uma notificação e um item no menu da bandeja. **Baixar pacote** baixa o deb no navegador; clique duas vezes nele para instalar e abra o Mousetroke de novo pelo menu de aplicativos. Aqui o SHA-256 não é conferido automaticamente; se precisar, compare com o `SHA256SUMS.txt` na página da versão.
+
 ## Desinstalar
 
 Windows: desative **Ativar os gestos junto com o Windows** nas Preferências, use **Sair** pela área de notificação, feche as configurações e então exclua o executável e `%APPDATA%\mousetroke`, se você não precisar mais das configurações ou dos logs. Na edição portátil, depois de desativar a inicialização com o Windows, basta excluir a pasta inteira; se `data=` apontar para outro local, exclua essa pasta separadamente também.

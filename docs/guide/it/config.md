@@ -96,6 +96,8 @@ Su Windows, **Aggiorna ora** scarica l'eseguibile, verifica il suo SHA-256, sost
 
 Su Mac, **Aggiorna ora** scarica il DMG, verifica SHA-256, identità del bundle, versione e requisito di firma, sostituisce l'app e riavvia. Il vecchio bundle va nel Cestino dopo l'arresto; una sostituzione o un passaggio di riavvio non riuscito lo ripristina. **Scarica manualmente** è disponibile se la cartella di installazione non è scrivibile o l'aggiornamento fallisce. Gli aggiornamenti dall'app evitano un altro avviso di quarantena del browser e preservano l'identità di installazione usata per le autorizzazioni. Un nuovo download dal browser può richiedere di nuovo **Apri comunque**.
 
+Su Linux non viene scaricato né installato nulla automaticamente. Quando esce una nuova versione, compaiono una notifica e una voce nel menu dell'area di notifica. **Scarica il pacchetto** scarica il deb nel browser; fai doppio clic per installarlo, poi riapri Mousetroke dal menu delle applicazioni. Qui lo SHA-256 non viene verificato automaticamente; se serve, confrontalo con `SHA256SUMS.txt` nella pagina della versione.
+
 ## Disinstallazione
 
 Windows: disattiva **Attiva i gesti all'avvio di Windows** nelle Preferenze, **Esci** dall'area di notifica, chiudi le impostazioni, poi elimina l'eseguibile e `%APPDATA%\mousetroke` se non ti servono più impostazioni o log. Per l'edizione portatile, dopo aver disattivato l'avvio con Windows, basta eliminare l'intera cartella; se `data=` punta a un'altra posizione, elimina separatamente anche quella cartella.

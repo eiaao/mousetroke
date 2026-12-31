@@ -98,6 +98,8 @@ On Windows, **Update now** downloads the executable, verifies its SHA-256, repla
 
 On Mac, **Update now** downloads the DMG, checks SHA-256, bundle identity, version and the signing requirement, replaces the app and restarts. The old bundle goes to Trash after shutdown; failed replacement or restart handoff restores it. **Download manually** is available if the installation folder is not writable or the update fails. In-app updates avoid another browser-quarantine prompt and preserve the installation identity used for permissions. A fresh browser download may need **Open Anyway** again.
 
+On Linux, nothing is downloaded or installed automatically. When a new version is out, you get a notification and an item in the tray menu. **Download package** downloads the deb in your browser; double-click it to install, then open Mousetroke again from the application menu. SHA-256 is not checked for you here; compare it with `SHA256SUMS.txt` on the release page if needed.
+
 ## Uninstall
 
 Windows: turn off **Enable gestures automatically at startup** in Preferences, **Quit** from the tray, close settings, then delete the executable and `%APPDATA%\mousetroke` if you no longer need settings or logs. For the portable edition, after turning off start at login, just delete the whole folder; if `data=` points to another location, delete that folder separately too.
