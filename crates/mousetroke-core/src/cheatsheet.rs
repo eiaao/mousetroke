@@ -1,6 +1,7 @@
 //! 「显示手势列表」：列出当前目标可用的手势，按作用域链分成专属、分组、通用几组，
 //! 由引擎用面板（见 [`crate::panel`]）显示，点一行即执行该手势的动作。
 
+use crate::caps::{usable_on, Platform};
 use crate::i18n::{display_name, t, tf, try_t};
 use crate::schema::{Action, Binding, MouseButton, PatternKey, Scope, ScopeKind, Step};
 
@@ -69,8 +70,8 @@ impl Sheet {
 
 /// 按作用域链（见 `matcher::resolve_scopes`）列出可用手势：跳过停用、草稿和用禁用的鼠标键起手的（含“边 + 键”），
 /// 后面的作用域里与前面同模式的绑定已被覆盖，不再列出；本身含手势列表的绑定也不列出。
-/// 程序和桌面的作用域只会在链首，算专属。
-pub fn sheet(scopes: &[&Scope]) -> Sheet {
+/// 程序和桌面的作用域只会在链首，算专属。`platform` 上用不了的绑定不列出，但仍会覆盖后面的同模式绑定，与触发时一致。
+pub fn sheet(scopes: &[&Scope], platform: Platform) -> Sheet {
     let mut out = Sheet::default();
     let mut covered: Vec<&[Step]> = Vec::new();
     let blocked = |b: &Binding| {
@@ -83,7 +84,7 @@ pub fn sheet(scopes: &[&Scope]) -> Sheet {
         for b in &enabled {
             let mut nested = false;
             b.action.visit(&mut |a| nested |= is_cheatsheet(a));
-            if nested || covered.contains(&b.pattern.as_slice()) {
+            if nested || !usable_on(b, platform) || covered.contains(&b.pattern.as_slice()) {
                 continue;
             }
             entries.push(Entry { name: display_name(&b.name, &b.name_key).to_string(), pattern: b.pattern.clone(), action: b.action.clone() });
@@ -368,7 +369,7 @@ mod tests {
             binding("List", vec![RIGHT, trace(&[0, 0, 0, 50])], cheatsheet()),
             binding("Menu", vec![RIGHT, trace(&[0, 0, 50, 0])], Action::Menu { columns: 1, items: vec![MenuItem { label: "x".into(), action: cheatsheet() }] }),
         ]);
-        let sheet = sheet(&[&app, &group, &global]);
+        let sheet = sheet(&[&app, &group, &global], Platform::Windows);
         // 被前面作用域同模式覆盖的、本身含手势列表的（含嵌在菜单里的）不列出
         assert_eq!(names(&sheet), [
             (GroupKind::Own, vec!["App down".to_string()]),
@@ -378,21 +379,41 @@ mod tests {
         assert!(matches!(sheet.own()[0].action, Action::WindowOp { .. }));
         assert_eq!(sheet.own()[0].pattern, vec![RIGHT, trace(&[50, 0, 50, 50])]);
         // 链首不是程序（没有程序设置）：没有专属组
-        let no_app = super::sheet(&[&group, &global]);
+        let no_app = super::sheet(&[&group, &global], Platform::Windows);
         assert!(no_app.own().is_empty());
         assert_eq!(no_app.groups[0].kind, GroupKind::Group("Browsers".into()));
         // 不继承通用手势：作用域链只有该程序；全被覆盖的组不列
-        assert_eq!(names(&super::sheet(&[&app])).len(), 1);
-        assert!(super::sheet(&[]).is_empty());
+        assert_eq!(names(&super::sheet(&[&app], Platform::Windows)).len(), 1);
+        assert!(super::sheet(&[], Platform::Windows).is_empty());
         let empty_app = scope(ScopeKind::App, Vec::new());
-        assert_eq!(super::sheet(&[&empty_app, &global]).groups[0].kind, GroupKind::Global);
+        assert_eq!(super::sheet(&[&empty_app, &global], Platform::Windows).groups[0].kind, GroupKind::Global);
         // 禁用的鼠标键：以它起手的（含“边 + 键”）不列出，由别的键开头的照列（#290）
         let middle = Step::Press { key: PatternKey::Mouse(MouseButton::Middle) };
         let cad = Scope { disabled_buttons: vec![MouseButton::Middle], ..scope(ScopeKind::App, vec![close("Own middle", vec![middle.clone()])]) };
         let keys = scope(ScopeKind::Global, vec![close("Edge middle", vec![Step::Edge { edge: 2 }, middle.clone()]), close("Right middle", vec![RIGHT, middle])]);
-        assert_eq!(names(&super::sheet(&[&cad, &keys])), [(GroupKind::Global, vec!["Right middle".to_string()])]);
+        assert_eq!(names(&super::sheet(&[&cad, &keys], Platform::Windows)), [(GroupKind::Global, vec!["Right middle".to_string()])]);
         // 桌面（特殊区域）也算专属
-        assert_eq!(labels(super::sheet(&[&scope(ScopeKind::Special, vec![close("Desk", vec![RIGHT])]), &global]).own()), ["Desk"]);
+        assert_eq!(labels(super::sheet(&[&scope(ScopeKind::Special, vec![close("Desk", vec![RIGHT])]), &global], Platform::Windows).own()), ["Desk"]);
+    }
+
+    #[test]
+    fn linux_skips_bindings_it_cannot_trigger_or_run() {
+        let left = vec![RIGHT, trace(&[50, 0, 0, 0])];
+        let lua = || Action::Lua { code: String::new() };
+        let app = scope(ScopeKind::App, vec![binding("App Lua", left.clone(), lua())]);
+        let global = scope(ScopeKind::Global, vec![
+            close("Usable", vec![RIGHT, trace(&[0, 50, 0, 0])]),
+            // 触发时命中的是上面那个用不了的，这个也轮不到
+            close("Covered", left),
+            close("Corner", vec![Step::Edge { edge: crate::edge::RIGHT_TOP }]),
+            close("Ctrl", vec![Step::Press { key: PatternKey::Keyboard(0x11) }, RIGHT]),
+            binding("Columns", vec![RIGHT, trace(&[0, 0, 0, 50])], Action::Menu { columns: 2, items: Vec::new() }),
+        ]);
+        let listed = |platform| names(&sheet(&[&app, &global], platform));
+        assert_eq!(listed(Platform::Linux), [(GroupKind::Global, vec!["Usable".to_string()])]);
+        for platform in [Platform::Windows, Platform::Macos] {
+            assert_eq!(listed(platform).iter().map(|g| g.1.len()).sum::<usize>(), 5);
+        }
     }
 
     #[test]
@@ -406,7 +427,7 @@ mod tests {
             close("", vec![RIGHT, shape]),
             close("Corner", vec![Step::Edge { edge: crate::edge::RIGHT_TOP }]),
         ]);
-        let entries = sheet(&[&global]).groups.remove(0).entries;
+        let entries = sheet(&[&global], Platform::Windows).groups.remove(0).entries;
         // 名称不再拼上模式文字：模式由缩略图显示
         assert!(entries[0].label().ends_with(" ↓→"));
         assert_eq!(entries[1].label(), "Circle");

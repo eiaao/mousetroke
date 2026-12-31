@@ -1048,10 +1048,7 @@ impl Config {
             cfg.scopes.retain(|scope| !matches!(scope.id.as_str(), "explorer" | "cmd" | "desktop"));
             cfg.settings.pause_hotkey = "^%#p".into();
             for scope in &mut cfg.scopes {
-                scope.bindings.retain(|b| {
-                    crate::caps::action_supported(&b.action, platform)
-                        && !b.pattern.iter().any(|s| matches!(s, Step::Edge { .. } | Step::Press { key: PatternKey::Keyboard(_) }))
-                });
+                scope.bindings.retain(|b| crate::caps::usable_on(b, platform));
             }
         }
         // 新用户自带的程序分组：不放手势、沿用通用手势，行为与没有分组时一致（#148）

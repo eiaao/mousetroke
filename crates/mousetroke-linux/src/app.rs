@@ -50,7 +50,7 @@ enum Message {
     Present(bool),
     /// 动作线程做完一件事，可能有提示要显示。
     Done,
-    /// 浮层绘制线程的结果与它属于哪一次打开。
+    /// 浮层绘制线程的结果，编号见 [`Popup::session`] 和 [`Popup::waiting`]。
     Popup(u32, popup::Reply),
 }
 
@@ -81,8 +81,9 @@ struct Popup {
     repeat: Option<(u16, Instant)>,
     /// 已关闭，正等 KWin 收回焦点；最迟到这时销毁窗口。
     closing: Option<Instant>,
-    /// 等文字宽度量好就打开的菜单。
-    waiting: Option<Context>,
+    /// 等文字宽度量好就打开的菜单与它的编号；编号不符的结果属于已作废的请求。
+    waiting: Option<(u32, Context)>,
+    requests: u32,
 }
 
 /// 从工作线程唤醒主循环。
@@ -232,6 +233,7 @@ struct Outlet<'a> {
     engine: &'a mut Engine,
     shared: &'a Shared,
     menu: &'a mut Option<OpenMenu>,
+    waiting: &'a mut Option<(u32, Context)>,
 }
 
 impl Port for Outlet<'_> {
@@ -251,6 +253,7 @@ impl Port for Outlet<'_> {
                 return Verdict::Pass; // 浮层窗口自己会收到
             }
             *self.menu = None;
+            *self.waiting = None;
         }
         self.engine.handle(event)
     }
@@ -373,7 +376,7 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         next_toast: now,
         next_config: now + CONFIG_TICK,
         menu: None,
-        popup: Popup { painter, session: 0, open: false, screen: None, changed: false, pointer: (0.0, 0.0), keys: Vec::new(), repeat: None, closing: None, waiting: None },
+        popup: Popup { painter, session: 0, open: false, screen: None, changed: false, pointer: (0.0, 0.0), keys: Vec::new(), repeat: None, closing: None, waiting: None, requests: 0 },
         canvas: None,
         tray,
         update: None,
@@ -531,7 +534,7 @@ impl App {
 
     /// 让会话处理一件事，再把引擎要求补发的键交给守护。
     fn session_step(&mut self, step: impl FnOnce(&mut Session, &mut Outlet)) {
-        let mut outlet = Outlet { guard: &mut self.guard, bridge: &self.bridge, engine: &mut self.engine, shared: &self.shared, menu: &mut self.menu };
+        let mut outlet = Outlet { guard: &mut self.guard, bridge: &self.bridge, engine: &mut self.engine, shared: &self.shared, menu: &mut self.menu, waiting: &mut self.popup.waiting };
         step(&mut self.session, &mut outlet);
         for (button, click) in self.shared.replays.take() {
             outlet.guard.inject(Button::from_engine(swap(button, self.handedness)), if click { Inject::Click } else { Inject::Down });
@@ -570,6 +573,8 @@ impl App {
     fn popup_input(&mut self, input: Input, now: Instant) {
         match input {
             Input::Move(x, y) => self.popup.pointer = (x, y),
+            // 正在关闭的窗口失焦是意料之中的，不能取消随后要打开的菜单
+            Input::Leave if self.popup.closing.is_some() => return,
             Input::Leave => return self.close_popup(),
             Input::Key(code, down) => {
                 let Some(vk) = evdev_to_vk(code) else { return };
@@ -578,7 +583,9 @@ impl App {
                 if down && self.popup.open {
                     self.popup.keys.push(vk);
                     let (delay, rate) = self.shared.overlay.borrow_mut().popup().map_or((0, 0), |d| d.repeat());
-                    self.popup.repeat = (rate > 0 && matcher::modifier_class(vk).is_none()).then(|| (vk, now + Duration::from_millis(delay.into())));
+                    // 回车和空格是确认，按住也只算一次
+                    let repeats = rate > 0 && !matches!(vk, 0x0D | 0x20) && matcher::modifier_class(vk).is_none();
+                    self.popup.repeat = repeats.then(|| (vk, now + Duration::from_millis(delay.into())));
                     self.popup_key(vk);
                 } else if !down {
                     self.engine.handle(InputEvent::KeyUp(vk));
@@ -627,6 +634,7 @@ impl App {
             Outcome::Close => self.menu = None,
             Outcome::Pick(action) => {
                 let Some(OpenMenu { context: Context { target, vars, pos }, .. }) = self.menu.take() else { return };
+                self.popup.repeat = None; // 可能换成手势列表，按着的键不能接着作用于它
                 // 与引擎触发手势时一样：引擎自己处理的动作交给它，桌面上跳过窗口操作
                 if mousetroke_engine::is_engine_action(&action) {
                     self.shared.cursor.set((self.popup.pointer.0 as i32, self.popup.pointer.1 as i32));
@@ -770,9 +778,10 @@ impl App {
                     self.session_step(|s, port| s.reset(port));
                 }
             }
-            Message::Popup(_, popup::Reply::Measured(node)) => {
-                let Some(context) = self.popup.waiting.take() else { return };
+            Message::Popup(number, popup::Reply::Measured(node)) => {
+                let Some((_, context)) = self.popup.waiting.take_if(|w| w.0 == number) else { return };
                 let Some(work) = self.shared.overlay.borrow().screen_at(context.pos.0, context.pos.1).map(|s| s.work) else { return };
+                self.popup.pointer = (context.pos.0 as f64, context.pos.1 as f64); // 指针可能一直不进菜单
                 self.menu = Some(OpenMenu { menu: Menu::new(node, (context.pos.0 as f64, context.pos.1 as f64), work), context });
                 self.popup.changed = true;
             }
@@ -806,8 +815,9 @@ impl App {
             Request::Menu { items, target, vars, pos } => {
                 if self.input_allowed.load(Ordering::Relaxed) && !items.is_empty() {
                     self.close_popup();
-                    self.popup.waiting = Some(Context { target, vars, pos });
-                    let _ = self.popup.painter.send((self.popup.session, popup::Request::Measure(Node::new(items))));
+                    self.popup.requests = self.popup.requests.wrapping_add(1);
+                    self.popup.waiting = Some((self.popup.requests, Context { target, vars, pos }));
+                    let _ = self.popup.painter.send((self.popup.requests, popup::Request::Measure(Node::new(items))));
                 }
             }
         }

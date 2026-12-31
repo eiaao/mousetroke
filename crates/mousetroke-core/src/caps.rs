@@ -1,7 +1,7 @@
 //! 各平台对动作的支持差异：设置界面的提示与修复、按键校验、运行时共用这一份规则。
 //! 设置界面的 `ui/src/platform.ts` 镜像同一规则，两端都用 `tests/fixtures/mac-caps.json` 校验。
 use crate::keyseq::{self, Key, KeySeq};
-use crate::schema::{Action, IfRunning, SendMode, WindowOpKind};
+use crate::schema::{Action, Binding, IfRunning, PatternKey, SendMode, Step, WindowOpKind};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -62,6 +62,13 @@ pub fn action_supported(action: &Action, platform: Platform) -> bool {
         Action::Menu { columns, .. } => *columns <= 1,
         _ => true,
     }
+}
+
+/// Linux 上能不能触发并执行：读不到键盘和屏幕边缘，也没有实现全部动作。其他平台不筛。
+pub fn usable_on(binding: &Binding, platform: Platform) -> bool {
+    platform != Platform::Linux
+        || (action_supported(&binding.action, platform)
+            && !binding.pattern.iter().any(|s| matches!(s, Step::Edge { .. } | Step::Press { key: PatternKey::Keyboard(_) })))
 }
 
 /// 去掉平台不支持的选项，换成最接近的可用行为；由用户在设置里明确点击后才应用。

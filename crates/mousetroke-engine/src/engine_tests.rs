@@ -2869,6 +2869,9 @@ fn only_a_long_press_reachable_here_keeps_the_hold_from_the_system() {
 /// 全局手势加一个「显示手势列表」（右键 →），Chrome 有一个专属手势。
 fn cheatsheet_config() -> Config {
     let mut cfg = config(false);
+    // Linux 没有触发边角，这类手势不会列出：换成各平台都能触发的手势
+    cfg.scopes[0].bindings[2] = bind("vol_up", vec![RIGHT, press(PatternKey::Wheel(-1))]);
+    cfg.scopes[0].bindings[3] = bind("start", vec![RIGHT, trace(&[50, 0, 0, 0])]);
     let mut list = bind("list", vec![RIGHT, trace(&[0, 0, 50, 0])]);
     list.action = Action::Preset { id: mousetroke_core::cheatsheet::PRESET_ID.into(), params: Default::default() };
     cfg.scopes[0].bindings.push(list);
