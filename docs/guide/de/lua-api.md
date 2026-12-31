@@ -6,6 +6,8 @@ order: 9
 
 # Lua-API
 
+**Linux** — KWin verwendet globale logische Koordinaten. Fenstersuche, Fokus, Status, Anheften, Maus, Tasten und Textzwischenablage werden unterstützt. Tasten gehen an das fokussierte Fenster. Abfragen zum physischen Tastenstatus und zur Helligkeit ergeben nil.
+
 Das sind alle Funktionen, die die gemeinsame Laufzeit auf `ms` registriert. Die Beispiele sind Anweisungen für den Einsatz innerhalb von `ms_action`, wo `pos`, `wid`, `pid`, `exe`, `title` und `mode` verfügbar sind. Siehe [Lua-Grundlagen](lua-basics.md) für ein vollständiges Skript und [Rezepte](lua-examples.md) für fertige Aktionen.
 
 ## Konventionen

@@ -46,10 +46,6 @@ pub fn action_supported(action: &Action, platform: Platform) -> bool {
     if platform == Platform::Windows {
         return true;
     }
-    // Linux 还没有 Lua 脚本
-    if platform == Platform::Linux && matches!(action, Action::Lua { .. }) {
-        return false;
-    }
     match action {
         Action::WindowOp { op, allow_child } => (platform == Platform::Linux || *op != WindowOpKind::ToggleTopmost) && !allow_child,
         Action::LaunchApp { elevate, if_running, win_class, win_title, regex, .. } => {
@@ -141,7 +137,7 @@ mod tests {
     #[test]
     fn linux_rules_match_the_shared_fixture() {
         check(include_str!("../tests/fixtures/linux-caps.json"), Platform::Linux);
-        assert!(!action_supported(&repair(Action::Lua { code: String::new() }, Platform::Linux), Platform::Linux));
+        assert!(action_supported(&repair(Action::Lua { code: String::new() }, Platform::Linux), Platform::Linux));
     }
 
     fn check(fixture: &str, platform: Platform) {

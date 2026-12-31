@@ -2146,6 +2146,8 @@ dependencies = [
  "mousetroke-core",
  "mousetroke-engine",
  "mousetroke-labs",
+ "mousetroke-lua",
+ "regex",
  "resvg",
  "serde",
  "serde_json",

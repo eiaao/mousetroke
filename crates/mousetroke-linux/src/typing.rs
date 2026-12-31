@@ -79,3 +79,14 @@ impl Dispatch<WlRegistry, GlobalListContents> for State {
     fn event(_: &mut Self, _: &WlRegistry, _: wl_registry::Event, _: &GlobalListContents, _: &Connection, _: &QueueHandle<Self>) {}
 }
 delegate_noop!(State: OrgKdeKwinFakeInput);
+
+pub fn move_pointer(x: i32, y: i32) -> io::Result<()> {
+    let connection = Connection::connect_to_env().map_err(io::Error::other)?;
+    let (globals, mut queue) = registry_queue_init::<State>(&connection).map_err(io::Error::other)?;
+    let fake: OrgKdeKwinFakeInput = globals.bind(&queue.handle(), 6..=6, ()).map_err(io::Error::other)?;
+    fake.authenticate("Mousetroke".into(), "move pointer for a mouse gesture".into());
+    fake.pointer_motion_absolute(x.into(), y.into());
+    fake.destroy();
+    queue.roundtrip(&mut State).map_err(io::Error::other)?;
+    Ok(())
+}

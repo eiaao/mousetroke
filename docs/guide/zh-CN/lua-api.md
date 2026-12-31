@@ -6,6 +6,8 @@ order: 9
 
 # Lua API
 
+**Linux** — KWin 使用全局逻辑坐标。支持窗口查找、激活、状态和置顶、鼠标、按键及文本剪贴板。按键发往当前焦点。物理按键状态和亮度查询返回 nil。
+
 本页列出共享运行时注册到 `ms` 的全部函数。示例是放入 `ms_action` 的语句，函数中可使用 `pos`、`wid`、`pid`、`exe`、`title`、`mode`。完整脚本见 [Lua 入门](lua-basics.md)，可直接用作动作的脚本见[实用示例](lua-examples.md)。
 
 ## 约定

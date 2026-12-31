@@ -80,12 +80,15 @@ Utilisez `ms.log("pid=%d title=%s", pid, title)` et consultez **À propos → Ou
 
 - Windows : `%APPDATA%\mousetroke\mousetroke.log`.
 - Mac : `~/Library/Logs/mousetroke/mousetroke.log`.
+- Linux — `~/.local/state/mousetroke/mousetroke.log`
 
 Les erreurs de chargement et d’exécution y apparaissent avec `gesture_script` comme nom de chunk. `ms.show_toast("Reached this step")` est une vérification visuelle rapide. Les résultats optionnels des API peuvent être `nil` ; testez-les avant une opération arithmétique ou un accès à une table. Voir la [référence de l’API](lua-api.md) pour les appels non pris en charge sur Mac.
 
 ## Exécution et limites
 
-Chaque exécution de script crée une machine virtuelle Lua neuve sur un thread de travail, avec une **limite d’allocation Lua de 8 Mio**. Les globales ne persistent pas entre les gestes. Le moteur d’exécution n’impose pas de limite de nombre d’instructions ni de délai. Évitez les boucles infinies. `ms.sleep(ms)` bloque le thread de travail de ce script, pas le hook d’entrée ni le thread principal de l’interface. `ms.keys` attend la fin de sa séquence ; sur Mac, l’entrée est avancée par le minuteur du thread principal pendant que le thread Lua attend.
+**Windows / Mac** — Chaque exécution de script crée une machine virtuelle Lua neuve sur un thread de travail, avec une **limite d’allocation Lua de 8 Mio**. Les globales ne persistent pas entre les gestes. Le moteur d’exécution n’impose pas de limite de nombre d’instructions ni de délai. Évitez les boucles infinies. `ms.sleep(ms)` bloque le thread de travail de ce script, pas le hook d’entrée ni le thread principal de l’interface. `ms.keys` attend la fin de sa séquence ; sur Mac, l’entrée est avancée par le minuteur du thread principal pendant que le thread Lua attend.
+
+**Linux · Lua 5.4 · 8 MiB** — Chaque script dispose de son propre processus pendant 5 secondes au maximum. Les autres scripts sont ignorés pendant ce temps. Les commandes externes peuvent continuer. KWin utilise des coordonnées logiques globales. La recherche, le focus, l’état et l’épinglage des fenêtres, la souris, les touches et le presse-papiers texte sont pris en charge. Les touches vont à la fenêtre active. L’état physique des touches et la luminosité renvoient nil.
 
 Les bibliothèques standard disponibles sont les fonctions de base, `coroutine`, `table`, `io`, `os`, `string`, `utf8`, `math` et `package`. `debug` n’est pas chargé ; le chargement de modules natifs en C est désactivé par le mode sûr de mlua. `os.date` est disponible. Ce n’est pas un bac à sable de sécurité du système d’exploitation : `io`, `os` et les API de processus peuvent accéder à des fichiers ou exécuter des commandes avec vos droits d’utilisateur. N’exécutez que des scripts et des configurations de confiance.
 

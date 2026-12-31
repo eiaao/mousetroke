@@ -116,6 +116,7 @@ struct Shared {
     panel: RefCell<Option<Panel>>,
     panel_changed: Cell<bool>,
     jobs: Sender<Job>,
+    scripts: RefCell<crate::lua::Ticket>,
 }
 
 struct LinuxHost(Rc<Shared>);
@@ -148,7 +149,7 @@ impl Host for LinuxHost {
         self.0.replays.borrow_mut().push((btn, click));
     }
     fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
-        let _ = self.0.jobs.send(Job { action, target, vars, pos });
+        let _ = self.0.jobs.send(Job { action, target, vars, pos, ticket: self.0.scripts.borrow().clone() });
     }
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), _btn: MouseButton) {
         // 守护已经转发了抬起
@@ -343,6 +344,7 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         panel: RefCell::default(),
         panel_changed: Cell::default(),
         jobs,
+        scripts: RefCell::default(),
     });
     let engine = Engine::new(config, Some(config_path.clone()), Box::new(LinuxHost(shared.clone()))).ok_or("engine failed to start")?;
     if problem.is_some() {
@@ -391,6 +393,7 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
     app.update_watch();
     log!("Mousetroke 已启动");
     app.run(&inbox, signals);
+    app.shared.scripts.borrow().shutdown();
     log!("Mousetroke 退出");
     app.bridge.unload();
     drop(app);
@@ -520,7 +523,9 @@ impl App {
     }
 
     fn update_input(&self) {
-        self.input_allowed.store(self.ready && !self.locked && !self.away, Ordering::Relaxed);
+        let allowed = self.ready && !self.locked && !self.away && !self.released;
+        self.input_allowed.store(allowed, Ordering::Release);
+        self.shared.scripts.borrow_mut().update(allowed);
     }
 
     fn update_tray(&self) {
@@ -642,7 +647,7 @@ impl App {
                 } else if target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
                     log!("桌面上跳过窗口操作、退出与结束程序");
                 } else {
-                    let _ = self.shared.jobs.send(Job { action, target, vars, pos });
+                    let _ = self.shared.jobs.send(Job { action, target, vars, pos, ticket: self.shared.scripts.borrow().clone() });
                 }
             }
         }
@@ -711,6 +716,8 @@ impl App {
             Notice::Guard(FromGuard::Up(button)) => engine_button(button).map(Guarded::Up),
             Notice::Guard(FromGuard::Wheel { seq, horizontal, delta }) => Some(Guarded::Wheel { seq, horizontal, delta }),
             Notice::Guard(FromGuard::Reset) => {
+                self.shared.scripts.borrow_mut().update(false);
+                self.update_input();
                 if !self.session.idle() {
                     log!("守护已放行（KWin 答复超时，或鼠标、守护有变化），取消进行中的手势");
                 }
@@ -727,6 +734,8 @@ impl App {
             Notice::Emergency => {
                 log!("同时按住左右键，已释放鼠标");
                 self.released = true;
+                self.update_input();
+                self.close_popup();
                 self.update_tray();
                 self.toast(t(keys::OVERLAY_MOUSE_RELEASED), 6000);
                 None
@@ -734,6 +743,8 @@ impl App {
             Notice::GaveUp => {
                 log!("输入守护多次异常退出，手势已停用");
                 self.released = true;
+                self.update_input();
+                self.close_popup();
                 self.update_tray();
                 if !self.needs_permission {
                     self.toast(t(keys::OVERLAY_MOUSE_UNAVAILABLE), 6000);
@@ -801,6 +812,12 @@ impl App {
 
     fn request(&mut self, request: Request) {
         match request {
+            Request::Script(ticket, request) => {
+                if ticket.valid() { self.request(*request); }
+            }
+            Request::SetPaused(value) => {
+                if self.engine.is_paused() != value { self.request(Request::TogglePause); }
+            }
             Request::TogglePause => {
                 if !self.engine.is_paused() {
                     // 暂停后引擎不再处理松开，先清掉进行中的手势和“按住左键”的记录
@@ -883,6 +900,7 @@ impl App {
                 self.guard.resume();
                 self.guard.set_present(!self.away); // 切走时收到的，等切回再启动
                 self.released = false;
+                self.update_input();
                 self.check_permission();
                 if self.engine.is_paused() {
                     self.request(Request::TogglePause);

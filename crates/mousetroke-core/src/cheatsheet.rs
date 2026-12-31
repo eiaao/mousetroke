@@ -403,14 +403,14 @@ mod tests {
         let app = scope(ScopeKind::App, vec![binding("App Lua", left.clone(), lua())]);
         let global = scope(ScopeKind::Global, vec![
             close("Usable", vec![RIGHT, trace(&[0, 50, 0, 0])]),
-            // 触发时命中的是上面那个用不了的，这个也轮不到
+            // 触发时命中的是上面的 Lua，这个也轮不到
             close("Covered", left),
             close("Corner", vec![Step::Edge { edge: crate::edge::RIGHT_TOP }]),
             close("Ctrl", vec![Step::Press { key: PatternKey::Keyboard(0x11) }, RIGHT]),
             binding("Columns", vec![RIGHT, trace(&[0, 0, 0, 50])], Action::Menu { columns: 2, items: Vec::new() }),
         ]);
         let listed = |platform| names(&sheet(&[&app, &global], platform));
-        assert_eq!(listed(Platform::Linux), [(GroupKind::Global, vec!["Usable".to_string()])]);
+        assert_eq!(listed(Platform::Linux).iter().flat_map(|g| g.1.clone()).collect::<Vec<_>>(), ["App Lua", "Usable"]);
         for platform in [Platform::Windows, Platform::Macos] {
             assert_eq!(listed(platform).iter().map(|g| g.1.len()).sum::<usize>(), 5);
         }

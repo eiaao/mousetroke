@@ -219,6 +219,10 @@ impl Virtual {
         Self::create(keys, rels, input_id, &name, &format!("{PHYS}{id}"))
     }
 
+    pub(crate) fn script_mouse() -> io::Result<Self> {
+        Self::create(0x110..=0x114, [0, 1, 6, 8].into_iter(), [6,0,0,0,0,0,1,0], "Mousetroke script", &format!("{PHYS}script"))
+    }
+
     /// 发送快捷键用的键盘：251 号之前的普通键与媒体键。
     pub fn keyboard() -> io::Result<Self> {
         let id = [0x06, 0, 0, 0, 0, 0, 1, 0]; // BUS_VIRTUAL，版本 1

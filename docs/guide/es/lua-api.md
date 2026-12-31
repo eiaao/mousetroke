@@ -6,6 +6,8 @@ order: 9
 
 # API de Lua
 
+**Linux** — KWin usa coordenadas lógicas globales. Admite búsqueda, enfoque, estado y fijación de ventanas, ratón, teclas y portapapeles de texto. Las teclas van a la ventana enfocada. Las consultas de estado físico de teclas y brillo devuelven nil.
+
 Estas son todas las funciones registradas en `ms` por el tiempo de ejecución compartido. Los ejemplos son instrucciones para colocar dentro de `ms_action`, donde `pos`, `wid`, `pid`, `exe`, `title` y `mode` están disponibles. Consulta [Fundamentos de Lua](lua-basics.md) para un script completo y las [recetas](lua-examples.md) para acciones listas para usar.
 
 ## Convenciones

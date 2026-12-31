@@ -6,6 +6,8 @@ order: 9
 
 # Lua API
 
+**Linux** — KWin uses global logical coordinates. Window search, focus, state, pinning, mouse input, keystrokes and text clipboard are supported. Keys go to the focused window. Physical key state and brightness queries return nil.
+
 These are all functions registered on `ms` by the shared runtime. Examples are statements to place inside `ms_action`, where `pos`, `wid`, `pid`, `exe`, `title` and `mode` are available. See [Lua basics](lua-basics.md) for a complete script and [recipes](lua-examples.md) for ready-to-use actions.
 
 ## Conventions

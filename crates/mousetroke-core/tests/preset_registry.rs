@@ -451,3 +451,20 @@ fn pin_defaults_to_the_gesture_area() {
         assert_eq!(action, PreparedAction::Native(NativeAction::SnipPin { selection }));
     }
 }
+
+#[test]
+fn linux_app_levels_use_the_windows_parameters_but_do_not_enable_mute() {
+    for id in ["media.app_volume_up", "media.app_volume_down", "media.app_set_volume"] {
+        let mut params = find(id).unwrap().default_params(Lang::EnUs);
+        for target in ["current_app", "chosen_app"] {
+            params.insert("target".into(), json!(target));
+            params.insert("app".into(), json!("org.kde.elisa"));
+            let action = |platform| resolve(id, platform, &params, Lang::EnUs);
+            assert!(matches!(action(Platform::Linux), Ok(PreparedAction::Native(NativeAction::AppVolume { .. }))));
+            assert_eq!(action(Platform::Linux), action(Platform::Windows));
+            assert!(action(Platform::Macos).is_err());
+        }
+    }
+    let id = "media.app_mute";
+    assert!(resolve(id, Platform::Linux, &find(id).unwrap().default_params(Lang::EnUs), Lang::EnUs).is_err());
+}

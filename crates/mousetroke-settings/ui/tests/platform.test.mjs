@@ -120,7 +120,11 @@ test("Linux follows the shared capability cases and hides missing features", () 
     assert.equal(platform.unsupportedAction(action), !!repaired, JSON.stringify(action));
     assert.deepEqual(platform.supportedAction(action), repaired ?? action);
   }
-  assert.equal(platform.unsupportedAction({ type: "lua", code: "" }), true);
+  assert.equal(platform.unsupportedAction({ type: "lua", code: "" }), false);
+  const lua = renderToStaticMarkup(createElement(ActionEditor, { action: { type: "lua", code: "function ms_action() end" }, onChange() {} }));
+  assert.match(lua, /<textarea[^>]*>function ms_action/);
+  assert.ok(lua.includes(t("linux.lua.help")));
+  assert.equal(platform.has("strokesplus"), false);
   assert.equal(platform.appIdentity("org.kde.dolphin"), "org.kde.dolphin");
   // 窗口没有路径，按路径存的规则匹配不上
   assert.equal(platform.appIdentity("/opt/tools/my-app"), "my-app");

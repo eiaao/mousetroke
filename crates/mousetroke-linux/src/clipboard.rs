@@ -22,7 +22,7 @@ use wayland_protocols::ext::data_control::v1::client::{
 
 /// 源程序不理会时不能一直等；内容太大也不值得为一次粘贴搬运。
 const READ_TIMEOUT: Duration = Duration::from_millis(500);
-const MAX_BYTES: usize = 8 << 20;
+pub(crate) const MAX_BYTES: usize = 8 << 20;
 const TEXT_TYPES: [&str; 5] = ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "STRING", "TEXT"];
 /// Klipper 看到它就不把这次内容记入历史。
 const PRIVATE: &str = "x-kde-passwordManagerHint";
@@ -158,36 +158,65 @@ fn restorable(mime: &str) -> bool {
 /// 临时借用剪贴板：放入文字，执行 `paste`，再还原。
 /// 原内容不能保证还原时返回 `Ok(false)`，不动剪贴板。
 pub fn borrow(text: &str, paste: impl FnOnce()) -> io::Result<bool> {
+    let Some(backup) = begin_paste(text, || true)? else { return Ok(false) };
+    paste();
+    backup.restore()?;
+    Ok(true)
+}
+
+/// 由常驻进程持有，脚本即使被强制结束也能还原。
+pub(crate) struct Backup {
+    saved: Contents,
+    replaced: Arc<AtomicBool>,
+    marker: String,
+}
+
+impl Backup {
+    pub(crate) fn restore(self) -> io::Result<()> {
+        let session = Session::open()?;
+        let ours = session.state.clipboard.as_ref().is_some_and(|offer| session.types(offer).contains(&self.marker));
+        if ours && !self.replaced.load(Ordering::Acquire) {
+            if self.saved.is_empty() {
+                clear()?;
+            } else {
+                hold(self.saved)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn begin_paste(text: &str, valid: impl Fn() -> bool) -> io::Result<Option<Backup>> {
     let session = Session::open()?;
     let mut saved = Contents::new();
     if let Some(offer) = &session.state.clipboard {
         let types = session.types(offer).to_vec();
         if !types.iter().all(|t| restorable(t)) {
-            return Ok(false);
+            return Ok(None);
         }
         for mime in types.into_iter().filter(|t| t != ONLY_IF_EMPTY) {
+            if !valid() { return Ok(None); }
             match session.receive(offer, &mime) {
                 // 声明了格式却给不出内容，还原后就是空的
                 Ok(bytes) if !bytes.is_empty() && saved.iter().map(|(_, b)| b.len()).sum::<usize>() + bytes.len() <= MAX_BYTES => saved.push((mime, bytes)),
-                _ => return Ok(false),
+                _ => return Ok(None),
             }
         }
     }
     drop(session);
     let mut contents = text_contents(text);
     contents.push((PRIVATE.into(), b"secret".to_vec()));
-    let replaced = hold(contents)?;
-    paste();
-    // 期间有别的程序复制了新内容：以新内容为准
-    if !replaced.load(Ordering::Acquire) {
-        if saved.is_empty() {
-            clear()?;
-        } else {
-            hold(saved)?;
-        }
+    // 不能只看后台线程的 cancelled；它可能还没读到另一个程序的复制事件。
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let marker = format!("application/x-mousetroke-paste-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
+    contents.push((marker.clone(), vec![1]));
+    if !valid() {
+        return Ok(None);
     }
-    Ok(true)
+    let replaced = hold(contents)?;
+    Ok(Some(Backup { saved, replaced, marker }))
 }
+
 
 fn clear() -> io::Result<()> {
     let mut session = Session::open()?;

@@ -6,6 +6,8 @@ order: 9
 
 # Lua API
 
+**Linux** — KWin 使用全域邏輯座標。支援視窗查找、啟用、狀態和置頂、滑鼠、按鍵及文字剪貼簿。按鍵傳送到焦點視窗。實體按鍵狀態和亮度查詢傳回 nil。
+
 本頁列出共用執行環境註冊到 `ms` 的全部函式。範例是放入 `ms_action` 的語句，函式中可使用 `pos`、`wid`、`pid`、`exe`、`title`、`mode`。完整指令碼見 [Lua 入門](lua-basics.md)，可直接用作動作的指令碼見[實用範例](lua-examples.md)。
 
 ## 約定

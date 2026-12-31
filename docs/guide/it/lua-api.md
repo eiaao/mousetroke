@@ -6,6 +6,8 @@ order: 9
 
 # API Lua
 
+**Linux** — KWin usa coordinate logiche globali. Supporta ricerca, attivazione, stato e fissaggio delle finestre, mouse, tasti e appunti di testo. I tasti vanno alla finestra attiva. Le richieste sullo stato fisico dei tasti e sulla luminosità restituiscono nil.
+
 Queste sono tutte le funzioni registrate su `ms` dal runtime condiviso. Gli esempi sono istruzioni da collocare dentro `ms_action`, dove `pos`, `wid`, `pid`, `exe`, `title` e `mode` sono disponibili. Vedi [Nozioni di base su Lua](lua-basics.md) per uno script completo e le [ricette](lua-examples.md) per azioni pronte all'uso.
 
 ## Convenzioni

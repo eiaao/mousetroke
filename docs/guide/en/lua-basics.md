@@ -80,12 +80,15 @@ Use `ms.log("pid=%d title=%s", pid, title)` and inspect **About → Open log**:
 
 - Windows: `%APPDATA%\mousetroke\mousetroke.log`.
 - Mac: `~/Library/Logs/mousetroke/mousetroke.log`.
+- Linux — `~/.local/state/mousetroke/mousetroke.log`
 
 Load errors and execution errors appear there with `gesture_script` as the chunk name. `ms.show_toast("Reached this step")` is a quick visual check. Optional API results can be `nil`; test them before arithmetic or table access. See the [API reference](lua-api.md) for unsupported Mac calls.
 
 ## Runtime and limits
 
-Each script execution creates a fresh Lua VM on a worker thread, with an **8 MiB Lua allocation limit**. Globals do not persist between gestures. The runtime sets no instruction-count or wall-clock timeout. Avoid endless loops. `ms.sleep(ms)` blocks that script's worker, not the input hook or main UI thread. `ms.keys` waits for its sequence to finish; on Mac, input is advanced by the main-thread timer while the Lua worker waits.
+**Windows / Mac** — Each script execution creates a fresh Lua VM on a worker thread, with an **8 MiB Lua allocation limit**. Globals do not persist between gestures. The runtime sets no instruction-count or wall-clock timeout. Avoid endless loops. `ms.sleep(ms)` blocks that script's worker, not the input hook or main UI thread. `ms.keys` waits for its sequence to finish; on Mac, input is advanced by the main-thread timer while the Lua worker waits.
+
+**Linux · Lua 5.4 · 8 MiB** — Each script runs in a separate process for up to 5 seconds. Further scripts are skipped while busy. External commands may keep running. KWin uses global logical coordinates. Window search, focus, state, pinning, mouse input, keystrokes and text clipboard are supported. Keys go to the focused window. Physical key state and brightness queries return nil.
 
 Available standard libraries are the base functions, `coroutine`, `table`, `io`, `os`, `string`, `utf8`, `math` and `package`. `debug` is not loaded; native C module loading is disabled by mlua's safe mode. `os.date` is available. This is not an operating-system security sandbox: `io`, `os` and the process APIs can access files or run commands with your user rights. Only run scripts and configurations you trust.
 
