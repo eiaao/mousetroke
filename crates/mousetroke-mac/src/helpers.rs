@@ -11,6 +11,8 @@ pub struct Window {
     pub pid: u32,
     pub wid: usize,
     pub layer: i32,
+    /// Window Server 自己的窗口（菜单栏、光标、桌面背景条），没有所属程序。
+    pub server: bool,
     pub bounds: Rect,
 }
 
@@ -18,6 +20,40 @@ pub fn hit_test(windows: &[Window], x: f64, y: f64) -> Option<&Window> {
     windows
         .iter()
         .find(|w| w.layer == 0 && w.bounds.contains(x, y))
+}
+
+/// 没有普通窗口、也没有系统外壳的一点上是什么。
+pub enum Spot<'a> {
+    /// 访达的桌面窗口（空白处和图标都在这一扇里）。
+    Desktop(&'a Window),
+    /// 菜单栏，属于前台程序。
+    MenuBar,
+    /// 认不清：别的程序的浮动面板或透明窗、小组件，或者找不到访达的桌面窗口。
+    Unknown,
+}
+
+/// 从前到后只跳过认得的穿透窗，直到遇见访达的桌面；认不清就不当成桌面。
+/// `windows` 含桌面元素；`owner` 给出窗口所属程序的 bundle id，查不到时为空。
+pub fn spot<'a>(windows: &'a [Window], screens: &[Rect], x: f64, y: f64, owner: impl Fn(&Window) -> Option<String>) -> Spot<'a> {
+    /// kCGDesktopIconWindowLevel、kCGMainMenuWindowLevel、kCGScreenSaverWindowLevel。
+    const DESKTOP_ICONS: i32 = -2147483603;
+    const MENU_BAR: i32 = 24;
+    const SCREEN_SAVER: i32 = 1000;
+    let fills = |w: &Window| screens.iter().any(|s| s.contains(x, y) && covers(w.bounds, *s));
+    for w in windows.iter().filter(|w| w.bounds.contains(x, y)) {
+        match owner(w).as_deref() {
+            Some("com.apple.finder") if w.layer == DESKTOP_ICONS => return Spot::Desktop(w),
+            // 程序坞常驻的透明窗；点墙纸显示桌面时 WindowManager 多出来的一层
+            Some("com.apple.dock" | "com.apple.WindowManager") if w.layer > 0 && fills(w) => {}
+            // 本程序的轨迹和动画
+            _ if w.pid == std::process::id() && w.layer >= SCREEN_SAVER => {}
+            _ if w.server && w.layer == MENU_BAR => return Spot::MenuBar,
+            // Window Server 的光标，和盖在桌面上的背景条
+            _ if w.server && (w.layer < 0 || w.layer >= SCREEN_SAVER) => {}
+            _ => return Spot::Unknown,
+        }
+    }
+    Spot::Unknown
 }
 
 pub fn covers(window: Rect, screen: Rect) -> bool {
@@ -125,6 +161,7 @@ mod tests {
                 pid: 42,
                 wid: i,
                 layer,
+                server: false,
                 bounds,
             })
             .collect();

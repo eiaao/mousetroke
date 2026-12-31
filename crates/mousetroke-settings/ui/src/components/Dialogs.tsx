@@ -1,4 +1,4 @@
-import { appIdentity, appsHaveNames, has, isMac } from "../platform";
+import { appIdentity, appsHaveNames, has } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
@@ -69,7 +69,7 @@ export function AppPicker({
   memberOf?: Scope;
   /** `group`：要放进的分组（作用域位置），-1 或缺省 = 不放进分组。 */
   onPick: (exe: string, disable: boolean, name?: string, group?: number) => void;
-  /** 选中桌面（仅 Windows 提供）。 */
+  /** 选中桌面。 */
   onPickDesktop?: (disable: boolean) => void;
   /** 一次禁用多个（建议清单「全部禁用」）。 */
   onPickMany: (apps: PresetApp[]) => void;
@@ -105,7 +105,7 @@ export function AppPicker({
   };
   const k = q.trim().toLowerCase();
   const desktopScope = scopes.find((s) => s.kind === "special" && s.special === "desktop");
-  const showDesktop = !!onPickDesktop && !isMac() && (!k || matchText(t("scope.desktop"), k) || "desktop".includes(k));
+  const showDesktop = !!onPickDesktop && (!k || matchText(t("scope.desktop"), k) || "desktop".includes(k));
   const desktopDone = disable ? !!desktopScope?.disabled : !!desktopScope;
   const shown = useMemo(() => (apps ?? []).filter((a) => !k || matchText(a.exe, k) || matchText(a.title, k)), [apps, k]);
   const scopeOf = (exe: string) => scopes.find((s) => s.kind === "app" && appIdentity(s.app?.exe ?? "").toLowerCase() === appIdentity(exe).toLowerCase());
@@ -274,7 +274,7 @@ export function LaunchAppPicker({ onPick, onClose }: { onPick: (exe: string) => 
     setPickError(null);
     try {
       const p = await api.pickWindow();
-      if (p) pick(p.exe);
+      if (p && !p.desktop) pick(p.exe); // 桌面不是能打开的程序
     } catch (e) {
       setPickError(errText(e));
     } finally {

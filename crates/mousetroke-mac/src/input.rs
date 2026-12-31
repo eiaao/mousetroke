@@ -2,14 +2,17 @@
 pub(crate) mod preset_text;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use crate::desktop::Ticket;
 use mousetroke_core::{
+    i18n::{keys, t},
     keymap::vk_to_kvk,
     keyseq::{self, Action as Step, Key, ModKey, MouseKey},
     schema::{Action, SendMode},
 };
-use objc2_app_kit::NSEvent;
+use objc2_app_kit::{NSEvent, NSWorkspace};
 use objc2_core_foundation::{CFRetained, CGPoint};
 use objc2_core_graphics::{
     CGEvent, CGEventField, CGEventFlags as Flags, CGEventTapLocation, CGEventType as Kind, CGScrollEventUnit,
@@ -40,7 +43,65 @@ struct Executor {
     dry_run: bool,
 }
 
-enum Queued { Action(Action), Parsed(keyseq::KeySeq) }
+enum Queued { Action(Action, Option<OnlyTo>), Parsed(keyseq::KeySeq) }
+
+/// 只发给访达的桌面。第一个键盘键或文字发出之前才激活访达、确认桌面焦点。
+struct OnlyTo {
+    ticket: Ticket,
+    /// 激活访达的时刻。
+    since: Option<Instant>,
+    focusing: Option<mpsc::Receiver<Result<(), &'static str>>>,
+    reached: bool,
+}
+
+/// 任务结束或被丢弃时，工作线程不再补点。
+impl Drop for OnlyTo {
+    fn drop(&mut self) {
+        self.ticket.cancel();
+    }
+}
+
+impl OnlyTo {
+    /// 从激活访达到可以发键的总时限。
+    const LIMIT: Duration = Duration::from_secs(1);
+
+    /// 现在能不能投递这一组：`Ok(false)` 再等一拍，`Err` 丢弃余下的（照发会落到别处）。
+    /// `typing`：这一组是键盘键或文字；鼠标和滚轮用不着桌面的焦点。
+    fn ready(&mut self, now: Instant, typing: bool) -> Result<bool, &'static str> {
+        if !self.ticket.valid() {
+            return Err("the user pressed something else");
+        }
+        if !self.reached && !typing {
+            return Ok(true);
+        }
+        let Some(since) = self.since else {
+            crate::actions::activate(self.ticket.finder);
+            self.since = Some(now);
+            return Ok(false);
+        };
+        let front = front_pid() == Some(self.ticket.finder);
+        if self.reached {
+            return if front { Ok(true) } else { Err("Finder is no longer in front") };
+        }
+        let waited = now.saturating_duration_since(since);
+        if waited >= Self::LIMIT {
+            return Err("the desktop was not ready in time");
+        }
+        if !front {
+            return if self.focusing.is_some() { Err("Finder is no longer in front") } else { Ok(false) };
+        }
+        if waited < Duration::from_millis(30) {
+            return Ok(false);
+        }
+        let focusing = self.focusing.get_or_insert_with(|| crate::desktop::focus(self.ticket.clone(), since + Self::LIMIT));
+        match focusing.try_recv() {
+            Ok(result) => self.reached = result.map(|()| true)?,
+            Err(mpsc::TryRecvError::Empty) => {}
+            Err(mpsc::TryRecvError::Disconnected) => return Err("the focus worker stopped"),
+        }
+        Ok(self.reached)
+    }
+}
 
 struct Repeat {
     key: Key,
@@ -54,6 +115,7 @@ struct Job {
     text: std::vec::IntoIter<char>,
     resume: Instant,
     warned_unsupported: bool,
+    only_to: Option<OnlyTo>,
 }
 
 pub fn initialize(dry_run: bool) {
@@ -67,6 +129,15 @@ pub fn initialize(dry_run: bool) {
 }
 
 pub fn enqueue(action: Action) {
+    push(action, None);
+}
+
+/// 桌面手势的按键：桌面拿到焦点再发，凭据对不上或访达中途离开前台就丢弃余下的。
+pub fn enqueue_to_desktop(action: Action, ticket: Ticket) {
+    push(action, Some(OnlyTo { ticket, since: None, focusing: None, reached: false }));
+}
+
+fn push(action: Action, only_to: Option<OnlyTo>) {
     EXECUTOR.with(|slot| {
         let mut executor = slot.borrow_mut();
         if executor.queue.len() >= CAPACITY {
@@ -77,7 +148,7 @@ pub fn enqueue(action: Action) {
             crate::log!("按键序列过长，跳过动作");
             return;
         }
-        executor.queue.push_back(Queued::Action(action));
+        executor.queue.push_back(Queued::Action(action, only_to));
     });
 }
 
@@ -92,6 +163,15 @@ pub fn enqueue_parsed(sequence: keyseq::KeySeq) {
         }
         executor.queue.push_back(Queued::Parsed(sequence));
     });
+}
+
+/// 前台程序的进程。
+pub(crate) fn front_pid() -> Option<u32> {
+    #[cfg(test)]
+    if let Some(pid) = tests::FRONT.get() {
+        return Some(pid);
+    }
+    NSWorkspace::sharedWorkspace().frontmostApplication().map(|app| app.processIdentifier() as u32)
 }
 
 /// 此函数仅由 AppKit 主线程计时器调用，不能从事件 tap 调用。
@@ -114,14 +194,30 @@ impl Executor {
                     break;
                 };
                 self.active = match action {
-                    Queued::Action(action) => self.prepare(action, now),
+                    Queued::Action(action, only_to) => self.prepare(action, now).map(|job| Job { only_to, ..job }),
                     Queued::Parsed(sequence) => Some(Self::job(sequence, now)),
                 };
                 continue;
             }
             let job = self.active.as_mut().unwrap();
-            if now < job.resume {
+            // 已作废的不再等，余下的随即丢弃
+            if now < job.resume && job.only_to.as_ref().is_none_or(|o| o.ticket.valid()) {
                 break;
+            }
+            // 每组投递前核对。一组的按下和抬起总是一起发出。
+            let text = !job.text.as_slice().is_empty();
+            let typing = text || job.repeat.as_ref().is_some_and(|r| matches!(r.key, Key::Vk(_)));
+            if let Some(only_to) = job.only_to.as_mut().filter(|_| text || job.repeat.is_some()) {
+                match only_to.ready(now, typing) {
+                    Ok(true) => {}
+                    Ok(false) => break,
+                    Err(error) => {
+                        crate::log!("桌面手势的按键未发送或未发完: {error}");
+                        mousetroke_engine::push_toast(t(keys::MAC_DESKTOP_CLICK_FIRST).into(), 2400);
+                        self.active = None;
+                        continue;
+                    }
+                }
             }
             if let Some(repeat) = job.repeat.as_mut() {
                 if !post_chord(repeat.key, &repeat.mods, self.dry_run) {
@@ -190,6 +286,7 @@ impl Executor {
             text: Vec::new().into_iter(),
             resume: now,
             warned_unsupported: false,
+            only_to: None,
         }
     }
 }
@@ -354,6 +451,8 @@ fn post_chord(key: Key, mods: &[ModKey], dry_run: bool) -> bool {
         return false;
     };
     if dry_run {
+        #[cfg(test)]
+        tests::SENT_TO.with(|sent| sent.borrow_mut().extend(front_pid()));
         crate::log!(
             "自测按键：将投递 {} 件带标记的 HID 事件（未实际投递）",
             chord.len()
@@ -437,8 +536,14 @@ fn unicode_events(ch: char) -> Option<[CFRetained<CGEvent>; 2]> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    thread_local! {
+        /// 假的前台程序。
+        pub static FRONT: Cell<Option<u32>> = const { Cell::new(None) };
+        /// dry_run 时每组按键“投递”那一刻的前台程序。
+        pub static SENT_TO: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+    }
     use mousetroke_core::{schema::MouseButton, vars::Vars};
     use mousetroke_engine::Target;
 
@@ -634,8 +739,32 @@ mod tests {
         assert_eq!(lines(&wheel), -3);
         let right = crate::host::mouse_event(Kind::RightMouseDown, 1, CGPoint::new(500.0, 500.0), 0).unwrap();
         assert!(!tap_result(&right), "用户的右键按下由手势接管");
+        // 桌面补点靠这两项判断用户有没有松手、有没有接管：被手势吞掉的按键也要算
+        assert!(crate::events::button_held());
+        assert_eq!(crate::events::presses(), 1, "自己发的点击不算");
+        let up = crate::host::mouse_event(Kind::RightMouseUp, 1, CGPoint::new(500.0, 500.0), 0).unwrap();
+        tap_result(&up);
+        assert!(!crate::events::button_held());
         crate::events::set_reverse_wheel(false);
         drop(mousetroke_engine::uninstall());
+    }
+
+    /// 主线程丢弃桌面按键后，手里还有凭据的工作线程要看得到。
+    #[test]
+    fn dropped_desktop_keys_void_the_ticket() {
+        initialize(true);
+        crate::events::tests::PRESSED.set(Some(1));
+        crate::desktop::tests::RESULT.set(Some(Err("no focus")));
+        FRONT.set(Some(u32::MAX));
+        let vars = Vars::from([("MS_MOUSE_X".into(), "10".into()), ("MS_MOUSE_Y".into(), "20".into())]);
+        let ticket = Ticket::new(u32::MAX, &vars);
+        enqueue_to_desktop(Action::KeySequence { keys: "{ENTER}".into(), mode: SendMode::DownUp, secured: false }, ticket.clone());
+        assert!(ticket.valid());
+        while busy() {
+            tick();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(!ticket.valid());
     }
 
     #[test]
@@ -649,7 +778,7 @@ mod tests {
             keys: format!("{{SLEEP 100}}{{MOUSE_LEFT {}}}", u32::MAX),
             mode: SendMode::DownUp,
             secured: false,
-        }));
+        }, None));
         executor.tick(now);
         assert_eq!(
             executor.active.as_ref().unwrap().resume,

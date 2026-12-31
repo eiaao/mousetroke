@@ -107,6 +107,8 @@ These depend on the destination application's and operating system's shortcut se
 | Previous/next desktop | `#^{LEFT}` / `#^{RIGHT}` | `^{LEFT}` / `^{RIGHT}` |
 | Screenshot region | `#+s` | `#+4` |
 | Show desktop | `#d` | `{F11}` |
+| New folder | `^+n` | `#+n` |
+| Rename | `{F2}` | `{ENTER}` |
 | Task Manager / Activity Monitor | `^+{ESC}` | Use Open an app: `com.apple.ActivityMonitor` |
 | Lock screen | Use the **Lock screen** action | `^#q` |
 

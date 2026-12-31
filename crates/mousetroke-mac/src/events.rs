@@ -5,14 +5,15 @@ use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr::{self, NonNull};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use mousetroke_core::{keymap::kvk_to_vk, schema::MouseButton};
 use mousetroke_engine::{InputEvent, Verdict};
 use objc2_core_foundation::{kCFRunLoopCommonModes, CFMachPort, CFRetained, CFRunLoop, CFRunLoopSource};
 use objc2_core_graphics::{
-    CGEvent, CGEventField as Field, CGEventSource, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
-    CGEventTapProxy, CGEventType as Kind,
+    CGEvent, CGEventField as Field, CGEventSource, CGEventSourceStateID, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
+    CGEventTapProxy, CGEventType as Kind, CGMouseButton,
 };
 
 pub const INJECT_TAG: i64 = 0x4D53_5452;
@@ -31,6 +32,44 @@ thread_local! {
     static TIMEOUTS: Cell<[Option<Instant>; 2]> = const { Cell::new([None; 2]) };
     static RETRY_AFTER: Cell<Option<Instant>> = const { Cell::new(None) };
     static NEEDS_FRESH_PERMISSION: Cell<bool> = const { Cell::new(false) };
+}
+
+/// 用户（不含本程序）按下鼠标键和键盘键的次数，和正按着的鼠标键。被手势吞掉的也算，系统的按键状态不一定反映它们。
+static PRESSES: AtomicU32 = AtomicU32::new(0);
+static BUTTONS: AtomicU32 = AtomicU32::new(0);
+
+pub fn presses() -> u32 {
+    #[cfg(test)]
+    if let Some(presses) = tests::PRESSED.get() {
+        return presses;
+    }
+    PRESSES.load(Ordering::Relaxed)
+}
+pub fn button_held() -> bool {
+    BUTTONS.load(Ordering::Relaxed) != 0
+}
+/// 监听中断期间可能漏掉抬起：恢复时清掉系统说已松开的键。
+/// 只清不加：系统会把不存在的键（真机上是 30 号）一直报成按下。
+fn sync_buttons() {
+    let down = |b: &u32| CGEventSource::button_state(CGEventSourceStateID::HIDSystemState, CGMouseButton(*b));
+    let held = (0..32).filter(down).fold(0, |bits, b| bits | 1 << b);
+    BUTTONS.fetch_and(held, Ordering::Relaxed);
+}
+fn note_press(kind: Kind, event: &CGEvent) {
+    let button = 1u32 << (CGEvent::integer_value_field(Some(event), Field::MouseEventButtonNumber) & 31);
+    match kind {
+        Kind::LeftMouseDown | Kind::RightMouseDown | Kind::OtherMouseDown => {
+            BUTTONS.fetch_or(button, Ordering::Relaxed);
+        }
+        Kind::LeftMouseUp | Kind::RightMouseUp | Kind::OtherMouseUp => {
+            BUTTONS.fetch_and(!button, Ordering::Relaxed);
+            return;
+        }
+        // 按住触发键不放时的自动重复不算
+        Kind::KeyDown if CGEvent::integer_value_field(Some(event), Field::KeyboardEventAutorepeat) == 0 => {}
+        _ => return,
+    }
+    PRESSES.fetch_add(1, Ordering::Relaxed);
 }
 
 struct Tap {
@@ -90,6 +129,7 @@ pub fn install(permissions: crate::permissions::Permissions) -> bool {
     };
     TAPS.with(|slot| *slot.borrow_mut() = Some([filter, listen]));
     SUSPENDED.with(|flag| flag.set(false));
+    sync_buttons();
     NEEDS_FRESH_PERMISSION.with(|flag| flag.set(false));
     crate::log!("事件 tap 已启用（主 run loop）");
     true
@@ -221,6 +261,7 @@ pub(crate) fn service_disabled() -> Option<crate::permissions::Permissions> {
         }
     });
     SUSPENDED.with(|flag| flag.set(false));
+    sync_buttons();
     if !active() {
         remove();
         FAULTED.with(|flag| flag.set(true));
@@ -257,6 +298,7 @@ unsafe extern "C-unwind" fn callback(
             crate::selftest::tagged_echo(kind);
             return event.as_ptr();
         }
+        note_press(kind, event_ref);
         if FAULTED.with(Cell::get) || SUSPENDED.with(Cell::get) {
             return event.as_ptr();
         }
@@ -487,8 +529,12 @@ pub fn map_event(kind: Kind, number: i64, key: u16, flags: u64, x: i32, y: i32, 
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    thread_local! {
+        /// 假的用户按下次数。
+        pub static PRESSED: Cell<Option<u32>> = const { Cell::new(None) };
+    }
     use objc2_core_graphics::CGScrollEventUnit;
     #[test]
     fn buttons_drags_and_keys_map_without_unknown_buttons() {

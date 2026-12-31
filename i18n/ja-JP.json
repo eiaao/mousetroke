@@ -1301,6 +1301,7 @@
   "mac.cert.instructions": "専用キーチェーン（~/Library/Keychains/mousetroke-dev.keychain-db）にローカルの Mousetroke Dev コード署名証明書を作成します。SSH でも使え、パスワード入力は不要です。再ビルド後も権限を維持するため、証明書を保管してください。",
   "mac.cert.created": "証明書の準備ができました。bash scripts/mac/bundle.sh を実行してください。ビルドごとに証明書を作り直さず、保管してください。",
   "mac.action.topmost_unsupported": "macOS では他のアプリのウインドウを最前面に固定できません",
+  "mac.desktop.click_first": "先にデスクトップをクリックしてから、もう一度描いてください",
   "builtin.gesture.mission_control": "Mission Control",
   "builtin.gesture.spotlight": "Spotlight",
   "mac.hot_corner.conflict": "システムのホットコーナーが Mousetroke と競合しています：{corner}",

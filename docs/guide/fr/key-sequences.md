@@ -107,6 +107,8 @@ Ils dépendent des réglages de raccourcis de l’application de destination et 
 | Bureau précédent/suivant | `#^{LEFT}` / `#^{RIGHT}` | `^{LEFT}` / `^{RIGHT}` |
 | Capture d’une zone | `#+s` | `#+4` |
 | Afficher le bureau | `#d` | `{F11}` |
+| Nouveau dossier | `^+n` | `#+n` |
+| Renommer | `{F2}` | `{ENTER}` |
 | Gestionnaire des tâches / Activity Monitor | `^+{ESC}` | Utiliser Ouvrir une appli : `com.apple.ActivityMonitor` |
 | Verrouiller l’écran | Utilisez l’action **Verrouiller l’écran** | `^#q` |
 

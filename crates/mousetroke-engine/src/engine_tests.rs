@@ -14,6 +14,8 @@ use mousetroke_core::panel::{Area, Panel, Row};
 struct Log {
     replays: Vec<(B, bool)>,
     executed: Vec<String>,
+    /// 每次执行时的目标窗口类和起笔点。
+    starts: Vec<(String, String, String)>,
     /// 每次执行时目标的 keep_focus。
     keep_focus: Vec<bool>,
     /// release_then_execute 补发的抬起。
@@ -111,9 +113,14 @@ struct FakeHost {
     fullscreen: Rc<RefCell<Option<Target>>>,
     screens: Vec<edge::ScreenRect>,
     mods: Rc<RefCell<Vec<u16>>>,
+    /// 按 Mac 的规则换桌面目标；默认关闭，与 Windows、Linux 相同。
+    retarget: Rc<std::cell::Cell<bool>>,
 }
 
 impl Host for FakeHost {
+    fn retarget_desktop_on_edge_press(&self) -> bool {
+        self.retarget.get()
+    }
     fn held_modifiers(&self) -> Vec<u16> {
         self.mods.borrow().clone()
     }
@@ -128,11 +135,12 @@ impl Host for FakeHost {
     }
     fn target_at(&self, _: i32, _: i32) -> Target {
         let (class, exe) = self.under.borrow().clone();
-        Target { wid: 0, pid: 0, exe, is_desktop: false, class, keep_focus: false }
+        let is_desktop = ["Progman", "UnclearDesktop"].contains(&class.as_str());
+        Target { wid: 0, pid: 0, exe, is_desktop, class, keep_focus: false }
     }
     fn ignore_target(&self, target: &Target) -> bool {
         // 假宿主按 Windows 用例标记需要放行的窗口；平台判定留在宿主。
-        ["Shell_TrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland", "#32768"].contains(&target.class.as_str())
+        ["Shell_TrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland", "#32768", "UnclearDesktop"].contains(&target.class.as_str())
     }
     fn is_settings_target(&self, target: &Target) -> bool {
         target.exe.as_deref().is_some_and(|e| matcher::file_name(e).eq_ignore_ascii_case("mousetroke-settings.exe"))
@@ -157,7 +165,9 @@ impl Host for FakeHost {
     fn replay(&self, btn: B, click: bool) {
         self.log.borrow_mut().replays.push((btn, click));
     }
-    fn execute(&self, action: Action, target: Option<Target>, _: Vars, _: (i32, i32)) {
+    fn execute(&self, action: Action, target: Option<Target>, vars: Vars, _: (i32, i32)) {
+        let var = |name: &str| vars.get(name).cloned().unwrap_or_default();
+        self.log.borrow_mut().starts.push((target.as_ref().map(|t| t.class.clone()).unwrap_or_default(), var("MS_MOUSE_X"), var("MS_MOUSE_Y")));
         self.log.borrow_mut().actions.push(action.clone());
         self.log.borrow_mut().targets.push(target.as_ref().and_then(|t| t.exe.clone()));
         if let Action::Shell { script } = action {
@@ -271,6 +281,7 @@ struct T {
     under: Under,
     fullscreen: Rc<RefCell<Option<Target>>>,
     mods: Rc<RefCell<Vec<u16>>>,
+    retarget: Rc<std::cell::Cell<bool>>,
     pos: (i32, i32),
     _lang: std::sync::MutexGuard<'static, ()>,
 }
@@ -305,9 +316,10 @@ impl T {
         let under: Under = Rc::new(RefCell::new(("Chrome_WidgetWin_1".into(), Some(r"C:\app\chrome.exe".into()))));
         let fullscreen = Rc::new(RefCell::new(None));
         let mods = Rc::new(RefCell::new(Vec::new()));
-        let host = FakeHost { log: log.clone(), under: under.clone(), fullscreen: fullscreen.clone(), screens, mods: mods.clone() };
+        let retarget = Rc::new(std::cell::Cell::new(false));
+        let host = FakeHost { log: log.clone(), under: under.clone(), fullscreen: fullscreen.clone(), screens, mods: mods.clone(), retarget: retarget.clone() };
         let e = Engine::with_parts(cfg, None, Box::new(FakeCanvas(log.clone())), Box::new(host), shape_samples);
-        Self { e, log, under, fullscreen, mods, pos: (960, 540), _lang: lang }
+        Self { e, log, under, fullscreen, mods, retarget, pos: (960, 540), _lang: lang }
     }
     fn under(&self, class: &str, exe: Option<&str>) {
         *self.under.borrow_mut() = (class.into(), exe.map(Into::into));
@@ -1229,6 +1241,85 @@ fn right_gesture_near_top_edge_still_works() {
         assert!(t.replays().is_empty(), "combo={combo}");
         assert!(t.lines() > 0, "combo={combo}");
     }
+}
+
+/// 宿主认不清的桌面（Mac）：先贴着上边停一会儿再按右键，也照样放行；不按键的触发角和认得清的桌面不变。
+#[test]
+fn unclear_desktop_is_left_alone_from_the_edge_too() {
+    for (class, verdict, executed) in [("UnclearDesktop", Verdict::Pass, vec![]), ("Progman", Verdict::Swallow, vec!["down"])] {
+        for dwell in [false, true] {
+            let mut t = T::new(true);
+            t.retarget.set(true);
+            t.under(class, None);
+            if dwell { t.dwell(960, 0) } else { t.pos = (960, 0) }
+            assert_eq!(t.down(B::Right), verdict, "{class} {dwell}");
+            t.drag(960, 200);
+            assert_eq!(t.up(B::Right), verdict, "{class} {dwell}");
+            assert_eq!(t.executed(), executed, "{class} {dwell}");
+        }
+        let mut t = T::new(true);
+        t.under(class, None);
+        t.dwell(960, 0);
+        t.wheel(-1);
+        t.drag(960, 540);
+        t.dwell(0, 1079);
+        assert_eq!(t.executed(), ["vol_up", "start"], "{class}");
+    }
+}
+
+/// 在上边 (400,0) 停住，沿边移到 (700,0) 按下右键；两处的窗口类分别是 `dwelt`、`pressed`。
+fn slide_and_press(mac: bool, dwelt: &str, pressed: &str) -> (T, Verdict) {
+    let mut t = T::new(true);
+    t.retarget.set(mac);
+    t.under(dwelt, None);
+    t.dwell(400, 0);
+    t.drag(700, 0);
+    t.under(pressed, None);
+    let verdict = t.down(B::Right);
+    t.drag(700, 200);
+    (t, verdict)
+}
+
+/// Mac：普通手势的目标和起笔点以按下时为准（桌面动作要在起笔处生效）。其他平台、不涉及桌面时仍用停住处的。
+#[test]
+fn desktop_gesture_after_sliding_along_the_edge_starts_where_pressed() {
+    for (dwelt, pressed) in [("Progman", "Progman"), ("Progman", "Finder"), ("Finder", "Progman"), ("Finder", "Chrome")] {
+        for mac in [true, false] {
+            let start = if mac && (dwelt, pressed) != ("Finder", "Chrome") { (pressed.into(), "700".into(), "0".into()) } else { (dwelt.into(), "400".into(), "0".into()) };
+            let (mut t, verdict) = slide_and_press(mac, dwelt, pressed);
+            assert_eq!(verdict, Verdict::Swallow);
+            t.up(B::Right);
+            assert_eq!(t.executed(), ["down"]);
+            assert_eq!(t.log.borrow().starts, [start], "{mac} {dwelt} → {pressed}");
+            drop(t);
+            // 边缘组合手势在移开之后照样可用
+            let (mut t, _) = slide_and_press(mac, dwelt, pressed);
+            t.down(B::Left);
+            t.up(B::Left);
+            t.up(B::Right);
+            assert_eq!(t.executed(), ["settings"]);
+            assert_eq!(t.log.borrow().keep_focus, [true]);
+        }
+    }
+}
+
+/// 沿边换目标遇到系统外壳或认不清的桌面：结束边缘捕获并放行，不写入目标，不把动作（如“强制结束程序”）交给它。
+#[test]
+fn sliding_from_the_desktop_onto_a_shell_window_passes() {
+    for (dwelt, shell) in [("Progman", "Shell_TrayWnd"), ("Progman", "#32768"), ("Progman", "UnclearDesktop"), ("Finder", "UnclearDesktop")] {
+        let (mut t, verdict) = slide_and_press(true, dwelt, shell);
+        assert_eq!(verdict, Verdict::Pass, "{dwelt} → {shell}");
+        assert!(t.e.target.is_none(), "{dwelt} → {shell}");
+        t.down(B::Left);
+        t.up(B::Left);
+        assert_eq!(t.up(B::Right), Verdict::Pass, "{dwelt} → {shell}");
+        assert!(t.log.borrow().starts.is_empty(), "{dwelt} → {shell}");
+    }
+    // 未开启换目标（Windows、Linux 基线）：仍沿用停住处的桌面，不会把外壳写成目标
+    let (mut t, verdict) = slide_and_press(false, "Progman", "Shell_TrayWnd");
+    assert_eq!(verdict, Verdict::Swallow);
+    t.up(B::Right);
+    assert_eq!(t.log.borrow().starts, [("Progman".into(), "400".into(), "0".into())]);
 }
 
 #[test]

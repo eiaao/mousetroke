@@ -765,7 +765,17 @@ impl Engine {
                 // 鼠标下的程序禁用了的键贴着边按下也交给它（#290）；沿边可能已移到别的窗口，按此刻的窗口算
                 let blocked = idle && {
                     let t = self.host.target_at(x, y);
-                    matcher::button_disabled(&matcher::resolve_scopes(&self.cfg, t.is_desktop, t.exe.as_deref()), btn)
+                    // 桌面手势在起笔处生效（Mac）：停住后又沿边移开的，目标和起笔点以按下时为准；
+                    // 按下处是认不清的桌面或系统外壳时同样放行，不能因为先贴着边就当成手势
+                    let retarget = self.host.retarget_desktop_on_edge_press()
+                        && (t.is_desktop || self.target.as_ref().is_some_and(|dwelt| dwelt.is_desktop));
+                    let blocked = (retarget && self.host.ignore_target(&t))
+                        || matcher::button_disabled(&matcher::resolve_scopes(&self.cfg, t.is_desktop, t.exe.as_deref()), btn);
+                    if first && retarget && !blocked {
+                        self.target = Some(t);
+                        self.vars = self.build_vars(x, y);
+                    }
+                    blocked
                 };
                 if blocked || (first && !self.pressed_at_edge(x, y)) || !self.feasible(&steps[..1]) {
                     self.end_edge_capture();

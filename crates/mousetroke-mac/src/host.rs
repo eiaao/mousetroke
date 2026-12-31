@@ -140,6 +140,9 @@ impl Host for SystemHost {
     fn ignore_target(&self, target: &Target) -> bool {
         crate::targeting::ignored(target) && !crate::targeting::is_settings(target)
     }
+    fn retarget_desktop_on_edge_press(&self) -> bool {
+        true
+    }
     fn is_settings_target(&self, target: &Target) -> bool {
         crate::targeting::is_settings(target)
     }

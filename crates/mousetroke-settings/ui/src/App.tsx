@@ -589,7 +589,7 @@ function Main({ init }: { init: InitState }) {
   };
 
   /**
-   * 添加“桌面”作用域（Windows）：已有的直接跳过去；新建时带上内置的桌面手势。
+   * 添加“桌面”作用域：已有的直接跳过去；新建时在 Windows 上带上内置的桌面手势，Mac、Linux 上是空的。
    * `navigate = false` 时只返回位置（手势库“在其他程序中使用”、转移手势的目标）。
    */
   const addDesktop = async (disable: boolean, navigate = true): Promise<number> => {
