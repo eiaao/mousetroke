@@ -1125,7 +1125,7 @@
   "linux.setup.already": "권한이 이미 있습니다. 할 일이 없습니다.",
   "linux.setup.relogin": "규칙이 설치되었지만 현재 세션에는 아직 권한이 없습니다. 로그아웃한 뒤 다시 로그인하세요.",
   "linux.settings.keys_unsupported": "Linux는 이 시퀀스의 마우스 버튼 또는 매핑되지 않은 키를 지원하지 않습니다.",
-  "linux.ui.action.unsupported": "이 동작에는 Linux 버전에서 지원하지 않는 옵션이 있습니다: 관리자 권한, 창 필터, SendKeys, 누르고 떼기 이외의 모드, 마우스 키 시퀀스, 메뉴 또는 Lua 스크립트. 수정하기 전에는 실행되지 않습니다.",
+  "linux.ui.action.unsupported": "이 동작에는 Linux 버전에서 지원하지 않는 옵션이 있습니다: 관리자 권한, 창 필터, SendKeys, 누르고 떼기 이외의 모드, 마우스 키 시퀀스, 여러 열 메뉴 또는 Lua 스크립트. 수정하기 전에는 실행되지 않습니다.",
   "linux.ui.action.shell_help": "bash -c로 백그라운드에서 실행하며 창을 표시하지 않습니다.",
   "linux.ui.data.reveal": "파일 관리자에서 보기",
   "linux.ui.guide.p4_body": "시스템 트레이 아이콘: 왼쪽 클릭은 설정 열기, 오른쪽 클릭은 제스처 일시 정지 또는 종료. 마우스가 이상하면 왼쪽과 오른쪽 버튼을 함께 3초간 눌러 해제한 뒤 트레이에서 재개하세요.",

@@ -46,8 +46,8 @@ pub fn action_supported(action: &Action, platform: Platform) -> bool {
     if platform == Platform::Windows {
         return true;
     }
-    // Linux 还没有弹出菜单、Lua 脚本
-    if platform == Platform::Linux && matches!(action, Action::Menu { .. } | Action::Lua { .. }) {
+    // Linux 还没有 Lua 脚本
+    if platform == Platform::Linux && matches!(action, Action::Lua { .. }) {
         return false;
     }
     match action {
@@ -134,9 +134,7 @@ mod tests {
     #[test]
     fn linux_rules_match_the_shared_fixture() {
         check(include_str!("../tests/fixtures/linux-caps.json"), Platform::Linux);
-        for action in [Action::Menu { columns: 1, items: vec![] }, Action::Lua { code: String::new() }] {
-            assert!(!action_supported(&repair(action, Platform::Linux), Platform::Linux));
-        }
+        assert!(!action_supported(&repair(Action::Lua { code: String::new() }, Platform::Linux), Platform::Linux));
     }
 
     fn check(fixture: &str, platform: Platform) {

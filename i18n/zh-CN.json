@@ -1147,7 +1147,7 @@
   "linux.setup.already": "权限已经具备，不需要做任何事。",
   "linux.setup.relogin": "规则已安装，但当前登录还没有得到权限。请注销后重新登录。",
   "linux.settings.keys_unsupported": "Linux 不支持此按键序列中的鼠标键或未映射的键。",
-  "linux.ui.action.unsupported": "此动作含 Linux 版不支持的选项：管理员权限、窗口筛选、SendKeys、非按下并松开模式、鼠标按键序列、菜单或 Lua 脚本。不会执行；请修正后使用。",
+  "linux.ui.action.unsupported": "此动作含 Linux 版不支持的选项：管理员权限、窗口筛选、SendKeys、非按下并松开模式、鼠标按键序列、多列菜单或 Lua 脚本。不会执行；请修正后使用。",
   "linux.ui.action.shell_help": "使用 bash -c 在后台运行，不显示窗口。",
   "linux.ui.data.reveal": "在文件管理器中显示",
   "linux.ui.guide.p4_body": "系统托盘里的图标：左键打开设置，右键可以暂停手势或退出。鼠标出现异常时，同时按住左右键 3 秒会立即释放鼠标，再从托盘恢复。",

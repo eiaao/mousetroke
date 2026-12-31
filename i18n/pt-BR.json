@@ -1147,7 +1147,7 @@
   "linux.setup.already": "A permissão já está concedida; nada a fazer.",
   "linux.setup.relogin": "A regra foi instalada, mas esta sessão ainda não tem permissão. Saia e entre novamente.",
   "linux.settings.keys_unsupported": "O Linux não oferece suporte aos botões do mouse ou teclas não mapeadas desta sequência.",
-  "linux.ui.action.unsupported": "Esta ação usa opções sem suporte na versão Linux: privilégios, filtros de janela, SendKeys, modos diferentes de pressionar/soltar, sequências de mouse, menus ou scripts Lua. Ela não será executada até ser corrigida.",
+  "linux.ui.action.unsupported": "Esta ação usa opções sem suporte na versão Linux: privilégios, filtros de janela, SendKeys, modos diferentes de pressionar/soltar, sequências de mouse, menus com várias colunas ou scripts Lua. Ela não será executada até ser corrigida.",
   "linux.ui.action.shell_help": "Executa em segundo plano com bash -c, sem janela.",
   "linux.ui.data.reveal": "Mostrar no gerenciador de arquivos",
   "linux.ui.guide.p4_body": "Ícone na bandeja do sistema: clique esquerdo abre as configurações, clique direito pausa os gestos ou sai. Se o mouse se comportar mal, segure os botões esquerdo e direito por 3 segundos para liberá-lo e retome pela bandeja.",

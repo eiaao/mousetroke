@@ -24,7 +24,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Screen corners and edges (Windows, Mac): Start menu or Spotlight, show desktop, volume, brightness (DDC/CI for
   external monitors on Windows)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
-  media & system keys, popup menu, Lua script (no popup menu or Lua on Linux)
+  media & system keys, popup menu, Lua script (no Lua on Linux)
 - Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen;
   circle text to copy, translate or search it, using the OCR built into Windows or the one in your
   installed WeChat

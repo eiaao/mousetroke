@@ -1147,7 +1147,7 @@
   "linux.setup.already": "Permission is already in place; nothing to do.",
   "linux.setup.relogin": "The rule is installed, but this session doesn’t have permission yet. Log out and back in.",
   "linux.settings.keys_unsupported": "Linux does not support the mouse buttons or unmapped keys in this sequence.",
-  "linux.ui.action.unsupported": "This action uses options the Linux version doesn’t support: elevation, window filters, SendKeys, non-press/release modes, mouse key sequences, menus or Lua scripts. It won’t run until you correct them.",
+  "linux.ui.action.unsupported": "This action uses options the Linux version doesn’t support: elevation, window filters, SendKeys, non-press/release modes, mouse key sequences, multi-column menus or Lua scripts. It won’t run until you correct them.",
   "linux.ui.action.shell_help": "Runs in the background with bash -c, without a window.",
   "linux.ui.data.reveal": "Show in file manager",
   "linux.ui.guide.p4_body": "The system tray icon: left-click opens settings, right-click pauses gestures or quits. If the mouse ever misbehaves, hold both the left and right buttons for 3 seconds to release it, then resume from the tray.",

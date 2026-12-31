@@ -83,7 +83,7 @@ export function ActionPicker({
   const mounted = useRef(false);
 
   // 发送按键由上方「发送快捷键」就地录制，不再单列一行（避免选中后按键为空）
-  const advanced = useMemo(() => ADVANCED_PICKS.filter((a) => a.type !== "key_sequence" && (a.type !== "menu" || has("menu")) && (a.type !== "lua" || has("lua")) && !(depth > 0 && a.type === "menu")), [depth]);
+  const advanced = useMemo(() => ADVANCED_PICKS.filter((a) => a.type !== "key_sequence" && (a.type !== "lua" || has("lua")) && !(depth > 0 && a.type === "menu")), [depth]);
   const presets = useMemo(() => visiblePresets(cat, q), [cat, q]);
   const searching = q.trim() !== "";
   const advancedVisible = searching

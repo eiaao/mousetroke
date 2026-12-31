@@ -1147,7 +1147,7 @@
   "linux.setup.already": "L’autorisation est déjà en place ; rien à faire.",
   "linux.setup.relogin": "La règle est installée, mais cette session n’a pas encore l’autorisation. Déconnectez-vous puis reconnectez-vous.",
   "linux.settings.keys_unsupported": "Linux ne prend pas en charge les boutons de souris ou touches non mappées de cette séquence.",
-  "linux.ui.action.unsupported": "Cette action utilise des options non prises en charge par la version Linux : privilèges, filtres de fenêtre, SendKeys, modes autres qu’appuyer/relâcher, séquences de souris, menus ou scripts Lua. Elle ne s’exécutera pas tant qu’elles ne sont pas corrigées.",
+  "linux.ui.action.unsupported": "Cette action utilise des options non prises en charge par la version Linux : privilèges, filtres de fenêtre, SendKeys, modes autres qu’appuyer/relâcher, séquences de souris, menus à plusieurs colonnes ou scripts Lua. Elle ne s’exécutera pas tant qu’elles ne sont pas corrigées.",
   "linux.ui.action.shell_help": "S’exécute en arrière-plan avec bash -c, sans fenêtre.",
   "linux.ui.data.reveal": "Afficher dans le gestionnaire de fichiers",
   "linux.ui.guide.p4_body": "Icône de la zone de notification : clic gauche pour les réglages, clic droit pour suspendre les gestes ou quitter. Si la souris se comporte mal, maintenez les boutons gauche et droit 3 secondes pour la libérer, puis reprenez depuis cette icône.",

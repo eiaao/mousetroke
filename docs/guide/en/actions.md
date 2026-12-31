@@ -67,7 +67,7 @@ Windows brightness adjusts by 10 percentage points by default using DDC/CI with 
 
 ## Show a menu
 
-Click **+ Add a menu item**, enter **Menu item name**, then choose an action inside each item. Click the arrow in front of an item, or the action below its name, to expand or collapse it; new items open automatically. Use **Move up**, **Move down** and **Delete the menu item** to organize it. The menu appears at the gesture position. The editor does not expose a column-count field and does not offer another menu type within an item. Mac supports a single column; multi-column settings are flagged as unsupported.
+Click **+ Add a menu item**, enter **Menu item name**, then choose an action inside each item. Click the arrow in front of an item, or the action below its name, to expand or collapse it; new items open automatically. Use **Move up**, **Move down** and **Delete the menu item** to organize it. The menu appears at the gesture position. The editor does not expose a column-count field and does not offer another menu type within an item. Mac and Linux support a single column; multi-column settings are flagged as unsupported.
 
 ## Lua script
 

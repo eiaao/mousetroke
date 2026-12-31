@@ -67,7 +67,7 @@ El brillo en Windows se ajusta por defecto en 10 puntos porcentuales usando DDC/
 
 ## Mostrar un menú
 
-Haz clic en **+ Añadir un elemento de menú**, introduce el **Nombre del elemento de menú** y luego elige una acción dentro de cada elemento. Haz clic en la flecha delante de un elemento, o en la acción bajo su nombre, para desplegarlo o contraerlo; los elementos nuevos se despliegan automáticamente. Usa **Subir**, **Bajar** y **Eliminar el elemento de menú** para organizarlo. El menú aparece en la posición del gesto. El editor no expone ningún campo de número de columnas ni ofrece otro tipo de menú dentro de un elemento. Mac admite una sola columna; los ajustes de varias columnas se marcan como no admitidos.
+Haz clic en **+ Añadir un elemento de menú**, introduce el **Nombre del elemento de menú** y luego elige una acción dentro de cada elemento. Haz clic en la flecha delante de un elemento, o en la acción bajo su nombre, para desplegarlo o contraerlo; los elementos nuevos se despliegan automáticamente. Usa **Subir**, **Bajar** y **Eliminar el elemento de menú** para organizarlo. El menú aparece en la posición del gesto. El editor no expone ningún campo de número de columnas ni ofrece otro tipo de menú dentro de un elemento. Mac y Linux admiten una sola columna; los ajustes de varias columnas se marcan como no admitidos.
 
 ## Script de Lua
 

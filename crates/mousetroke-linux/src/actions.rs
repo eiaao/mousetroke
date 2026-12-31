@@ -10,7 +10,7 @@ use mousetroke_core::i18n::{self, keys, t};
 use mousetroke_core::keyseq;
 use mousetroke_core::matcher::file_name;
 use mousetroke_core::presets::native::{LayoutOp, LevelChange, NativeAction, PreparedAction};
-use mousetroke_core::schema::{Action, IfRunning, WindowOpKind};
+use mousetroke_core::schema::{Action, IfRunning, MenuItem, WindowOpKind};
 use mousetroke_core::vars::{self, Vars};
 use mousetroke_engine::{prepare_action, push_toast, report_action_failure, Target};
 
@@ -31,12 +31,15 @@ pub struct Job {
     pub action: Action,
     pub target: Option<Target>,
     pub vars: Vars,
+    pub pos: (i32, i32),
 }
 
 /// 需要主循环做的动作。
 pub enum Request {
     TogglePause,
     Settings,
+    /// 弹出菜单；选中的动作带着同样的目标和变量执行。
+    Menu { items: Vec<MenuItem>, target: Option<Target>, vars: Vars, pos: (i32, i32) },
 }
 
 pub struct Runner {
@@ -82,7 +85,7 @@ impl Runner {
         let Some(action) = prepare_action(job.action, Platform::Linux, i18n::lang()) else { return };
         let (name, result) = match action {
             PreparedAction::Native(action) => (action.id(), self.native(action, job.target, layout, request)),
-            PreparedAction::Advanced(action) => self.advanced(action, job.target, job.vars, layout),
+            PreparedAction::Advanced(action) => self.advanced(action, job.target, job.vars, job.pos, layout, request),
         };
         if let Err(e) = result {
             report_action_failure(name, &e);
@@ -121,7 +124,7 @@ impl Runner {
         Ok(())
     }
 
-    fn advanced(&mut self, action: Action, target: Option<Target>, mut vars: Vars, layout: &mut (String, Layout)) -> (&'static str, Result<(), String>) {
+    fn advanced(&mut self, action: Action, target: Option<Target>, mut vars: Vars, pos: (i32, i32), layout: &mut (String, Layout), request: &impl Fn(Request)) -> (&'static str, Result<(), String>) {
         if !action_supported(&action, Platform::Linux) {
             push_toast(t(keys::PRESET_STATUS_PENDING).into(), 1600);
             return ("", Ok(()));
@@ -135,6 +138,10 @@ impl Runner {
                     WindowOpKind::ToggleTopmost => "toggle_topmost",
                 });
                 ("window_op", Ok(()))
+            }
+            Action::Menu { items, .. } => {
+                request(Request::Menu { items, target, vars, pos });
+                ("menu", Ok(()))
             }
             Action::KeySequence { keys, .. } => ("key_sequence", self.keys(&keys, target, layout)),
             Action::SystemKey { key, step } => ("system_key", self.system_key(&key, step, layout)),

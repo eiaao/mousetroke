@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mousetroke_core::i18n::{keys, t};
+use mousetroke_core::keymap::evdev_to_vk;
 use mousetroke_core::matcher;
 use mousetroke_core::schema::{Action, Config, MouseButton, PatternKey, Step};
 use mousetroke_core::vars::Vars;
@@ -16,8 +17,10 @@ use mousetroke_engine::{push_toast, Canvas, Engine, Host, InputEvent, Reload, Ta
 
 use crate::actions::{Job, Request, Runner};
 use crate::guard::{Button, Client, FromGuard, Inject, Notice};
-use crate::kwin::{self, Bridge, Event, Handedness, Window};
-use crate::overlay::{Handle, Overlay};
+use crate::kwin::{self, Bridge, Event, Handedness, Screen, Window};
+use crate::menu::{Menu, Node, Outcome};
+use crate::overlay::{Handle, Input, Overlay};
+use crate::popup::{self, View};
 use crate::session::{Guarded, Port, Session};
 use crate::text::{self, Mask};
 use crate::tray::{self, State};
@@ -32,6 +35,8 @@ const CONFIG_TICK: Duration = Duration::from_secs(1);
 const ACTIVE: Duration = Duration::from_secs(5);
 /// 插上鼠标后等 KWin 载入它的设置再读。
 const HANDEDNESS_DELAY: Duration = Duration::from_secs(1);
+/// 菜单关闭后等 KWin 把焦点还给原窗口的上限，之后才销毁浮层窗口。
+const REFOCUS_TIMEOUT: Duration = Duration::from_millis(250);
 
 enum Message {
     Kwin(Event),
@@ -44,6 +49,37 @@ enum Message {
     Present(bool),
     /// 动作线程做完一件事，可能有提示要显示。
     Done,
+    /// 浮层绘制线程的结果与它属于哪一次打开。
+    Popup(u32, popup::Reply),
+}
+
+/// 弹出菜单，以及选中的动作要用的目标和变量。
+struct OpenMenu {
+    menu: Menu,
+    context: Context,
+}
+
+struct Context {
+    target: Option<Target>,
+    vars: Vars,
+    pos: (i32, i32),
+}
+
+/// 菜单的浮层。
+struct Popup {
+    painter: Sender<(u32, popup::Request)>,
+    /// 每次关闭加一，丢弃关闭后才画好的内容。
+    session: u32,
+    open: bool,
+    screen: Option<Screen>,
+    /// 内容变了，要重画。
+    changed: bool,
+    pointer: (f64, f64),
+    repeat: Option<(u16, Instant)>,
+    /// 已关闭，正等 KWin 收回焦点；最迟到这时销毁窗口。
+    closing: Option<Instant>,
+    /// 等文字宽度量好就打开的菜单。
+    waiting: Option<Context>,
 }
 
 /// 从工作线程唤醒主循环。
@@ -106,8 +142,8 @@ impl Host for LinuxHost {
     fn replay(&self, btn: MouseButton, click: bool) {
         self.0.replays.borrow_mut().push((btn, click));
     }
-    fn execute(&self, action: Action, target: Option<Target>, vars: Vars, _pos: (i32, i32)) {
-        let _ = self.0.jobs.send(Job { action, target, vars });
+    fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
+        let _ = self.0.jobs.send(Job { action, target, vars, pos });
     }
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, vars: Vars, pos: (i32, i32), _btn: MouseButton) {
         // 守护已经转发了抬起
@@ -161,8 +197,8 @@ fn swap(button: MouseButton, handedness: Handedness) -> MouseButton {
     }
 }
 
-/// 哪些物理键按下时需要守护等裁决。
-fn watch_mask(config: &Config, paused: bool, handedness: Handedness) -> u32 {
+/// 哪些物理键按下时需要守护报告。`popup` 表示菜单打开着，点别处要关闭它。
+fn watch_mask(config: &Config, paused: bool, handedness: Handedness, popup: bool) -> u32 {
     if paused {
         return 0;
     }
@@ -172,7 +208,7 @@ fn watch_mask(config: &Config, paused: bool, handedness: Handedness) -> u32 {
         scope.bindings.retain(|b| !b.pattern.iter().any(|s| matches!(s, Step::Press { key: PatternKey::Keyboard(_) })));
     }
     let mut buttons = matcher::trigger_buttons(&config);
-    if matcher::left_key_bindings(&config) {
+    if popup || matcher::left_key_bindings(&config) {
         buttons.push(MouseButton::Left);
     }
     if handedness == Handedness::Mixed {
@@ -188,6 +224,7 @@ struct Outlet<'a> {
     bridge: &'a Bridge,
     engine: &'a mut Engine,
     shared: &'a Shared,
+    menu: &'a mut Option<OpenMenu>,
 }
 
 impl Port for Outlet<'_> {
@@ -201,6 +238,12 @@ impl Port for Outlet<'_> {
         self.guard.verdict(seq, swallow);
     }
     fn engine(&mut self, event: InputEvent) -> Verdict {
+        if let InputEvent::MouseDown { x, y, .. } = event {
+            if self.menu.as_ref().is_some_and(|m| m.menu.contains((x as f64, y as f64))) {
+                return Verdict::Pass; // 浮层窗口自己会收到
+            }
+            *self.menu = None;
+        }
         self.engine.handle(event)
     }
     fn cancel(&mut self) {
@@ -225,6 +268,8 @@ struct App {
     active_until: Instant,
     next_toast: Instant,
     next_config: Instant,
+    menu: Option<OpenMenu>,
+    popup: Popup,
     /// 设置程序上报的录制画布。
     canvas: Option<[f64; 6]>,
     tray: Sender<(State, Option<String>)>,
@@ -275,6 +320,8 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
     let jobs = Runner::new(bridge.clone(), keymap.clone(), results, input_allowed.clone())
         .spawn(move |r| to_main.send(Message::Request(r)), move || after.send(Message::Done))
         .map_err(|e| text_error(&e))?;
+    let to_main = mailbox.clone();
+    let painter = popup::spawn(move |session, reply| to_main.send(Message::Popup(session, reply))).map_err(|e| text_error(&e))?;
     let shared = Rc::new(Shared {
         overlay: Rc::new(RefCell::new(Overlay::new(text, keymap))),
         under: RefCell::default(),
@@ -316,6 +363,8 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         active_until: now + ACTIVE,
         next_toast: now,
         next_config: now + CONFIG_TICK,
+        menu: None,
+        popup: Popup { painter, session: 0, open: false, screen: None, changed: false, pointer: (0.0, 0.0), repeat: None, closing: None, waiting: None },
         canvas: None,
         tray,
         update: None,
@@ -354,9 +403,12 @@ impl App {
             self.session_step(|s, port| s.tick(now, port));
             now = Instant::now();
             let timers = self.timers(now);
-            let overlay = self.shared.overlay.borrow_mut().pump(wayland, now);
+            let mut overlay = self.shared.overlay.borrow_mut().pump(wayland, now);
+            if self.popup_step(now) {
+                overlay = self.shared.overlay.borrow_mut().pump(false, now);
+            }
             let keep_alive = self.bridge.keep_alive(now);
-            let next = [guard, self.session.deadline(), overlay, Some(keep_alive), Some(timers), self.read_handedness_at].into_iter().flatten().min().unwrap_or(timers);
+            let next = [guard, self.session.deadline(), overlay, Some(keep_alive), Some(timers), self.read_handedness_at, self.popup_deadline()].into_iter().flatten().min().unwrap_or(timers);
             let overlay_fd = self.shared.overlay.borrow().fd();
             let ready = wait([Some(self.mailbox.wake), self.guard.fd(), overlay_fd, Some(signals)], next.saturating_duration_since(Instant::now()));
             if ready[0] {
@@ -441,7 +493,7 @@ impl App {
     }
 
     fn update_watch(&mut self) {
-        self.guard.set_watch(watch_mask(self.engine.config(), self.engine.is_paused(), self.handedness));
+        self.guard.set_watch(watch_mask(self.engine.config(), self.engine.is_paused(), self.handedness, self.popup.open));
     }
 
     /// 锁屏时手势不能执行动作，与 KWin 不在时一样把鼠标交还给桌面。
@@ -450,6 +502,7 @@ impl App {
         self.guard.set_grab(on);
         self.update_input();
         if !on {
+            self.close_popup();
             self.session_step(|s, port| s.reset(port));
         }
     }
@@ -469,7 +522,7 @@ impl App {
 
     /// 让会话处理一件事，再把引擎要求补发的键交给守护。
     fn session_step(&mut self, step: impl FnOnce(&mut Session, &mut Outlet)) {
-        let mut outlet = Outlet { guard: &mut self.guard, bridge: &self.bridge, engine: &mut self.engine, shared: &self.shared };
+        let mut outlet = Outlet { guard: &mut self.guard, bridge: &self.bridge, engine: &mut self.engine, shared: &self.shared, menu: &mut self.menu };
         step(&mut self.session, &mut outlet);
         for (button, click) in self.shared.replays.take() {
             outlet.guard.inject(Button::from_engine(swap(button, self.handedness)), if click { Inject::Click } else { Inject::Down });
@@ -478,11 +531,142 @@ impl App {
             }
         }
         self.shared.cursor.set(self.session.cursor());
+        self.reject_panel();
+    }
+
+    fn reject_panel(&mut self) {
         if self.shared.panel_opened.take() {
             // 暂停会关闭面板；不关的话看不见的面板会吞掉点击
             self.engine.set_paused(true);
             self.engine.set_paused(false);
             self.toast(t(keys::PRESET_STATUS_PENDING), 1600);
+        }
+    }
+
+    /// 处理浮层收到的输入，再让浮层窗口与内容一致。返回是否可能有要提交给 Wayland 的变化。
+    fn popup_step(&mut self, now: Instant) -> bool {
+        let inputs = self.shared.overlay.borrow_mut().popup().map(|d| d.take_inputs()).unwrap_or_default();
+        let active = !inputs.is_empty() || self.popup.open || self.popup.closing.is_some();
+        for input in inputs {
+            self.popup_input(input, now);
+        }
+        if let Some((vk, _)) = self.popup.repeat.filter(|(_, at)| now >= *at) {
+            let rate = self.shared.overlay.borrow_mut().popup().map_or(0, |d| d.repeat().1).max(1);
+            self.popup.repeat = Some((vk, now + Duration::from_millis(1000 / rate as u64)));
+            self.popup_key(vk);
+        }
+        if let Some(open) = &mut self.menu {
+            let outcome = open.menu.tick(now);
+            self.menu_outcome(outcome);
+        }
+        self.sync_popup(now);
+        active || self.popup.open
+    }
+
+    fn popup_deadline(&self) -> Option<Instant> {
+        let hover = self.menu.as_ref().and_then(|m| m.menu.deadline());
+        [hover, self.popup.repeat.map(|r| r.1), self.popup.closing].into_iter().flatten().min()
+    }
+
+    fn popup_input(&mut self, input: Input, now: Instant) {
+        match input {
+            Input::Move(x, y) => self.popup.pointer = (x, y),
+            Input::Leave => return self.close_popup(),
+            Input::Key(code, down) => {
+                let Some(vk) = evdev_to_vk(code) else { return };
+                self.popup.repeat = None;
+                if down && self.popup.open {
+                    let (delay, rate) = self.shared.overlay.borrow_mut().popup().map_or((0, 0), |d| d.repeat());
+                    self.popup.repeat = (rate > 0 && matcher::modifier_class(vk).is_none()).then(|| (vk, now + Duration::from_millis(delay.into())));
+                    self.popup_key(vk);
+                }
+                return;
+            }
+            _ => {}
+        }
+        let at = self.popup.pointer;
+        if let Some(OpenMenu { menu, .. }) = &mut self.menu {
+            let outcome = match input {
+                Input::Move(..) => menu.moved(at, now),
+                Input::Out => menu.moved((f64::MIN, f64::MIN), now),
+                Input::Button(MouseButton::Left | MouseButton::Right, down) => menu.button(at, down),
+                Input::Wheel(rows) => menu.wheel(at, rows, now),
+                _ => Outcome::None,
+            };
+            self.menu_outcome(outcome);
+        }
+    }
+
+    fn popup_key(&mut self, vk: u16) {
+        if let Some(open) = &mut self.menu {
+            let outcome = open.menu.key(vk);
+            self.menu_outcome(outcome);
+        }
+    }
+
+    fn menu_outcome(&mut self, outcome: Outcome) {
+        match outcome {
+            Outcome::None => {}
+            Outcome::Redraw => self.popup.changed = true,
+            Outcome::Close => self.menu = None,
+            Outcome::Pick(action) => {
+                let Some(OpenMenu { context: Context { target, vars, pos }, .. }) = self.menu.take() else { return };
+                // 与引擎触发手势时一样：引擎自己处理的动作交给它，桌面上跳过窗口操作
+                if mousetroke_engine::is_engine_action(&action) {
+                    self.shared.cursor.set((self.popup.pointer.0 as i32, self.popup.pointer.1 as i32));
+                    self.engine.run_engine_action(&action, target, vars, pos);
+                    self.reject_panel();
+                } else if target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
+                    log!("桌面上跳过窗口操作、退出与结束程序");
+                } else {
+                    let _ = self.shared.jobs.send(Job { action, target, vars, pos });
+                }
+            }
+        }
+    }
+
+    fn close_popup(&mut self) {
+        self.menu = None;
+        self.popup.waiting = None;
+    }
+
+    /// 内容变了就重画；内容没了就先把焦点还给原窗口，再销毁浮层窗口。
+    fn sync_popup(&mut self, now: Instant) {
+        let open = self.menu.is_some();
+        let mut overlay = self.shared.overlay.borrow_mut();
+        if open && std::mem::take(&mut self.popup.changed) {
+            let Some(OpenMenu { menu, .. }) = &self.menu else { return };
+            let cards = menu.cards();
+            self.popup.screen = overlay.screen_at(cards[0].x as i32, cards[0].y as i32).cloned();
+            let scale = self.popup.screen.as_ref().map_or(1.0, |s| s.scale);
+            let _ = self.popup.painter.send((self.popup.session, popup::Request::Draw { view: View::Menu(cards), scale }));
+        }
+        let was_open = std::mem::replace(&mut self.popup.open, open);
+        if let Some(display) = overlay.popup() {
+            if was_open && !open {
+                self.popup.session = self.popup.session.wrapping_add(1);
+                if let (true, Some(screen)) = (display.popup_focused(), &self.popup.screen) {
+                    display.show_popup(screen, Vec::new());
+                    if let Some(window) = &*self.shared.active.borrow() {
+                        self.bridge.refocus(window.wid());
+                    }
+                }
+                self.popup.closing = Some(now + REFOCUS_TIMEOUT);
+            }
+            // 关闭途中又打开新的：用新窗口，旧窗口的焦点变化与它无关
+            if self.popup.closing.take_if(|at| open || now >= *at || !display.popup_focused()).is_some() {
+                display.drop_popup();
+            }
+        }
+        drop(overlay);
+        if was_open != open {
+            if !open {
+                self.popup.repeat = None;
+                // 选中的动作可能有提示要显示
+                self.engine.toast_tick();
+                self.wake_toasts(now);
+            }
+            self.update_watch();
         }
     }
 
@@ -560,6 +744,19 @@ impl App {
                     self.session_step(|s, port| s.reset(port));
                 }
             }
+            Message::Popup(_, popup::Reply::Measured(node)) => {
+                let Some(context) = self.popup.waiting.take() else { return };
+                let Some(work) = self.shared.overlay.borrow().screen_at(context.pos.0, context.pos.1).map(|s| s.work) else { return };
+                self.menu = Some(OpenMenu { menu: Menu::new(node, (context.pos.0 as f64, context.pos.1 as f64), work), context });
+                self.popup.changed = true;
+            }
+            Message::Popup(session, popup::Reply::Drawn(cards)) => {
+                if let (true, Some(screen)) = (session == self.popup.session && self.popup.open, &self.popup.screen) {
+                    if let Some(display) = self.shared.overlay.borrow_mut().popup() {
+                        display.show_popup(screen, cards);
+                    }
+                }
+            }
             Message::Done => {
                 self.engine.toast_tick();
                 self.wake_toasts(now);
@@ -580,6 +777,13 @@ impl App {
                 self.update_tray();
             }
             Request::Settings => self.open_settings(false),
+            Request::Menu { items, target, vars, pos } => {
+                if self.input_allowed.load(Ordering::Relaxed) && !items.is_empty() {
+                    self.close_popup();
+                    self.popup.waiting = Some(Context { target, vars, pos });
+                    let _ = self.popup.painter.send((self.popup.session, popup::Request::Measure(Node::new(items))));
+                }
+            }
         }
     }
 
@@ -613,6 +817,7 @@ impl App {
             }
             Event::Screens(screens) => {
                 if self.shared.overlay.borrow().screens() != screens {
+                    self.close_popup();
                     self.shared.overlay.borrow_mut().set_screens(screens);
                     self.engine.on_display_change();
                 }
@@ -621,7 +826,10 @@ impl App {
                 let canvas = self.canvas.zip(under.as_ref()).map(|(canvas, window)| canvas_on_screen(canvas, window));
                 self.engine.set_settings_canvas(canvas);
                 self.shared.under.replace(under);
-                self.shared.active.replace(active);
+                // 点着浮层时前台是浮层自己，仍记着原来的窗口
+                if active.as_ref().is_none_or(|w| w.pid != std::process::id()) {
+                    self.shared.active.replace(active);
+                }
                 let hold = Duration::from_millis(self.engine.config().settings.drag_timeout_ms as u64);
                 self.session_step(|s, port| s.begun(number, (x, y), hold, now, port));
             }
@@ -726,17 +934,17 @@ mod tests {
         let config = Config::builtin_for(Platform::Linux);
         let bit = |b: MouseButton| Button::from_engine(b).bit();
         let (left, right) = (bit(MouseButton::Left), bit(MouseButton::Right));
-        let mask = |h| watch_mask(&config, false, h) & (left | right);
+        let mask = |h| watch_mask(&config, false, h, false) & (left | right);
         assert_eq!(mask(Handedness::Right), right);
         assert_eq!(mask(Handedness::Left), left);
         assert_eq!(mask(Handedness::Mixed), 0);
-        assert_eq!(watch_mask(&config, true, Handedness::Right), 0);
+        assert_eq!(watch_mask(&config, true, Handedness::Right, false), 0);
         // 从 Windows 带来的“中键 + 键盘”完成不了，中键要留给程序
         let mut config = config;
         let mut binding = config.scopes[0].bindings[0].clone();
         binding.pattern = vec![Step::Press { key: PatternKey::Mouse(MouseButton::Middle) }, Step::Press { key: PatternKey::Keyboard(0x41) }];
         config.scopes.iter_mut().for_each(|s| s.bindings.clear());
         config.scopes[0].bindings.push(binding);
-        assert_eq!(watch_mask(&config, false, Handedness::Right), 0);
+        assert_eq!(watch_mask(&config, false, Handedness::Right, false), 0);
     }
 }

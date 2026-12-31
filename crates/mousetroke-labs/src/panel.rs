@@ -99,7 +99,7 @@ struct Theme {
 const LIGHT: Theme = Theme { bg: 0xf2f6fc, text: 0x15263b, dim: 0x5b6b80, accent: 0x057ebc, ink: 0x15263b };
 const DARK: Theme = Theme { bg: 0x172439, text: 0xffffff, dim: 0x9fb3cc, accent: 0x18c8ff, ink: 0xffffff };
 
-fn paint(c: u32, a: u8) -> Paint<'static> {
+pub fn paint(c: u32, a: u8) -> Paint<'static> {
     let mut p = Paint::default();
     p.set_color(Color::from_rgba8((c >> 16) as u8, (c >> 8) as u8, c as u8, a));
     p.anti_alias = true;
@@ -107,7 +107,7 @@ fn paint(c: u32, a: u8) -> Paint<'static> {
 }
 
 /// 圆角矩形（三次曲线近似圆弧）。
-fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
+pub fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
     let k = r * (1. - 0.5523);
     let mut p = PathBuilder::new();
     p.move_to(x + r, y);
@@ -123,13 +123,13 @@ fn rounded(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
     p.finish()
 }
 
-fn fill(pm: &mut Pixmap, path: Option<Path>, c: u32, a: u8, tr: Transform) {
+pub fn fill(pm: &mut Pixmap, path: Option<Path>, c: u32, a: u8, tr: Transform) {
     if let Some(path) = path {
         pm.fill_path(&path, &paint(c, a), FillRule::Winding, tr, None);
     }
 }
 
-fn line(pm: &mut Pixmap, points: &[(f32, f32)], c: u32, a: u8, width: f32, tr: Transform) {
+pub fn line(pm: &mut Pixmap, points: &[(f32, f32)], c: u32, a: u8, width: f32, tr: Transform) {
     let mut p = PathBuilder::new();
     p.move_to(points[0].0, points[0].1);
     for &(x, y) in &points[1..] {
@@ -139,6 +139,19 @@ fn line(pm: &mut Pixmap, points: &[(f32, f32)], c: u32, a: u8, width: f32, tr: T
         let stroke = Stroke { width, line_cap: LineCap::Round, line_join: LineJoin::Round, ..Default::default() };
         pm.stroke_path(&path, &paint(c, a), &stroke, tr, None);
     }
+}
+
+/// 卡片 (x, y, w, h) 的阴影：向外逐圈变淡，略向下偏。
+pub fn shadow(pm: &mut Pixmap, (x, y, w, h): (f32, f32, f32, f32), radius: f32, tr: Transform) {
+    for i in 0..6 {
+        let e = (6 - i) as f32 * 2.;
+        fill(pm, rounded(x - e, y - e + 3., w + e * 2., h + e * 2., radius + e), 0, 7, tr);
+    }
+}
+
+pub fn image(pm: &Pixmap, texts: Vec<Text>) -> Image {
+    let px = pm.pixels().iter().map(|p| u32::from_be_bytes([p.alpha(), p.red(), p.green(), p.blue()])).collect();
+    Image { w: pm.width(), h: pm.height(), px, texts }
 }
 
 /// 缩略图折线：起点实心圆、终点箭头，同设置界面的 `TraceGlyph`。
@@ -167,11 +180,7 @@ pub fn render(p: &Panel, dark: bool, app: &AppInfo) -> Image {
     let mut pm = Pixmap::new(pw, ph).expect("panel size is never zero");
     let tr = Transform::from_scale(s, s);
     let (cw, ch) = (WIDTH, h - MARGIN * 2.);
-    // 阴影：向外逐圈变淡，略向下偏
-    for i in 0..6 {
-        let e = (6 - i) as f32 * 2.;
-        fill(&mut pm, rounded(MARGIN - e, MARGIN - e + 3., cw + e * 2., ch + e * 2., RADIUS + e), 0, 7, tr);
-    }
+    shadow(&mut pm, (MARGIN, MARGIN, cw, ch), RADIUS, tr);
     fill(&mut pm, rounded(MARGIN, MARGIN, cw, ch, RADIUS), theme.bg, 255, tr);
     if let Some(border) = rounded(MARGIN + 0.5, MARGIN + 0.5, cw - 1., ch - 1., RADIUS - 0.5) {
         pm.stroke_path(&border, &paint(theme.ink, 36), &Stroke { width: 1., ..Default::default() }, tr, None);
@@ -263,8 +272,7 @@ pub fn render(p: &Panel, dark: bool, app: &AppInfo) -> Image {
         let y = body_top + (body_h - thumb) * scroll as f32 / (total - shown) as f32;
         fill(&mut pm, rounded(MARGIN + WIDTH - 7., y, 3., thumb, 1.5), theme.ink, 90, tr);
     }
-    let px = pm.pixels().iter().map(|p| u32::from_be_bytes([p.alpha(), p.red(), p.green(), p.blue()])).collect();
-    Image { w: pw, h: ph, px, texts }
+    image(&pm, texts)
 }
 
 #[cfg(test)]

@@ -12,13 +12,13 @@ export function currentPlatform(): Platform { return platform; }
 export type Feature =
   | "edges" | "keyboard_steps" | "ignore_keys" | "pause_hotkey" // 触发：屏幕边角、键盘参与的手势、快捷键
   | "tray_switch" | "self_update" | "webdav" | "labs" | "strokesplus" // 应用：托盘开关、自动下载并安装更新、同步、实验功能、导入
-  | "fun" | "menu" | "lua" | "elevate" | "text_method" | "brightness"; // 动作
+  | "fun" | "lua" | "elevate" | "text_method" | "brightness"; // 动作
 const MISSING: Record<Platform, readonly Feature[]> = {
   windows: [],
   macos: ["elevate", "strokesplus"],
   linux: [
     "edges", "keyboard_steps", "ignore_keys", "pause_hotkey", "tray_switch", "self_update", "labs", "strokesplus",
-    "fun", "menu", "lua", "elevate", "text_method", "brightness",
+    "fun", "lua", "elevate", "text_method", "brightness",
   ],
 };
 /** 程序用标识登记（mac 的 bundle id、Linux 的 .desktop 名称），显示名要另取；Windows 直接用文件名。 */
@@ -46,7 +46,7 @@ export function unsupportedAction(a: Action): boolean {
     case "window_op": return (isMac() && a.op === "toggle_topmost") || !!a.allow_child;
     case "launch_app": return !!(a.elevate || a.if_running === "send_keys" || a.win_class || a.win_title || a.regex);
     case "key_sequence": return !!(a.mode && a.mode !== "down_up") || (platform === "linux" && /\{(?:MOUSE_|[HV]?WHEEL)/i.test(a.keys));
-    case "menu": return !has("menu") || a.columns > 1;
+    case "menu": return a.columns > 1;
     case "lua": return !has("lua");
     default: return false;
   }

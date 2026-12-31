@@ -67,7 +67,7 @@ Die Windows-Helligkeit stellt standardmäßig um 10 Prozentpunkte über DDC/CI m
 
 ## Menü anzeigen
 
-Klicken Sie auf **+ Menüeintrag hinzufügen**, geben Sie den **Namen des Menüeintrags** ein und wählen Sie in jedem Eintrag eine Aktion. Klicken Sie auf den Pfeil vor einem Eintrag oder auf die Aktion unter seinem Namen, um ihn auf- oder zuzuklappen; neue Einträge werden automatisch aufgeklappt. Ordnen Sie ihn mit **Nach oben**, **Nach unten** und **Menüeintrag löschen**. Das Menü erscheint an der Gestenposition. Der Editor bietet kein Feld für die Spaltenanzahl und innerhalb eines Eintrags keinen weiteren Menütyp. Der Mac unterstützt eine Spalte; mehrspaltige Einstellungen werden als nicht unterstützt markiert.
+Klicken Sie auf **+ Menüeintrag hinzufügen**, geben Sie den **Namen des Menüeintrags** ein und wählen Sie in jedem Eintrag eine Aktion. Klicken Sie auf den Pfeil vor einem Eintrag oder auf die Aktion unter seinem Namen, um ihn auf- oder zuzuklappen; neue Einträge werden automatisch aufgeklappt. Ordnen Sie ihn mit **Nach oben**, **Nach unten** und **Menüeintrag löschen**. Das Menü erscheint an der Gestenposition. Der Editor bietet kein Feld für die Spaltenanzahl und innerhalb eines Eintrags keinen weiteren Menütyp. Mac und Linux unterstützen eine Spalte; mehrspaltige Einstellungen werden als nicht unterstützt markiert.
 
 ## Lua-Skript
 

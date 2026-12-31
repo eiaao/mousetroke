@@ -67,7 +67,7 @@ O brilho no Windows ajusta por padrão em 10 pontos percentuais usando DDC/CI co
 
 ## Mostrar um menu
 
-Clique em **+ Adicionar item de menu**, digite o **Nome do item de menu** e escolha uma ação dentro de cada item. Clique na seta à frente de um item, ou na ação abaixo do nome, para expandi-lo ou recolhê-lo; itens novos são expandidos automaticamente. Use **Mover para cima**, **Mover para baixo** e **Excluir o item de menu** para organizá-lo. O menu aparece na posição do gesto. O editor não expõe um campo de número de colunas e não oferece outro tipo de menu dentro de um item. O Mac suporta uma única coluna; configurações multicoluna são marcadas como sem suporte.
+Clique em **+ Adicionar item de menu**, digite o **Nome do item de menu** e escolha uma ação dentro de cada item. Clique na seta à frente de um item, ou na ação abaixo do nome, para expandi-lo ou recolhê-lo; itens novos são expandidos automaticamente. Use **Mover para cima**, **Mover para baixo** e **Excluir o item de menu** para organizá-lo. O menu aparece na posição do gesto. O editor não expõe um campo de número de colunas e não oferece outro tipo de menu dentro de um item. O Mac e o Linux suportam uma única coluna; configurações multicoluna são marcadas como sem suporte.
 
 ## Script Lua
 

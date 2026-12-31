@@ -1147,7 +1147,7 @@
   "linux.setup.already": "L’autorizzazione è già presente; non serve fare nulla.",
   "linux.setup.relogin": "La regola è installata, ma questa sessione non ha ancora l’autorizzazione. Esci e accedi di nuovo.",
   "linux.settings.keys_unsupported": "Linux non supporta i pulsanti del mouse o i tasti non mappati in questa sequenza.",
-  "linux.ui.action.unsupported": "Questa azione usa opzioni non supportate dalla versione Linux: privilegi, filtri finestra, SendKeys, modalità diverse da premi/rilascia, sequenze del mouse, menu o script Lua. Non verrà eseguita finché non le correggi.",
+  "linux.ui.action.unsupported": "Questa azione usa opzioni non supportate dalla versione Linux: privilegi, filtri finestra, SendKeys, modalità diverse da premi/rilascia, sequenze del mouse, menu a più colonne o script Lua. Non verrà eseguita finché non le correggi.",
   "linux.ui.action.shell_help": "Viene eseguito in background con bash -c, senza finestra.",
   "linux.ui.data.reveal": "Mostra nel file manager",
   "linux.ui.guide.p4_body": "Icona nel vassoio di sistema: clic sinistro per le impostazioni, clic destro per sospendere i gesti o uscire. Se il mouse si comporta male, tieni premuti i pulsanti sinistro e destro per 3 secondi per rilasciarlo, poi riprendi dal vassoio.",

@@ -1147,7 +1147,7 @@
   "linux.setup.already": "El permiso ya está concedido; no hay nada que hacer.",
   "linux.setup.relogin": "La regla está instalada, pero esta sesión aún no tiene permiso. Cierra la sesión y vuelve a entrar.",
   "linux.settings.keys_unsupported": "Linux no admite los botones de ratón o las teclas sin asignación de esta secuencia.",
-  "linux.ui.action.unsupported": "Esta acción usa opciones no compatibles con la versión de Linux: privilegios, filtros de ventana, SendKeys, modos distintos de pulsar/soltar, secuencias de ratón, menús o scripts Lua. No se ejecutará hasta que las corrijas.",
+  "linux.ui.action.unsupported": "Esta acción usa opciones no compatibles con la versión de Linux: privilegios, filtros de ventana, SendKeys, modos distintos de pulsar/soltar, secuencias de ratón, menús de varias columnas o scripts Lua. No se ejecutará hasta que las corrijas.",
   "linux.ui.action.shell_help": "Se ejecuta en segundo plano con bash -c, sin ventana.",
   "linux.ui.data.reveal": "Mostrar en el gestor de archivos",
   "linux.ui.guide.p4_body": "Icono de la bandeja del sistema: clic izquierdo abre los ajustes, clic derecho pausa los gestos o sale. Si el ratón falla, mantén pulsados los botones izquierdo y derecho 3 segundos para liberarlo y reanuda desde la bandeja.",
