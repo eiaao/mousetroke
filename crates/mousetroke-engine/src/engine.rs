@@ -857,10 +857,10 @@ impl Engine {
     }
 
     fn on_mouse_move(&mut self, x: i32, y: i32) -> Verdict {
+        self.last_pos = (x, y);
         if self.capture.as_ref().is_some_and(|c| c.state == CaptureState::Cancelled) {
             return Verdict::Pass;
         }
-        self.last_pos = (x, y);
         let slop = self.click_slop();
         let trail_slop = (self.cfg.settings.min_stroke_px as i32 / 2).max(slop);
         let drag_timeout = Duration::from_millis(self.cfg.settings.drag_timeout_ms as u64);
@@ -1318,6 +1318,7 @@ impl Engine {
         self.overlay.finish();
         self.overlay.clear_label();
         self.capture = None;
+        self.left_hold = None;
         self.live_label = None;
         self.volume = None;
         self.target = None;

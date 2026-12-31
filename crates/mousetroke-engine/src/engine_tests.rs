@@ -2602,6 +2602,39 @@ fn volume_label_shows_the_level_off_the_primary_screen() {
     t.wheel(-1);
     assert_eq!(t.log.borrow().actions.len(), 4);
     drop(t);
+    // 在边上按住右键滚到走满，移到屏幕中间才松开：不再算贴边，滚轮交给程序
+    let mut cfg = config(false);
+    let mut up = bind("音量加", vec![Step::Edge { edge: TOP }, RIGHT, press(PatternKey::Wheel(-1))]);
+    up.action = Action::SystemKey { key: "VOLUME_UP".into(), step: Some(50) };
+    cfg.scopes[0].bindings.push(up);
+    let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+    t.dwell(2900, 0);
+    t.down(B::Right);
+    t.wheel(-1);
+    t.e.show_volume(Some(100));
+    (0..3).for_each(|_| assert_eq!(t.wheel(-1), Verdict::Swallow));
+    assert_eq!((t.log.borrow().actions.len(), t.log.borrow().eggs.len()), (3, 1));
+    t.to(2900, 540);
+    assert_eq!(t.up(B::Right), Verdict::Swallow);
+    assert_eq!(t.wheel(-1), Verdict::Pass);
+    drop(t);
+    // 按住左键滚到走满后暂停，暂停期间松开左键：恢复后滚轮照常交给程序
+    let mut cfg = config(false);
+    let mut up = bind("音量加", vec![LEFT, press(PatternKey::Wheel(-1))]);
+    up.action = Action::SystemKey { key: "VOLUME_UP".into(), step: Some(50) };
+    cfg.scopes[0].bindings.push(up);
+    let mut t = T::with_screens(cfg, vec![(0, 0, 1920, 1080), (1920, 0, 1920, 1080)]);
+    t.to(2900, 540);
+    t.down(B::Left);
+    t.wheel(-1);
+    t.e.show_volume(Some(100));
+    (0..3).for_each(|_| assert_eq!(t.wheel(-1), Verdict::Swallow));
+    assert_eq!((t.log.borrow().actions.len(), t.log.borrow().eggs.len()), (3, 1));
+    t.e.set_paused(true);
+    assert_eq!(t.up(B::Left), Verdict::Pass);
+    t.e.set_paused(false);
+    assert_eq!(t.wheel(-1), Verdict::Pass);
+    drop(t);
     let mut t = run(960, false);
     t.e.show_volume(Some(100));
     for _ in 0..60 {
