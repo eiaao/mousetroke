@@ -63,7 +63,7 @@ No Mac, use **Abrir um aplicativo** com `com.apple.ActivityMonitor`.
 
 O editor oferece **Reproduzir / pausar**, **Faixa seguinte**, **Faixa anterior**, **Aumentar volume**, **Diminuir volume**, **Sem som**, **Aumentar brilho** e **Diminuir brilho**.
 
-O brilho no Windows ajusta por padrão em 10 pontos percentuais (de 1 a 50, configurável na ação) usando DDC/CI com fallback WMI. O brilho no Mac envia as teclas de brilho da tela integrada; DDC/CI externo não é suportado. No Mac, as funções de brilho do Lua podem ler e ajustar a tela integrada. Veja [bordas da tela](screen-edges.md).
+O brilho no Windows ajusta por padrão em 10 pontos percentuais usando DDC/CI com fallback WMI. Para mudar o passo (de 1 a 50), use **Aumentar brilho** ou **Diminuir brilho** da [biblioteca de ações](action-library.md). O brilho no Mac envia as teclas de brilho da tela integrada; DDC/CI externo não é suportado. No Mac, as funções de brilho do Lua podem ler e ajustar a tela integrada. Veja [bordas da tela](screen-edges.md).
 
 ## Mostrar um menu
 

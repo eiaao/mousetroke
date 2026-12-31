@@ -63,7 +63,7 @@ Auf dem Mac verwenden Sie stattdessen **App öffnen** mit `com.apple.ActivityMon
 
 Der Editor bietet **Wiedergabe / Pause**, **Nächster Titel**, **Vorheriger Titel**, **Lauter**, **Leiser**, **Stumm**, **Heller** und **Dunkler**.
 
-Die Windows-Helligkeit stellt standardmäßig um 10 Prozentpunkte (in der Aktion 1–50 wählbar) über DDC/CI mit WMI-Fallback ein. Die Mac-Helligkeit sendet Helligkeitstasten für den eingebauten Bildschirm; externes DDC/CI wird nicht unterstützt. Die Lua-Helligkeitsfunktionen können auf dem Mac die Helligkeit des eingebauten Bildschirms lesen und ändern. Siehe [Bildschirmränder](screen-edges.md).
+Die Windows-Helligkeit stellt standardmäßig um 10 Prozentpunkte über DDC/CI mit WMI-Fallback ein. Für eine andere Schrittweite (1–50) verwenden Sie **Heller** oder **Dunkler** aus der [Aktionsbibliothek](action-library.md). Die Mac-Helligkeit sendet Helligkeitstasten für den eingebauten Bildschirm; externes DDC/CI wird nicht unterstützt. Die Lua-Helligkeitsfunktionen können auf dem Mac die Helligkeit des eingebauten Bildschirms lesen und ändern. Siehe [Bildschirmränder](screen-edges.md).
 
 ## Menü anzeigen
 

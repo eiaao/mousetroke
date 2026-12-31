@@ -1347,7 +1347,6 @@
   "mac.ui.action.shell_help": "使用 /bin/zsh -c 執行；系統命令請使用完整路徑。",
   "mac.ui.action.unsupported": "此動作含 macOS 不支援的選項：置頂、管理員權限、視窗篩選、SendKeys、非按下並鬆開模式、滑鼠按鍵序列或多列選單。引擎不會完整執行；請修正後使用。",
   "mac.ui.action.repair": "改用受支援的選項",
-  "mac.ui.action.lua_help": "入口函式 ms_action()，示例可直接複製使用。Mac 上不支援視窗置頂和讀取亮度數值。",
   "mac.ui.data.reveal": "在 Finder 中顯示",
   "mac.ui.guide.p4_body": "螢幕頂部選單欄的圖示可以開啟設定、暫停手勢或結束。也可以用快速鍵暫停／恢復：",
   "mac.ui.guide.p2_body": "無需按鍵：移到**左下角**開啟 Spotlight，**右下角**顯示桌面，**左上角**開啟指揮中心；在**上邊緣**滾動調節音量。可在「螢幕邊角」編輯。",

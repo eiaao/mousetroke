@@ -39,7 +39,7 @@ Every display's outer edges and corners can trigger, meaning the places where th
 
 ## Brightness and platform differences
 
-Windows **Brightness up** / **Brightness down** starts with the monitor under the cursor, adjusts by 10 percentage points by default and shows the result. It tries DDC/CI, then WMI. External displays must support and allow DDC/CI. The WMI fallback uses the first WMI brightness device, usually a built-in panel; it is not matched to the cursor's monitor. If both routes fail, an on-screen message appears. See [Lua recipes](lua-examples.md#brightness-under-the-cursor) for a smaller step.
+Windows **Brightness up** / **Brightness down** starts with the monitor under the cursor, adjusts by 10 percentage points by default and shows the result. It tries DDC/CI, then WMI. External displays must support and allow DDC/CI. The WMI fallback uses the first WMI brightness device, usually a built-in panel; it is not matched to the cursor's monitor. If both routes fail, an on-screen message appears. To change the step, use **Brighter** or **Darker** from the [action library](action-library.md).
 
 Mac **Media & system → Brightness up** / **Brightness down** sends system brightness-key events for the built-in display. It does not select the screen under the cursor and does not support external DDC/CI displays. The bottom-edge defaults are disabled. Mac Lua brightness APIs support the built-in display only (private DisplayServices), not external displays.
 

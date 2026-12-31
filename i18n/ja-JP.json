@@ -1318,7 +1318,6 @@
   "mac.ui.action.shell_help": "/bin/zsh -c で実行します。システムコマンドは絶対パスを指定してください。",
   "mac.ui.action.unsupported": "この動作には macOS 非対応の設定があります：最前面固定、権限昇格、ウインドウ条件、SendKeys、押して離す以外のモード、マウスキー列、複数列メニュー。使用前に修正してください。",
   "mac.ui.action.repair": "対応する設定に変更",
-  "mac.ui.action.lua_help": "エントリーポイントは ms_action()。サンプルはそのままコピーして利用できます。Mac ではウインドウの最前面固定と明るさの数値の取得に対応していません。",
   "mac.ui.data.reveal": "Finder に表示",
   "mac.ui.guide.p4_body": "画面上部のメニューバーアイコンから設定、手勢の一時停止、終了を選べます。ショートカットでも一時停止／再開できます：",
   "mac.ui.guide.p2_body": "ボタン不要：**左下**で Spotlight、**右下**でデスクトップ表示、**左上**で Mission Control。**上端**でスクロールすると音量を調節できます。「画面の端」で編集できます。",

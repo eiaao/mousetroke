@@ -4,7 +4,7 @@
 
 **Free, open-source mouse gestures for Windows and macOS (beta), with a Linux trial (Kubuntu 26.04 only).** Hold the right button and draw — `←` goes
 back, `↓→` closes the tab, `↙` minimizes the window. Push the cursor into a screen corner for
-the Start menu, or scroll along the top edge to change the volume. A plain right-click still
+the Start menu (Spotlight on Mac), or scroll along the top edge to change the volume. A plain right-click still
 opens the context menu. It uses about 19 MB of memory and almost no CPU when idle.
 
 **[Website](https://mousetroke.com/) · [Download](https://github.com/eiaao/mousetroke/releases/latest) · [简体中文](README.zh-CN.md)**
@@ -21,7 +21,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - App groups: browsers, code editors, office and chat apps can each share one set of gestures,
   matched in the order app → group → all apps
 - Per-app rules, or turn gestures off entirely in remote-desktop / 3D / design apps
-- Screen corners and edges (Windows, Mac): Start menu, show desktop, volume, brightness (DDC/CI for
+- Screen corners and edges (Windows, Mac): Start menu or Spotlight, show desktop, volume, brightness (DDC/CI for
   external monitors on Windows)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script (no popup menu or Lua on Linux)
@@ -75,9 +75,15 @@ cargo test --workspace       :: engine, importer, i18n and settings tests
 | Path | What it is |
 |---|---|
 | `crates/mousetroke-core` | Platform-independent logic: config schema, recognizer, matcher, key-sequence syntax, built-in defaults, legacy-format importer |
-| `crates/mousetroke-win` | Windows layer: low-level hooks, capture state machine, trail overlay, input injection, tray |
+| `crates/mousetroke-engine` | Gesture state machine shared by all platforms |
+| `crates/mousetroke-lua` | Lua runtime shared by Windows and Mac |
+| `crates/mousetroke-fx` | Drawing for the fun effects |
+| `crates/mousetroke-labs` | Experimental features: keystroke overlay, desktop pet, floating button |
+| `crates/mousetroke-win` | Windows layer: low-level hooks, trail overlay, input injection, tray |
+| `crates/mousetroke-mac` | macOS layer: event taps, trail overlay, input injection, menu bar |
+| `crates/mousetroke-linux` | Linux layer (KDE Plasma, Wayland): mouse input guard, KWin bridge, trail overlay, tray |
 | `crates/mousetroke-settings` | Settings window (Tauri 2 + React); runs as a separate process only while open |
-| `crates/mousetroke` | The `mousetroke.exe` entry point and CLI |
+| `crates/mousetroke` | The main program’s entry point and CLI |
 | `i18n/` | Shared UI strings for every language (see `i18n/README.md`) |
 
 The [website](https://mousetroke.com/) is maintained and deployed from a separate repository.

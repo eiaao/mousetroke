@@ -39,7 +39,7 @@ I bordi esterni e gli angoli di ogni schermo possono attivare le azioni, cioè i
 
 ## Luminosità e differenze tra piattaforme
 
-Su Windows, **Aumenta luminosità** / **Riduci luminosità** parte dal monitor sotto il cursore, regola per impostazione predefinita di 10 punti percentuali e mostra il risultato. Prova prima DDC/CI, poi WMI. I display esterni devono supportare e consentire DDC/CI. Il fallback WMI usa il primo dispositivo di luminosità WMI, di norma un pannello integrato; non corrisponde al monitor del cursore. Se entrambe le strade falliscono, compare un messaggio a schermo. Vedi le [ricette Lua](lua-examples.md#luminosità-sotto-il-cursore) per un passo più piccolo.
+Su Windows, **Aumenta luminosità** / **Riduci luminosità** parte dal monitor sotto il cursore, regola per impostazione predefinita di 10 punti percentuali e mostra il risultato. Prova prima DDC/CI, poi WMI. I display esterni devono supportare e consentire DDC/CI. Il fallback WMI usa il primo dispositivo di luminosità WMI, di norma un pannello integrato; non corrisponde al monitor del cursore. Se entrambe le strade falliscono, compare un messaggio a schermo. Per cambiare il passo, usa **Più luminoso** o **Meno luminoso** dalla [libreria delle azioni](action-library.md).
 
 Su Mac, **Media e sistema → Aumenta luminosità** / **Riduci luminosità** invia gli eventi dei tasti di luminosità di sistema per il display integrato. Non seleziona lo schermo sotto il cursore e non supporta i display DDC/CI esterni. Le associazioni predefinite del bordo inferiore sono disattivate. Su Mac le API Lua per la luminosità supportano solo il display integrato, non quelli esterni.
 

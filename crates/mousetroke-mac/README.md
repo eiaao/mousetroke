@@ -16,9 +16,9 @@ open target/mac/Mousetroke.app
 
 The certificate script creates a **Mousetroke Dev** signing identity in a dedicated keychain. Follow its trust instructions and keep the identity and app path stable across rebuilds. Set `MOUSETROKE_SIGN_ID` for another identity. Without a matching identity, bundling warns and uses ad-hoc signing; rebuilding can then require Accessibility permission again. This development bundle is not notarized.
 
-**Screen Recording is not required**: titles are obtained through Accessibility, never `kCGWindowName`. First launch, or a launch with missing permissions, opens `mousetroke settings <config> --setup`. Setup explains **Accessibility** and **Input Monitoring** separately; only clicking **Grant…** requests that permission and opens its System Settings pane. The menu provides the same fallback. The settings process uses the same signed executable and bundle identity as the engine. Setup polls every second and displays Ready when both are granted; the engine checks every two seconds and retries the tap without restarting. If the tap is still inactive eight seconds after granting, setup offers to restart the engine while keeping settings open. No `permission-prompted` file is used. SSH tests require an active graphical login for the same user. Use the signed bundle for repeatable permission tests.
+**Screen Recording is not required**: titles are obtained through Accessibility, never `kCGWindowName`. First launch, or a launch with missing permissions, opens `mousetroke settings <config> --setup`. Setup asks for **Accessibility**; **Input Monitoring** appears only as a fallback if listening still fails. Only clicking **Grant…** requests a permission and opens its System Settings pane. The menu provides the same fallback. The settings process uses the same signed executable and bundle identity as the engine. Setup polls every second and displays Ready once the engine reports its event taps active; the engine checks every two seconds and retries the tap without restarting. If the tap is still inactive eight seconds after granting, setup offers to restart the engine while keeping settings open. No `permission-prompted` file is used. SSH tests require an active graphical login for the same user. Use the signed bundle for repeatable permission tests.
 
-The menu icon dims while paused or awaiting permission. Toggle pause from the menu or with **⌃⌥⌘P**. Ordinary right clicks are replayed. Right-button drags recognize shared-engine gestures and send configured keys to the focused application. Window targeting and fullscreen pause use a roughly 250 ms snapshot. Target activation is supported. Settings run in a separate process; manual and daily update checks are supported; Update now verifies and installs the DMG in place, with manual browser download as a fallback.
+The menu icon dims while paused or awaiting permission. Toggle pause from the menu or with **⌃⌥⌘P**. Ordinary right clicks are replayed. Right-button drags recognize shared-engine gestures and send configured keys to the window where the gesture started; screen-edge gestures send them to the frontmost application. Window targeting and fullscreen pause use a roughly 250 ms snapshot. Target activation is supported. Settings run in a separate process; manual and daily update checks are supported; Update now verifies and installs the DMG in place, with manual browser download as a fallback.
 
 ## Overlay
 
@@ -41,7 +41,7 @@ Trail and label fade together through an explicit 200 ms opacity animation; the 
 | `%` Alt | Option ⌥ | `0x3a` | `MaskAlternate` |
 | `#` Win | Command ⌘ | `0x37` | `MaskCommand` |
 
-Chords release modifiers in reverse order, with matching flags. A whole chord is allocated before posting. Repeats are lazy, `{SLEEP ms}` uses a deadline, and each timer tick runs at most 32 executor steps. Parser `Text` items use `CGEventKeyboardSetUnicodeString`, one complete Unicode scalar (including surrogate pairs) per event pair. The existing `parse(..., false)` grammar produces US-layout presses for literal characters and rejects non-ASCII literals; the shared grammar is unchanged. Mouse items and unmapped keys are skipped with one content-free log per sequence. Non-`down_up` modes are skipped. `activate_target` activates the captured application and yields at least 30 ms before sending keys. Key sequences are serialized with the other action requests.
+Chords release modifiers in reverse order, with matching flags. A whole chord is allocated before posting. Repeats are lazy, `{SLEEP ms}` uses a deadline, and each timer tick runs at most 32 executor steps. Parser `Text` items use `CGEventKeyboardSetUnicodeString`, one complete Unicode scalar (including surrogate pairs) per event pair. The existing `parse(..., false)` grammar produces US-layout presses for literal characters and rejects non-ASCII literals; the shared grammar is unchanged. Mouse items and unmapped keys are skipped with one content-free log per sequence. Non-`down_up` modes are skipped. The captured window is activated first, yielding at least 30 ms before sending keys; screen-edge gestures skip this and send to the frontmost application. Key sequences are serialized with the other action requests.
 
 ## Targeting, fullscreen pause and actions
 
@@ -49,7 +49,7 @@ A worker calls `CGWindowListCopyWindowInfo(OnScreenOnly | ExcludeDesktopElements
 
 `Target.exe` is the **bundle id**, such as `com.google.Chrome`, falling back to the full executable path for unbundled programs. App scopes use that same identity through the unchanged core matcher (case-insensitive). `Target.class` is the **bundle id**, such as `com.google.Chrome`; it filters system UI and is not a second scope matcher. `wid` is the CGWindowID, `pid` the owner PID. The current shared engine resolves scopes from `exe`, not title/class. Window titles are cached at `Host::window_title`; actions referencing `%MS_WIN_NAME%` lazily refresh them on an AX worker, matching AX windows by position and size. No Screen Recording prompt is needed. A moved/closed or inaccessible target is skipped rather than operating on an unrelated focused window.
 
-The frontmost app's first layer-0 window is compared with each full screen frame (2-point tolerance). A matching fullscreen Space or presentation window pauses button and edge gestures. This follows the shared engine's existing automatic pause behavior; there is currently no separate `pause_fullscreen` setting. Detection may lag the snapshot by roughly one interval.
+The frontmost app's first layer-0 window is compared with each full screen frame (2-point tolerance). A matching fullscreen Space or presentation window pauses button and edge gestures. This is on by default and can be changed globally (`pause_on_fullscreen`) or per app and group. Detection may lag the snapshot by roughly one interval.
 
 | Action | macOS support / limits |
 | --- | --- |
@@ -170,12 +170,12 @@ AppKit, engine, tap, overlay, timers, menus and the key executor all run on the 
 
 ## M3a reviewer checklist (real Mac)
 
-Use a signed build with both permissions granted, an active graphical session, and fresh macOS defaults copied as described above. Run the self-test first (exit 0; resolved bundle id non-empty; no action side effects). Use disposable documents/windows and a disposable process for destructive actions. For action cases without a built-in binding, temporarily assign the JSON action to a known gesture in the config and let hot reload apply it.
+Use a signed build with Accessibility granted, an active graphical session, and fresh macOS defaults copied as described above. Run the self-test first (exit 0; resolved bundle id non-empty; no action side effects). Use disposable documents/windows and a disposable process for destructive actions. For action cases without a built-in binding, temporarily assign the JSON action to a known gesture in the config and let hot reload apply it.
 
 - Target/scopes: overlap two apps, keep A frontmost but draw on B's exposed window; B's bundle-id scope (for example `com.google.Chrome`) must win; repeat after moving the .app, a disabled scope, and two windows of the same app.
 - Fallback/ignore: right-click the desktop, Dock, menu bar, Control Center, Notification Center and Mousetroke menu; normal system menus must work without an accidental gesture.
 - Fullscreen pause: enter a browser fullscreen Space, then a presentation covering an entire display; gestures pass through, resume after leaving; a merely maximized window with the menu bar visible must not pause; repeat on a secondary screen.
-- KeySequence: back/forward and `#c{SLEEP 500}#v`; observe correct keys, responsive pause/clicks during the delay, no recursive gestures or stuck modifiers; `activate_target:true` must activate the captured app first.
+- KeySequence: back/forward and `#c{SLEEP 500}#v`; observe correct keys, responsive pause/clicks during the delay, no recursive gestures or stuck modifiers; a gesture over a background window must activate that window first, while a screen-edge gesture must send to the frontmost app.
 - Minimize: draw on an exposed background window; only that window enters the Dock, the other app stays open.
 - ToggleMaximize: draw twice on a resizable window; zoom then restore; a window without a zoom button logs and skips; minimize it before dispatch to verify the minimized skip.
 - Close: draw on a disposable background window; only the captured window closes (or asks to save).
@@ -387,8 +387,8 @@ signing or verification removes the incomplete DMG. The CI smoke test explicitly
 
 Open the DMG, drag Mousetroke to **Applications**, then launch it there. The beta is
 self-signed and **not notarized**: if blocked, go to **System Settings → Privacy & Security →
-Open Anyway** (older macOS: **right-click → Open**). Browser-downloaded copies may need this again; subsequent in-app updates avoid the repeated prompt. Follow the setup window to grant **Accessibility** and **Input Monitoring**;
-no Screen Recording. Setup can be skipped and reopened from About, or with `--setup`.
+Open Anyway** (older macOS: **right-click → Open**). Browser-downloaded copies may need this again; subsequent in-app updates avoid the repeated prompt. Follow the setup window to grant **Accessibility**
+(**Input Monitoring** only if setup asks for it); no Screen Recording. Setup can be skipped and reopened from About, or with `--setup`.
 Launching from `/Volumes/` or `/AppTranslocation/` first shows a native Move to Applications
 or Quit alert. Installation uses `ditto`, falling back to `~/Applications` if `/Applications`
 is not writable. If another copy with the same bundle ID or destination path is running,
@@ -548,7 +548,7 @@ installed="$HOME/Applications/Mousetroke Update Review/Mousetroke.app"
 MOUSETROKE_UPDATE_BASE=http://127.0.0.1:8770 "$installed/Contents/MacOS/mousetroke"
 ```
 
-1. Grant Accessibility and Input Monitoring to this signed debug app and confirm Ready
+1. Grant Accessibility (and Input Monitoring if asked) to this signed debug app and confirm Ready
    and a working ← gesture. If testing the first Gatekeeper prompt too, first give the
    debug bundle a browser quarantine attribute (`xattr -w com.apple.quarantine
    "0083;$(printf '%x' "$(date +%s)");Safari;" "$installed"`), open it in Finder, and use
@@ -612,7 +612,7 @@ update, and quit the review app before removing the disposable checkout via git 
   and check the snapshot changes. Quit the engine and leave the snapshot in place:
   setup must show it stopped. Restart it and confirm the snapshot PID matches the lock PID.
 - Download through a browser to test real quarantine/Gatekeeper; follow Open Anyway,
-  grant both permissions, verify gestures/settings and then replace with the second signed
+  grant Accessibility (and Input Monitoring if asked), verify gestures/settings and then replace with the second signed
   build at the same path. Confirm grants and gestures survive and login launch still works.
 - About: test current/newer/error responses, Chinese/English release-note selection and
   fallback, retry, verified in-app update, and manual DMG download. Test the ten UI languages.

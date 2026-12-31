@@ -1347,7 +1347,6 @@
   "mac.ui.action.shell_help": "Esegue con /bin/zsh -c; usa percorsi assoluti per i comandi di sistema.",
   "mac.ui.action.unsupported": "Questa azione contiene opzioni non supportate su macOS: sempre in primo piano, privilegi, filtri finestre, SendKeys, modalità tasti speciali, sequenze mouse o colonne. Correggile prima dell’uso.",
   "mac.ui.action.repair": "Usa opzioni supportate",
-  "mac.ui.action.lua_help": "Punto d’ingresso ms_action(); gli esempi possono essere copiati così come sono. Su Mac non sono supportati il mantenimento delle finestre sempre in primo piano e la lettura dei valori di luminosità.",
   "mac.ui.data.reveal": "Mostra nel Finder",
   "mac.ui.guide.p4_body": "Usa l’icona nella barra dei menu per aprire le impostazioni, sospendere i gesti o uscire. Puoi sospendere / riprendere anche con una scorciatoia:",
   "mac.ui.guide.p2_body": "Senza pulsanti: **in basso a sinistra** apre Spotlight, **in basso a destra** mostra la scrivania, **in alto a sinistra** apre Mission Control. Scorri sul **bordo superiore** per il volume. Modifica in Bordi schermo.",

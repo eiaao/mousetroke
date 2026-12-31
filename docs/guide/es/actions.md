@@ -63,7 +63,7 @@ En Mac, usa **Abrir una aplicación** con `com.apple.ActivityMonitor` en su luga
 
 El editor ofrece **Reproducir / pausar**, **Pista siguiente**, **Pista anterior**, **Subir volumen**, **Bajar volumen**, **Silenciar**, **Subir brillo** y **Bajar brillo**.
 
-El brillo en Windows se ajusta por defecto en 10 puntos porcentuales (de 1 a 50, configurable en la acción) usando DDC/CI con una alternativa WMI. El brillo en Mac envía las teclas de brillo de la pantalla integrada; el DDC/CI externo no está admitido. En Mac, las funciones de brillo de Lua pueden leer y ajustar la pantalla integrada. Consulta los [bordes de pantalla](screen-edges.md).
+El brillo en Windows se ajusta por defecto en 10 puntos porcentuales usando DDC/CI con una alternativa WMI. Para cambiar el paso (de 1 a 50), usa **Más brillo** o **Menos brillo** de la [biblioteca de acciones](action-library.md). El brillo en Mac envía las teclas de brillo de la pantalla integrada; el DDC/CI externo no está admitido. En Mac, las funciones de brillo de Lua pueden leer y ajustar la pantalla integrada. Consulta los [bordes de pantalla](screen-edges.md).
 
 ## Mostrar un menú
 

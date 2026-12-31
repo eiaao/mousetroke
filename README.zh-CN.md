@@ -3,7 +3,7 @@
 [![CI](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml/badge.svg)](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/eiaao/mousetroke?include_prereleases)](https://github.com/eiaao/mousetroke/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0098d9)
 
 **免费开源的鼠标手势工具，支持 Windows 和 macOS（测试版），另有 Linux 试用版（仅 Kubuntu 26.04）。** 按住右键画一笔：`←` 后退，`↓→` 关闭标签页，`↙` 最小化窗口。
-鼠标推到屏幕左下角打开开始菜单，贴着上边滚动滚轮调音量。只是单击右键时，菜单照常弹出。常驻内存约 19 MB，空闲时几乎不占 CPU。
+鼠标推到屏幕左下角打开开始菜单（Mac 是 Spotlight），贴着上边滚动滚轮调音量。只是单击右键时，菜单照常弹出。常驻内存约 19 MB，空闲时几乎不占 CPU。
 
 **[产品主页](https://mousetroke.com/) · [下载](https://github.com/eiaao/mousetroke/releases/latest) · [English](README.md)**
 
@@ -17,7 +17,7 @@
 - 内置五十多个手势（Mac、Linux 少一些），全部可改；在设置里画一遍就能录一个自己的
 - 程序分组：浏览器、代码编辑器、办公、聊天软件可以各用一套手势，匹配顺序是 程序 → 分组 → 所有程序
 - 按程序分别设置，或在远程桌面、3D、设计软件里整体禁用手势
-- 屏幕边角（Windows、Mac）：开始菜单、显示桌面、音量、亮度（Windows 外接显示器走 DDC/CI）
+- 屏幕边角（Windows、Mac）：开始菜单或 Spotlight、显示桌面、音量、亮度（Windows 外接显示器走 DDC/CI）
 - 八种动作：发送按键、窗口操作、打开程序、打开网址、运行命令、媒体与系统、弹出菜单、Lua 脚本（Linux 没有后两种）
 - 截图（Windows）：框选或点选窗口，标注、取色，可以钉在屏幕上；画个圈就能识别文字，再复制、翻译或搜索，可用 Windows 自带或本机微信的识别引擎
 - 圈一下交给大模型（Windows）：圈出屏幕上的内容，让大模型解释、总结、翻译、提取表格或解题。用你自己的服务商和密钥，也可以用 Ollama 等本机模型；截图直接发给你设置的服务，不经过我们的服务器

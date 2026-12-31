@@ -27,11 +27,11 @@ L'editor dei gesti mostra dove è salvata l'associazione. Fai clic con il tasto 
 
 ## Desktop (Windows e Linux)
 
-**Desktop** nella barra laterale contiene i gesti disegnati su una parte vuota del desktop. Funziona come l'ambito di un'app: puoi dargli gesti propri, scegliere **Usa anche i gesti globali** o disattivare **Usa i gesti**. Per impostazione predefinita usa i gesti globali e i bordi dello schermo, più due gesti del desktop: il disegno di **Nuova scheda** crea una nuova cartella, e tenere premuto il tasto destro mentre si fa clic con il tasto sinistro rinomina l'icona selezionata.
+**Desktop** nella barra laterale contiene i gesti disegnati su una parte vuota del desktop. Funziona come l'ambito di un'app: puoi dargli gesti propri, scegliere **Usa anche i gesti globali** o disattivare **Usa i gesti**. Su Windows usa per impostazione predefinita i gesti globali e i bordi dello schermo, più due gesti del desktop: il disegno di **Nuova scheda** crea una nuova cartella, e tenere premuto il tasto destro mentre si fa clic con il tasto sinistro rinomina l'icona selezionata.
 
 Sul desktop, chiudere, ridurre a icona, ingrandire o fissare una finestra, uscire da un'app e forzarne l'uscita vengono ignorati, così non possono aprire la finestra di spegnimento né terminare Esplora file.
 
-Le impostazioni provenienti da una versione precedente non hanno **Desktop**, e nemmeno quelle in cui lo hai rimosso: scegli **Desktop** in cima all'elenco **Aggiungi app…**, oppure usa **Scegli una finestra** e clicca sul desktop. Aggiungendolo arrivano i due gesti integrati (non su Linux). Con **Usa anche i gesti globali** disattivato, i bordi dello schermo globali ereditati smettono di rispondere sul desktop; i bordi dello schermo impostati in **Desktop** stesso continuano a funzionare. Il Mac non distingue ancora il desktop; i gesti disegnati lì valgono per l'app in primo piano.
+Le impostazioni provenienti da una versione precedente non hanno **Desktop**, e nemmeno quelle in cui lo hai rimosso: scegli **Desktop** in cima all'elenco **Aggiungi app…**, oppure usa **Scegli una finestra** e clicca sul desktop. Aggiungendolo arrivano i due gesti integrati. Con **Usa anche i gesti globali** disattivato, i bordi dello schermo globali ereditati smettono di rispondere sul desktop; i bordi dello schermo impostati in **Desktop** stesso continuano a funzionare. Il Mac non distingue ancora il desktop; i gesti disegnati lì valgono per l'app in primo piano. Su Linux, **Desktop** si può aggiungere solo dall'elenco **Aggiungi app…**; all'inizio è vuoto e non supporta i bordi dello schermo.
 
 ## Gruppi di app
 

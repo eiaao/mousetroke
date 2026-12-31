@@ -39,7 +39,7 @@ Les bords extérieurs et les coins de chaque écran peuvent déclencher une acti
 
 ## Luminosité et différences entre plateformes
 
-Sous Windows, **Luminosité +** / **Luminosité −** commence par l’écran sous le curseur, ajuste par défaut de 10 points de pourcentage et affiche le résultat. Il essaie DDC/CI, puis WMI. Les écrans externes doivent prendre en charge et autoriser DDC/CI. Le recours à WMI utilise le premier périphérique de luminosité WMI, en général un écran intégré ; il n’est pas apparié à l’écran du curseur. Si les deux voies échouent, un message à l’écran apparaît. Voir les [recettes Lua](lua-examples.md#luminosité-sous-le-curseur) pour un pas plus petit.
+Sous Windows, **Luminosité +** / **Luminosité −** commence par l’écran sous le curseur, ajuste par défaut de 10 points de pourcentage et affiche le résultat. Il essaie DDC/CI, puis WMI. Les écrans externes doivent prendre en charge et autoriser DDC/CI. Le recours à WMI utilise le premier périphérique de luminosité WMI, en général un écran intégré ; il n’est pas apparié à l’écran du curseur. Si les deux voies échouent, un message à l’écran apparaît. Pour changer le pas, utilisez **Plus lumineux** ou **Moins lumineux** de la [bibliothèque d’actions](action-library.md).
 
 Sur Mac, **Média et système → Luminosité +** / **Luminosité −** envoie les événements des touches système de luminosité pour l’écran intégré. Il ne sélectionne pas l’écran sous le curseur et ne prend pas en charge les écrans externes DDC/CI. Les valeurs par défaut du bord inférieur sont désactivées. Sur Mac, les API Lua de luminosité ne prennent en charge que l’écran intégré, pas les écrans externes.
 

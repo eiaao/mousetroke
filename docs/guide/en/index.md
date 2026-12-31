@@ -33,4 +33,4 @@ These guides cover Windows and macOS. Mac support is in beta; platform differenc
 - [Configuration, backup and updates](config.md): files, restore, hot reload, updates and uninstall.
 - [Troubleshooting](troubleshooting.md): missing gestures, permissions, text input and logs.
 
-For a quick win, [draw your first gesture](getting-started.md#draw-your-first-gesture). To make a gesture type text, choose **Type text** in the [action library](action-library.md).
+For a quick win, [draw your first gesture](getting-started.md#draw-your-first-gesture). To make a gesture type text, choose **Insert text** in the [action library](action-library.md).

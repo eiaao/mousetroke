@@ -63,7 +63,7 @@ Su Mac, usa **Aprire un'app** con `com.apple.ActivityMonitor`.
 
 L'editor offre **Riproduci / pausa**, **Traccia successiva**, **Traccia precedente**, **Alza il volume**, **Abbassa il volume**, **Silenzia**, **Aumenta luminosità** e **Riduci luminosità**.
 
-La luminosità su Windows si regola per impostazione predefinita di 10 punti percentuali (da 1 a 50, impostabile nell’azione) usando DDC/CI con fallback WMI. La luminosità su Mac invia i tasti di luminosità per lo schermo integrato; DDC/CI esterno non è supportato. Su Mac, le funzioni Lua per la luminosità possono leggere e regolare lo schermo integrato. Vedi [bordi dello schermo](screen-edges.md).
+La luminosità su Windows si regola per impostazione predefinita di 10 punti percentuali usando DDC/CI con fallback WMI. Per cambiare il passo (da 1 a 50), usa **Più luminoso** o **Meno luminoso** dalla [libreria delle azioni](action-library.md). La luminosità su Mac invia i tasti di luminosità per lo schermo integrato; DDC/CI esterno non è supportato. Su Mac, le funzioni Lua per la luminosità possono leggere e regolare lo schermo integrato. Vedi [bordi dello schermo](screen-edges.md).
 
 ## Mostrare un menu
 

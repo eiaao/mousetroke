@@ -39,7 +39,7 @@ Los bordes exteriores y las esquinas de cada pantalla pueden activar acciones, e
 
 ## Brillo y diferencias entre plataformas
 
-**Subir brillo** / **Bajar brillo** en Windows empieza con la pantalla bajo el cursor, ajusta por defecto en 10 puntos porcentuales y muestra el resultado. Prueba primero con DDC/CI y luego con WMI. Las pantallas externas deben admitir DDC/CI y permitirlo. La alternativa WMI usa el primer dispositivo de brillo de WMI, normalmente un panel integrado; no se corresponde con la pantalla del cursor. Si ambas vías fallan, aparece un mensaje en pantalla. Consulta las [recetas de Lua](lua-examples.md#brillo-de-la-pantalla-bajo-el-cursor) para un paso más pequeño.
+**Subir brillo** / **Bajar brillo** en Windows empieza con la pantalla bajo el cursor, ajusta por defecto en 10 puntos porcentuales y muestra el resultado. Prueba primero con DDC/CI y luego con WMI. Las pantallas externas deben admitir DDC/CI y permitirlo. La alternativa WMI usa el primer dispositivo de brillo de WMI, normalmente un panel integrado; no se corresponde con la pantalla del cursor. Si ambas vías fallan, aparece un mensaje en pantalla. Para cambiar el paso, usa **Más brillo** o **Menos brillo** de la [biblioteca de acciones](action-library.md).
 
 **Medios y sistema → Subir brillo** / **Bajar brillo** en Mac envía eventos de las teclas de brillo del sistema para la pantalla integrada. No selecciona la pantalla bajo el cursor y no admite pantallas externas DDC/CI. Las asignaciones del borde inferior están desactivadas de forma predeterminada. En Mac, las API de Lua de brillo solo admiten la pantalla integrada, no las externas.
 

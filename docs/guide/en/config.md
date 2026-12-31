@@ -56,7 +56,7 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 Under **Import & export → Mousetroke config file**, click **Export…** and save a JSON backup.
 
-**Import…** is for configs other people share. It opens a preview that lists the file's gestures by app; the ones you check are merged into your current config, and by default nothing you already have is replaced. Gestures that run commands or scripts, or open programs, are imported turned off with “(review)” after the name, so you can check them before turning them on. Gestures with the same drawing as one already set up in the same place aren't imported by default; checking one replaces the existing gesture. Preferences aren't imported unless you check that option, and even then this computer keeps its sync account and language.
+**Import…** is for configs other people share. It opens a preview that lists the file's gestures by app; the ones you check are merged into your current config, and by default nothing you already have is replaced. Gestures that run commands or scripts, or open programs, are imported turned off with “(review)” after the name, so you can check them before turning them on. Gestures with the same drawing as one already turned on in the same place aren't imported by default; checking one replaces the existing gesture. Preferences aren't imported unless you check that option, and even then this computer keeps its sync account and language.
 
 **Restore from backup…** replaces the whole current config, including preferences, with a backup you exported. This computer's sync account is kept. You can undo an import or restore with Ctrl+Z on Windows or ⌘+Z on Mac while settings is open.
 

@@ -1318,7 +1318,6 @@
   "mac.ui.action.shell_help": "/bin/zsh -c로 실행합니다. 시스템 명령은 절대 경로를 사용하세요.",
   "mac.ui.action.unsupported": "이 동작에는 macOS 미지원 옵션이 있습니다: 항상 위, 권한 상승, 창 필터, SendKeys, 특수 키 모드, 마우스 키 시퀀스 또는 메뉴 열. 사용 전에 수정하세요.",
   "mac.ui.action.repair": "지원되는 옵션 사용",
-  "mac.ui.action.lua_help": "진입점은 ms_action()이며 예제는 그대로 복사해서 사용할 수 있습니다. Mac에서는 창을 항상 위에 고정하거나 밝기 수치를 읽는 기능을 지원하지 않습니다.",
   "mac.ui.data.reveal": "Finder에서 보기",
   "mac.ui.guide.p4_body": "화면 위쪽 메뉴 막대 아이콘에서 설정 열기, 제스처 일시 정지 또는 종료를 선택하세요. 단축키로도 일시 정지·재개할 수 있습니다:",
   "mac.ui.guide.p2_body": "버튼 없이 **왼쪽 아래**는 Spotlight, **오른쪽 아래**는 데스크탑, **왼쪽 위**는 Mission Control을 엽니다. **위쪽 가장자리**에서 스크롤하면 음량을 조절합니다. 화면 가장자리에서 편집하세요.",

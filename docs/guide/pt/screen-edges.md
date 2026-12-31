@@ -39,7 +39,7 @@ As bordas externas e os cantos de cada monitor podem acionar ações, ou seja, o
 
 ## Brilho e diferenças entre plataformas
 
-O **Aumentar brilho** / **Diminuir brilho** do Windows começa pelo monitor sob o cursor, ajusta por padrão em 10 pontos percentuais e mostra o resultado. Ele tenta DDC/CI e depois WMI. Monitores externos precisam suportar e permitir DDC/CI. O fallback WMI usa o primeiro dispositivo de brilho do WMI, normalmente um painel integrado; ele não corresponde ao monitor do cursor. Se ambas as rotas falharem, aparece uma mensagem na tela. Veja [receitas de Lua](lua-examples.md#brilho-sob-o-cursor) para um passo menor.
+O **Aumentar brilho** / **Diminuir brilho** do Windows começa pelo monitor sob o cursor, ajusta por padrão em 10 pontos percentuais e mostra o resultado. Ele tenta DDC/CI e depois WMI. Monitores externos precisam suportar e permitir DDC/CI. O fallback WMI usa o primeiro dispositivo de brilho do WMI, normalmente um painel integrado; ele não corresponde ao monitor do cursor. Se ambas as rotas falharem, aparece uma mensagem na tela. Para mudar o passo, use **Aumentar brilho** ou **Diminuir brilho** da [biblioteca de ações](action-library.md).
 
 O **Mídia e sistema → Aumentar brilho** / **Diminuir brilho** do Mac envia eventos das teclas de brilho do sistema para a tela integrada. Ele não seleciona a tela sob o cursor e não suporta monitores DDC/CI externos. Os padrões da borda inferior vêm desativados. No Mac, as APIs de Lua para brilho só funcionam com a tela integrada, não com monitores externos.
 
