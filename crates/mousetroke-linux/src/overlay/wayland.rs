@@ -6,6 +6,7 @@ use std::fs::File;
 use std::io;
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, RawFd};
 use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU8, Ordering};
 
 use memmap2::{Mmap, MmapMut};
 use wayland_client::protocol::{
@@ -39,6 +40,18 @@ use super::paint::{over, Rect};
 use super::Scene;
 use crate::kwin::Screen;
 use crate::popup::Card;
+
+mod keystate {
+    #[allow(clippy::single_component_path_imports)] // 生成代码通过 super::wayland_client 引用
+    use wayland_client;
+    pub mod __interfaces {
+        use wayland_client::backend as wayland_backend;
+        wayland_scanner::generate_interfaces!("protocols/keystate.xml");
+    }
+    use self::__interfaces::*;
+    wayland_scanner::generate_client_code!("protocols/keystate.xml");
+}
+use keystate::org_kde_kwin_keystate::{self, OrgKdeKwinKeystate};
 
 /// KWin 里滚轮一格的滚动量；触控板是连续的，攒够一格算一格。
 const NOTCH: f64 = 15.0;
@@ -128,6 +141,7 @@ struct Globals {
     shapes: Option<WpCursorShapeManagerV1>,
     shape: Option<WpCursorShapeDeviceV1>,
     keymap: Arc<Mutex<String>>,
+    modifiers: Arc<AtomicU8>,
 }
 
 impl Globals {
@@ -147,11 +161,11 @@ pub struct Display {
 }
 
 impl Display {
-    pub fn connect(keymap: Arc<Mutex<String>>) -> io::Result<Self> {
+    pub fn connect(keymap: Arc<Mutex<String>>, modifiers: Arc<AtomicU8>) -> io::Result<Self> {
         let connection = Connection::connect_to_env().map_err(other)?;
         let mut queue = connection.new_event_queue();
         connection.display().get_registry(&queue.handle(), ());
-        let mut globals = Globals { keymap, ..Default::default() };
+        let mut globals = Globals { keymap, modifiers, ..Default::default() };
         // 第一次取得全局对象，第二次取得输出名称与键盘布局
         for _ in 0..2 {
             queue.roundtrip(&mut globals).map_err(other)?;
@@ -381,6 +395,9 @@ impl Dispatch<WlRegistry, ()> for Globals {
     fn event(state: &mut Self, registry: &WlRegistry, event: wl_registry::Event, _: &(), _: &Connection, handle: &QueueHandle<Self>) {
         match event {
             wl_registry::Event::Global { name, interface, version } => match interface.as_str() {
+                "org_kde_kwin_keystate" if version >= 5 => {
+                    registry.bind::<OrgKdeKwinKeystate, _, _>(name, 5, handle, ()).fetch_states();
+                }
                 "wl_compositor" => state.compositor = Some(registry.bind(name, version.min(4), handle, ())),
                 "wl_shm" => state.shm = Some(registry.bind(name, 1, handle, ())),
                 "zwlr_layer_shell_v1" => state.layers = Some(registry.bind(name, version.min(4), handle, ())),
@@ -402,6 +419,17 @@ impl Dispatch<WlRegistry, ()> for Globals {
                 }
             }
             _ => {}
+        }
+    }
+}
+
+impl Dispatch<OrgKdeKwinKeystate, ()> for Globals {
+    fn event(state: &mut Self, _: &OrgKdeKwinKeystate, event: org_kde_kwin_keystate::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        // v5 的 3..7 分别是 Alt、Ctrl、Shift、Meta、AltGr。非零状态都可能影响发键。
+        let org_kde_kwin_keystate::Event::StateChanged { key, state: value } = event;
+        if (3..=7).contains(&key) {
+            if value == 0 { state.modifiers.fetch_and(!(1 << key), Ordering::Relaxed); }
+            else { state.modifiers.fetch_or(1 << key, Ordering::Relaxed); }
         }
     }
 }

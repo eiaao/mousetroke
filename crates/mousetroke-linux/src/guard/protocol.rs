@@ -83,6 +83,7 @@ pub enum FromGuard {
     Reset,
     Exiting(ExitReason),
     Pong,
+    ButtonsHeld(bool),
     /// 正在独占的鼠标数。
     Mice(u32),
 }
@@ -140,6 +141,7 @@ impl Message for FromGuard {
             FromGuard::Wheel { seq, horizontal, delta } => (3, horizontal as u8, 0, seq, delta),
             FromGuard::Reset => (4, 0, 0, 0, 0),
             FromGuard::Exiting(reason) => (5, reason as u8, 0, 0, 0),
+            FromGuard::ButtonsHeld(held) => (8, held as u8, 0, 0, 0),
             FromGuard::Pong => (6, 0, 0, 0, 0),
             FromGuard::Mice(n) => (7, 0, 0, n, 0),
         })
@@ -154,6 +156,7 @@ impl Message for FromGuard {
             5 => FromGuard::Exiting(if flag == ExitReason::Emergency as u8 { ExitReason::Emergency } else { ExitReason::Unresponsive }),
             6 => FromGuard::Pong,
             7 => FromGuard::Mice(seq),
+            8 => FromGuard::ButtonsHeld(flag != 0),
             _ => return None,
         })
     }

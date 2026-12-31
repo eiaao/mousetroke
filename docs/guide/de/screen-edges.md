@@ -6,6 +6,8 @@ order: 4
 
 # Bildschirmecken und -ränder
 
+**Linux · Plasma** — Alle Ecken sind standardmäßig deaktiviert. Aktiviere die rechte untere Ecke, um dort mit dem Mauszeiger den Desktop einzublenden. Linux unterstützt nur die vier Ecken. Weitere Schritte sind nicht möglich. Auch das Ziehen mit dem Touchpad in eine aktivierte Ecke kann die Aktion auslösen. Helligkeitsgesten ändern die Helligkeit aller von Plasma unterstützten Bildschirme gleichzeitig.
+
 ## Die Standardeinstellungen ausprobieren
 
 Unter **Alle Apps → Bildschirmränder** ist jede Ecken- oder Randbindung bearbeitbar.

@@ -6,6 +6,8 @@ order: 4
 
 # Cantos e bordas da tela
 
+**Linux · Plasma** — Todos os cantos vêm desativados. Ative o canto inferior direito para mostrar a área de trabalho ao mover o ponteiro até ele. O Linux só oferece suporte aos quatro cantos. Não é possível adicionar etapas. Arrastar com o touchpad até um canto ativo também pode executar a ação. Os gestos de brilho ajustam todas as telas compatíveis com o Plasma ao mesmo tempo.
+
 ## Experimente os padrões
 
 Em **Todos os aplicativos → Bordas da tela**, todos os vínculos de canto ou borda são editáveis.

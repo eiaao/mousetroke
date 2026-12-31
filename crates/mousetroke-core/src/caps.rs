@@ -1,7 +1,7 @@
 //! 各平台对动作的支持差异：设置界面的提示与修复、按键校验、运行时共用这一份规则。
 //! 设置界面的 `ui/src/platform.ts` 镜像同一规则，两端都用 `tests/fixtures/mac-caps.json` 校验。
 use crate::keyseq::{self, Key, KeySeq};
-use crate::schema::{Action, Binding, IfRunning, PatternKey, SendMode, Step, WindowOpKind};
+use crate::schema::{Action, Binding, IfRunning, MouseButton, PatternKey, SendMode, Step, WindowOpKind};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -60,11 +60,27 @@ pub fn action_supported(action: &Action, platform: Platform) -> bool {
     }
 }
 
-/// Linux 上能不能触发并执行：读不到键盘和屏幕边缘，也没有实现全部动作。其他平台不筛。
+/// KWin 只提供修饰键状态，支持先按住 Ctrl、Shift、Alt，再按非左键的鼠标键。
+pub fn linux_pattern(steps: &[Step]) -> bool {
+    if let [Step::Edge { edge }] = steps { return crate::edge::is_corner(*edge); }
+    let mut leading = matches!(steps.first(), Some(Step::Press { key: PatternKey::Mouse(b) }) if *b != MouseButton::Left);
+    for (i, step) in steps.iter().enumerate() {
+        match step {
+            Step::Edge { .. } => return false,
+            Step::Press { key: PatternKey::Keyboard(vk) } => {
+                if !leading || !matches!(crate::matcher::modifier_class(*vk), Some(0x10..=0x12)) { return false; }
+            }
+            _ if i > 0 => leading = false,
+            _ => {}
+        }
+    }
+    true
+}
+
+/// Linux 上能不能触发并执行。其他平台不筛。
 pub fn usable_on(binding: &Binding, platform: Platform) -> bool {
     platform != Platform::Linux
-        || (action_supported(&binding.action, platform)
-            && !binding.pattern.iter().any(|s| matches!(s, Step::Edge { .. } | Step::Press { key: PatternKey::Keyboard(_) })))
+        || (action_supported(&binding.action, platform) && linux_pattern(&binding.pattern))
 }
 
 /// 去掉平台不支持的选项，换成最接近的可用行为；由用户在设置里明确点击后才应用。

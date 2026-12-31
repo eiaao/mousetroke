@@ -4,7 +4,7 @@ import type { Binding, MouseButton, Step } from "../types";
 import { api, errText } from "../api";
 import { EDGE, arrows, buttonName, buttonPhrase, codeToVk, compose, decompose, isLeftKeyTag, isModifierVk, isSideButton, keyTagName, leadingMods, modChoices, vkName, withMods, type PatternItem, type PatternModel } from "../gesture";
 import { t } from "../i18n";
-import { has } from "../platform";
+import { currentPlatform, has } from "../platform";
 import { EdgePicker } from "./EdgePicker";
 import { Recorder } from "./Recorder";
 import { ShapeGlyph, TraceGlyph } from "./Glyph";
@@ -42,8 +42,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
   const leftKeys = model.trigger.kind === "button" && model.trigger.button === "left";
   const leftWheel = leftKeys && model.items.some((it) => it.kind === "key" && it.key.startsWith("wheel:"));
   // 紧跟鼠标键的修饰键单独一行勾选，“然后”里只列其余步骤
-  // 读不到键盘的平台上，带来的键盘步骤当普通步骤列出，可以删除
-  const mods = has("keyboard_steps") ? leadingMods(model) : [];
+  const mods = leadingMods(model);
   const toggleMod = (c: number) => set(withMods(model, mods.includes(c) ? mods.filter((m) => m !== c) : [...mods, c]));
   // 侧键的按法（#209）：短按 = 只有侧键（和修饰键）；长按 = 末尾的 long_press；否则加步骤（组合键、手势）
   const side = model.trigger.kind === "button" && isSideButton(model.trigger.button);
@@ -61,12 +60,18 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
     set({ ...model, items: model.items.slice(0, mods.length), long: mode === "long" });
   };
 
-  const showRecorder = ((model.trigger.kind === "button" && !leftKeys) || stroke != null || wantTrace) && (pressMode === null || pressMode === "steps");
+  const cornerOnly = currentPlatform() === "linux" && model.trigger.kind === "edge";
+  const showRecorder = !cornerOnly && ((model.trigger.kind === "button" && !leftKeys) || stroke != null || wantTrace) && (pressMode === null || pressMode === "steps");
 
   const setTrigger = (id: string) => {
     // 换成侧键时先保持“加步骤”，不让正在画的手势一下子变成短按
     setWantSteps(isSideButton(id as MouseButton));
-    if (id === "edge") set({ ...model, long: false, trigger: { kind: "edge", edge: model.trigger.kind === "edge" ? model.trigger.edge : EDGE.leftBottom } });
+    if (id === "edge" && currentPlatform() === "linux" && model.trigger.kind !== "edge") {
+      setWantTrace(false);
+      setLastDrawing(null);
+      setError(null);
+      set({ trigger: { kind: "edge", edge: EDGE.leftBottom }, items: [] });
+    } else if (id === "edge") set({ ...model, long: false, trigger: { kind: "edge", edge: model.trigger.kind === "edge" ? model.trigger.edge : EDGE.leftBottom } });
     else if (id === "left") {
       // 只保留键盘键和鼠标键；只有一步滚轮时保留滚轮（#217）。一次编辑，可撤销
       setWantTrace(false);
@@ -167,7 +172,7 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
         </div>
       )}
 
-      {model.trigger.kind === "button" && !leftKeys && has("keyboard_steps") && (
+      {model.trigger.kind === "button" && !leftKeys && (
         <div className="field">
           <label className="field-label">{t("ui.pattern.mods_label")}</label>
           <div className="pattern-mods">
@@ -181,12 +186,12 @@ export function PatternEditor({ pattern, onChange, conflictHint, others }: { pat
         </div>
       )}
 
-      {(pressMode === null || pressMode === "steps") && <div className="field">
+      {(!cornerOnly || model.items.length > 0) && (pressMode === null || pressMode === "steps") && <div className="field">
         <label className="field-label">{t("ui.pattern.then_label")}</label>
         <div className="chips">
           {model.items.length === mods.length && <span className="muted chips-empty">{leftKeys ? t("ui.pattern.left_keys_empty") : model.trigger.kind === "button" ? t("ui.pattern.draw_below") : t("ui.pattern.none_execute")}</span>}
           {model.items.map((it, i) => i >= mods.length && <Chip key={i} item={it} onRemove={() => removeItem(i)} />)}
-          {!leftWheel && <AddStepMenu
+          {!cornerOnly && !leftWheel && <AddStepMenu
             hasTrace={trace !== null}
             hasShape={stroke?.kind === "shape"}
             onTrace={() => {

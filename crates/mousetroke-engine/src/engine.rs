@@ -138,7 +138,7 @@ impl VolumeHint {
 }
 
 /// 边缘驻留时间：进入热区停留这么久才触发（防甩过角落误触）。
-const EDGE_DWELL: Duration = Duration::from_millis(30);
+pub const EDGE_DWELL: Duration = Duration::from_millis(30);
 /// 边缘手势的第一步是按键/滚轮时，光标须贴在边上（px）。往边上一推光标就停在第 0 行；
 /// 不贴边的点击照常交给程序——最大化窗口的标题栏、浏览器标签栏都紧挨着屏幕上沿，
 /// 宽松判定会让右键标签误触「上边+右键」、中键关标签误触「上边+中键」。
@@ -484,7 +484,7 @@ impl Engine {
         if !self.left_keys {
             self.left_hold = None;
         }
-        self.edge_triggers = matcher::edge_triggers(&cfg);
+        if !self.host.external_corners() { self.edge_triggers = matcher::edge_triggers(&cfg); }
         self.tracker = PathTracker::new(cfg.settings.min_stroke_px as f64);
         self.overlay.set_color(&cfg.settings.trail.color_normal);
         self.overlay.set_width(cfg.settings.trail.width);
@@ -519,6 +519,16 @@ impl Engine {
 
     pub fn is_paused(&self) -> bool {
         self.paused
+    }
+
+    /// 桌面已确认驻留，只执行单独的角落动作，不进入后续组合。
+    pub fn settled_corner(&mut self, x: i32, y: i32) {
+        if self.paused || self.capture.is_some() || self.fullscreen_paused() { return; }
+        if let Some((e, screen)) = edge::edge_at_screens(x, y, &self.screens) {
+            if edge::is_corner(e) {
+                self.start_edge_capture(e, screen, x, y);
+            }
+        }
     }
 
     /// 平台在光标停稳后补一次驻留/摩擦识别；不追加轨迹点，不影响按键捕获。
@@ -1294,7 +1304,7 @@ impl Engine {
             self.show_label(&b, true);
             self.run_binding(&b);
             self.end_edge_capture();
-        } else if !self.feasible(&steps) {
+        } else if self.host.external_corners() || !self.feasible(&steps) {
             self.end_edge_capture(); // 该作用域没有这个边角的手势
         }
     }

@@ -10,6 +10,7 @@ pub use wayland::Input;
 use std::cell::RefCell;
 use std::os::fd::RawFd;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -99,6 +100,7 @@ pub struct Overlay {
     screens: Vec<Screen>,
     display: Option<wayland::Display>,
     keymap: Arc<Mutex<String>>,
+    modifiers: Arc<AtomicU8>,
     text: Sender<Request>,
     generation: u32,
     /// 已交给文字线程、还没画好的标签。
@@ -115,12 +117,13 @@ pub struct Overlay {
 }
 
 impl Overlay {
-    pub fn new(text: Sender<Request>, keymap: Arc<Mutex<String>>) -> Self {
+    pub fn new(text: Sender<Request>, keymap: Arc<Mutex<String>>, modifiers: Arc<AtomicU8>) -> Self {
         Self {
             scene: Scene::default(),
             screens: Vec::new(),
             display: None,
             keymap,
+            modifiers,
             text,
             generation: 0,
             wanted: None,
@@ -136,10 +139,16 @@ impl Overlay {
 
     /// KWin 就绪后连接；KWin 重启后再次调用。
     pub fn connect(&mut self) {
-        self.display = wayland::Display::connect(self.keymap.clone()).map_err(|e| crate::log!("连接 Wayland 失败，不显示轨迹: {e}")).ok();
+        self.display = wayland::Display::connect(self.keymap.clone(), self.modifiers.clone()).map_err(|e| crate::log!("连接 Wayland 失败，不显示轨迹: {e}")).ok();
+    }
+
+    pub fn held_modifiers(&self) -> Vec<u16> {
+        let bits = self.modifiers.load(Ordering::Relaxed);
+        [(4, 0x11), (5, 0x10), (3, 0x12)].into_iter().filter_map(|(key, vk)| (bits & (1 << key) != 0).then_some(vk)).collect()
     }
 
     pub fn disconnect(&mut self) {
+        self.modifiers.store(0, Ordering::Relaxed);
         self.display = None;
         self.clear();
     }
@@ -183,7 +192,7 @@ impl Overlay {
         if let Some(display) = &mut self.display {
             if let Err(e) = display.pump(readable, &self.scene, &self.screens) {
                 crate::log!("与 Wayland 的连接断开: {e}");
-                self.display = None;
+                self.disconnect();
             }
         }
         let fade = (self.fade > 0).then_some(self.fade_at);

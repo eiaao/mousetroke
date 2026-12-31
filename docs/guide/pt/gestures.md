@@ -6,6 +6,8 @@ order: 3
 
 # Gestos de mouse
 
+**Linux** — Segure Ctrl, Shift ou Alt antes de pressionar o botão direito, central ou lateral. Solte a tecla após o gesto para enviar atalhos. O botão esquerdo pode ser combinado com outros botões ou com a roda do mouse, mas não com teclas do teclado.
+
 ## Gravar um traçado direcional
 
 Abra **Todos os aplicativos → Gestos de mouse → Novo gesto**. Dê um nome a ele e escolha **Como começa**: **Segurar o botão direito**, **Segurar o botão do meio**, **Segurar o botão lateral 1** ou **Segurar o botão lateral 2**. Os botões laterais correspondem a X1 e X2.
@@ -23,7 +25,7 @@ Desenhe a mesma forma 2–3 vezes, mantendo o mesmo ponto de partida e a mesma d
 Em **Depois**, clique em **+ Adicionar etapa**. Você pode adicionar **Desenhar um traçado**, **Desenhar uma forma**, um botão do mouse em **Clicar com um botão do mouse**, **Para cima** / **Para baixo** em **Girar a roda**, ou **Segurar uma tecla**. A última opção grava a tecla que você pressionar.
 
 Por exemplo, comece com o botão direito e adicione um clique esquerdo, ou adicione rolar para cima para executar uma ação de volume repetidamente enquanto segura o gatilho. As etapas são ordenadas: execute-as na ordem exibida mantendo o botão de disparo pressionado. Remova uma etapa com o botão × dela.
-Em **Segurar modificadores**, marque Ctrl, Shift ou Alt (e ⌘ no Mac) para usá-los junto com o botão de acionamento. Segure-os antes ou depois de pressionar o botão de acionamento; um modificador mais um clique simples do botão de acionamento também funciona (por exemplo, **Shift + botão direito**). As teclas modificadoras esquerda e direita contam como a mesma tecla. Na lista de gestos, esses gestos são descritos começando pelo modificador e mostram um pequeno selo no ícone. Quando nenhum gesto usa a modificadora que você mantém pressionada, os gestos sem ela são reconhecidos normalmente.
+Em **Segurar modificadores**, marque Ctrl, Shift ou Alt (e ⌘ no Mac) para usá-los junto com o botão de acionamento. No Linux, segure os modificadores primeiro. No Windows e no macOS, você também pode pressioná-los depois do botão de acionamento; um modificador mais um clique simples do botão de acionamento também funciona (por exemplo, **Shift + botão direito**). As teclas modificadoras esquerda e direita contam como a mesma tecla. Na lista de gestos, esses gestos são descritos começando pelo modificador e mostram um pequeno selo no ícone. Quando nenhum gesto usa a modificadora que você mantém pressionada, os gestos sem ela são reconhecidos normalmente.
 
 
 ### Segurar o botão esquerdo + teclas ou botões do mouse

@@ -12,7 +12,7 @@ use mousetroke_core::i18n::{keys, t};
 use mousetroke_core::keymap::evdev_to_vk;
 use mousetroke_core::matcher;
 use mousetroke_core::panel::{Panel, MARGIN};
-use mousetroke_core::schema::{Action, Config, MouseButton, PatternKey, Step};
+use mousetroke_core::schema::{Action, Config, MouseButton};
 use mousetroke_core::vars::Vars;
 use mousetroke_engine::{push_toast, Canvas, Engine, Host, InputEvent, Reload, Target, Verdict};
 
@@ -123,8 +123,13 @@ struct LinuxHost(Rc<Shared>);
 
 impl Host for LinuxHost {
     fn screens(&self) -> Vec<mousetroke_core::edge::ScreenRect> {
-        // 引擎只用它判断屏幕边角。Linux 不支持边角触发，但从其他平台带来的配置里可能有：给一块光标到不了边的屏幕
-        vec![(-1_000_000, -1_000_000, 2_000_000, 2_000_000)]
+        self.0.overlay.borrow().screens().iter().map(|s| (s.x as i32, s.y as i32, s.width as i32, s.height as i32)).collect()
+    }
+    fn external_corners(&self) -> bool {
+        true
+    }
+    fn held_modifiers(&self) -> Vec<u16> {
+        self.0.overlay.borrow().held_modifiers()
     }
     fn target_at(&self, _x: i32, _y: i32) -> Target {
         let none = Target { wid: 0, pid: 0, exe: None, is_desktop: false, class: String::new(), keep_focus: false };
@@ -211,10 +216,10 @@ fn watch_mask(config: &Config, paused: bool, handedness: Handedness, popup: bool
     if paused {
         return 0;
     }
-    // 读不到键盘：从其他平台带来的、带键盘步骤的手势永远完成不了，不能为它们拦下鼠标键
+    // 从其他平台带来的、无法完成的组合不能拦下鼠标键
     let mut config = config.clone();
     for scope in &mut config.scopes {
-        scope.bindings.retain(|b| !b.pattern.iter().any(|s| matches!(s, Step::Press { key: PatternKey::Keyboard(_) })));
+        scope.bindings.retain(|b| mousetroke_core::caps::linux_pattern(&b.pattern));
     }
     let mut buttons = matcher::trigger_buttons(&config);
     if popup || matcher::left_key_bindings(&config) {
@@ -290,6 +295,7 @@ struct App {
     needs_permission: bool,
     /// 紧急释放或守护放弃之后，要用户恢复。
     released: bool,
+    buttons_held: bool,
     /// KWin 脚本已就绪。
     ready: bool,
     locked: bool,
@@ -329,13 +335,14 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
     let (activated, results) = channel();
     let (to_main, after) = (mailbox.clone(), mailbox.clone());
     let input_allowed = Arc::new(AtomicBool::new(true));
-    let jobs = Runner::new(bridge.clone(), keymap.clone(), results, input_allowed.clone())
+    let modifiers = Arc::default();
+    let jobs = Runner::new(bridge.clone(), keymap.clone(), results, input_allowed.clone(), Arc::clone(&modifiers))
         .spawn(move |r| to_main.send(Message::Request(r)), move || after.send(Message::Done))
         .map_err(|e| text_error(&e))?;
     let to_main = mailbox.clone();
     let painter = popup::spawn(move |session, reply| to_main.send(Message::Popup(session, reply))).map_err(|e| text_error(&e))?;
     let shared = Rc::new(Shared {
-        overlay: Rc::new(RefCell::new(Overlay::new(text, keymap))),
+        overlay: Rc::new(RefCell::new(Overlay::new(text, keymap, modifiers))),
         under: RefCell::default(),
         active: RefCell::default(),
         title: RefCell::default(),
@@ -384,6 +391,7 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         update: None,
         needs_permission,
         released: false,
+        buttons_held: false,
         ready: false,
         locked: false,
         away: false,
@@ -508,6 +516,9 @@ impl App {
     }
 
     fn update_watch(&mut self) {
+        if self.ready {
+            self.bridge.corners(!self.engine.is_paused() && !self.popup.open && !matcher::edge_triggers(self.engine.config()).is_empty());
+        }
         self.guard.set_watch(watch_mask(self.engine.config(), self.engine.is_paused(), self.handedness, self.popup.open));
     }
 
@@ -715,7 +726,12 @@ impl App {
             Notice::Guard(FromGuard::Down { seq, button }) => engine_button(button).map(|button| Guarded::Down { seq, button }),
             Notice::Guard(FromGuard::Up(button)) => engine_button(button).map(Guarded::Up),
             Notice::Guard(FromGuard::Wheel { seq, horizontal, delta }) => Some(Guarded::Wheel { seq, horizontal, delta }),
+            Notice::Guard(FromGuard::ButtonsHeld(held)) => {
+                self.buttons_held = held;
+                None
+            }
             Notice::Guard(FromGuard::Reset) => {
+                self.buttons_held = false;
                 self.shared.scripts.borrow_mut().update(false);
                 self.update_input();
                 if !self.session.idle() {
@@ -852,6 +868,7 @@ impl App {
                 log!("KWin 已就绪");
                 self.shared.overlay.borrow_mut().connect();
                 self.ready = true;
+                self.update_watch();
                 self.update_grab();
                 self.read_handedness_at = Some(now);
             }
@@ -874,6 +891,14 @@ impl App {
                     self.shared.overlay.borrow_mut().set_screens(screens);
                     self.engine.on_display_change();
                 }
+            }
+            Event::Corner { x, y, under, active } => {
+                if !self.input_allowed.load(Ordering::Acquire) || self.buttons_held || !self.session.idle() || self.popup.open { return; }
+                self.shared.under.replace(under);
+                self.shared.active.replace(active);
+                self.shared.cursor.set((x, y));
+                self.engine.settled_corner(x, y);
+                self.wake_toasts(now);
             }
             Event::Begin { number, x, y, under, active } => {
                 let canvas = self.canvas.zip(under.as_ref()).map(|(canvas, window)| canvas_on_screen(canvas, window));
@@ -981,6 +1006,7 @@ fn wait<const N: usize>(fds: [Option<RawFd>; N], timeout: Duration) -> [bool; N]
 mod tests {
     use super::*;
     use mousetroke_core::caps::Platform;
+    use mousetroke_core::schema::{PatternKey, Step};
 
     /// 主键按下永远不能等裁决，左手习惯的鼠标也一样。
     #[test]
@@ -1000,5 +1026,7 @@ mod tests {
         config.scopes.iter_mut().for_each(|s| s.bindings.clear());
         config.scopes[0].bindings.push(binding);
         assert_eq!(watch_mask(&config, false, Handedness::Right, false), 0);
+        config.scopes[0].bindings[0].pattern[1] = Step::Press { key: PatternKey::Keyboard(0x11) };
+        assert_eq!(watch_mask(&config, false, Handedness::Right, false), bit(MouseButton::Middle));
     }
 }

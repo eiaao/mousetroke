@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-License-Identifier: LGPL-2.1-or-later
+  此许可仅适用于本文件，项目其余代码仍按 MIT 许可发布。
+  参考 KDE plasma-wayland-protocols 1.20.0 的 keystate.xml
+  （Ubuntu 包 plasma-wayland-protocols 1.20.0-2，/usr/share/plasma-wayland-protocols/keystate.xml）。
+  原文件标注 © 2019 Aleix Pol Gonzalez <aleixpol@kde.org>，LGPL-2.1-or-later。
+  本文件在阅读原件后按 v5 的请求和事件编号手写，省去枚举和说明，名称改用下划线。
+  并非未参考原件的独立实现。只查询修饰键状态，不接收键盘输入。
+-->
+<protocol name="keystate">
+  <interface name="org_kde_kwin_keystate" version="5">
+    <request name="fetch_states"/>
+    <event name="state_changed">
+      <arg name="key" type="uint"/>
+      <arg name="state" type="uint"/>
+    </event>
+    <request name="destroy" type="destructor" since="4"/>
+  </interface>
+</protocol>

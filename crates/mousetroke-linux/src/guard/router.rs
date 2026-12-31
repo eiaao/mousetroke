@@ -82,6 +82,10 @@ fn key(code: u16, down: bool) -> Vec<Event> {
 }
 
 impl Router {
+    pub fn buttons_held(&self) -> bool {
+        !self.held.is_empty()
+    }
+
     pub fn take(&mut self) -> Vec<Out> {
         std::mem::take(&mut self.out)
     }

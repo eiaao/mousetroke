@@ -6,6 +6,8 @@ order: 3
 
 # Mouse gestures
 
+**Linux** — Hold Ctrl, Shift or Alt before pressing the right, middle or side button. Release the modifier after the gesture to send shortcuts. The left button works with other mouse buttons or the wheel, but not with keyboard keys.
+
 ## Record a directional stroke
 
 Open **All apps → Mouse gestures → New gesture**. Name it, then choose **How it starts**: **Hold down the right button**, **Hold down the middle button**, **Hold down the side button 1** or **Hold down the side button 2**. Side buttons correspond to X1 and X2.
@@ -24,7 +26,7 @@ Under **Then**, click **+ Add a step**. You can add **Draw a stroke**, **Draw a 
 
 For example, start with the right button and add a left click, or add wheel-up to run a volume action repeatedly while holding the trigger. Steps are ordered: perform them in the displayed order while retaining the trigger button. Remove a step with its × button.
 
-Under **Hold modifiers**, tick Ctrl, Shift or Alt (and ⌘ on Mac) to use them together with the trigger button. Hold them before or after you press the trigger button; a modifier plus a plain click of the trigger button works too (for example **Shift + right-click**). Left and right modifier keys count as the same key. In the gesture list, these gestures are described starting with the modifier and show it as a small badge on the icon. When no gesture uses the modifier you hold, gestures without it are recognized as usual.
+Under **Hold modifiers**, tick Ctrl, Shift or Alt (and ⌘ on Mac) to use them together with the trigger button. On Linux, hold the modifiers first. On Windows and macOS, you can also press them after the trigger button; a modifier plus a plain click of the trigger button works too (for example **Shift + right-click**). Left and right modifier keys count as the same key. In the gesture list, these gestures are described starting with the modifier and show it as a small badge on the icon. When no gesture uses the modifier you hold, gestures without it are recognized as usual.
 
 ### Hold left button + keys or mouse buttons
 

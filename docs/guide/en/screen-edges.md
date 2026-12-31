@@ -6,6 +6,8 @@ order: 4
 
 # Screen corners and edges
 
+**Linux · Plasma** — All corners are off by default. Enable the bottom-right corner to show the desktop when you move the pointer there. Linux supports only the four corners. You can’t add extra steps. Dragging into an enabled corner with a touchpad may also trigger the action. Brightness gestures adjust all displays supported by Plasma together.
+
 ## Try the defaults
 
 Under **All apps → Screen edges**, every corner or edge binding is editable.
