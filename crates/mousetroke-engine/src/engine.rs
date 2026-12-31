@@ -1302,15 +1302,20 @@ impl Engine {
     /// 画出轨迹后停住不动超过设定时间：取消这次手势（#246、#284）；0 = 关闭。
     /// 这些按住不算停顿：滚轮已执行过动作（还可能接着滚）、侧键在等长按、贴着边缘但没按键。
     fn cancel_if_stalled(&mut self) {
-        let ms = self.cfg.settings.stall_cancel_ms;
-        let Some(cap) = self.capture.as_ref().filter(|_| ms > 0) else { return };
-        let drawing = cap.state == CaptureState::Active && cap.show_trail && !cap.consumed
-            && (matches!(cap.trigger, Trigger::Button(_)) || !cap.held.is_empty());
-        if !drawing || cap.still.0.elapsed() < Duration::from_millis(ms as u64) || (cap.trace_at.is_none() && self.awaiting_long_press(cap)) {
+        if self.stall_deadline().is_none_or(|at| Instant::now() < at) {
             return;
         }
-        crate::log!("画手势途中停住超过 {ms}ms，已取消");
+        crate::log!("画手势途中停住超过 {}ms，已取消", self.cfg.settings.stall_cancel_ms);
         self.discard_stroke();
+    }
+
+    /// 一直停住的话，何时取消这次手势；现在不计时则为 None。提示计时较慢的平台到点主动调用 [`Self::toast_tick`]。
+    pub fn stall_deadline(&self) -> Option<Instant> {
+        let ms = self.cfg.settings.stall_cancel_ms;
+        let cap = self.capture.as_ref().filter(|_| ms > 0)?;
+        let drawing = cap.state == CaptureState::Active && cap.show_trail && !cap.consumed
+            && (matches!(cap.trigger, Trigger::Button(_)) || !cap.held.is_empty());
+        (drawing && (cap.trace_at.is_some() || !self.awaiting_long_press(cap))).then(|| cap.still.0 + Duration::from_millis(ms as u64))
     }
 
     /// 超长笔画立即清除；已吞下的按键仍等到释放，避免把孤立的抬起交给应用。

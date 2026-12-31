@@ -369,7 +369,8 @@ impl App {
         if self.shared.overlay.borrow().fade_due(now) {
             self.engine.overlay_tick();
         }
-        if now >= self.next_toast {
+        // 停住几秒后提示计时已放慢，取消手势要另外按时叫醒
+        if now >= self.next_toast || self.engine.stall_deadline().is_some_and(|at| now >= at) {
             self.engine.toast_tick();
             self.next_toast = now + if now < self.active_until { TOAST_TICK } else { CONFIG_TICK };
         }
@@ -384,7 +385,8 @@ impl App {
                 Err(e) => log!("读取鼠标左手习惯失败: {e}"),
             });
         }
-        self.next_toast.min(self.next_config)
+        let next = self.next_toast.min(self.next_config);
+        self.engine.stall_deadline().map_or(next, |at| next.min(at))
     }
 
     /// 有手势或提示：立即并在随后几秒里保持提示计时。
