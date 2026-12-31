@@ -90,7 +90,7 @@ Enquanto o arquivo de configuração puder ser lido, a interface não tem um bot
 
 ## Atualizações
 
-**Preferências → Verificar atualizações automaticamente** vem ativado por padrão e consulta o GitHub uma vez por dia. Desative ali para interromper as verificações automáticas. Use **Sobre → Verificar atualizações** para uma verificação manual e **Novidades** para as notas da versão. Um item de menu de nova versão também abre o Sobre. Se não for possível acessar o GitHub, a verificação e o download passam automaticamente para o espelho `dl.mousetroke.com`, com a mesma verificação SHA-256.
+**Preferências → Verificar atualizações automaticamente** vem ativado por padrão e consulta o GitHub uma vez por dia. Desative ali para interromper as verificações automáticas. Use **Sobre → Verificar atualizações** para uma verificação manual e **Novidades** para as notas da versão. Um item de menu de nova versão também abre o Sobre. Se não for possível acessar o GitHub, a verificação passa automaticamente para o espelho `dl.mousetroke.com`. No Windows e no Mac, o download pelo aplicativo também passa para o espelho, com a mesma verificação SHA-256.
 
 No Windows, **Atualizar agora** baixa o executável, verifica o SHA-256 dele, substitui a cópia em execução e reinicia. **Abrir página de download** fica disponível para instalação manual.
 

@@ -90,7 +90,7 @@ Finché il file di configurazione è leggibile, l'interfaccia delle impostazioni
 
 ## Aggiornamenti
 
-**Preferenze → Cerca aggiornamenti automaticamente** è attivo per impostazione predefinita e controlla su GitHub una volta al giorno. Disattivalo lì per fermare i controlli automatici. Usa **Informazioni → Cerca aggiornamenti** per un controllo manuale e **Novità** per le note di versione. Anche una voce di menu sulla nuova versione apre Informazioni. Se GitHub non è raggiungibile, controllo e download passano automaticamente al mirror `dl.mousetroke.com`, con la stessa verifica SHA-256.
+**Preferenze → Cerca aggiornamenti automaticamente** è attivo per impostazione predefinita e controlla su GitHub una volta al giorno. Disattivalo lì per fermare i controlli automatici. Usa **Informazioni → Cerca aggiornamenti** per un controllo manuale e **Novità** per le note di versione. Anche una voce di menu sulla nuova versione apre Informazioni. Se GitHub non è raggiungibile, il controllo passa automaticamente al mirror `dl.mousetroke.com`. Su Windows e Mac passa al mirror anche il download nell'app, con la stessa verifica SHA-256.
 
 Su Windows, **Aggiorna ora** scarica l'eseguibile, verifica il suo SHA-256, sostituisce la copia in esecuzione e riavvia. **Apri la pagina di download** è disponibile per l'installazione manuale.
 
