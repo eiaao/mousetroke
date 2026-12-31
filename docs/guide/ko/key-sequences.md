@@ -56,17 +56,17 @@ Enter에는 `{ENTER}`를 사용하세요. 이름은 대소문자를 구분하지
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows 키. Mac에서는 Command |
 | `{F1}`, `{F2}`, `{F3}`, `{F4}`, `{F5}`, `{F6}`, `{F7}`, `{F8}`, `{F9}`, `{F10}`, `{F11}`, `{F12}`, `{F13}`, `{F14}`, `{F15}`, `{F16}`, `{F17}`, `{F18}`, `{F19}`, `{F20}`, `{F21}`, `{F22}`, `{F23}`, `{F24}` | 기능 키. Mac은 F1–F20 지원 |
 | `{N0}`, `{N1}`, `{N2}`, `{N3}`, `{N4}`, `{N5}`, `{N6}`, `{N7}`, `{N8}`, `{N9}` | 숫자 키패드 0–9 |
-| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | 마우스 클릭(Windows 전용) |
-| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | 휠: 예 {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120}(Windows 전용) |
+| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | 마우스 클릭 |
+| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | 휠: 예 {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} |
 | `{SLEEP}` | 지연: 예 {SLEEP 100}, 밀리초 |
 
 ## 마우스 버튼과 휠
 
-Windows는 `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}`를 클릭으로 지원합니다. `{MOUSE_LEFT 2}`는 두 번 클릭을 보내며, 포인터를 옮기지는 않습니다.
+두 플랫폼 모두 `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}`를 클릭으로 지원합니다. `{MOUSE_LEFT 2}`는 두 번 클릭을 보내며, 포인터를 옮기지는 않습니다.
 
 `{MOUSE_WHEEL 120}`은 한 노치 위로 스크롤하고, `-120`은 아래로 스크롤합니다. `{MOUSE_HWHEEL 120}`은 오른쪽으로, `-120`은 왼쪽으로 스크롤합니다. 인수는 반복 횟수가 아니라 부호 있는 휠 델타입니다. 이것은 주입 입력의 관례이며, 기록된 제스처 휠 단계의 부호와 다릅니다.
 
-Mac은 이 토큰을 파싱하지만 입력 실행 중 마우스와 휠 동작은 건너뜁니다. `ms.keys`로 Mac 클릭이나 스크롤을 합성하는 데 사용할 수 없습니다.
+한 노치의 스크롤 양은 Windows에서는 시스템 휠 설정이 정하고, Mac에서는 3줄입니다. `^({MOUSE_LEFT})`는 Mac에서 Control+클릭이며 오른쪽 클릭으로 처리됩니다. Command+클릭에는 `#({MOUSE_LEFT})`를 사용하세요.
 
 ## 텍스트와 이스케이프
 
@@ -120,4 +120,4 @@ Ctrl+Alt+Del은 Windows의 보안 주의 시퀀스(Secure Attention Sequence)입
 
 Windows는 워커 스레드에서 시퀀스를 실행하고 `{SLEEP ms}` 동안 잠듭니다. Mac은 타이머 기반 배치로 입력을 보냅니다. Mac에서 16,384바이트보다 긴 동작 문자열은 거부되며, 이미 파싱된 Lua 입력의 한도는 동작 16,384개와 텍스트 동작당 16,384바이트입니다. 대기 큐는 최대 64개 항목을 담고, 초과 입력은 버려지고 기록됩니다.
 
-Mac에서는 F1–F20, 숫자 키패드와 매핑된 탐색 키를 사용할 수 있습니다. Insert/INS, PRTSC, BREAK, F21–F24, 미디어/볼륨 토큰, 마우스/휠 토큰은 지원되지 않으며 건너뜁니다. 미디어와 볼륨에는 **미디어와 시스템**을 사용하세요. `ms.keys_down`과 `ms.keys_up`은 두 플랫폼에서 모두 사용할 수 있습니다. [Lua API](lua-api.md)를 참조하세요.
+Mac에서는 F1–F20, 숫자 키패드와 매핑된 탐색 키를 사용할 수 있습니다. Insert/INS, PRTSC, BREAK, F21–F24, 미디어/볼륨 토큰은 지원되지 않으며 건너뜁니다. 미디어와 볼륨에는 **미디어와 시스템**을 사용하세요. `ms.keys_down`과 `ms.keys_up`은 두 플랫폼에서 모두 사용할 수 있습니다. [Lua API](lua-api.md)를 참조하세요.

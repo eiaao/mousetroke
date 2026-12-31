@@ -344,6 +344,13 @@ unsafe extern "C-unwind" fn callback(
     })
 }
 
+/// 测试用：把事件直接交给 tap 回调，返回是否放行。
+#[cfg(test)]
+pub(crate) fn tap_result(event: &CGEvent) -> bool {
+    // 安全：回调不使用 proxy 和 info，event 在调用期间有效。
+    !unsafe { callback(ptr::null_mut(), CGEvent::r#type(Some(event)), NonNull::from(event), ptr::null_mut()) }.is_null()
+}
+
 /// 撞到物理边界后可能不再有移动事件；补一次驻留检查，不投递系统事件或重复执行动作。
 pub fn settle_edges(now: Instant) {
     EDGE_SETTLE.with(|slot| {

@@ -7,7 +7,7 @@
 //! - 鼠标：`{MOUSE_LEFT}` … `{MOUSE_X2}`、`{MOUSE_WHEEL -120}`、`{MOUSE_HWHEEL 120}`
 //! - 普通字符：默认视为按键；文本优先模式下视为文本输出，按键须写成 `{a}`
 //!
-//! 解析产出与执行解耦：注入由平台层（mousetroke-win，SendInput）完成。
+//! 解析产出与执行解耦：注入由各平台层完成。
 //! 错误是 `keyseq.error.*` 词条键 + 参数（由界面翻译，见 docs/I18N-DESIGN.md §5）。
 
 use crate::i18n::keys;
@@ -29,8 +29,9 @@ pub enum MouseKey {
     Middle,
     X1,
     X2,
-    /// 滚轮（正=向下滚，负=向上滚，单位：格×120）。
+    /// 滚轮（正=向上滚，负=向下滚，120 为一格）。
     Wheel(i32),
+    /// 横向滚轮（正=向右，负=向左，120 为一格）。
     HWheel(i32),
 }
 

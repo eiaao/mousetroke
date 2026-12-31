@@ -29,7 +29,7 @@ Windows: Holen Sie die offizielle ausführbare Datei von der Veröffentlichungss
 
 Probieren Sie das Kürzel auf der physischen Tastatur. Die Tasten gehen an das Fenster, das beim Start der Geste unter dem Cursor liegt; zeichnen Sie die Geste also über dem Zielfenster. Bei Gesten an Bildschirmrändern gehen sie an die App im Vordergrund. Verwenden Sie die [korrekte Syntax](key-sequences.md): `^` ist Strg, während `#` auf dem Mac Command ist. Trennen Sie voneinander abhängige Schritte mit einem kurzen `{SLEEP 100}`, wenn die App Zeit braucht, um ein Menü oder einen Dialog zu öffnen.
 
-Mac-Tastenfolgen überspringen Maus-/Rad-Zeichen, Medien-/Lautstärketasten-Zeichen, Insert, Print Screen, Break und F21–F24. Verwenden Sie **Medien und System** für Medien-/Lautstärkeaktionen. Nicht unterstützte Optionen sind im Editor markiert; sehen Sie auch im Protokoll nach.
+Mac-Tastenfolgen überspringen Medien-/Lautstärketasten-Zeichen, Insert, Print Screen, Break und F21–F24. Verwenden Sie **Medien und System** für Medien-/Lautstärkeaktionen. Nicht unterstützte Optionen sind im Editor markiert; sehen Sie auch im Protokoll nach.
 
 Strg+Alt+Entf ist eine Secure-Attention-Sequence von Windows und lässt sich nicht als gewöhnliche synthetische Eingabe senden. Verwenden Sie Strg+Umschalt+Esc für den Task-Manager, die Aktion **Bildschirm sperren** zum Sperren oder `shutdown /l` zum Abmelden. Details stehen in [Syntax für Tasten senden](key-sequences.md#warum-strgaltentf-nicht-gesendet-werden-kann).
 

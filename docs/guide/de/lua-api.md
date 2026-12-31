@@ -82,7 +82,7 @@ ms.show_toast("Done", 1500)
 
 `ms.keys(sequence: string, text_by_default?: boolean) -> nil`
 
-Parst und sendet die [Tastenfolge](key-sequences.md); der Text-zuerst-Modus ist standardmäßig `false`. Kehrt nach dem Senden zurück; fehlerhafte Syntax löst einen Lua-Fehler aus. Beide Plattformen unterstützen gewöhnliche Tastatur-/Texteingaben. Der Mac überspringt nicht unterstützte Tasten, Maus- und Rad-Aktionen und erzwingt seine Warteschlangen-/Textgrenzen. Er wartet auf seine Eingabewarteschlange im Hauptthread, die auch andere Folgen enthalten kann.
+Parst und sendet die [Tastenfolge](key-sequences.md); der Text-zuerst-Modus ist standardmäßig `false`. Kehrt nach dem Senden zurück; fehlerhafte Syntax löst einen Lua-Fehler aus. Beide Plattformen unterstützen gewöhnliche Tastatur-/Texteingaben. Der Mac überspringt nicht unterstützte Tasten und erzwingt seine Warteschlangen-/Textgrenzen. Er wartet auf seine Eingabewarteschlange im Hauptthread, die auch andere Folgen enthalten kann.
 
 ```lua
 ms.keys("Hello", true)
@@ -92,7 +92,7 @@ ms.keys("Hello", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-Parst im Tastenmodus und drückt Tasten/Modifikatoren, ohne sie loszulassen. Wiederholungen werden in dieser Phase nicht wiederholt; Rad-Aktionen lösen unter Windows einmal aus, der Mac überspringt Maus- und Rad-Aktionen. Ungültige Syntax löst einen Lua-Fehler aus. Zum Loslassen mit `keys_up` kombinieren. Kein Rückgabewert.
+Parst im Tastenmodus und drückt Tasten/Modifikatoren, ohne sie loszulassen. Wiederholungen werden in dieser Phase nicht wiederholt; Rad-Aktionen lösen einmal aus. Ungültige Syntax löst einen Lua-Fehler aus. Zum Loslassen mit `keys_up` kombinieren. Kein Rückgabewert.
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-Löst die geparste Folge in umgekehrter Aktionsreihenfolge, mit den Modifikatoren zuletzt. Sleep-Schritte warten weiterhin. Syntaxfehler lösen einen Lua-Fehler aus. Der Mac überspringt Maus- und Rad-Aktionen. Kein Rückgabewert.
+Löst die geparste Folge in umgekehrter Aktionsreihenfolge, mit den Modifikatoren zuletzt. Sleep-Schritte warten weiterhin. Syntaxfehler lösen einen Lua-Fehler aus. Kein Rückgabewert.
 
 ```lua
 ms.keys_down("{SHIFT}")

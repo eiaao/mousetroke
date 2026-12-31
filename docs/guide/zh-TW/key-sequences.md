@@ -56,17 +56,17 @@ Lua `ms.is_keys_pressed` 在兩平台查詢所有鍵和修飾鍵的聯集：`^ac
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows 鍵，Mac 為 Command |
 | `{F1}`, `{F2}`, `{F3}`, `{F4}`, `{F5}`, `{F6}`, `{F7}`, `{F8}`, `{F9}`, `{F10}`, `{F11}`, `{F12}`, `{F13}`, `{F14}`, `{F15}`, `{F16}`, `{F17}`, `{F18}`, `{F19}`, `{F20}`, `{F21}`, `{F22}`, `{F23}`, `{F24}` | 功能鍵，Mac 支援 F1–F20 |
 | `{N0}`, `{N1}`, `{N2}`, `{N3}`, `{N4}`, `{N5}`, `{N6}`, `{N7}`, `{N8}`, `{N9}` | 小鍵盤數字 0–9 |
-| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | 滑鼠點選（僅 Windows） |
-| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | 滾輪，例如 {MOUSE_WHEEL 120}、{MOUSE_HWHEEL -120}（僅 Windows） |
+| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | 滑鼠點選 |
+| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | 滾輪，例如 {MOUSE_WHEEL 120}、{MOUSE_HWHEEL -120} |
 | `{SLEEP}` | 等待，例如 {SLEEP 100}，單位毫秒 |
 
 ## 滑鼠按鈕與滾輪
 
-Windows 支援 `{MOUSE_LEFT}`、`{MOUSE_RIGHT}`、`{MOUSE_MIDDLE}`、`{MOUSE_X1}` 和 `{MOUSE_X2}` 點選。`{MOUSE_LEFT 2}` 點選兩次，不會移動滑鼠位置。
+兩個平台都支援 `{MOUSE_LEFT}`、`{MOUSE_RIGHT}`、`{MOUSE_MIDDLE}`、`{MOUSE_X1}` 和 `{MOUSE_X2}` 點選。`{MOUSE_LEFT 2}` 點選兩次，不會移動滑鼠位置。
 
 `{MOUSE_WHEEL 120}` 向上滾一格，`-120` 向下；`{MOUSE_HWHEEL 120}` 向右，`-120` 向左。參數是帶符號的滾輪位移，不是重複次數。這是模擬輸入的正負約定，與錄製手勢滾輪步驟的方向符號不同。
 
-Mac 能解析這些記號，但執行按鍵時會跳過滑鼠與滾輪動作，不能透過 `ms.keys` 模擬 Mac 點選或滾動。
+一格滾動多少，Windows 由系統的滾輪設定決定，Mac 固定為 3 行。`^({MOUSE_LEFT})` 在 Mac 上是 Control+點選，相當於右鍵；要 Command+點選，請寫 `#({MOUSE_LEFT})`。
 
 ## 文字與轉義
 
@@ -120,4 +120,4 @@ Ctrl+Alt+Del 是 Windows 的安全注意序列（Secure Attention Sequence）。
 
 Windows 在執行緒中傳送序列，`{SLEEP ms}` 會等待。Mac 使用計時器分批傳送：動作字串超過 16,384 位元組會拒絕；Lua 已解析序列限制為 16,384 個動作，單一文字動作最多 16,384 位元組。等待佇列最多容納 64 項，超出會丟棄並記日誌。
 
-Mac 支援 F1–F20、小鍵盤數字和已有對應的導覽鍵；Insert／INS、PRTSC、BREAK、F21–F24、媒體／音量及滑鼠／滾輪記號尚不支援，會跳過。媒體和音量請使用「媒體與系統」。`ms.keys_down` 和 `ms.keys_up` 在兩個平台都可用，詳見 [Lua API](lua-api.md)。
+Mac 支援 F1–F20、小鍵盤數字和已有對應的導覽鍵；Insert／INS、PRTSC、BREAK、F21–F24、媒體／音量記號尚不支援，會跳過。媒體和音量請使用「媒體與系統」。`ms.keys_down` 和 `ms.keys_up` 在兩個平台都可用，詳見 [Lua API](lua-api.md)。

@@ -29,7 +29,7 @@ Sous Windows : récupérez l’exécutable officiel depuis la page des versions,
 
 Essayez le raccourci sur le clavier physique. Les touches sont envoyées à la fenêtre qui se trouvait sous le curseur au début du geste ; tracez donc le geste au-dessus de la fenêtre cible. Pour les gestes aux bords de l’écran, elles vont à l’application au premier plan. Utilisez la [syntaxe correcte](key-sequences.md) : `^` est Control, tandis que `#` est Command sur Mac. Séparez les étapes dépendantes par un court `{SLEEP 100}` si l’application a besoin de temps pour ouvrir un menu ou une boîte de dialogue.
 
-Les séquences de touches Mac sautent les jetons souris/molette, les jetons de touches média/volume, Insert, Print Screen, Break et F21–F24. Utilisez **Média et système** pour les actions média/volume. Les options non prises en charge sont marquées dans l’éditeur ; consultez aussi le journal.
+Les séquences de touches Mac sautent les jetons de touches média/volume, Insert, Print Screen, Break et F21–F24. Utilisez **Média et système** pour les actions média/volume. Les options non prises en charge sont marquées dans l’éditeur ; consultez aussi le journal.
 
 Ctrl+Alt+Suppr est une séquence d’attention sécurisée de Windows et ne peut pas être envoyé comme entrée synthétique ordinaire. Utilisez Ctrl+Shift+Esc pour le Gestionnaire des tâches, l’action **Verrouiller l’écran** pour verrouiller, ou `shutdown /l` pour se déconnecter. Les détails sont dans la [syntaxe d’envoi de touches](key-sequences.md#pourquoi-ctrlaltsuppr-ne-peut-pas-être-envoyé).
 

@@ -56,17 +56,17 @@ The table below enumerates the names accepted by the parser, including aliases a
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows key; Command on Mac |
 | `{F1}`, `{F2}`, `{F3}`, `{F4}`, `{F5}`, `{F6}`, `{F7}`, `{F8}`, `{F9}`, `{F10}`, `{F11}`, `{F12}`, `{F13}`, `{F14}`, `{F15}`, `{F16}`, `{F17}`, `{F18}`, `{F19}`, `{F20}`, `{F21}`, `{F22}`, `{F23}`, `{F24}` | Function keys; Mac supports F1–F20 |
 | `{N0}`, `{N1}`, `{N2}`, `{N3}`, `{N4}`, `{N5}`, `{N6}`, `{N7}`, `{N8}`, `{N9}` | Numpad digits 0–9 |
-| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Mouse clicks (Windows only) |
-| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Wheel: e.g. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} (Windows only) |
+| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Mouse clicks |
+| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Wheel: e.g. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} |
 | `{SLEEP}` | Delay: e.g. {SLEEP 100}, milliseconds |
 
 ## Mouse buttons and wheel
 
-Windows supports `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` and `{MOUSE_X2}` as clicks. `{MOUSE_LEFT 2}` sends two clicks; it does not reposition the pointer.
+Both platforms support `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` and `{MOUSE_X2}` as clicks. `{MOUSE_LEFT 2}` sends two clicks; it does not reposition the pointer.
 
 `{MOUSE_WHEEL 120}` scrolls up one notch; `-120` scrolls down. `{MOUSE_HWHEEL 120}` scrolls right; `-120` scrolls left. The argument is a signed wheel delta, not a repeat count. This is the injected-input convention; it differs from the sign used by recorded gesture wheel steps.
 
-Mac parses these tokens but skips mouse and wheel actions during input execution. They cannot be used to synthesize Mac clicks or scrolling through `ms.keys`.
+On Windows, the system's wheel setting decides how far one notch scrolls; on Mac, one notch is 3 lines. `^({MOUSE_LEFT})` is Control-click on Mac, which acts as a right-click; for Command-click use `#({MOUSE_LEFT})`.
 
 ## Text and escaping
 
@@ -120,4 +120,4 @@ The shared parser has no overall string-length or repeat-count cap. Repeat count
 
 Windows executes sequences on worker threads and sleeps for `{SLEEP ms}`. Mac sends input in timer-driven batches. Mac action strings longer than 16,384 bytes are rejected; for already-parsed Lua input, the limits are 16,384 actions and 16,384 bytes per text action. Its waiting queue holds up to 64 entries; excess input is dropped and logged.
 
-On Mac, F1–F20, numpad digits and mapped navigation keys are available. Insert/INS, PRTSC, BREAK, F21–F24, media/volume tokens and mouse/wheel tokens are unsupported and skipped. Use **Media & system** for media and volume. `ms.keys_down` and `ms.keys_up` work on both platforms; see [Lua API](lua-api.md).
+On Mac, F1–F20, numpad digits and mapped navigation keys are available. Insert/INS, PRTSC, BREAK, F21–F24 and media/volume tokens are unsupported and skipped. Use **Media & system** for media and volume. `ms.keys_down` and `ms.keys_up` work on both platforms; see [Lua API](lua-api.md).

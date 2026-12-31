@@ -156,9 +156,10 @@ export function keyseqToCaps(keys: string): string[][] {
         i = end + 1;
         continue;
       }
-      // {键名 次数}：音量+ ×2（SLEEP 的参数是毫秒，不是次数）
+      // {键名 次数}：音量+ ×2（SLEEP 的参数是毫秒，滚轮的是带正负号的滚动量，都不是次数）
+      const wheel = /^(MOUSE_H?WHEEL)\s+([+-]?\d+)$/i.exec(body);
       const m = /^(\S+)\s+(\d+)$/.exec(body);
-      out.push([...mods, m && !/^sleep$/i.test(m[1]) ? `${nice(m[1])}${Number(m[2]) > 1 ? ` ×${m[2]}` : ""}` : nice(body)]);
+      out.push([...mods, wheel ? `${wheel[1]} ${Number(wheel[2]) > 0 ? "+" : ""}${Number(wheel[2])}` : m && !/^sleep$/i.test(m[1]) ? `${nice(m[1])}${Number(m[2]) > 1 ? ` ×${m[2]}` : ""}` : nice(body)]);
       mods = [];
       i = end < 0 ? keys.length : end + 1;
     } else if (ch === "(") {

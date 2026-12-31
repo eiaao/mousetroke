@@ -56,17 +56,17 @@ La tabla siguiente enumera los nombres que acepta el analizador, incluidos los a
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Tecla Windows; Command en Mac |
 | `{F1}`, `{F2}`, `{F3}`, `{F4}`, `{F5}`, `{F6}`, `{F7}`, `{F8}`, `{F9}`, `{F10}`, `{F11}`, `{F12}`, `{F13}`, `{F14}`, `{F15}`, `{F16}`, `{F17}`, `{F18}`, `{F19}`, `{F20}`, `{F21}`, `{F22}`, `{F23}`, `{F24}` | Teclas de función; Mac admite F1–F20 |
 | `{N0}`, `{N1}`, `{N2}`, `{N3}`, `{N4}`, `{N5}`, `{N6}`, `{N7}`, `{N8}`, `{N9}` | Dígitos del teclado numérico 0–9 |
-| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Clics de ratón (solo Windows) |
-| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Rueda: p. ej. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} (solo Windows) |
+| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Clics de ratón |
+| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Rueda: p. ej. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} |
 | `{SLEEP}` | Retardo: p. ej. {SLEEP 100}, en milisegundos |
 
 ## Botones y rueda del ratón
 
-Windows admite `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` y `{MOUSE_X2}` como clics. `{MOUSE_LEFT 2}` envía dos clics; no reposiciona el puntero.
+Ambas plataformas admiten `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` y `{MOUSE_X2}` como clics. `{MOUSE_LEFT 2}` envía dos clics; no reposiciona el puntero.
 
 `{MOUSE_WHEEL 120}` desplaza hacia arriba un escalón; `-120` hacia abajo. `{MOUSE_HWHEEL 120}` desplaza hacia la derecha; `-120` hacia la izquierda. El argumento es un delta con signo de la rueda, no un recuento de repeticiones. Esta es la convención de la entrada inyectada; difiere del signo que usan los pasos de rueda grabados en los gestos.
 
-Mac analiza estos tokens pero omite las acciones de ratón y rueda durante la ejecución de la entrada. No pueden usarse para sintetizar clics o desplazamientos en Mac mediante `ms.keys`.
+En Windows, el ajuste de rueda del sistema determina cuánto desplaza un escalón; en Mac son 3 líneas. `^({MOUSE_LEFT})` es Control-clic en Mac y actúa como clic derecho; para Command-clic usa `#({MOUSE_LEFT})`.
 
 ## Texto y escape
 
@@ -120,4 +120,4 @@ El analizador compartido no tiene ningún límite global de longitud de cadena n
 
 Windows ejecuta las secuencias en hilos de trabajo y duerme durante los `{SLEEP ms}`. Mac envía la entrada en lotes dirigidos por temporizador. Las cadenas de acciones de Mac de más de 16 384 bytes se rechazan; para la entrada de Lua ya analizada, los límites son 16 384 acciones y 16 384 bytes por acción de texto. Su cola de espera admite hasta 64 entradas; la entrada sobrante se descarta y se registra.
 
-En Mac, F1–F20, los dígitos del teclado numérico y las teclas de navegación asignadas están disponibles. Insert/INS, PRTSC, BREAK, F21–F24, los tokens multimedia/volumen y los tokens de ratón/rueda no están admitidos y se omiten. Usa **Medios y sistema** para multimedia y volumen. `ms.keys_down` y `ms.keys_up` funcionan en ambas plataformas; consulta la [API de Lua](lua-api.md).
+En Mac, F1–F20, los dígitos del teclado numérico y las teclas de navegación asignadas están disponibles. Insert/INS, PRTSC, BREAK, F21–F24 y los tokens multimedia/volumen no están admitidos y se omiten. Usa **Medios y sistema** para multimedia y volumen. `ms.keys_down` y `ms.keys_up` funcionan en ambas plataformas; consulta la [API de Lua](lua-api.md).

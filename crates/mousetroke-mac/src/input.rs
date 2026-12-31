@@ -1,22 +1,36 @@
 //! 动作只在下一轮主线程计时器执行；延时和重复均分片推进，不阻塞 tap 或 run loop。
 pub(crate) mod preset_text;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use mousetroke_core::{
     keymap::vk_to_kvk,
-    keyseq::{self, Action as Step, Key, ModKey},
+    keyseq::{self, Action as Step, Key, ModKey, MouseKey},
     schema::{Action, SendMode},
 };
-use objc2_core_foundation::CFRetained;
-use objc2_core_graphics::{CGEvent, CGEventField, CGEventFlags as Flags, CGEventTapLocation};
+use objc2_app_kit::NSEvent;
+use objc2_core_foundation::{CFRetained, CGPoint};
+use objc2_core_graphics::{
+    CGEvent, CGEventField, CGEventFlags as Flags, CGEventTapLocation, CGEventType as Kind, CGScrollEventUnit,
+};
 
 const CAPACITY: usize = 64;
 const MAX_KEYS_BYTES: usize = 16384;
 const TICK_BUDGET: usize = 32;
 thread_local! {
     static EXECUTOR: RefCell<Executor> = RefCell::new(Executor::default());
+    /// 本线程上一次发出的鼠标按下（Lua 的 keys_down / keys_up 在各自的工作线程里成对使用）。
+    static PRESS: Cell<Option<Press>> = const { Cell::new(None) };
+}
+
+#[derive(Clone, Copy)]
+struct Press {
+    button: u32,
+    pos: CGPoint,
+    at: Instant,
+    clicks: i64,
+    held: bool,
 }
 
 #[derive(Default)]
@@ -29,7 +43,7 @@ struct Executor {
 enum Queued { Action(Action), Parsed(keyseq::KeySeq) }
 
 struct Repeat {
-    vk: u16,
+    key: Key,
     mods: Vec<ModKey>,
     remaining: u32,
 }
@@ -110,7 +124,7 @@ impl Executor {
                 break;
             }
             if let Some(repeat) = job.repeat.as_mut() {
-                if !post_chord(repeat.vk, &repeat.mods, self.dry_run) {
+                if !post_chord(repeat.key, &repeat.mods, self.dry_run) {
                     crate::log!("创建按键事件失败，取消本次序列");
                     self.active = None;
                     continue;
@@ -131,14 +145,10 @@ impl Executor {
             match job.steps.next() {
                 Some(Step::SleepMs(ms)) => job.resume = now + Duration::from_millis(ms as u64),
                 Some(Step::Text(text)) => job.text = text.chars().collect::<Vec<_>>().into_iter(),
-                Some(Step::Key {
-                    key: Key::Vk(vk),
-                    mods,
-                    repeat,
-                }) if vk_to_kvk(vk).is_some() => {
+                Some(Step::Key { key, mods, repeat }) if supported(key) => {
                     if repeat > 0 {
                         job.repeat = Some(Repeat {
-                            vk,
+                            key,
                             mods,
                             remaining: repeat,
                         });
@@ -215,27 +225,117 @@ fn hardware_flags(vk: u16) -> Flags {
     }
 }
 
+fn supported(key: Key) -> bool {
+    match key {
+        Key::Vk(vk) => vk_to_kvk(vk).is_some(),
+        Key::Mouse(_) => true,
+    }
+}
+
+/// 一次按下或抬起的对象；键盘键已换成 macOS 键码。
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Input {
+    Key(u16),
+    Mouse(MouseKey),
+}
+
 /// 修饰键按下累加 flags，按相反顺序抬起时先去掉相应位；两侧通用键不重复注入。
-fn chord(vk: u16, mods: &[ModKey]) -> Option<Vec<(u16, bool, Flags)>> {
-    let key = vk_to_kvk(vk)?;
+/// 滚轮没有抬起，只有按下这一件。
+fn chord(key: Key, mods: &[ModKey]) -> Option<Vec<(Input, bool, Flags)>> {
+    let (input, own, hardware) = match key {
+        Key::Vk(vk) => (Input::Key(vk_to_kvk(vk)?), key_modifier(vk), hardware_flags(vk)),
+        Key::Mouse(mouse) => (Input::Mouse(mouse), Flags::empty(), Flags::empty()),
+    };
     let mut result = Vec::with_capacity(10);
     let mut held = Vec::with_capacity(4);
     let mut flags = Flags::empty();
     for m in mods {
         let (code, flag) = modifier(*m);
-        if !flags.contains(flag) && flag != key_modifier(vk) {
+        if !flags.contains(flag) && flag != own {
             flags.insert(flag);
             held.push((code, flag));
-            result.push((code, true, flags));
+            result.push((Input::Key(code), true, flags));
         }
     }
-    result.push((key, true, flags | key_modifier(vk) | hardware_flags(vk)));
-    result.push((key, false, flags | hardware_flags(vk)));
+    result.push((input, true, flags | own | hardware));
+    if !matches!(input, Input::Mouse(MouseKey::Wheel(_) | MouseKey::HWheel(_))) {
+        result.push((input, false, flags | hardware));
+    }
     for (code, flag) in held.into_iter().rev() {
         flags.remove(flag);
-        result.push((code, false, flags));
+        result.push((Input::Key(code), false, flags));
     }
     Some(result)
+}
+
+fn input_event(input: Input, down: bool, flags: Flags) -> Option<CFRetained<CGEvent>> {
+    match input {
+        Input::Key(code) => event(code, down, flags),
+        // 与 Windows 一样落在鼠标当前位置，不移动鼠标
+        Input::Mouse(mouse) => mouse_event(mouse, down, flags, crate::host::cursor_pos()?),
+    }
+}
+
+fn mouse_event(mouse: MouseKey, down: bool, flags: Flags, pos: CGPoint) -> Option<CFRetained<CGEvent>> {
+    let (kind, button) = match (mouse, down) {
+        (MouseKey::Left, true) => (Kind::LeftMouseDown, 0),
+        (MouseKey::Left, false) => (Kind::LeftMouseUp, 0),
+        (MouseKey::Right, true) => (Kind::RightMouseDown, 1),
+        (MouseKey::Right, false) => (Kind::RightMouseUp, 1),
+        (MouseKey::Middle, true) => (Kind::OtherMouseDown, 2),
+        (MouseKey::Middle, false) => (Kind::OtherMouseUp, 2),
+        (MouseKey::X1, true) => (Kind::OtherMouseDown, 3),
+        (MouseKey::X1, false) => (Kind::OtherMouseUp, 3),
+        (MouseKey::X2, true) => (Kind::OtherMouseDown, 4),
+        (MouseKey::X2, false) => (Kind::OtherMouseUp, 4),
+        (MouseKey::Wheel(delta), _) => return wheel_event(wheel_lines(delta), 0, flags),
+        // Windows 正值向右，macOS 正值向左
+        (MouseKey::HWheel(delta), _) => return wheel_event(0, -wheel_lines(delta), flags),
+    };
+    let clicks = if down { press(button, pos, Instant::now()) } else { release() };
+    let event = crate::host::mouse_event(kind, button, pos, crate::events::INJECT_TAG)?;
+    CGEvent::set_integer_value_field(Some(&event), CGEventField::MouseEventClickState, clicks);
+    CGEvent::set_flags(Some(&event), flags);
+    Some(event)
+}
+
+/// macOS 不会把两次合成点击认成双击，要由发送方写明这是第几击；时间间隔用系统的双击设置。
+fn press(button: u32, pos: CGPoint, now: Instant) -> i64 {
+    let clicks = match PRESS.get() {
+        Some(last)
+            if last.button == button
+                && now.duration_since(last.at).as_secs_f64() <= NSEvent::doubleClickInterval()
+                && (last.pos.x - pos.x).abs().max((last.pos.y - pos.y).abs()) <= 4.0 =>
+        {
+            last.clicks + 1
+        }
+        _ => 1,
+    };
+    PRESS.set(Some(Press { button, pos, at: now, clicks, held: true }));
+    clicks
+}
+
+fn release() -> i64 {
+    let Some(last) = PRESS.get() else { return 1 };
+    PRESS.set(Some(Press { held: false, ..last }));
+    last.clicks
+}
+
+/// 本线程按住未松开的鼠标键：此时移动鼠标要发拖动事件，程序才认得出是拖动（Windows 不区分）。
+pub fn held_button() -> Option<u32> {
+    PRESS.get().filter(|p| p.held).map(|p| p.button)
+}
+
+/// 120 为一格，一格 3 行（Windows 的默认滚动量）；不足一行按一行算。
+fn wheel_lines(delta: i32) -> i32 {
+    delta.signum() * delta.unsigned_abs().div_ceil(40) as i32
+}
+
+fn wheel_event(vertical: i32, horizontal: i32, flags: Flags) -> Option<CFRetained<CGEvent>> {
+    let event = CGEvent::new_scroll_wheel_event2(None, CGScrollEventUnit::Line, 2, vertical, horizontal, 0)?;
+    CGEvent::set_integer_value_field(Some(&event), CGEventField::EventSourceUserData, crate::events::INJECT_TAG);
+    CGEvent::set_flags(Some(&event), flags);
+    Some(event)
 }
 
 fn event(code: u16, down: bool, flags: Flags) -> Option<CFRetained<CGEvent>> {
@@ -249,8 +349,8 @@ fn event(code: u16, down: bool, flags: Flags) -> Option<CFRetained<CGEvent>> {
     Some(event)
 }
 
-fn post_chord(vk: u16, mods: &[ModKey], dry_run: bool) -> bool {
-    let Some(chord) = chord(vk, mods) else {
+fn post_chord(key: Key, mods: &[ModKey], dry_run: bool) -> bool {
+    let Some(chord) = chord(key, mods) else {
         return false;
     };
     if dry_run {
@@ -263,7 +363,7 @@ fn post_chord(vk: u16, mods: &[ModKey], dry_run: bool) -> bool {
     // 先创建完整的按下/释放组，任何分配失败时都不投递，避免修饰键卡住。
     let Some(events) = chord
         .into_iter()
-        .map(|(code, down, flags)| event(code, down, flags))
+        .map(|(input, down, flags)| input_event(input, down, flags))
         .collect::<Option<Vec<_>>>()
     else {
         return false;
@@ -287,26 +387,23 @@ pub fn post_phase(seq: &keyseq::KeySeq, down: bool) {
                     });
                 }
             }
-            Step::Key { key: Key::Vk(vk), mods, .. } => {
-                let Some(chord) = chord(*vk, mods) else { continue };
-                // chord = 修饰键按下 × n、键按下、键抬起、修饰键抬起 × n，共 2n+2 项。
-                let split = (chord.len() - 2) / 2 + 1;
-                let part = if down { &chord[..split] } else { &chord[split..] };
-                let Some(events) = part.iter().map(|&(code, d, flags)| event(code, d, flags)).collect::<Option<Vec<_>>>() else {
+            Step::Key { key, mods, .. } => {
+                let Some(chord) = chord(*key, mods) else { continue };
+                let part = chord.into_iter().filter(|&(_, d, _)| d == down);
+                let Some(events) = part.map(|(input, d, flags)| input_event(input, d, flags)).collect::<Option<Vec<_>>>() else {
                     continue;
                 };
                 for event in events {
                     CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&event));
                 }
             }
-            Step::Key { .. } => {}
         }
     }
 }
 
 /// 仅由异步选区状态机调用，沿用普通按键的注入标记与完整释放组。
 pub fn copy_selection() -> bool {
-    post_chord(0x43, &[ModKey::Win], false)
+    post_chord(Key::Vk(0x43), &[ModKey::Win], false)
 }
 
 fn post_text(ch: char, dry_run: bool) -> bool {
@@ -342,6 +439,8 @@ fn unicode_events(ch: char) -> Option<[CFRetained<CGEvent>; 2]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mousetroke_core::{schema::MouseButton, vars::Vars};
+    use mousetroke_engine::Target;
 
     #[test]
     fn enqueue_defers_parsing_and_dispatch_to_tick() {
@@ -392,28 +491,151 @@ mod tests {
 
     #[test]
     fn chords_use_mac_flags_and_release_modifiers_in_reverse_order() {
-        let steps = chord(0x57, &[ModKey::Win, ModKey::Shift, ModKey::Win]).unwrap();
+        let steps = chord(Key::Vk(0x57), &[ModKey::Win, ModKey::Shift, ModKey::Win]).unwrap();
         let both = Flags::MaskCommand | Flags::MaskShift;
         assert_eq!(
             steps,
             vec![
-                (0x37, true, Flags::MaskCommand),
-                (0x38, true, both),
-                (0x0D, true, both),
-                (0x0D, false, both),
-                (0x38, false, Flags::MaskCommand),
-                (0x37, false, Flags::empty()),
+                (Input::Key(0x37), true, Flags::MaskCommand),
+                (Input::Key(0x38), true, both),
+                (Input::Key(0x0D), true, both),
+                (Input::Key(0x0D), false, both),
+                (Input::Key(0x38), false, Flags::MaskCommand),
+                (Input::Key(0x37), false, Flags::empty()),
             ]
         );
         assert_eq!(modifier(ModKey::Ctrl), (0x3B, Flags::MaskControl));
-        let up = chord(0x26, &[ModKey::Ctrl]).unwrap();
+        let up = chord(Key::Vk(0x26), &[ModKey::Ctrl]).unwrap();
         let arrow = Flags::MaskControl | Flags::MaskSecondaryFn | Flags::MaskNumericPad;
-        assert_eq!(up[1], (0x7E, true, arrow));
-        assert_eq!(up[2], (0x7E, false, arrow));
-        assert_eq!(chord(0x7A, &[]).unwrap()[0], (0x67, true, Flags::MaskSecondaryFn));
+        assert_eq!(up[1], (Input::Key(0x7E), true, arrow));
+        assert_eq!(up[2], (Input::Key(0x7E), false, arrow));
+        assert_eq!(chord(Key::Vk(0x7A), &[]).unwrap()[0], (Input::Key(0x67), true, Flags::MaskSecondaryFn));
         assert_eq!(modifier(ModKey::Alt), (0x3A, Flags::MaskAlternate));
-        assert!(chord(0xB3, &[]).is_none());
-        assert_eq!(chord(0x11, &[ModKey::Ctrl]).unwrap().len(), 2);
+        assert!(chord(Key::Vk(0xB3), &[]).is_none());
+        assert_eq!(chord(Key::Vk(0x11), &[ModKey::Ctrl]).unwrap().len(), 2);
+    }
+
+    fn events(keys: &str) -> Vec<CFRetained<CGEvent>> {
+        let sequence = keyseq::parse(keys, false).unwrap();
+        let mut result = Vec::new();
+        for step in sequence.actions {
+            let Step::Key { key, mods, repeat } = step else { panic!("{step:?}") };
+            for _ in 0..repeat {
+                result.extend(chord(key, &mods).unwrap().into_iter().map(|(i, down, flags)| input_event(i, down, flags).unwrap()));
+            }
+        }
+        result
+    }
+    fn field(event: &CGEvent, field: CGEventField) -> i64 {
+        CGEvent::integer_value_field(Some(event), field)
+    }
+
+    #[test]
+    fn every_mouse_button_clicks_at_the_given_position() {
+        let pos = CGPoint::new(321.0, 234.0);
+        for (mouse, down, up, number) in [
+            (MouseKey::Left, Kind::LeftMouseDown, Kind::LeftMouseUp, 0),
+            (MouseKey::Right, Kind::RightMouseDown, Kind::RightMouseUp, 1),
+            (MouseKey::Middle, Kind::OtherMouseDown, Kind::OtherMouseUp, 2),
+            (MouseKey::X1, Kind::OtherMouseDown, Kind::OtherMouseUp, 3),
+            (MouseKey::X2, Kind::OtherMouseDown, Kind::OtherMouseUp, 4),
+        ] {
+            for (pressed, kind) in [(true, down), (false, up)] {
+                let event = mouse_event(mouse, pressed, Flags::empty(), pos).unwrap();
+                assert_eq!(CGEvent::r#type(Some(&event)), kind, "{mouse:?}");
+                assert_eq!(field(&event, CGEventField::MouseEventButtonNumber), number);
+                assert_eq!(CGEvent::location(Some(&event)), pos);
+            }
+        }
+    }
+
+    #[test]
+    fn repeated_clicks_count_up_and_modifiers_wrap_the_click() {
+        PRESS.set(None);
+        let clicks = |keys: &str| events(keys).iter().map(|e| field(e, CGEventField::MouseEventClickState)).collect::<Vec<_>>();
+        assert_eq!(clicks("{MOUSE_LEFT 2}"), [1, 1, 2, 2]);
+        assert_eq!(clicks("{MOUSE_RIGHT}"), [1, 1], "换了键重新计数");
+        let held = events("^+({MOUSE_LEFT})");
+        let both = Flags::MaskControl | Flags::MaskShift;
+        assert_eq!(held.len(), 6);
+        assert!(held[2..4].iter().all(|e| CGEvent::flags(Some(e)).contains(both)));
+        assert!(CGEvent::flags(Some(&held[5])).is_empty());
+    }
+
+    #[test]
+    fn wheel_follows_the_windows_sign_and_amount() {
+        for (keys, vertical, horizontal) in [
+            ("{MOUSE_WHEEL 120}", 3, 0),
+            ("{MOUSE_WHEEL -240}", -6, 0),
+            ("{MOUSE_WHEEL -30}", -1, 0),
+            ("{MOUSE_HWHEEL 120}", 0, -3),
+            ("{MOUSE_HWHEEL -120}", 0, 3),
+        ] {
+            let events = events(keys);
+            assert_eq!(events.len(), 1, "{keys}");
+            assert_eq!(
+                (field(&events[0], CGEventField::ScrollWheelEventDeltaAxis1), field(&events[0], CGEventField::ScrollWheelEventDeltaAxis2)),
+                (vertical, horizontal),
+                "{keys}"
+            );
+        }
+        let shifted = events("+{MOUSE_WHEEL 120}");
+        assert_eq!(shifted.len(), 3);
+        assert!(CGEvent::flags(Some(&shifted[1])).contains(Flags::MaskShift));
+    }
+
+    /// 任何位置都允许做手势、不执行动作的宿主。
+    struct GestureHost;
+    impl mousetroke_engine::Host for GestureHost {
+        fn target_at(&self, _: i32, _: i32) -> Target {
+            Target { wid: 1, pid: 1, exe: None, is_desktop: false, class: String::new(), keep_focus: false }
+        }
+        fn ignore_target(&self, _: &Target) -> bool { false }
+        fn window_title(&self, _: usize) -> String { String::new() }
+        fn fullscreen_target(&self) -> Option<Target> { None }
+        fn replay(&self, _: MouseButton, _: bool) {}
+        fn execute(&self, _: Action, _: Option<Target>, _: Vars, _: (i32, i32)) {}
+        fn release_then_execute(&self, _: Option<Action>, _: Option<Target>, _: Vars, _: (i32, i32), _: MouseButton) {}
+        fn label_anchor(&self, x: i32, y: i32) -> (i32, i32) { (x, y) }
+        fn panel_area(&self, _: i32, _: i32) -> mousetroke_core::panel::Area { unreachable!() }
+        fn show_panel(&self, _: &mousetroke_core::panel::Panel) {}
+        fn hide_panel(&self) {}
+        fn new_canvas(&self, _: &str, _: f64) -> Option<Box<dyn mousetroke_engine::Canvas>> {
+            Some(Box::new(crate::canvas::tests::Probe::default()))
+        }
+        fn shape_sample(&self, _: Vec<i32>) {}
+        fn cursor_pos(&self) -> (i32, i32) { (0, 0) }
+        fn system_langs(&self) -> Vec<String> { Vec::new() }
+        fn refresh_texts(&self) {}
+    }
+
+    /// 走真正的 tap 回调：自己发的点击不进手势引擎，滚轮不被反转。
+    #[test]
+    fn own_clicks_and_scrolls_skip_gestures_and_wheel_reversal() {
+        use crate::events::tap_result;
+        let config = mousetroke_core::schema::Config::builtin_for(mousetroke_core::caps::Platform::Macos);
+        mousetroke_engine::install(mousetroke_engine::Engine::new(config, None, Box::new(GestureHost)).unwrap());
+        crate::events::set_reverse_wheel(true);
+        let lines = |event: &CGEvent| field(event, CGEventField::ScrollWheelEventDeltaAxis1);
+        for event in events("{MOUSE_RIGHT}{MOUSE_MIDDLE}{MOUSE_X1}{MOUSE_X2}{MOUSE_LEFT 2}") {
+            assert!(tap_result(&event), "自己发的点击照常交给程序");
+        }
+        // 反转还会放过来源进程号大于 0 的事件；清零后只剩标记起作用
+        let set = |event: &CGEvent, field, value| CGEvent::set_integer_value_field(Some(event), field, value);
+        let wheel = &events("{MOUSE_WHEEL 120}")[0];
+        set(wheel, CGEventField::EventSourceUnixProcessID, 0);
+        assert!(tap_result(wheel));
+        assert_eq!(lines(wheel), 3);
+
+        // 没有标记的同样事件照常处理
+        let wheel = CGEvent::new_scroll_wheel_event2(None, CGScrollEventUnit::Line, 2, 3, 0, 0).unwrap();
+        set(&wheel, CGEventField::EventSourceUnixProcessID, 0);
+        tap_result(&wheel);
+        assert_eq!(lines(&wheel), -3);
+        let right = crate::host::mouse_event(Kind::RightMouseDown, 1, CGPoint::new(500.0, 500.0), 0).unwrap();
+        assert!(!tap_result(&right), "用户的右键按下由手势接管");
+        crate::events::set_reverse_wheel(false);
+        drop(mousetroke_engine::uninstall());
     }
 
     #[test]
@@ -423,22 +645,11 @@ mod tests {
             ..Executor::default()
         };
         let now = Instant::now();
-        executor.active = Some(Job {
-            steps: vec![
-                Step::SleepMs(100),
-                Step::Key {
-                    key: Key::Vk(0x41),
-                    mods: vec![],
-                    repeat: u32::MAX,
-                },
-                Step::Text("你好😀".into()),
-            ]
-            .into_iter(),
-            repeat: None,
-            text: Vec::new().into_iter(),
-            resume: now,
-            warned_unsupported: false,
-        });
+        executor.queue.push_back(Queued::Action(Action::KeySequence {
+            keys: format!("{{SLEEP 100}}{{MOUSE_LEFT {}}}", u32::MAX),
+            mode: SendMode::DownUp,
+            secured: false,
+        }));
         executor.tick(now);
         assert_eq!(
             executor.active.as_ref().unwrap().resume,

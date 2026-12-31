@@ -45,7 +45,7 @@ export function unsupportedAction(a: Action): boolean {
   switch (a.type) {
     case "window_op": return (isMac() && a.op === "toggle_topmost") || !!a.allow_child;
     case "launch_app": return !!(a.elevate || a.if_running === "send_keys" || a.win_class || a.win_title || a.regex);
-    case "key_sequence": return !!(a.mode && a.mode !== "down_up") || /\{(?:MOUSE_|[HV]?WHEEL)/i.test(a.keys);
+    case "key_sequence": return !!(a.mode && a.mode !== "down_up") || (platform === "linux" && /\{(?:MOUSE_|[HV]?WHEEL)/i.test(a.keys));
     case "menu": return !has("menu") || a.columns > 1;
     case "lua": return !has("lua");
     default: return false;
@@ -56,7 +56,7 @@ export function supportedAction(a: Action): Action {
   switch (a.type) {
     case "window_op": return { ...a, op: isMac() && a.op === "toggle_topmost" ? "minimize" : a.op, allow_child: false };
     case "launch_app": return { ...a, elevate: false, if_running: a.if_running === "send_keys" ? "activate" : a.if_running, win_class: null, win_title: null, regex: false };
-    case "key_sequence": return { ...a, mode: "down_up", keys: a.keys.replace(/\{(?:MOUSE_|[HV]?WHEEL)[^}]*\}/gi, "") };
+    case "key_sequence": return { ...a, mode: "down_up", keys: platform === "linux" ? a.keys.replace(/\{(?:MOUSE_|[HV]?WHEEL)[^}]*\}/gi, "") : a.keys };
     case "menu": return { ...a, columns: 1 };
     default: return a;
   }

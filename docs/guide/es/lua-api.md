@@ -82,7 +82,7 @@ ms.show_toast("Done", 1500)
 
 `ms.keys(sequence: string, text_by_default?: boolean) -> nil`
 
-Analiza y envía la [secuencia de teclas](key-sequences.md); el modo texto es `false` por defecto. Vuelve tras enviar; una sintaxis malformada lanza un error de Lua. Ambas plataformas admiten la entrada ordinaria de teclado y texto. Mac omite las teclas no admitidas, las acciones de ratón y rueda, y aplica sus límites de cola y texto. Espera en su cola de entrada del hilo principal, que también puede contener otras secuencias.
+Analiza y envía la [secuencia de teclas](key-sequences.md); el modo texto es `false` por defecto. Vuelve tras enviar; una sintaxis malformada lanza un error de Lua. Ambas plataformas admiten la entrada ordinaria de teclado y texto. Mac omite las teclas no admitidas y aplica sus límites de cola y texto. Espera en su cola de entrada del hilo principal, que también puede contener otras secuencias.
 
 ```lua
 ms.keys("Hello", true)
@@ -92,7 +92,7 @@ ms.keys("Hello", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-Analiza en modo de teclas y pulsa teclas/modificadores sin soltarlos. Las repeticiones no se repiten en esta fase; en Windows las acciones de rueda se disparan una vez y Mac omite las acciones de ratón y rueda. Una sintaxis no válida lanza un error de Lua. Combínalo con `keys_up` para soltar. Sin valor de retorno.
+Analiza en modo de teclas y pulsa teclas/modificadores sin soltarlos. Las repeticiones no se repiten en esta fase; las acciones de rueda se disparan una vez. Una sintaxis no válida lanza un error de Lua. Combínalo con `keys_up` para soltar. Sin valor de retorno.
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-Suelta la secuencia analizada en orden inverso de acciones, con los modificadores al final. Los pasos de espera siguen esperando. Los errores de sintaxis lanzan un error de Lua. Mac omite las acciones de ratón y rueda. Sin valor de retorno.
+Suelta la secuencia analizada en orden inverso de acciones, con los modificadores al final. Los pasos de espera siguen esperando. Los errores de sintaxis lanzan un error de Lua. Sin valor de retorno.
 
 ```lua
 ms.keys_down("{SHIFT}")

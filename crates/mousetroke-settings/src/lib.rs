@@ -1564,10 +1564,10 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn mac_key_validation_rejects_items_the_engine_cannot_execute() {
-        for keys in ["{MOUSE_LEFT}", "{F24}", "{MEDIA_STOP}", "{INS}"] {
+        for keys in ["{F24}", "{MEDIA_STOP}", "{INS}"] {
             assert_eq!(validate_keys(keys.into()).unwrap().key, keys::MAC_SETTINGS_KEYS_UNSUPPORTED);
         }
-        for keys in ["#c", "%{LEFT}", "^+{F12}", "#c{SLEEP 500}#v"] {
+        for keys in ["#c", "%{LEFT}", "^+{F12}", "#c{SLEEP 500}#v", "^({MOUSE_LEFT 2}){MOUSE_WHEEL -120}"] {
             assert!(validate_keys(keys.into()).is_none());
         }
     }

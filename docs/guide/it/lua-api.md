@@ -82,7 +82,7 @@ ms.show_toast("Done", 1500)
 
 `ms.keys(sequence: string, text_by_default?: boolean) -> nil`
 
-Analizza e invia la [sequenza di tasti](key-sequences.md); la modalità testo è predefinita a `false`. Restituisce dopo l'invio; una sintassi malformata genera un errore Lua. Entrambe le piattaforme supportano l'input ordinario di tastiera/testo. Mac salta i tasti non supportati, le azioni mouse e rotella, e applica i propri limiti di coda/testo. Attende la propria coda di input del thread principale, che può contenere anche altre sequenze.
+Analizza e invia la [sequenza di tasti](key-sequences.md); la modalità testo è predefinita a `false`. Restituisce dopo l'invio; una sintassi malformata genera un errore Lua. Entrambe le piattaforme supportano l'input ordinario di tastiera/testo. Mac salta i tasti non supportati e applica i propri limiti di coda/testo. Attende la propria coda di input del thread principale, che può contenere anche altre sequenze.
 
 ```lua
 ms.keys("Hello", true)
@@ -92,7 +92,7 @@ ms.keys("Hello", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-Analizza in modalità tasti e preme tasti/modificatori senza rilasciarli. Le ripetizioni non vengono ripetute in questa fase; su Windows le azioni rotella scattano una volta, mentre Mac salta le azioni di mouse e rotella. Una sintassi non valida genera un errore Lua. Abbinala a `keys_up` per rilasciare. Nessun valore restituito.
+Analizza in modalità tasti e preme tasti/modificatori senza rilasciarli. Le ripetizioni non vengono ripetute in questa fase; le azioni rotella scattano una volta. Una sintassi non valida genera un errore Lua. Abbinala a `keys_up` per rilasciare. Nessun valore restituito.
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-Rilascia la sequenza analizzata in ordine d'azione inverso, con i modificatori rilasciati per ultimi. I passaggi sleep attendono comunque. Gli errori di sintassi generano un errore Lua. Mac salta le azioni di mouse e rotella. Nessun valore restituito.
+Rilascia la sequenza analizzata in ordine d'azione inverso, con i modificatori rilasciati per ultimi. I passaggi sleep attendono comunque. Gli errori di sintassi generano un errore Lua. Nessun valore restituito.
 
 ```lua
 ms.keys_down("{SHIFT}")

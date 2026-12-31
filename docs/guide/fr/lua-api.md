@@ -82,7 +82,7 @@ ms.show_toast("Done", 1500)
 
 `ms.keys(sequence: string, text_by_default?: boolean) -> nil`
 
-Analyse et envoie la [séquence de touches](key-sequences.md) ; le mode texte prioritaire vaut `false` par défaut. Renvoie après l’envoi ; une syntaxe mal formée lève une erreur Lua. Les deux plateformes prennent en charge l’entrée clavier/texte ordinaire. Mac saute les touches non prises en charge, les actions de souris et de molette, et applique ses limites de file/texte. Elle attend sa file d’entrée du thread principal, qui peut aussi contenir d’autres séquences.
+Analyse et envoie la [séquence de touches](key-sequences.md) ; le mode texte prioritaire vaut `false` par défaut. Renvoie après l’envoi ; une syntaxe mal formée lève une erreur Lua. Les deux plateformes prennent en charge l’entrée clavier/texte ordinaire. Mac saute les touches non prises en charge et applique ses limites de file/texte. Elle attend sa file d’entrée du thread principal, qui peut aussi contenir d’autres séquences.
 
 ```lua
 ms.keys("Hello", true)
@@ -92,7 +92,7 @@ ms.keys("Hello", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-Analyse en mode touches et enfonce les touches/modificateurs sans les relâcher. Les répétitions ne sont pas répétées dans cette phase ; sous Windows, les actions de molette se déclenchent une fois ; Mac ignore les actions de souris et de molette. Une syntaxe invalide lève une erreur Lua. Associez-le à `keys_up` pour relâcher. Aucune valeur de retour.
+Analyse en mode touches et enfonce les touches/modificateurs sans les relâcher. Les répétitions ne sont pas répétées dans cette phase ; les actions de molette se déclenchent une fois. Une syntaxe invalide lève une erreur Lua. Associez-le à `keys_up` pour relâcher. Aucune valeur de retour.
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-Relâche la séquence analysée dans l’ordre inverse des actions, les modificateurs étant relâchés en dernier. Les étapes d’attente attendent toujours. Les erreurs de syntaxe lèvent une erreur Lua. Mac ignore les actions de souris et de molette. Aucune valeur de retour.
+Relâche la séquence analysée dans l’ordre inverse des actions, les modificateurs étant relâchés en dernier. Les étapes d’attente attendent toujours. Les erreurs de syntaxe lèvent une erreur Lua. Aucune valeur de retour.
 
 ```lua
 ms.keys_down("{SHIFT}")

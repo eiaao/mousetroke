@@ -29,7 +29,7 @@ Windows: procurati l'eseguibile ufficiale dalla pagina delle versioni, verifica 
 
 Prova la scorciatoia sulla tastiera fisica. I tasti vanno alla finestra che era sotto il cursore all'inizio del gesto, quindi disegna il gesto sulla finestra di destinazione. Con i gesti sui bordi dello schermo vanno all’app in primo piano. Usa la [sintassi corretta](key-sequences.md): `^` è Control, mentre `#` è Command su Mac. Separa i passaggi dipendenti con un breve `{SLEEP 100}` se l'app richiede tempo per aprire un menu o una finestra di dialogo.
 
-Le sequenze di tasti su Mac saltano i token mouse/rotella, i token dei tasti multimediali/volume, Insert, Print Screen, Break e F21–F24. Usa **Media e sistema** per le azioni multimediali/volume. Le opzioni non supportate sono contrassegnate nell'editor; controlla anche il log.
+Le sequenze di tasti su Mac saltano i token dei tasti multimediali/volume, Insert, Print Screen, Break e F21–F24. Usa **Media e sistema** per le azioni multimediali/volume. Le opzioni non supportate sono contrassegnate nell'editor; controlla anche il log.
 
 Ctrl+Alt+Del è una Secure Attention Sequence di Windows e non si può inviare come input sintetico ordinario. Usa Ctrl+Shift+Esc per Gestione attività, l'azione **Blocca schermo** per bloccare, oppure `shutdown /l` per disconnetterti. I dettagli sono nella [sintassi di invio dei tasti](key-sequences.md#perché-ctrlaltdel-non-può-essere-inviato).
 

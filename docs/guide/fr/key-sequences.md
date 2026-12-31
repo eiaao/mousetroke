@@ -56,17 +56,17 @@ Le tableau ci-dessous énumère les noms acceptés par l’analyseur, y compris 
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Touche Windows ; Command sur Mac |
 | `{F1}`, `{F2}`, `{F3}`, `{F4}`, `{F5}`, `{F6}`, `{F7}`, `{F8}`, `{F9}`, `{F10}`, `{F11}`, `{F12}`, `{F13}`, `{F14}`, `{F15}`, `{F16}`, `{F17}`, `{F18}`, `{F19}`, `{F20}`, `{F21}`, `{F22}`, `{F23}`, `{F24}` | Touches de fonction ; Mac prend en charge F1–F20 |
 | `{N0}`, `{N1}`, `{N2}`, `{N3}`, `{N4}`, `{N5}`, `{N6}`, `{N7}`, `{N8}`, `{N9}` | Chiffres du pavé numérique 0–9 |
-| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Clics de souris (Windows uniquement) |
-| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Molette : p. ex. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} (Windows uniquement) |
+| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Clics de souris |
+| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Molette : p. ex. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} |
 | `{SLEEP}` | Délai : p. ex. {SLEEP 100}, en millisecondes |
 
 ## Boutons de la souris et molette
 
-Windows prend en charge `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` et `{MOUSE_X2}` comme clics. `{MOUSE_LEFT 2}` envoie deux clics ; il ne repositionne pas le curseur.
+Les deux plateformes prennent en charge `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` et `{MOUSE_X2}` comme clics. `{MOUSE_LEFT 2}` envoie deux clics ; il ne repositionne pas le curseur.
 
 `{MOUSE_WHEEL 120}` fait défiler d’un cran vers le haut ; `-120` vers le bas. `{MOUSE_HWHEEL 120}` fait défiler vers la droite ; `-120` vers la gauche. L’argument est un delta de molette signé, pas un nombre de répétitions. C’est la convention de l’entrée injectée ; elle diffère du signe utilisé par les étapes de molette enregistrées des gestes.
 
-Mac analyse ces jetons mais saute les actions de souris et de molette pendant l’exécution de l’entrée. Ils ne peuvent pas servir à synthétiser des clics ou un défilement Mac via `ms.keys`.
+Sous Windows, le réglage de molette du système détermine la distance d’un cran ; sur Mac, un cran vaut 3 lignes. `^({MOUSE_LEFT})` est un Control-clic sur Mac et agit comme un clic droit ; pour un Command-clic, utilisez `#({MOUSE_LEFT})`.
 
 ## Texte et échappement
 
@@ -120,4 +120,4 @@ L’analyseur commun n’a pas de limite globale de longueur de chaîne ni de no
 
 Windows exécute les séquences sur des threads de travail et s’endort pendant `{SLEEP ms}`. Mac envoie l’entrée par lots pilotés par un minuteur. Les chaînes d’actions Mac de plus de 16 384 octets sont rejetées ; pour l’entrée Lua déjà analysée, les limites sont de 16 384 actions et 16 384 octets par action de texte. Sa file d’attente contient jusqu’à 64 entrées ; l’excédent d’entrée est abandonné et journalisé.
 
-Sur Mac, F1–F20, les chiffres du pavé numérique et les touches de navigation mappées sont disponibles. Insert/INS, PRTSC, BREAK, F21–F24, les jetons média/volume et les jetons souris/molette ne sont pas pris en charge et sont ignorés. Utilisez **Média et système** pour le média et le volume. `ms.keys_down` et `ms.keys_up` fonctionnent sur les deux plateformes ; voir l’[API Lua](lua-api.md).
+Sur Mac, F1–F20, les chiffres du pavé numérique et les touches de navigation mappées sont disponibles. Insert/INS, PRTSC, BREAK, F21–F24 et les jetons média/volume ne sont pas pris en charge et sont ignorés. Utilisez **Média et système** pour le média et le volume. `ms.keys_down` et `ms.keys_up` fonctionnent sur les deux plateformes ; voir l’[API Lua](lua-api.md).
