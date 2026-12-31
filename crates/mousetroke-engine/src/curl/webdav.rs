@@ -1,6 +1,6 @@
 //! WebDAV 请求（系统 curl）。认证头经 stdin 的 curl 配置传入，密码不出现在命令行参数里。
 //!
-//! 与 `update/http.rs` 一致：禁用 curl 配置文件、不跟随重定向、限制协议与超时。
+//! 与检查更新一致：禁用 curl 配置文件、不跟随重定向、限制协议与超时。
 //! 明文 http 只允许回环地址，供本机测试服务器使用。
 
 use mousetroke_core::update::parse_url;

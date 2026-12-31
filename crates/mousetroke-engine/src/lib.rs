@@ -3,6 +3,8 @@
 
 mod engine;
 mod actions;
+#[cfg(unix)]
+pub mod curl;
 mod host;
 pub mod log;
 mod slot;

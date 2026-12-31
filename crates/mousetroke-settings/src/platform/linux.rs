@@ -12,6 +12,7 @@ pub mod picker;
 
 pub use mousetroke_core::schema::default_config_path;
 pub use mousetroke_linux::system::{languages as system_langs, log_path};
+pub use mousetroke_linux::webdav;
 
 /// 设置程序单独构建（主程序不依赖 WebKitGTK），主程序在同一文件夹。
 pub fn engine_exe() -> Option<PathBuf> {
@@ -195,15 +196,6 @@ pub mod update {
 
     pub fn check() -> Result<Check, Error> {
         Err(Error::Network)
-    }
-}
-
-/// 首版不支持 WebDAV 同步，界面不显示入口。
-pub mod webdav {
-    use mousetroke_core::webdav::{Error, Method, Response};
-
-    pub fn request(_: Method, _: &str, _: &str, _: &[u8], _: usize) -> Result<Response, Error> {
-        Err(Error::Disabled)
     }
 }
 

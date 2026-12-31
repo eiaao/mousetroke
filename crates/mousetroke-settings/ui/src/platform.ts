@@ -17,7 +17,7 @@ const MISSING: Record<Platform, readonly Feature[]> = {
   windows: [],
   macos: ["elevate", "strokesplus"],
   linux: [
-    "edges", "keyboard_steps", "ignore_keys", "pause_hotkey", "tray_switch", "updates", "webdav", "labs", "strokesplus",
+    "edges", "keyboard_steps", "ignore_keys", "pause_hotkey", "tray_switch", "updates", "labs", "strokesplus",
     "fun", "menu", "lua", "elevate", "text_method", "brightness",
   ],
 };
