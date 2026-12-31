@@ -52,7 +52,7 @@ impl PasteBackend for Backend {
     }
     fn paste(&mut self) -> Result<(), String> {
         on_main(|| {
-            if super::post_chord(0x56, &[ModKey::Win], false) {
+            if super::post_chord(super::Key::Vk(0x56), &[ModKey::Win], false) {
                 Ok(())
             } else {
                 Err("Create complete Cmd+V event group failed".into())

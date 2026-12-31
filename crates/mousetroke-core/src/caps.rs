@@ -22,13 +22,13 @@ impl Platform {
     };
 }
 
-/// 按键序列能否在该平台完整发送：macOS、Linux 没有鼠标/滚轮键，也发不出无对应键码的键。
+/// 按键序列能否在该平台完整发送：Linux 没有鼠标/滚轮键，macOS、Linux 都发不出无对应键码的键。
 pub fn keys_supported(seq: &KeySeq, platform: Platform) -> bool {
     platform == Platform::Windows
         || seq.actions.iter().all(|action| match action {
             keyseq::Action::Key { key: Key::Vk(vk), .. } if platform == Platform::Linux => crate::keymap::vk_to_evdev(*vk).is_some(),
             keyseq::Action::Key { key: Key::Vk(vk), .. } => crate::keymap::vk_to_kvk(*vk).is_some(),
-            keyseq::Action::Key { key: Key::Mouse(_), .. } => false,
+            keyseq::Action::Key { key: Key::Mouse(_), .. } => platform == Platform::Macos,
             _ => true,
         })
 }
@@ -85,7 +85,7 @@ pub fn repair(action: Action, platform: Platform) -> Action {
             if_running: if if_running == IfRunning::SendKeys { IfRunning::Activate } else { if_running },
         },
         Action::KeySequence { keys, secured, .. } => Action::KeySequence {
-            keys: strip_mouse_keys(&keys),
+            keys: if platform == Platform::Linux { strip_mouse_keys(&keys) } else { keys },
             mode: SendMode::DownUp,
             secured,
         },
@@ -160,10 +160,11 @@ mod tests {
     }
 
     #[test]
-    fn mac_rejects_mouse_keys_and_strips_them_on_repair() {
+    fn linux_rejects_mouse_keys_and_strips_them_on_repair() {
         let mouse = keyseq::parse("{MOUSE_LEFT}", false).unwrap();
         assert!(keys_supported(&mouse, Platform::Windows));
-        assert!(!keys_supported(&mouse, Platform::Macos));
+        assert!(keys_supported(&mouse, Platform::Macos));
+        assert!(!keys_supported(&mouse, Platform::Linux));
         assert!(keys_supported(&keyseq::parse("#+t", false).unwrap(), Platform::Macos));
         assert_eq!(strip_mouse_keys("a{mouse_left}b{Enter}{vwheel 2}{"), "ab{Enter}{");
     }

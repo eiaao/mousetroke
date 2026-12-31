@@ -29,7 +29,7 @@ Windows: get the official executable from the release page, verify the checksum,
 
 Try the shortcut on the physical keyboard. Keys go to the window under the cursor when the gesture starts, so draw the gesture over the target window. Keys from screen-edge gestures go to the foreground app. Use [correct syntax](key-sequences.md): `^` is Control, while `#` is Command on Mac. Separate dependent steps with a short `{SLEEP 100}` if the app needs time to open a menu or dialog.
 
-Mac key sequences skip mouse/wheel tokens, media/volume key tokens, Insert, Print Screen, Break and F21–F24. Use **Media & system** for media/volume actions. Unsupported options are marked in the editor; inspect the log too.
+Mac key sequences skip media/volume key tokens, Insert, Print Screen, Break and F21–F24. Use **Media & system** for media/volume actions. Unsupported options are marked in the editor; inspect the log too.
 
 Ctrl+Alt+Del is a Windows Secure Attention Sequence and cannot be sent as ordinary synthetic input. Use Ctrl+Shift+Esc for Task Manager, the **Lock screen** action for locking, or `shutdown /l` to sign out. Details are in [send-keys syntax](key-sequences.md#why-ctrlaltdel-cannot-be-sent).
 

@@ -53,6 +53,8 @@ test("Windows display and identities retain their existing behavior", () => {
   platform.initPlatform("windows");
   assert.deepEqual(keys.keyseqToCaps("^+t%{F4}#d"), [["Ctrl", "Shift", "T"], ["Alt", "F4"], ["Win", "D"]]);
   assert.deepEqual(keys.keyseqToCaps("{LCtrl}({LAlt}(q))"), [["Ctrl", "Alt", "Q"]]);
+  // 滚轮后面是滚动量，不是次数
+  assert.deepEqual(keys.keyseqToCaps("^{MOUSE_WHEEL 120}{MOUSE_HWHEEL -120}{F5 2}"), [["Ctrl", "MOUSE_WHEEL +120"], ["MOUSE_HWHEEL -120"], ["F5 ×2"]]);
   assert.equal(platform.appIdentity("C:\\Apps\\Chrome.exe"), "Chrome.exe");
   assert.equal(platform.primaryModifier(event("KeyZ", { ctrlKey: true })), true);
   assert.equal(keys.actionSummary({ type: "key_sequence", keys: "^c" }), "^c");

@@ -29,7 +29,7 @@ Windows 从官方发布页下载并校验后，选“更多信息 → 仍要运�
 
 先用真实键盘测试快捷键。按键会发给手势开始时鼠标下的窗口，请在目标窗口上画手势；从屏幕边角触发时，按键发给当前前台的程序。核对[按键语法](key-sequences.md)：`^` 是 Control，Mac 的 `#` 才是 Command。程序打开菜单或对话框需要时间时，可以在相关步骤之间加短暂的 `{SLEEP 100}`。
 
-Mac 按键序列会跳过鼠标／滚轮、媒体／音量键、Insert、Print Screen、Break 和 F21–F24。媒体和音量请使用“媒体与系统”动作。不支持的选项会在编辑器提示，也应检查日志。
+Mac 按键序列会跳过媒体／音量键、Insert、Print Screen、Break 和 F21–F24。媒体和音量请使用“媒体与系统”动作。不支持的选项会在编辑器提示，也应检查日志。
 
 Ctrl+Alt+Del 属于 Windows 安全注意序列，普通模拟输入不能发送。可用 Ctrl+Shift+Esc 打开任务管理器，用预置动作“锁屏”锁屏，或 `shutdown /l` 注销。详见[按键语法](key-sequences.md#为什么不能发送-ctrlaltdel)。
 

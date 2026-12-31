@@ -174,10 +174,16 @@ impl LuaPlatform for MacPlatform {
             .unwrap_or((0, 0))
     }
     fn set_cursor(&self, x: i32, y: i32) {
+        let (kind, button) = match crate::input::held_button() {
+            None => (CGEventType::MouseMoved, 0),
+            Some(0) => (CGEventType::LeftMouseDragged, 0),
+            Some(1) => (CGEventType::RightMouseDragged, 1),
+            Some(other) => (CGEventType::OtherMouseDragged, other),
+        };
         // CoreGraphics 事件 API 可在线程间使用；打标记避免脚本移动再次触发手势。
         if let Some(event) = crate::host::mouse_event(
-            CGEventType::MouseMoved,
-            0,
+            kind,
+            button,
             objc2_core_foundation::CGPoint::new(x as f64, y as f64),
             crate::events::INJECT_TAG,
         ) {

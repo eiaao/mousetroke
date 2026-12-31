@@ -82,7 +82,7 @@ ms.show_toast("Done", 1500)
 
 `ms.keys(sequence: string, text_by_default?: boolean) -> nil`
 
-Parses and sends the [key sequence](key-sequences.md); text-first mode defaults to `false`. Returns after sending; malformed syntax raises a Lua error. Both platforms support ordinary keyboard/text input. Mac skips unsupported keys, mouse and wheel actions, and enforces its queue/text limits. It waits on its main-thread input queue, which may also contain other sequences.
+Parses and sends the [key sequence](key-sequences.md); text-first mode defaults to `false`. Returns after sending; malformed syntax raises a Lua error. Both platforms support ordinary keyboard/text input. Mac skips unsupported keys and enforces its queue/text limits. It waits on its main-thread input queue, which may also contain other sequences.
 
 ```lua
 ms.keys("Hello", true)
@@ -92,7 +92,7 @@ ms.keys("Hello", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-Parses in key mode and presses keys/modifiers without releasing. Repeats are not repeated in this phase; Windows fires wheel actions once, Mac skips mouse and wheel actions. Invalid syntax raises a Lua error. Pair with `keys_up` to release. Mac posts tagged events directly from the script worker thread, bypassing the input queue; sleep steps still wait. No return value.
+Parses in key mode and presses keys/modifiers without releasing. Repeats are not repeated in this phase; wheel actions fire once. Invalid syntax raises a Lua error. Pair with `keys_up` to release. Mac posts tagged events directly from the script worker thread, bypassing the input queue; sleep steps still wait. No return value.
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-Releases the parsed sequence in reverse action order, with modifiers released last. Sleep steps still wait. Syntax errors raise a Lua error. Mac posts directly from the script worker thread and skips mouse and wheel actions. No return value.
+Releases the parsed sequence in reverse action order, with modifiers released last. Sleep steps still wait. Syntax errors raise a Lua error. Mac posts directly from the script worker thread. No return value.
 
 ```lua
 ms.keys_down("{SHIFT}")

@@ -105,11 +105,12 @@ impl Canvas for DeferredCanvas {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::{cell::RefCell, rc::Rc};
 
-    struct Probe(Rc<RefCell<Vec<&'static str>>>);
+    #[derive(Default)]
+    pub(crate) struct Probe(Rc<RefCell<Vec<&'static str>>>);
     impl Canvas for Probe {
         fn set_color(&mut self, _: &str) {
             self.0.borrow_mut().push("color");

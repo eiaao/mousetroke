@@ -82,7 +82,7 @@ ms.show_toast("Done", 1500)
 
 `ms.keys(sequence: string, text_by_default?: boolean) -> nil`
 
-Analisa e envia a [sequência de teclas](key-sequences.md); o modo texto-primeiro tem padrão `false`. Retorna após o envio; sintaxe malformada gera um erro Lua. As duas plataformas suportam entrada comum de teclado/texto. O Mac ignora teclas sem suporte, ações de mouse e roda, e impõe seus limites de fila/texto. Ela espera na sua fila de entrada da thread principal, que também pode conter outras sequências.
+Analisa e envia a [sequência de teclas](key-sequences.md); o modo texto-primeiro tem padrão `false`. Retorna após o envio; sintaxe malformada gera um erro Lua. As duas plataformas suportam entrada comum de teclado/texto. O Mac ignora teclas sem suporte e impõe seus limites de fila/texto. Ela espera na sua fila de entrada da thread principal, que também pode conter outras sequências.
 
 ```lua
 ms.keys("Hello", true)
@@ -92,7 +92,7 @@ ms.keys("Hello", true)
 
 `ms.keys_down(sequence: string) -> nil`
 
-Analisa em modo de teclas e pressiona teclas/modificadores sem soltar. As repetições não se repetem nesta fase; no Windows, as ações de roda disparam uma vez; o Mac ignora as ações de mouse e roda. Sintaxe inválida gera um erro Lua. Combine com `keys_up` para soltar. Sem valor de retorno.
+Analisa em modo de teclas e pressiona teclas/modificadores sem soltar. As repetições não se repetem nesta fase; as ações de roda disparam uma vez. Sintaxe inválida gera um erro Lua. Combine com `keys_up` para soltar. Sem valor de retorno.
 
 ```lua
 ms.keys_down("^a")
@@ -104,7 +104,7 @@ ms.keys_up("^a")
 
 `ms.keys_up(sequence: string) -> nil`
 
-Solta a sequência analisada na ordem inversa das ações, com os modificadores soltos por último. As etapas de sleep ainda esperam. Erros de sintaxe geram um erro Lua. O Mac ignora as ações de mouse e roda. Sem valor de retorno.
+Solta a sequência analisada na ordem inversa das ações, com os modificadores soltos por último. As etapas de sleep ainda esperam. Erros de sintaxe geram um erro Lua. Sem valor de retorno.
 
 ```lua
 ms.keys_down("{SHIFT}")

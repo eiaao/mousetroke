@@ -41,7 +41,7 @@ Trail and label fade together through an explicit 200 ms opacity animation; the 
 | `%` Alt | Option ⌥ | `0x3a` | `MaskAlternate` |
 | `#` Win | Command ⌘ | `0x37` | `MaskCommand` |
 
-Chords release modifiers in reverse order, with matching flags. A whole chord is allocated before posting. Repeats are lazy, `{SLEEP ms}` uses a deadline, and each timer tick runs at most 32 executor steps. Parser `Text` items use `CGEventKeyboardSetUnicodeString`, one complete Unicode scalar (including surrogate pairs) per event pair. The existing `parse(..., false)` grammar produces US-layout presses for literal characters and rejects non-ASCII literals; the shared grammar is unchanged. Mouse items and unmapped keys are skipped with one content-free log per sequence. Non-`down_up` modes are skipped. The captured window is activated first, yielding at least 30 ms before sending keys; screen-edge gestures skip this and send to the frontmost application. Key sequences are serialized with the other action requests.
+Chords release modifiers in reverse order, with matching flags. A whole chord is allocated before posting. Repeats are lazy, `{SLEEP ms}` uses a deadline, and each timer tick runs at most 32 executor steps. Parser `Text` items use `CGEventKeyboardSetUnicodeString`, one complete Unicode scalar (including surrogate pairs) per event pair. The existing `parse(..., false)` grammar produces US-layout presses for literal characters and rejects non-ASCII literals; the shared grammar is unchanged. Mouse items click at the current pointer position with an explicit click count, so repeated clicks register as double-clicks; 120 wheel units are 3 lines. Unmapped keys are skipped with one content-free log per sequence. Non-`down_up` modes are skipped. The captured window is activated first, yielding at least 30 ms before sending keys; screen-edge gestures skip this and send to the frontmost application. Key sequences are serialized with the other action requests.
 
 ## Targeting, fullscreen pause and actions
 
@@ -53,7 +53,7 @@ The frontmost app's first layer-0 window is compared with each full screen frame
 
 | Action | macOS support / limits |
 | --- | --- |
-| KeySequence | Supported: Command/Option/Control/Shift, tagged events, timer-based sleep/repeat; only `down_up`, mapped keyboard keys and supported shared grammar |
+| KeySequence | Supported: Command/Option/Control/Shift, tagged events, timer-based sleep/repeat; only `down_up`, mapped keyboard keys, mouse buttons, wheel and supported shared grammar |
 | WindowOp Minimize | AXMinimized = true on the captured window |
 | WindowOp ToggleMaximize | AXZoomButton + AXPress; minimized windows or absent buttons log and skip |
 | WindowOp Close | AXCloseButton + AXPress on the captured window; normal unsaved-document prompts still apply |
@@ -125,7 +125,7 @@ Each gesture starts a fresh VM on a worker, after obtaining the captured target'
 | `ms.log`, `ms.sleep`, `ms.read_text` | Supported on the worker; explicit logs/errors may include script-provided text |
 | `ms.get_mouse_pos`, `ms.set_mouse_pos` | Quartz global points; posted moves carry the recursion-suppression tag |
 | `ms.get_screen(x, y)` | Full containing display bounds `{left, top, right, bottom}`, exclusive right/bottom; primary fallback outside all screens |
-| `ms.keys(sequence, text_by_default?)` | Shared parser, mapped keyboard chords/text, sleep/repeat; mouse/unmapped items skipped like M3a KeySequence |
+| `ms.keys(sequence, text_by_default?)` | Shared parser, mapped keyboard chords/text, mouse buttons/wheel, sleep/repeat; unmapped items skipped like M3a KeySequence |
 | `ms.open`, `ms.run`, `ms.cmd` | M3a NSWorkspace URL/app launch and `/bin/zsh -c`; run args use the existing quoted word parser |
 | `ms.is_paused`, `ms.set_paused`, `ms.show_toast` | Supported; state writes are dispatched to the main thread; toast uses the engine queue |
 | `ms.get_clipboard_text`, `ms.set_clipboard_text` | String pasteboard on the main thread; set replaces current contents |
@@ -136,7 +136,7 @@ Each gesture starts a fresh VM on a worker, after obtaining the captured target'
 | `ms.get_brightness`, `ms.set_brightness` | Built-in display only, through DisplayServices loaded at runtime; the position is ignored and external DDC is unsupported. nil on failure |
 | `ms.show_settings` | Opens the independent settings process using the current engine config |
 | `ms.is_keys_pressed` | Combined-session CG key state and modifier flags; all listed keys/modifiers must be down together; missing Accessibility permission returns false + one log |
-| `ms.keys_down`, `ms.keys_up` | Supported; posted directly from the script worker, mouse and wheel items skipped |
+| `ms.keys_down`, `ms.keys_up` | Supported; posted directly from the script worker; `ms.set_mouse_pos` sends drag events while a button is held this way |
 | `WG`, `User32`, `luanet`, `import` | Windows-only shims, absent on macOS |
 
 Window discovery/state calls require Accessibility; missing permission returns nil for queries and skips writes, with one permission log. CGWindowID-to-AX matching reuses PID/bounds, so identical overlapping bounds remain ambiguous. `min`, `max`, `normal`/`norm`/`restore` and `fullscreen` are accepted on Mac; other state names are ignored. `max` recognizes frames within 2 logical points of a work area. Content-sized zoom has no universal public AX state flag: repeated `max` may toggle it and restore cannot reliably undo it; use the built-in toggle for those apps. Numeric brightness failures now return nil in `ms.*` on both platforms; only Windows legacy brightness wrappers retain -1.
@@ -233,7 +233,7 @@ The picker places a transparent click-catching window on every display, uses a c
 
 Login launch uses **SMAppService.mainAppService on macOS 13+**, discovered only after a runtime version check; no 13+ class symbol is imported on Big Sur. Enabled state comes from the service status, including user approval/disabled states. Approval-needed registration shows a translated instruction and stays unchecked. Run the signed `.app`, rather than a standalone development binary, for this path. On **11–12**, a per-user `~/Library/LaunchAgents/io.github.eiaao.mousetroke.plist` contains the absolute executable path as one ProgramArguments entry, with RunAtLoad. `launchctl enable/bootstrap/disable` applies changes without stopping a running engine when login launch is disabled, and status checks the plist, loaded service and launchd disabled override. No administrator privileges are needed. Moving the app requires re-enabling login launch.
 
-macOS retains the native title bar/traffic lights and light/dark appearance. The backend platform value drives Command/Option/Control/Shift names, physical-key recording and ⌘F/⌘D/⌘Z/⌘⇧Z UI shortcuts; stored keys remain shared Windows-VK logical values. Finder, menu bar, login launch and application examples have ten-language variants. Unsupported imported action options get an explicit warning and repair button; unmapped or mouse keys in key sequences get a translated validation error; topmost cannot be selected, elevation is hidden, and Windows Lua shims are called out. Mac About supports shared update checks and release notes, one-click verified installation and a secondary manual download; Preferences controls daily checking. About also exposes the homepage, source/Star and feedback links.
+macOS retains the native title bar/traffic lights and light/dark appearance. The backend platform value drives Command/Option/Control/Shift names, physical-key recording and ⌘F/⌘D/⌘Z/⌘⇧Z UI shortcuts; stored keys remain shared Windows-VK logical values. Finder, menu bar, login launch and application examples have ten-language variants. Unsupported imported action options get an explicit warning and repair button. Key sequences support mouse buttons and wheel input. Keys without a macOS mapping, such as `{F24}`, trigger a localized validation error. Topmost cannot be selected, elevation is hidden, and Windows Lua shims are called out. Mac About supports shared update checks and release notes, one-click verified installation and a secondary manual download; Preferences controls daily checking. About also exposes the homepage, source/Star and feedback links.
 
 Fresh macOS defaults disable gestures in Parallels Desktop, VMware Fusion, Windows App, Screen Sharing, VirtualBox VM, Blender, Cinema 4D, Maya, Unity and Unreal Editor. Remote/VM apps need their mouse buttons passed through to another OS; 3D/game editors need right/middle drag for viewport navigation. These bundle-id entries also populate the existing recommended-disable picker and onboarding list; installation detection uses LaunchServices. Existing configurations remain intact.
 

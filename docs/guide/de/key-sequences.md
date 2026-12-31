@@ -56,17 +56,17 @@ Die Tabelle unten führt alle vom Parser akzeptierten Namen auf, einschließlich
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Windows-Taste; auf dem Mac Command |
 | `{F1}`, `{F2}`, `{F3}`, `{F4}`, `{F5}`, `{F6}`, `{F7}`, `{F8}`, `{F9}`, `{F10}`, `{F11}`, `{F12}`, `{F13}`, `{F14}`, `{F15}`, `{F16}`, `{F17}`, `{F18}`, `{F19}`, `{F20}`, `{F21}`, `{F22}`, `{F23}`, `{F24}` | Funktionstasten; der Mac unterstützt F1–F20 |
 | `{N0}`, `{N1}`, `{N2}`, `{N3}`, `{N4}`, `{N5}`, `{N6}`, `{N7}`, `{N8}`, `{N9}` | Ziffern 0–9 der Zehnertastatur |
-| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Mausklicks (nur Windows) |
-| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Rad: z. B. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} (nur Windows) |
+| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Mausklicks |
+| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Rad: z. B. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} |
 | `{SLEEP}` | Verzögerung: z. B. {SLEEP 100}, Millisekunden |
 
 ## Maustasten und Rad
 
-Windows unterstützt `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` und `{MOUSE_X2}` als Klicks. `{MOUSE_LEFT 2}` sendet zwei Klicks; der Zeiger wird dabei nicht verschoben.
+Beide Plattformen unterstützen `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` und `{MOUSE_X2}` als Klicks. `{MOUSE_LEFT 2}` sendet zwei Klicks; der Zeiger wird dabei nicht verschoben.
 
 `{MOUSE_WHEEL 120}` scrollt eine Raste nach oben; `-120` scrollt nach unten. `{MOUSE_HWHEEL 120}` scrollt nach rechts; `-120` nach links. Das Argument ist ein vorzeichenbehaftetes Rad-Delta, keine Wiederholungsanzahl. Das ist die Konvention der injizierten Eingabe; sie unterscheidet sich vom Vorzeichen der aufgezeichneten Rad-Schritte von Gesten.
 
-Der Mac parst diese Zeichen, überspringt Maus- und Rad-Aktionen aber bei der Ausführung der Eingabe. Sie lassen sich nicht verwenden, um Mac-Klicks oder Scrollen über `ms.keys` zu erzeugen.
+Wie weit eine Raste scrollt, bestimmt unter Windows die Radeinstellung des Systems; auf dem Mac sind es 3 Zeilen. `^({MOUSE_LEFT})` ist auf dem Mac ein Control-Klick und wirkt wie ein Rechtsklick; für einen Command-Klick verwenden Sie `#({MOUSE_LEFT})`.
 
 ## Text und Escaping
 
@@ -120,4 +120,4 @@ Der gemeinsame Parser hat keine Obergrenze für die Zeichenkettenlänge oder die
 
 Windows führt Folgen auf Worker-Threads aus und wartet für `{SLEEP ms}`. Der Mac sendet Eingaben in timergesteuerten Stapeln. Mac-Aktionszeichenketten über 16.384 Byte werden abgelehnt; für bereits geparste Lua-Eingaben gelten 16.384 Aktionen und 16.384 Byte pro Textaktion. Seine Warteschlange fasst bis zu 64 Einträge; überschüssige Eingaben werden verworfen und protokolliert.
 
-Auf dem Mac sind F1–F20, Ziffern der Zehnertastatur und zugeordnete Navigationstasten verfügbar. Insert/INS, PRTSC, BREAK, F21–F24, Medien-/Lautstärke-Zeichen und Maus-/Rad-Zeichen werden nicht unterstützt und übersprungen. Verwenden Sie **Medien und System** für Medien und Lautstärke. `ms.keys_down` und `ms.keys_up` funktionieren auf beiden Plattformen; siehe [Lua-API](lua-api.md).
+Auf dem Mac sind F1–F20, Ziffern der Zehnertastatur und zugeordnete Navigationstasten verfügbar. Insert/INS, PRTSC, BREAK, F21–F24 und Medien-/Lautstärke-Zeichen werden nicht unterstützt und übersprungen. Verwenden Sie **Medien und System** für Medien und Lautstärke. `ms.keys_down` und `ms.keys_up` funktionieren auf beiden Plattformen; siehe [Lua-API](lua-api.md).

@@ -29,7 +29,7 @@ Windows: obtenha o executável oficial na página de versões, verifique a soma 
 
 Experimente o atalho no teclado físico. As teclas vão para a janela que estava sob o cursor quando o gesto começou, então desenhe o gesto sobre a janela de destino. Nos gestos das bordas da tela, elas vão para o aplicativo em primeiro plano. Use a [sintaxe correta](key-sequences.md): `^` é Control, enquanto `#` é Command no Mac. Separe etapas dependentes com um breve `{SLEEP 100}` se o aplicativo precisar de tempo para abrir um menu ou diálogo.
 
-As sequências de teclas no Mac ignoram tokens de mouse/roda, tokens de teclas de mídia/volume, Insert, Print Screen, Break e F21–F24. Use **Mídia e sistema** para ações de mídia/volume. As opções sem suporte estão marcadas no editor; inspecione também o log.
+As sequências de teclas no Mac ignoram tokens de teclas de mídia/volume, Insert, Print Screen, Break e F21–F24. Use **Mídia e sistema** para ações de mídia/volume. As opções sem suporte estão marcadas no editor; inspecione também o log.
 
 Ctrl+Alt+Del é uma Sequência de Atenção Segura do Windows e não pode ser enviado como entrada sintética comum. Use Ctrl+Shift+Esc para o Gerenciador de Tarefas, a ação **Bloquear tela** para bloquear, ou `shutdown /l` para encerrar a sessão. Os detalhes estão na [sintaxe de envio de teclas](key-sequences.md#por-que-ctrlaltdel-não-pode-ser-enviado).
 

@@ -56,17 +56,17 @@ A tabela abaixo enumera os nomes aceitos pelo parser, incluindo apelidos e todos
 | `{LWIN}`, `{WIN}`, `{RWIN}` | Tecla Windows; Command no Mac |
 | `{F1}`, `{F2}`, `{F3}`, `{F4}`, `{F5}`, `{F6}`, `{F7}`, `{F8}`, `{F9}`, `{F10}`, `{F11}`, `{F12}`, `{F13}`, `{F14}`, `{F15}`, `{F16}`, `{F17}`, `{F18}`, `{F19}`, `{F20}`, `{F21}`, `{F22}`, `{F23}`, `{F24}` | Teclas de função; o Mac suporta F1–F20 |
 | `{N0}`, `{N1}`, `{N2}`, `{N3}`, `{N4}`, `{N5}`, `{N6}`, `{N7}`, `{N8}`, `{N9}` | Dígitos do teclado numérico 0–9 |
-| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Cliques do mouse (somente Windows) |
-| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Roda: ex. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} (somente Windows) |
+| `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}`, `{MOUSE_X2}` | Cliques do mouse |
+| `{MOUSE_WHEEL}`, `{MOUSE_HWHEEL}` | Roda: ex. {MOUSE_WHEEL 120}, {MOUSE_HWHEEL -120} |
 | `{SLEEP}` | Atraso: ex. {SLEEP 100}, em milissegundos |
 
 ## Botões do mouse e roda
 
-O Windows suporta `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` e `{MOUSE_X2}` como cliques. `{MOUSE_LEFT 2}` envia dois cliques; ele não reposiciona o cursor.
+As duas plataformas suportam `{MOUSE_LEFT}`, `{MOUSE_RIGHT}`, `{MOUSE_MIDDLE}`, `{MOUSE_X1}` e `{MOUSE_X2}` como cliques. `{MOUSE_LEFT 2}` envia dois cliques; ele não reposiciona o cursor.
 
 `{MOUSE_WHEEL 120}` rola um incremento para cima; `-120` rola para baixo. `{MOUSE_HWHEEL 120}` rola para a direita; `-120` rola para a esquerda. O argumento é um delta da roda com sinal, não uma contagem de repetições. Esta é a convenção de entrada injetada; ela difere do sinal usado pelas etapas de roda gravadas nos gestos.
 
-O Mac interpreta esses tokens, mas ignora ações de mouse e roda durante a execução da entrada. Elas não podem ser usadas para sintetizar cliques ou rolagens do Mac por `ms.keys`.
+No Windows, a configuração de roda do sistema define quanto um incremento rola; no Mac, são 3 linhas. `^({MOUSE_LEFT})` é um Control-clique no Mac e funciona como clique direito; para Command-clique, use `#({MOUSE_LEFT})`.
 
 ## Texto e escape
 
@@ -120,4 +120,4 @@ O parser compartilhado não tem limite geral de tamanho de string nem de contage
 
 O Windows executa as sequências em threads de trabalho e faz sleep para `{SLEEP ms}`. O Mac envia a entrada em lotes controlados por temporizador. Strings de ação do Mac maiores que 16.384 bytes são rejeitadas; para entrada Lua já analisada, os limites são 16.384 ações e 16.384 bytes por ação de texto. Sua fila de espera comporta até 64 entradas; o excesso de entrada é descartado e registrado no log.
 
-No Mac, F1–F20, os dígitos do teclado numérico e as teclas de navegação mapeadas estão disponíveis. Insert/INS, PRTSC, BREAK, F21–F24, tokens de mídia/volume e tokens de mouse/roda não têm suporte e são ignorados. Use **Mídia e sistema** para mídia e volume. `ms.keys_down` e `ms.keys_up` funcionam nas duas plataformas; veja a [API Lua](lua-api.md).
+No Mac, F1–F20, os dígitos do teclado numérico e as teclas de navegação mapeadas estão disponíveis. Insert/INS, PRTSC, BREAK, F21–F24 e tokens de mídia/volume não têm suporte e são ignorados. Use **Mídia e sistema** para mídia e volume. `ms.keys_down` e `ms.keys_up` funcionam nas duas plataformas; veja a [API Lua](lua-api.md).
