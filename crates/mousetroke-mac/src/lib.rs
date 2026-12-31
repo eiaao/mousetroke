@@ -54,9 +54,15 @@ pub mod log;
 #[cfg(target_os = "macos")]
 mod menu;
 #[cfg(target_os = "macos")]
+mod ocr;
+#[cfg(target_os = "macos")]
+pub use ocr::supported as recognizes_text;
+#[cfg(target_os = "macos")]
 mod overlay;
 #[cfg(target_os = "macos")]
 mod panel;
+#[cfg(target_os = "macos")]
+pub(crate) mod permission_helper;
 #[cfg(target_os = "macos")]
 pub mod permissions;
 #[cfg(target_os = "macos")]

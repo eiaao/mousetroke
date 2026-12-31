@@ -146,6 +146,7 @@ fn apply_settings(config: &Config, selftest: bool) {
     if !selftest {
         crate::hot_corners::check(config);
         crate::labs::configure(config);
+        crate::ocr::prepare(config);
     }
 }
 
@@ -221,6 +222,10 @@ impl Runtime {
                 self.permission_probe = None;
             }
         }
+        if crate::control::take(crate::control::Request::ScreenRecording) {
+            crate::log!("引擎处理录屏权限请求: pid={}", std::process::id());
+            permissions::request_screen_recording();
+        }
         if let Some(rect) = crate::control::take_canvas() {
             with_engine(|engine| engine.set_settings_canvas(rect));
         }
@@ -234,6 +239,7 @@ impl Runtime {
         if DISPLAY_CHANGED.swap(false, Ordering::Relaxed) {
             host::refresh_screen(mtm);
             with_engine(Engine::on_display_change);
+            crate::ocr::interrupt();
         }
         host::drain_replays();
         host::refresh_target();
@@ -256,8 +262,13 @@ impl Runtime {
                     Err(error) => crate::log!("启动权限探针失败: {error}"),
                 }
             }
+            let screens = host::screen_rects();
             if host::refresh_screen(mtm) {
                 with_engine(Engine::on_display_change);
+                // 焦点换到另一块屏也会走到这里，那时识别文字的面板要留着
+                if host::screen_rects() != screens {
+                    crate::ocr::interrupt();
+                }
             }
             if let Some(Some(reload)) = with_engine(Engine::poll_config) {
                 match reload {
@@ -557,6 +568,8 @@ fn run_main(mtm: MainThreadMarker, config_path: Option<std::path::PathBuf>, upda
     app.run();
     timer.invalidate();
     TIMER.with(|slot| slot.borrow_mut().take());
+    crate::ocr::dismiss();
+    crate::permission_helper::close();
     crate::actions::shutdown();
     crate::lua::shutdown();
     events::remove();

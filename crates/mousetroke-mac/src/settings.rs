@@ -15,6 +15,10 @@ pub fn open_updated() {
 pub fn open_setup() {
     spawn(Some("--setup"));
 }
+/// 打开设置窗口并直接跳到偏好设置里的“系统权限”区域。
+pub fn open_permissions() {
+    spawn(Some("--permissions"));
+}
 fn spawn(mode: Option<&'static str>) {
     std::thread::spawn(move || {
         if launch(mode).and_then(|mut child| child.wait()).is_err() {

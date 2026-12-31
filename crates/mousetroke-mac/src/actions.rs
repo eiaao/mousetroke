@@ -38,6 +38,8 @@ struct Request {
     vars: Vars,
     pos: (i32, i32),
     window: Option<Window>,
+    /// 只有识别文字才有，放进队列时填。
+    seen: Option<crate::ocr::Job>,
     /// “按住左键 + 键”：执行前要先补发 `State::held` 里的抬起（#181）。
     release: bool,
     /// 从桌面起笔的手势才有。
@@ -93,6 +95,8 @@ struct State {
     dry_run: bool,
     /// 还没补发的左键抬起：读选中文字、复制超时也不能让目标程序一直以为左键按着。
     held: Option<Held>,
+    /// 等着写剪贴板的，见 [`with_clipboard`]。
+    writes: VecDeque<Box<dyn FnOnce()>>,
 }
 #[derive(Clone, Copy)]
 struct Held {
@@ -123,6 +127,7 @@ pub fn enqueue(action: Action, target: Option<Target>, vars: Vars, pos: (i32, i3
         vars,
         pos,
         window,
+        seen: None,
         release: false,
     });
 }
@@ -137,7 +142,7 @@ pub fn enqueue_after_release(action: Action, target: Option<Target>, vars: Vars,
         crate::host::queue_release(earlier.button);
     }
     let window = target.as_ref().and_then(crate::targeting::window);
-    enqueue_request(Request { action, ticket: ticket(target.as_ref(), &vars), target, vars, pos, window, release: !after_action });
+    enqueue_request(Request { action, ticket: ticket(target.as_ref(), &vars), target, vars, pos, window, seen: None, release: !after_action });
 }
 
 fn release_held() {
@@ -145,15 +150,24 @@ fn release_held() {
         crate::host::post_release(held.button);
     }
 }
-fn enqueue_request(request: Request) {
+fn enqueue_request(mut request: Request) {
     STATE.with(|s| {
         let mut state = s.borrow_mut();
         if state.queue.len() < 64 {
+            if matches!(&request.action, Action::Preset { id, .. } if id == "capture.ocr") {
+                request.seen = Some(crate::ocr::accept());
+            }
             state.queue.push_back(request);
         } else {
             crate::log!("动作队列已满，跳过动作");
         }
     });
+}
+/// 等别的动作用完剪贴板（取选中的文字、粘贴后恢复）再执行 `write`：抢在中间写，
+/// 写进去的会被当成选中的文字，或者被恢复的旧内容盖掉。
+pub(crate) fn with_clipboard(write: impl FnOnce() + 'static) {
+    STATE.with(|s| s.borrow_mut().writes.push_back(Box::new(write)));
+    crate::app::wake();
 }
 struct BusyGuard;
 impl Drop for BusyGuard {
@@ -165,7 +179,7 @@ impl Drop for BusyGuard {
 pub fn busy() -> bool {
     STATE.with(|s| {
         let s = s.borrow();
-        !s.queue.is_empty() || s.pending.is_some()
+        !s.queue.is_empty() || s.pending.is_some() || !s.writes.is_empty()
     })
 }
 
@@ -190,6 +204,12 @@ pub fn tick() {
     if crate::input::busy() {
         return;
     }
+    if !crate::input::preset_text::uses_clipboard() {
+        if let Some(write) = STATE.with(|s| s.borrow_mut().writes.pop_front()) {
+            write();
+            return;
+        }
+    }
     let (request, dry_run) = STATE.with(|s| {
         let mut s = s.borrow_mut();
         (s.queue.pop_front(), s.dry_run)
@@ -205,17 +225,35 @@ pub fn tick() {
         crate::log!("桌面上跳过窗口操作、退出与结束程序");
         return;
     }
+    // 排队时切了桌面、又圈了一次：已经说过了，不用再执行
+    if request.seen.as_ref().is_some_and(crate::ocr::Job::cancelled) {
+        return;
+    }
     // 嵌在菜单里的「显示手势列表」「在当前程序中禁用手势」：选中后交给引擎（直接触发的引擎已处理）
     if mousetroke_engine::is_engine_action(&request.action) {
         crate::app::with_engine(|engine| engine.run_engine_action(&request.action, request.target, request.vars, request.pos));
         return;
     }
-    let Some(action) = mousetroke_engine::prepare_action(request.action, mousetroke_core::caps::Platform::Macos, mousetroke_core::i18n::lang()) else { return };
+    if let Action::Preset { id, .. } = &request.action {
+        if let Some(reason) = mousetroke_core::presets::actions::unavailable_on_this_mac(id, crate::ocr::supported()) {
+            crate::ocr::toast(t(reason).into(), 3200);
+            if let Some(job) = &request.seen {
+                job.told();
+            }
+            return;
+        }
+    }
+    let Some(action) = mousetroke_engine::prepare_action(request.action.clone(), mousetroke_core::caps::Platform::Macos, mousetroke_core::i18n::lang()) else {
+        if let Some(job) = &request.seen {
+            job.told();
+        }
+        return;
+    };
     let action = match action {
         PreparedAction::Advanced(action) => action,
         PreparedAction::Native(action) => {
             if dry_run { crate::log!("自测原生动作 dry_run：{}", action.id()); }
-            else { dispatch_native(action, request.target, request.window, request.pos); }
+            else { dispatch_native(action, request); }
             return;
         }
     };
@@ -271,8 +309,23 @@ pub fn tick() {
         dispatch(request);
     }
 }
-fn dispatch_native(action: NativeAction, target: Option<Target>, window: Option<Window>, pos: (i32, i32)) {
+/// 手势轨迹的外框（全局逻辑点），没有时为 `None`。
+fn gesture_rect(vars: &Vars) -> Option<mousetroke_core::snip::Rect> {
+    let num = |k: &str| vars.get(k).and_then(|v| v.parse::<i32>().ok());
+    Some(mousetroke_core::snip::Rect::from_points((num("MS_GESTURE_LEFT")?, num("MS_GESTURE_TOP")?), (num("MS_GESTURE_RIGHT")?, num("MS_GESTURE_BOTTOM")?)))
+}
+fn dispatch_native(action: NativeAction, request: Request) {
+    let Request { target, window, pos, vars, seen, .. } = request;
     let id = action.id();
+    // 识别文字在自己的线程里做：不能让后面的手势等它
+    if let NativeAction::Ocr { selection, panel, .. } = action {
+        let job = seen.expect("set when queued");
+        if let Err(error) = crate::ocr::start(selection, panel, gesture_rect(&vars), job.clone()) {
+            mousetroke_engine::report_action_failure(id, &error);
+            job.told();
+        }
+        return;
+    }
     let monitors = if matches!(action, NativeAction::Layout(_)) {
         let result = MainThreadMarker::new().ok_or_else(|| "Screen snapshot requires the main thread".into())
             .and_then(crate::preset_actions::monitors);
@@ -343,7 +396,7 @@ fn poll(pending: Pending) {
             count,
             deadline,
         } => {
-            let pasteboard = NSPasteboard::generalPasteboard();
+            let pasteboard = pasteboard();
             let changed = pasteboard.changeCount() != count;
             if changed || Instant::now() >= deadline {
                 let text = if changed {
@@ -370,14 +423,31 @@ fn poll(pending: Pending) {
         }
     }
 }
+#[cfg(not(test))]
+fn pasteboard() -> Retained<NSPasteboard> {
+    NSPasteboard::generalPasteboard()
+}
+/// 测试用自己的剪贴板，不碰系统的。
+#[cfg(test)]
+fn pasteboard() -> Retained<NSPasteboard> {
+    thread_local! { static BOARD: Retained<NSPasteboard> = NSPasteboard::pasteboardWithUniqueName(); }
+    BOARD.with(Clone::clone)
+}
 fn clipboard_text() -> String {
     // 安全：系统提供的字符串 pasteboard 类型常量有效；AppKit 仅在主线程调用。
-    unsafe { NSPasteboard::generalPasteboard().stringForType(NSPasteboardTypeString) }
+    unsafe { pasteboard().stringForType(NSPasteboardTypeString) }
         .map(|s| s.to_string())
         .unwrap_or_default()
 }
+/// 把剪贴板换成这段文字；只在 [`with_clipboard`] 里调用。
+pub(crate) fn set_clipboard(text: &str) -> Result<(), String> {
+    let board = pasteboard();
+    board.clearContents();
+    // 安全：系统提供的字符串 pasteboard 类型常量有效；AppKit 仅在主线程调用。
+    if unsafe { board.setString_forType(&NSString::from_str(text), NSPasteboardTypeString) } { Ok(()) } else { Err("Write clipboard text failed".into()) }
+}
 fn start_copy(request: Request) {
-    let pasteboard = NSPasteboard::generalPasteboard();
+    let pasteboard = pasteboard();
     let count = pasteboard.changeCount();
     let mut saved = Vec::new();
     let mut complete = true;
@@ -427,7 +497,7 @@ fn empty_selection(mut request: Request) {
     dispatch(request);
 }
 fn backup_step(mut backup: Box<Backup>) {
-    let pasteboard = NSPasteboard::generalPasteboard();
+    let pasteboard = pasteboard();
     if pasteboard.changeCount() != backup.count || Instant::now() >= backup.deadline {
         empty_selection(backup.request);
         return;
@@ -460,7 +530,7 @@ pub fn shutdown() {
     if let Some(Pending::Clipboard { saved, count, .. }) =
         STATE.with(|s| s.borrow_mut().pending.take())
     {
-        let pasteboard = NSPasteboard::generalPasteboard();
+        let pasteboard = pasteboard();
         if pasteboard.changeCount() != count {
             restore(&pasteboard, &saved);
         }
@@ -768,7 +838,7 @@ mod tests {
         for (is_desktop, sent) in [(true, false), (false, true)] {
             let target = Target { wid: 1, pid: 1, exe: None, is_desktop, class: String::new(), keep_focus: false };
             let action = Action::Preset { id: "app.quit".into(), params: Default::default() };
-            enqueue_request(Request { action, target: Some(target), vars: Vars::new(), pos: (0, 0), window: None, release: false, ticket: None });
+            enqueue_request(Request { action, target: Some(target), vars: Vars::new(), pos: (0, 0), window: None, seen: None, release: false, ticket: None });
             tick();
             assert_eq!(crate::input::busy(), sent);
         }
@@ -786,7 +856,7 @@ mod tests {
         let vars = Vars::from([("MS_MOUSE_X".into(), "10".into()), ("MS_MOUSE_Y".into(), "20".into())]);
         let target = Target { wid: 1, pid: FINDER, exe: None, is_desktop: true, class: String::new(), keep_focus };
         let action = Action::KeySequence { keys: keys.into(), mode: Default::default(), secured: false };
-        dispatch(Request { action, ticket: ticket(Some(&target), &vars), target: Some(target), vars, pos: (0, 0), window: None, release: false });
+        dispatch(Request { action, ticket: ticket(Some(&target), &vars), target: Some(target), vars, pos: (0, 0), window: None, seen: None, release: false });
         // 这一拍激活访达
         crate::input::tick();
     }
@@ -985,5 +1055,71 @@ mod tests {
             });
         }
         assert_eq!(PROCESSES.load(Ordering::Relaxed), 0);
+    }
+
+    /// 「搜索选中的文字」正等 ⌘C 的结果，这时识别好了要写剪贴板。
+    #[test]
+    fn recognized_text_never_passes_for_the_selection() {
+        let out = std::env::temp_dir().join(format!("mousetroke-selection-{}", std::process::id()));
+        let board = pasteboard();
+        set_clipboard("原来的内容").unwrap();
+        STATE.with(|s| {
+            s.borrow_mut().pending = Some(Pending::Clipboard {
+                request: Box::new(Request {
+                    // 代替打开搜索网址：把要搜的词写进文件
+                    action: Action::Shell { script: format!("printf '[%s]' '%MS_SELECTED_TEXT%' > '{}'", out.display()) },
+                    target: None,
+                    vars: Vars::new(),
+                    pos: (0, 0),
+                    window: None,
+                    seen: None,
+                    ticket: None,
+                    release: false,
+                }),
+                saved: vec![],
+                count: board.changeCount(),
+                deadline: Instant::now() + Duration::from_millis(50),
+            })
+        });
+        with_clipboard(|| set_clipboard("识别出的文字").unwrap());
+        let started = Instant::now();
+        while (busy() || !std::fs::read_to_string(&out).is_ok_and(|s| s.ends_with(']'))) && started.elapsed() < Duration::from_secs(5) {
+            tick();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let searched = std::fs::read_to_string(&out).unwrap();
+        std::fs::remove_file(&out).unwrap();
+        assert_eq!((searched.as_str(), clipboard_text().as_str()), ("[]", "识别出的文字"));
+    }
+
+    #[test]
+    fn desktop_recognition_keeps_both_the_ticket_and_the_cancellable_job() {
+        let target = Target { wid: 1, pid: FINDER, exe: None, is_desktop: true, class: String::new(), keep_focus: false };
+        let vars = Vars::from([("MS_MOUSE_X".into(), "10".into()), ("MS_MOUSE_Y".into(), "20".into())]);
+        enqueue(Action::Preset { id: "capture.ocr".into(), params: Default::default() }, Some(target), vars, (0, 0));
+        let request = STATE.with(|s| s.borrow_mut().queue.pop_front().unwrap());
+        assert_eq!(request.ticket.unwrap().finder, FINDER);
+        let job = request.seen.unwrap();
+        assert!(!job.cancelled());
+        crate::ocr::interrupt();
+        assert!(job.cancelled());
+    }
+
+    #[test]
+    fn a_recognition_dropped_while_queued_says_nothing_more() {
+        use crate::ocr::tests::{said, OLD_SYSTEM};
+        let circle = || {
+            let action = Action::Preset { id: "capture.ocr".into(), params: Default::default() };
+            enqueue(action, None, Vars::new(), (0, 0));
+        };
+        OLD_SYSTEM.set(true);
+        circle();
+        crate::ocr::interrupt();
+        tick();
+        assert_eq!(said(), [t(keys::OCR_INTERRUPTED)], "不能再说系统太旧");
+        circle();
+        tick();
+        crate::ocr::interrupt();
+        assert_eq!(said(), [t(keys::PRESET_STATUS_NEEDS_MACOS_14)]);
     }
 }

@@ -15,6 +15,7 @@ pub(crate) enum Request {
     InputMonitoring = 2,
     Restart = 4,
     Quit = 8,
+    ScreenRecording = 16,
 }
 
 impl Request {
@@ -26,14 +27,18 @@ impl Request {
             }
             Self::Restart => ns_string!("io.github.eiaao.mousetroke.request.restart"),
             Self::Quit => ns_string!("io.github.eiaao.mousetroke.request.quit"),
+            Self::ScreenRecording => {
+                ns_string!("io.github.eiaao.mousetroke.request.screen-recording")
+            }
         }
     }
 }
-const REQUESTS: [Request; 4] = [
+const REQUESTS: [Request; 5] = [
     Request::Accessibility,
     Request::InputMonitoring,
     Request::Restart,
     Request::Quit,
+    Request::ScreenRecording,
 ];
 thread_local! {
     static PENDING: Cell<u8> = const { Cell::new(0) };

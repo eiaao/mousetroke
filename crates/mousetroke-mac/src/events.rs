@@ -318,7 +318,9 @@ unsafe extern "C-unwind" fn callback(
         if kind == Kind::KeyUp && pause.is_some() && HOTKEY_HELD.with(|held| held.replace(false)) {
             return ptr::null_mut();
         }
+        // 框选要用的键（如 ⌘A）先归框选
         if kind == Kind::KeyDown
+            && !crate::ocr::selecting()
             && pause.is_some_and(|(_, mods)| HOTKEY_HELD.with(Cell::get) || pause_chord(flags, mods))
         {
             if !HOTKEY_HELD.with(|held| held.replace(true)) {
@@ -369,6 +371,7 @@ unsafe extern "C-unwind" fn callback(
             0
         };
         let input = map_event(kind, button, key, flags, pos.x as i32, pos.y as i32, wheel);
+        let input = for_engine(input, crate::ocr::selecting());
         if input.and_then(|input| crate::app::with_engine(|engine| engine.handle(input))) == Some(Verdict::Swallow) {
             ptr::null_mut()
         } else {
@@ -393,13 +396,18 @@ pub(crate) fn tap_result(event: &CGEvent) -> bool {
     !unsafe { callback(ptr::null_mut(), CGEvent::r#type(Some(event)), NonNull::from(event), ptr::null_mut()) }.is_null()
 }
 
+/// 框选识别范围时，鼠标和键盘只给框选界面；抬起照常交给引擎：框选前吞掉的按下，抬起也要吞。
+fn for_engine(input: Option<InputEvent>, selecting: bool) -> Option<InputEvent> {
+    input.filter(|input| !selecting || matches!(input, InputEvent::MouseUp { .. } | InputEvent::KeyUp(_)))
+}
+
 /// 撞到物理边界后可能不再有移动事件；补一次驻留检查，不投递系统事件或重复执行动作。
 pub fn settle_edges(now: Instant) {
     EDGE_SETTLE.with(|slot| {
         let Some((x, y, since)) = slot.get() else { return };
         if now.saturating_duration_since(since) >= Duration::from_millis(40) {
             slot.set(None);
-            if active() && !FAULTED.with(Cell::get) && crate::host::cursor_pos()
+            if active() && !crate::ocr::selecting() && !FAULTED.with(Cell::get) && crate::host::cursor_pos()
                 .is_some_and(|p| (p.x as i32, p.y as i32) == (x, y)) {
                 crate::app::with_engine(|engine| engine.settle_edges(x, y));
             }
@@ -614,5 +622,20 @@ pub(crate) mod tests {
         assert!(!pause_chord(chord & !CONTROL, chord));
         assert_eq!(hotkey("+{F5}").map(|(_, m)| m), Some(SHIFT));
         assert_eq!(hotkey(""), None);
+    }
+    #[test]
+    fn while_selecting_only_releases_reach_the_gesture_engine() {
+        use mousetroke_core::schema::MouseButton::Right;
+        for (input, passes) in [
+            (InputEvent::MouseDown { btn: Right, x: 0, y: 0 }, false),
+            (InputEvent::MouseMove { x: 0, y: 0 }, false),
+            (InputEvent::Wheel(1), false),
+            (InputEvent::KeyDown(0x1B), false),
+            (InputEvent::MouseUp { btn: Right, x: 0, y: 0 }, true),
+            (InputEvent::KeyUp(0x1B), true),
+        ] {
+            assert_eq!(for_engine(Some(input), true).is_some(), passes, "{input:?}");
+            assert!(for_engine(Some(input), false).is_some(), "框选结束后照常识别");
+        }
     }
 }

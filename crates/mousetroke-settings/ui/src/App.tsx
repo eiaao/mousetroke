@@ -135,11 +135,11 @@ function Main({ init }: { init: InitState }) {
   const [updateDialog, setUpdateDialog] = useState(false);
   const updateDialogRef = useRef(updateDialog);
   updateDialogRef.current = updateDialog;
-  useEffect(() => {
-    if (!updateDialog) return;
-    // 对话框关闭、界面恢复后，把焦点放回版本这一行
-    return () => document.querySelector<HTMLElement>(".update-check")?.focus();
-  }, [updateDialog]);
+  // 导航请求单调序号：慢速异步回复（如 show-settings 的权限探测）不能盖过后发的新操作。
+  const navGen = useRef(0);
+  // 更新锁定期间收到的权限直达请求先暂存，解除锁定后再消费。
+  const pendingPermissions = useRef(false);
+  const wasUpdating = useRef(false);
   // 没有可撤销／重做的内容时不记，否则会留到下一次修改时把页面拉回去
   const undo = useCallback(() => {
     if (store.canUndo) follow.current = here.current;
@@ -158,12 +158,14 @@ function Main({ init }: { init: InitState }) {
   // 启动时读一次本地记录的新版本提示
   useEffect(() => { refreshUpdateHint(); }, []);
   const globalIdx = Math.max(0, config.scopes.findIndex((s) => s.kind === "global"));
-  const [view, setView] = useState<View>(init.about ? { kind: "about" } : { kind: "scope", index: globalIdx });
+  const [view, setView] = useState<View>(init.about ? { kind: "about" } : init.openPermissions ? { kind: "prefs" } : { kind: "scope", index: globalIdx });
+  const [permissionsFocus, setPermissionsFocus] = useState(() => (init.openPermissions ? 1 : 0));
   // 再次打开设置（如托盘「关于」）时由后端推送，不再轮询
   useEffect(() => {
     const off = listen("show-about", () => {
+      navGen.current += 1;
       api.takeAboutRequest().catch(() => {});
-      setView({ kind: "about" });
+      if (!updateDialogRef.current) setView({ kind: "about" });
     });
     return () => void off.then((f) => f());
   }, []);
@@ -214,17 +216,47 @@ function Main({ init }: { init: InitState }) {
   const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false);
   const [loadError, setLoadError] = useState(init.loadError);
   const [recovering, setRecovering] = useState(false);
-  const [setup, setSetup] = useState(() => isMac() && (!!init.setup || !!init.permissions && !permissionsReady(init.permissions)));
-  const [guide, setGuide] = useState(() => guideUnseen() || (isMac() && (!!init.setup || !!init.permissions && !permissionsReady(init.permissions))));
+  const [setup, setSetup] = useState(() => !init.openPermissions && isMac() && (!!init.setup || !!init.permissions && !permissionsReady(init.permissions)));
+  const [guide, setGuide] = useState(() => !init.openPermissions && (guideUnseen() || (isMac() && (!!init.setup || !!init.permissions && !permissionsReady(init.permissions)))));
   const [guideRequest, setGuideRequest] = useState(0);
   const guideOpen = useRef(guide);
   guideOpen.current = guide;
+  const openPermissions = useCallback(() => {
+    if (updateDialogRef.current) {
+      pendingPermissions.current = true;
+      return;
+    }
+    pendingPermissions.current = false;
+    setView({ kind: "prefs" });
+    setPermissionsFocus((n) => n + 1);
+    if (guideOpen.current) {
+      guideOpen.current = false;
+      setGuide(false);
+      setSetup(false);
+    }
+  }, []);
+  useEffect(() => {
+    if (updateDialog) {
+      wasUpdating.current = true;
+      return;
+    }
+    if (!wasUpdating.current) return;
+    wasUpdating.current = false;
+    if (pendingPermissions.current) {
+      pendingPermissions.current = false;
+      navGen.current += 1;
+      openPermissions();
+      return;
+    }
+    // 对话框关闭、界面恢复后，把焦点放回版本这一行
+    document.querySelector<HTMLElement>(".update-check")?.focus();
+  }, [updateDialog, openPermissions]);
   useEffect(() => {
     if (!isMac()) return;
     // 先订阅再消费暂存请求，覆盖 init_state 返回到 React 订阅之间的启动竞态。
     let disposed = false;
     const openSetup = () => {
-      if (disposed) return;
+      if (disposed || updateDialogRef.current) return;
       guideOpen.current = true;
       setSetup(true);
       setGuide(true);
@@ -232,18 +264,49 @@ function Main({ init }: { init: InitState }) {
     };
     const consumeSetup = () => {
       if (disposed) return;
-      api.takeSetupRequest().then((requested) => { if (requested) openSetup(); }).catch(() => {});
+      const gen = ++navGen.current;
+      api.takeSetupRequest().then((requested) => {
+        if (disposed || gen !== navGen.current || !requested) return;
+        openSetup();
+      }).catch(() => {});
+    };
+    const consumePermissions = () => {
+      if (disposed) return;
+      const gen = ++navGen.current;
+      api.takePermissionsRequest().then((requested) => {
+        if (disposed || gen !== navGen.current || !requested) return;
+        openPermissions();
+      }).catch(() => {});
     };
     const off = listen("show-setup", consumeSetup);
+    const offPermissions = listen("show-permissions", consumePermissions);
     const offSettings = listen("show-settings", () => {
       if (disposed) return;
+      const gen = ++navGen.current;
       api.getPermissions().then((status) => {
+        if (disposed || gen !== navGen.current || updateDialogRef.current) return;
         if (!guideOpen.current && !permissionsReady(status)) openSetup();
       }).catch(() => {});
     });
-    Promise.all([off, offSettings]).then(consumeSetup).catch(() => {});
-    return () => { disposed = true; void off.then((f) => f()); void offSettings.then((f) => f()); };
-  }, []);
+    Promise.all([off, offPermissions, offSettings]).then(() => {
+      if (disposed) return;
+      const initGen = navGen.current;
+      api.takeSetupRequest().then((requested) => {
+        if (disposed || navGen.current !== initGen || !requested) return;
+        openSetup();
+      }).catch(() => {});
+      api.takePermissionsRequest().then((requested) => {
+        if (disposed || navGen.current !== initGen || !requested) return;
+        openPermissions();
+      }).catch(() => {});
+    }).catch(() => {});
+    return () => {
+      disposed = true;
+      void off.then((f) => f());
+      void offPermissions.then((f) => f());
+      void offSettings.then((f) => f());
+    };
+  }, [openPermissions]);
 
   const notify = useCallback((text: string, action?: string, onAction?: () => void, extra?: ToastExtra) => setToast({ id: Date.now(), text, action, onAction, extra }), []);
   // 提示条上的"撤销"只撤销它报告的那次操作：记下出现时的版本，之后有任何修改（含 Ctrl+Z）就收起提示，
@@ -1066,6 +1129,9 @@ function Main({ init }: { init: InitState }) {
             onChange={(f, k) => edit((c) => ({ ...c, settings: f(c.settings) }), k && `settings-${k}`)}
             engine={engine}
             onAutostart={(on) => api.setAutostart(on).then(setEngine, (e) => notify(errText(e)))}
+            permissionPage={init.permissionPage}
+            initialPermissions={init.permissions}
+            permissionsFocus={permissionsFocus}
           />
         )}
         {view.kind === "stats" && (
@@ -1242,6 +1308,7 @@ function Main({ init }: { init: InitState }) {
           key={guideRequest}
           setup={setup}
           permissionPage={init.permissionPage}
+          appName={init.appName}
           initialPermissions={setup && guideRequest === 0 ? init.permissions : undefined}
           pauseHotkey={config.settings.pause_hotkey}
           onDisableApps={(apps) => {

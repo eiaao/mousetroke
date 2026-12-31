@@ -1,5 +1,5 @@
 import type { Action, ActionCatalog, ActionPreset, AdvancedAction } from "./types";
-import { currentPlatform, has } from "./platform";
+import { currentPlatform, has, isMac } from "./platform";
 import { isPresetAction } from "./types";
 import { currentLang, t, type MsgKey } from "./i18n";
 import { matchText } from "./pinyin";
@@ -264,8 +264,8 @@ export function visiblePresets(category: PickerCategory, query: string): ActionP
   if (q) return all.filter((p) => matchPreset(p, q));
   if (category === "common") return all.filter((p) => commonIds.has(p.id));
   if (category === "advanced") return [];
-  // “截图”按平台列出能用的；其他分类里不能用的灰显
-  if (category === "capture") return all.filter((p) => p.category === category && presetPlatformStatus(p) === "implemented");
+  // “截图”按平台列出能用的，旧版 macOS 上不能用的也列出来写明原因；其他分类里不能用的灰显
+  if (category === "capture") return all.filter((p) => p.category === category && (presetPlatformStatus(p) === "implemented" || presetStatusReason(p)?.startsWith("preset.status.needs_macos_14")));
   return all.filter((p) => p.category === category);
 }
 
@@ -370,12 +370,26 @@ export function categoryOfPreset(p: ActionPreset, common: boolean): PickerCatego
   return common ? "common" : p.category;
 }
 
+type Choice = { value: string; label_key: string };
+
+/**
+ * 单选参数在当前平台上的选项。识别引擎在 Mac 上只有自动和系统自带：
+ * 从 Windows 带来的微信、大模型保留原值，写明实际按自动识别。
+ */
+export function paramChoices(param: ActionPreset["params"][number], value: string): Choice[] {
+  if (param.kind.type !== "choice") return [];
+  const { choices } = param.kind;
+  if (!isMac() || !choices.some((c) => c.value === "ocr_auto")) return choices;
+  const kept = value === "ocr_wechat" || value === "ocr_llm";
+  return [
+    kept ? { value, label_key: `preset.choice.${value}_on_mac` } : { value: "ocr_auto", label_key: "preset.choice.ocr_auto_mac" },
+    { value: "ocr_system", label_key: "preset.choice.ocr_system_mac" },
+  ];
+}
+
 /** choice 参数的显示文案（选项文案，不是内部值）。 */
 export function presetParamDisplay(p: ActionPreset, name: string, value: string): string {
   const param = p.params.find((x) => x.name === name);
-  if (param?.kind.type === "choice") {
-    const choice = param.kind.choices.find((c) => c.value === value);
-    if (choice) return t(choice.label_key as MsgKey);
-  }
-  return value;
+  const choice = param && paramChoices(param, value).find((c) => c.value === value);
+  return choice ? t(choice.label_key as MsgKey) : value;
 }

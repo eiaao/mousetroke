@@ -1973,6 +1973,31 @@ select.lang-select {
   width: 280px;
 }
 
+.permissions-group {
+  transition: box-shadow 0.25s ease;
+}
+
+.permissions-group.highlight {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.permissions-help {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.perm-status-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  font-size: 12.5px;
+}
+
+.permission-pending {
+  color: var(--muted);
+}
+
 /* 同步：测试连接在左，上传/下载靠右成组；窄窗口时整组换行。 */
 .sync-actions {
   align-items: center;

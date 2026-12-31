@@ -243,10 +243,10 @@ test("permission page names, steps and illustration follow the macOS version", (
   };
   for (const [permissionPage, [name, find, turnOn]] of Object.entries(expected)) {
     const html = renderToStaticMarkup(createElement(Guide, { pauseHotkey: "", setup: true, permissionPage, initialPermissions: { accessibility: false, input_monitoring: false }, onDisableApps() {}, onClose() {} }));
-    for (const key of [name, "mac.setup.step_open", find, turnOn, "mac.setup.step_back", "mac.setup.art_label", "mac.setup.pending"]) assert.ok(html.includes(t(key).replace("&", "&amp;")), `${permissionPage}: ${key}`);
+    for (const key of [name, "mac.setup.step_open", find, turnOn, "mac.setup.step_back", "mac.setup.art_label", "mac.setup.pending"]) assert.ok(html.includes(t(key, { app: "Mousetroke" }).replace("&", "&amp;")), `${permissionPage}: ${key}`);
     // 新用户一开始看不到“打开了却没生效”的处理办法。
     assert.ok(!html.includes(t("mac.setup.stuck_title")));
-    assert.ok(!html.includes(t("mac.setup.waiting")));
+    assert.ok(!html.includes(t("mac.setup.waiting", { app: "Mousetroke" })));
     const art = renderToStaticMarkup(createElement(PermissionArt, { page: permissionPage, on: false }));
     assert.match(art, /Mousetroke/);
     assert.equal(/art-check/.test(art), permissionPage === "checkbox");
@@ -254,6 +254,11 @@ test("permission page names, steps and illustration follow the macOS version", (
     assert.equal(/\+<svg class="art-pointer"/.test(art), permissionPage === "add_app");
     assert.doesNotMatch(renderToStaticMarkup(createElement(PermissionArt, { page: permissionPage, on: true })), /art-pointer/);
   }
+  // 副本等不同应用名时，权限引导里的应用名与系统设置列表保持一致。
+  const drill = renderToStaticMarkup(createElement(Guide, { pauseHotkey: "", setup: true, permissionPage: "device_control", appName: "MousetrokeCircleDrill", initialPermissions: { accessibility: false, input_monitoring: false }, onDisableApps() {}, onClose() {} }));
+  assert.ok(drill.includes("<strong>MousetrokeCircleDrill</strong>"));
+  assert.ok(drill.includes(t("mac.setup.step_find_device_control", { app: "MousetrokeCircleDrill" })));
+  assert.ok(!drill.includes("{app}"));
   assert.match(t("mac.setup.step_find_checkbox"), /系统偏好设置 → 安全性与隐私 → 隐私 → 辅助功能/);
   assert.match(t("mac.setup.step_find"), /系统设置 → 隐私与安全性 → 辅助功能/);
   assert.match(t("mac.setup.step_find_device_control"), /系统设置 → 隐私与安全 → 设备控制和数据访问/);
@@ -267,18 +272,19 @@ test("waiting status and the stale-permission fix are shown progressively", () =
   const row = (extra) => renderToStaticMarkup(createElement(PermissionRows, { page: "device_control", status: { accessibility: false, input_monitoring: false }, onGrant() {}, ...extra }));
   assert.ok(row({}).includes(t("mac.setup.pending")));
   const waiting = row({ waiting: true });
-  assert.ok(waiting.includes(t("mac.setup.waiting")));
+  assert.ok(waiting.includes(t("mac.setup.waiting", { app: "Mousetroke" })));
   assert.ok(!waiting.includes(t("mac.setup.pending")));
   assert.doesNotMatch(waiting, /disabled=""/);
-  assert.ok(!row({ waiting: true, status: { accessibility: true, input_monitoring: true } }).includes(t("mac.setup.waiting")));
-  const help = (stuck, page = "device_control") => renderToStaticMarkup(createElement(PermissionHelp, { page, stuck }));
+  assert.ok(!row({ waiting: true, status: { accessibility: true, input_monitoring: true } }).includes(t("mac.setup.waiting", { app: "Mousetroke" })));
+  const help = (stuck, page = "device_control", appName = "Mousetroke") => renderToStaticMarkup(createElement(PermissionHelp, { page, appName, stuck }));
   assert.doesNotMatch(help(false), /open=""/);
   assert.match(help(true), /class="permission-help stuck" open=""/);
   // 先分清开关是什么状态；只有已经打开仍不生效才删除重加。
   const items = (html) => [...html.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
   assert.deepEqual(items(help(true)).map((li) => li.includes("删除")), [false, false, true]);
   assert.match(items(help(true))[0], /还没打开/);
-  assert.match(items(help(true))[1], /列表里没有.*“\+”/);
+  assert.match(items(help(true))[1], /列表里没有.*拖进列表.*“\+”/);
+  assert.match(items(help(true, "device_control", "MousetrokeCircleDrill"))[1], /MousetrokeCircleDrill/);
   assert.match(items(help(true))[2], /已经打开/);
   // 11–12 是勾选，全程不提开关和“系统设置”。
   const checkbox = help(true, "checkbox") + renderToStaticMarkup(createElement(PermissionSteps, { page: "checkbox", waiting: true })) + row({ page: "checkbox", waiting: true });

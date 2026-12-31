@@ -25,9 +25,9 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
   external monitors on Windows)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script (no Lua on Linux)
-- Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen;
-  circle text to copy, translate or search it, using the OCR built into Windows or the one in your
-  installed WeChat
+- Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen
+- Screenshot to text (Windows, macOS 14 or later): circle text to copy, translate or search it, using the
+  OCR built into the system or, on Windows, the one in your installed WeChat
 - Circle to ask AI (Windows): circle anything on screen and have an AI model explain, summarize,
   translate, extract a table or solve it. Use your own provider and API key, or a local model such as
   Ollama; screenshots go straight to the service you set up, never through our servers
@@ -106,7 +106,12 @@ same release's `SHA256SUMS.txt` (which also lists the Windows exe). Mirror:
    mouse gestures, control windows and send keyboard shortcuts. Setup shows **Ready** once
    the engine’s event taps are active, then a short guide.
    Try holding the right button and drawing `←` in a window. You can skip and grant later
-   from the menu bar. **Screen Recording is not required**.
+   from the menu bar. Gestures don’t need **Screen Recording**; only “Screenshot to text”
+   needs it, and macOS asks the first time you use it. When System Settings opens for a
+   permission, a small helper window appears beside it so you can drag the app icon straight
+   into the list if macOS didn’t add it automatically. You can also view Accessibility, Input
+   Monitoring and Screen & System Audio Recording status and launch the grant flow anytime in
+   **Preferences → System permissions**.
 
 The engine checks permissions with a fresh, silent probe every two seconds, including while
 gestures work, so revoking access is detected too. If Accessibility is enabled but listening

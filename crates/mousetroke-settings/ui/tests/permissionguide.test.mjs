@@ -20,11 +20,12 @@ const { createRoot } = await import("react-dom/client");
 const { mockIPC, mockWindows } = await import("@tauri-apps/api/mocks");
 const platform = await server.ssrLoadModule("/src/platform.ts");
 const { Guide } = await server.ssrLoadModule("/src/components/Guide.tsx");
+const { MacPermissions, Prefs } = await server.ssrLoadModule("/src/components/Prefs.tsx");
 const { App } = await server.ssrLoadModule("/src/App.tsx");
 const { t } = await server.ssrLoadModule("/src/i18n/index.ts");
 
-const missing = { accessibility: false, input_monitoring: false, engine_ready: false };
-const ready = { accessibility: true, input_monitoring: true, engine_ready: true };
+const missing = { accessibility: false, input_monitoring: false, screen_recording: false, engine_ready: false };
+const ready = { accessibility: true, input_monitoring: true, screen_recording: false, engine_ready: true };
 
 /** 渲染停在权限页的引导；request 决定每次“授权…”的回执，默认立即成功。 */
 async function open(context, permissionPage = "device_control") {
@@ -44,7 +45,7 @@ async function open(context, permissionPage = "device_control") {
   const flush = () => new Promise(setImmediate);
   return Object.assign(g, {
     $: (selector) => el.querySelector(selector),
-    text: (key) => el.textContent.includes(t(key)),
+    text: (key) => el.textContent.includes(t(key, { app: "Mousetroke" })),
     // 每秒推进一次，让轮询的 Promise 有机会完成并安排下一轮。
     pass: async (seconds) => { for (let i = 0; i < seconds; i++) await act(async () => { context.mock.timers.tick(1000); await flush(); }); },
     grant: () => act(async () => { el.querySelector(".permission-row button").click(); await flush(); }),
@@ -217,5 +218,161 @@ test("the guide makes the settings behind it inert on every platform", async () 
       await act(async () => root.unmount());
       el.remove();
     }
+  }
+});
+
+test("preferences shows macOS permission status, triggers screen recording grant, and updates live", async (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  platform.initPlatform("macos");
+  const status = { accessibility: true, input_monitoring: true, screen_recording: false, engine_ready: true };
+  const requested = [];
+  mockIPC((cmd, args) => {
+    if (cmd === "get_permissions") return { ...status };
+    if (cmd === "request_permission") { requested.push(args.permission); return null; }
+    return null;
+  });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  context.after(async () => { await act(async () => root.unmount()); el.remove(); });
+  const flush = () => new Promise(setImmediate);
+
+  await act(async () => {
+    root.render(createElement(MacPermissions, { permissionPage: "device_control", initialPermissions: { ...status } }));
+    await flush();
+  });
+  // 辅助功能按系统版本显示，输入监控与录屏状态清晰展示，仅未授权的录屏显示“去授权”按钮
+  assert.ok(el.textContent.includes(t("mac.setup.device_control")));
+  assert.ok(el.textContent.includes(t("mac.setup.input_monitoring")));
+  assert.ok(el.textContent.includes(t("mac.prefs.screen_recording")));
+  assert.equal(el.querySelector('[data-permission="accessibility"] button'), null);
+  assert.equal(el.querySelector('[data-permission="input_monitoring"] button'), null);
+  const screenBtn = el.querySelector('[data-permission="screen_recording"] button');
+  assert.ok(screenBtn, "未授录屏时应提供去授权按钮");
+  assert.ok(el.querySelector('[data-permission="screen_recording"]').textContent.includes(t("mac.setup.pending")));
+
+  // 点击录屏“去授权”触发 screen_recording 授权流程
+  await act(async () => { screenBtn.click(); await flush(); });
+  assert.deepEqual(requested, ["screen_recording"]);
+
+  // 系统设置里打开录屏开关后，轮询自动更新为已授权并收起按钮
+  status.screen_recording = true;
+  await act(async () => { context.mock.timers.tick(2000); await flush(); });
+  assert.equal(el.querySelector('[data-permission="screen_recording"] button'), null);
+  assert.ok(el.querySelector('[data-permission="screen_recording"]').textContent.includes(t("mac.setup.granted")));
+});
+
+test("openPermissions deep-links directly to Preferences permissions section without onboarding guide", async () => {
+  const config = JSON.parse(readFileSync(new URL("../../../../tools/uitest/config.json", import.meta.url), "utf8"));
+  const engine = { running: true, autostart: false, exeFound: true };
+  const actionCatalog = { presets: [], defaults: {}, commonPresetIds: [], knownActionTypes: [], unknownActionKey: "preset.status.unknown" };
+  mockWindows("main");
+  localStorage.removeItem("mousetroke.guide.seen");
+  mockIPC((cmd) => {
+    switch (cmd) {
+      case "init_state": return { platform: "macos", openPermissions: true, permissions: ready, permissionPage: "device_control", appName: "MousetrokeCircleDrill", configPath: "/c.json", config, configExists: true, loadError: null, engine, systemLangs: ["zh-CN"], resolvedLang: "zh-CN", actionCatalog };
+      case "action_catalog": return actionCatalog;
+      case "get_permissions": return ready;
+      case "get_engine_status": return engine;
+      case "take_permissions_request": return false;
+      case "take_setup_request": return false;
+      case "app_names": case "app_icons": case "apps_installed": case "pinyin_table": return {};
+      default: return null;
+    }
+  }, { shouldMockEvents: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const wait = () => act(async () => new Promise((r) => setTimeout(r, 50)));
+  try {
+    await act(async () => root.render(createElement(App)));
+    await wait();
+    assert.ok(!document.querySelector(".guide"), "直达系统权限页时不应被引导弹窗遮挡");
+    assert.ok(el.querySelector("#mac-permissions"), "应停在偏好设置的系统权限区域");
+    assert.ok(el.querySelector('[data-permission="screen_recording"] button'), "未授录屏时可直接点去授权");
+  } finally {
+    await act(async () => root.unmount());
+    el.remove();
+  }
+
+  // 非 macOS 的偏好设置不显示 Mac 系统权限区域
+  platform.initPlatform("windows");
+  const winEl = document.createElement("div");
+  document.body.append(winEl);
+  const winRoot = createRoot(winEl);
+  try {
+    await act(async () => winRoot.render(createElement(Prefs, { settings: config.settings, onChange() {}, engine, onAutostart() {} })));
+    assert.equal(winEl.querySelector("#mac-permissions"), null);
+  } finally {
+    await act(async () => winRoot.unmount());
+    winEl.remove();
+  }
+});
+
+test("stale getPermissions and show-settings replies never overwrite newer operations", async (context) => {
+  // 场景 1：MacPermissions 两次获焦，后发的“未授权”先返回，早发的旧“已授权”迟到时不能覆盖掉按钮
+  platform.initPlatform("macos");
+  const resolvers = [];
+  mockIPC((cmd) => {
+    if (cmd === "get_permissions") return new Promise((resolve) => resolvers.push(resolve));
+    return null;
+  });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  context.after(async () => { await act(async () => root.unmount()); el.remove(); });
+  const flush = () => new Promise(setImmediate);
+
+  await act(async () => {
+    root.render(createElement(MacPermissions, { permissionPage: "device_control", initialPermissions: { accessibility: true, input_monitoring: true, screen_recording: true, engine_ready: true } }));
+    await flush();
+  });
+  // 第 1 次挂载请求尚未返回，触发获焦发起第 2 次请求
+  await act(async () => { w.dispatchEvent(new w.Event("focus")); await flush(); });
+  assert.equal(resolvers.length, 2);
+  // 第 2 次（较新）先返回未授权
+  await act(async () => { resolvers[1]({ accessibility: true, input_monitoring: true, screen_recording: false, engine_ready: true }); await flush(); });
+  assert.ok(el.querySelector('[data-permission="screen_recording"] button'), "新结果应显示去授权按钮");
+  // 第 1 次（旧请求）迟到返回已授权：必须丢弃，不得盖掉按钮
+  await act(async () => { resolvers[0]({ accessibility: true, input_monitoring: true, screen_recording: true, engine_ready: true }); await flush(); });
+  assert.ok(el.querySelector('[data-permission="screen_recording"] button'), "旧回复不能覆盖最新未授权状态");
+
+  // 场景 2：慢速 show-settings 落后于后发的 show-permissions，不能再弹出首次引导盖住权限区
+  const { emit } = await import("@tauri-apps/api/event");
+  const config = JSON.parse(readFileSync(new URL("../../../../tools/uitest/config.json", import.meta.url), "utf8"));
+  const engine = { running: true, autostart: false, exeFound: true };
+  const actionCatalog = { presets: [], defaults: {}, commonPresetIds: [], knownActionTypes: [], unknownActionKey: "preset.status.unknown" };
+  let slowSettingsReply, pendingPerms = false;
+  mockWindows("main");
+  localStorage.setItem("mousetroke.guide.seen", "1");
+  mockIPC((cmd) => {
+    switch (cmd) {
+      case "init_state": return { platform: "macos", permissions: ready, permissionPage: "device_control", configPath: "/c.json", config, configExists: true, loadError: null, engine, systemLangs: ["zh-CN"], resolvedLang: "zh-CN", actionCatalog };
+      case "action_catalog": return actionCatalog;
+      case "get_permissions": return new Promise((resolve) => { if (!slowSettingsReply) slowSettingsReply = resolve; else resolve(ready); });
+      case "get_engine_status": return engine;
+      case "take_permissions_request": { const v = pendingPerms; pendingPerms = false; return v; }
+      case "take_setup_request": return false;
+      case "app_names": case "app_icons": case "apps_installed": case "pinyin_table": return {};
+      default: return null;
+    }
+  }, { shouldMockEvents: true });
+  const appEl = document.createElement("div");
+  document.body.append(appEl);
+  const appRoot = createRoot(appEl);
+  try {
+    await act(async () => appRoot.render(createElement(App)));
+    await act(async () => new Promise((r) => setTimeout(r, 50)));
+    // 先收到普通 show-settings（慢查询），再收到 show-permissions（直达权限区）
+    await act(async () => { await emit("show-settings"); await flush(); });
+    pendingPerms = true;
+    await act(async () => { await emit("show-permissions"); await flush(); });
+    assert.ok(appEl.querySelector("#mac-permissions"), "已切到系统权限区");
+    // 迟到的 show-settings 回复报未就绪：必须丢弃，不能弹首次引导盖住权限区
+    await act(async () => { slowSettingsReply(missing); await flush(); });
+    assert.equal(document.querySelector(".guide"), null, "旧 show-settings 回复不能用首次引导盖住权限区");
+  } finally {
+    await act(async () => appRoot.unmount());
+    appEl.remove();
   }
 });

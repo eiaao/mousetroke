@@ -1,5 +1,9 @@
-// 嵌入 exe 图标与版本信息（资源管理器/任务管理器里显示）。
+// Windows：嵌入 exe 图标与版本信息（资源管理器/任务管理器里显示）。
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        // macOS 11 没有 ScreenCaptureKit：强链接会让整个程序启动不了。tests/mac_linking.rs 检查这一点
+        println!("cargo:rustc-link-arg-bins=-Wl,-weak_framework,ScreenCaptureKit");
+    }
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let mut res = winresource::WindowsResource::new();
         res.set_icon("assets/mousetroke.ico")

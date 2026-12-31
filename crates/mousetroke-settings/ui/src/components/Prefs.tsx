@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, errText } from "../api";
-import type { EngineStatus, Settings, WebDav } from "../types";
+import type { EngineStatus, PermissionName, PermissionPage, PermissionStatus, Settings, WebDav } from "../types";
 import { KeysInput } from "./KeysInput";
 import { LANGS, t, useLang, type Lang, type LangSetting, type MsgKey } from "../i18n";
 import { modName, quoteJoin } from "../gesture";
@@ -57,12 +57,160 @@ function langSelfName(l: Lang): string {
   return t(TAG_TO_NAME[l]);
 }
 
+function accessibilityTitleKey(page: PermissionPage): MsgKey {
+  if (page === "device_control") return "mac.setup.device_control";
+  if (page === "add_app") return "mac.setup.control_mac";
+  return "mac.setup.accessibility";
+}
+
+/** 偏好设置里的系统权限状态与去授权入口（仅 macOS）。 */
+export function MacPermissions({
+  permissionPage = "accessibility",
+  initialPermissions,
+  focusSignal = 0,
+}: {
+  permissionPage?: PermissionPage;
+  initialPermissions?: PermissionStatus;
+  /** 非 0 时滚入视口并短暂高亮，用于从录屏未授权提醒跳转进来。 */
+  focusSignal?: number;
+}) {
+  const [status, setStatus] = useState<PermissionStatus | undefined>(initialPermissions);
+  const [busy, setBusy] = useState<PermissionName | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [highlighted, setHighlighted] = useState(false);
+  const groupRef = useRef<HTMLDivElement>(null);
+  // 权限刷新单调序号：获焦与轮询统一经此核对，迟到的旧回复不会覆盖更新的权限状态。
+  const refreshGen = useRef(0);
+
+  const accessibilityGranted = status?.accessibility === true;
+  const inputMonitoringGranted = status ? (status.engine_ready === true || (status.input_monitoring && status.engine_ready !== false)) : false;
+  const screenRecordingGranted = status?.screen_recording === true;
+  const allGranted = !!status && accessibilityGranted && inputMonitoringGranted && screenRecordingGranted;
+
+  const refresh = useCallback(async () => {
+    const gen = ++refreshGen.current;
+    try {
+      const next = await api.getPermissions();
+      if (gen !== refreshGen.current) return;
+      setStatus(next);
+      setError(null);
+    } catch (e) {
+      if (gen !== refreshGen.current) return;
+      setError(errText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFocus = () => void refresh();
+    void refresh();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      refreshGen.current += 1;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [focusSignal, refresh]);
+
+  useEffect(() => {
+    if (allGranted) return;
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      if (!document.hidden) {
+        await refresh();
+      }
+      if (!disposed) timer = setTimeout(poll, 2000);
+    };
+    timer = setTimeout(poll, 2000);
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+    };
+  }, [allGranted, refresh]);
+
+  useEffect(() => {
+    if (!focusSignal) return;
+    groupRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setHighlighted(true);
+    const timer = setTimeout(() => setHighlighted(false), 1800);
+    return () => clearTimeout(timer);
+  }, [focusSignal]);
+
+  const grant = async (permission: PermissionName) => {
+    if (busy !== null) return;
+    setBusy(permission);
+    setError(null);
+    try {
+      await api.requestPermission(permission);
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const rows: { id: PermissionName; name: string; why: string; granted: boolean }[] = [
+    {
+      id: "accessibility",
+      name: t(accessibilityTitleKey(permissionPage)),
+      why: t("mac.setup.accessibility_why"),
+      granted: accessibilityGranted,
+    },
+    {
+      id: "input_monitoring",
+      name: t("mac.setup.input_monitoring"),
+      why: t("mac.setup.input_monitoring_why"),
+      granted: inputMonitoringGranted,
+    },
+    {
+      id: "screen_recording",
+      name: t("mac.prefs.screen_recording"),
+      why: t("mac.prefs.screen_recording_why"),
+      granted: screenRecordingGranted,
+    },
+  ];
+
+  return (
+    <div ref={groupRef} id="mac-permissions" className={`pref-group permissions-group${highlighted ? " highlight" : ""}`}>
+      <h2>{t("mac.prefs.permissions_group")}</h2>
+      <p className="muted permissions-help">{t("mac.prefs.permissions_help")}</p>
+      {rows.map((row) => (
+        <div className="pref-row perm-status-row" key={row.id} data-permission={row.id}>
+          <span className="pref-label">
+            {row.name}
+            <small>{row.why}</small>
+          </span>
+          <span className="perm-status-side">
+            <span className={!status ? "muted" : row.granted ? "permission-granted" : "permission-pending"} role="status">
+              {!status ? t("mac.setup.checking") : row.granted ? `✓ ${t("mac.setup.granted")}` : t("mac.setup.pending")}
+            </span>
+            {status && !row.granted && (
+              <button
+                type="button"
+                className="btn small primary"
+                disabled={busy !== null}
+                aria-label={t("mac.setup.grant_named", { permission: row.name })}
+                onClick={() => void grant(row.id)}
+              >
+                {t("mac.prefs.grant")}
+              </button>
+            )}
+          </span>
+        </div>
+      ))}
+      {error && <p className="field-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 export function Prefs({
   settings,
   ignoreConflicts,
   onChange,
   engine,
   onAutostart,
+  permissionPage,
+  initialPermissions,
+  permissionsFocus,
 }: {
   settings: Settings;
   /** 有冲突、因此不生效的忽略键 → 冲突手势的名称（#249）。 */
@@ -70,6 +218,9 @@ export function Prefs({
   onChange: (f: (s: Settings) => Settings, coalesce?: string) => void;
   engine: EngineStatus;
   onAutostart: (on: boolean) => void;
+  permissionPage?: PermissionPage;
+  initialPermissions?: PermissionStatus;
+  permissionsFocus?: number;
 }) {
   const s = settings;
   const ignoreKeys = s.ignore_keys ?? [];
@@ -81,6 +232,14 @@ export function Prefs({
   return (
     <section className="prefs" aria-label={t("ui.prefs.title")}>
       <h1>{t("ui.prefs.title")}</h1>
+
+      {isMac() && (
+        <MacPermissions
+          permissionPage={permissionPage}
+          initialPermissions={initialPermissions}
+          focusSignal={permissionsFocus}
+        />
+      )}
 
       <div className="pref-group">
         <h2>{t("ui.prefs.group_startup")}</h2>

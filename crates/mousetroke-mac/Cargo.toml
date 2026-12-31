@@ -15,12 +15,16 @@ mousetroke-lua = { path = "../mousetroke-lua" }
 regex = "1"
 mousetroke-labs = { path = "../mousetroke-labs" }
 objc2 = "=0.6.5"
-objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSString", "NSURL", "NSLocale", "NSDate", "NSDateFormatter", "NSFileManager", "NSError", "NSRunLoop", "NSTimer", "NSNotification", "NSDistributedNotificationCenter", "NSOperation", "NSValue", "NSData", "NSDictionary", "block2"] }
-objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "libc", "NSApplication", "NSAccessibility", "NSAlert", "NSCell", "NSGraphicsContext", "NSResponder", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSView", "NSWindow", "NSGraphics", "NSFont", "NSAttributedString", "NSStringDrawing", "NSMenu", "NSMenuItem", "NSImage", "NSImageRep", "NSBezierPath", "NSColor", "NSEvent", "NSScreen", "NSWorkspace", "NSPasteboard", "NSPasteboardItem", "NSRunningApplication", "block2", "objc2-core-foundation", "objc2-core-graphics", "objc2-quartz-core"] }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSArray", "NSBundle", "NSEnumerator", "NSProcessInfo", "NSString", "NSURL", "NSLocale", "NSDate", "NSDateFormatter", "NSFileManager", "NSError", "NSRunLoop", "NSTimer", "NSNotification", "NSDistributedNotificationCenter", "NSOperation", "NSUndoManager", "NSValue", "NSData", "NSDictionary", "block2"] }
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "libc", "NSApplication", "NSAccessibility", "NSAlert", "NSCell", "NSGraphicsContext", "NSResponder", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSButtonCell", "NSBox", "NSPanel", "NSText", "NSTextView", "NSTextInputClient", "NSTextContainer", "NSLayoutManager", "NSTextField", "NSScrollView", "NSScroller", "NSCursor", "NSTrackingArea", "NSControl", "NSView", "NSWindow", "NSGraphics", "NSFont", "NSAttributedString", "NSStringDrawing", "NSMenu", "NSMenuItem", "NSImage", "NSImageView", "NSImageRep", "NSBitmapImageRep", "NSBezierPath", "NSColor", "NSEvent", "NSScreen", "NSWorkspace", "NSPasteboard", "NSPasteboardItem", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSRunningApplication", "block2", "objc2-core-foundation", "objc2-core-graphics", "objc2-quartz-core"] }
 objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFMachPort", "CFRunLoop", "CFDictionary", "CFNumber", "CFString", "CFData"] }
 objc2-core-graphics = { version = "=0.3.2", default-features = false, features = ["std", "CGEvent", "CGEventTypes", "CGEventSource", "CGRemoteOperation", "CGDirectDisplay", "CGGeometry", "CGPath", "CGColor", "CGImage", "CGDataProvider", "CGColorSpace", "CGContext", "CGBitmapContext"] }
 objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "CALayer", "CAShapeLayer", "CATextLayer", "CATransaction", "CAAnimation", "CAMediaTiming", "objc2-core-foundation", "objc2-core-graphics"] }
 block2 = "=0.6.2"
+# 截图识别文字（src/ocr）。ScreenCaptureKit 要 macOS 12.3 起才有，主程序里弱链接，见 crates/mousetroke/build.rs
+objc2-screen-capture-kit = { version = "=0.3.2", default-features = false, features = ["std", "libc", "SCShareableContent", "SCStream", "SCScreenshotManager", "block2", "objc2-core-foundation", "objc2-core-graphics"] }
+objc2-vision = { version = "=0.3.2", default-features = false, features = ["std", "VNRequest", "VNRequestHandler", "VNObservation", "VNRecognizeTextRequest", "VNTypes", "objc2-core-foundation", "objc2-core-graphics"] }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 mousetroke-core = { path = "../mousetroke-core" }

@@ -34,7 +34,7 @@ type GrantRequest = { permission: PermissionName; phase: "sending" | "waiting" |
  * 使用引导：四步，每步一个循环播放的小动画。
  * 第三步列出本机找到的"建议禁用"程序（默认勾选），完成时一并禁用。
  */
-export function Guide({ pauseHotkey, setup = false, permissionPage = "accessibility", initialPermissions, onDisableApps, onClose }: { pauseHotkey: string; setup?: boolean; permissionPage?: PermissionPage; initialPermissions?: PermissionStatus; onDisableApps: (apps: PresetApp[]) => void; onClose: () => void }) {
+export function Guide({ pauseHotkey, setup = false, permissionPage = "accessibility", appName = "Mousetroke", initialPermissions, onDisableApps, onClose }: { pauseHotkey: string; setup?: boolean; permissionPage?: PermissionPage; appName?: string; initialPermissions?: PermissionStatus; onDisableApps: (apps: PresetApp[]) => void; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [presets, setPresets] = useState<PresetApp[] | null>(null);
@@ -264,14 +264,14 @@ export function Guide({ pauseHotkey, setup = false, permissionPage = "accessibil
     },
   ];
   if (permissionStep) pages.unshift({
-    art: ready ? <div className="permission-symbol" aria-hidden>✓</div> : <PermissionArt page={permissionPage} on={granted} />,
+    art: ready ? <div className="permission-symbol" aria-hidden>✓</div> : <PermissionArt page={permissionPage} on={granted} appName={appName} />,
     title: t("mac.setup.permissions"),
     body: <>
-      <PermissionRows page={permissionPage} waiting={waiting} status={permissions} showInputMonitoring={showInputMonitoring && needsInputMonitoring} onGrant={(permission) => void grant(permission)} />
+      <PermissionRows page={permissionPage} appName={appName} waiting={waiting} status={permissions} showInputMonitoring={showInputMonitoring && needsInputMonitoring} onGrant={(permission) => void grant(permission)} />
       {permissionError && <p className="error" role="alert">{permissionError}</p>}
       {!granted && <>
-        {waiting && <PermissionHelp page={permissionPage} stuck={stuck} />}
-        <PermissionSteps page={permissionPage} waiting={waiting} />
+        {waiting && <PermissionHelp page={permissionPage} appName={appName} stuck={stuck} />}
+        <PermissionSteps page={permissionPage} appName={appName} waiting={waiting} />
       </>}
       {!waiting && <p className="muted permission-later">{t("mac.setup.later")}</p>}
     </>,
@@ -317,7 +317,7 @@ export function permissionsReady(status: PermissionStatus): boolean {
 }
 
 /** 默认只请求辅助功能；持续缺少监听时追加兜底授权，可访问名称包含对应权限。 */
-export function PermissionRows({ page = "accessibility", waiting = false, status, showInputMonitoring = false, onGrant }: { page?: PermissionPage; waiting?: boolean; status?: PermissionStatus; showInputMonitoring?: boolean; onGrant: (permission: PermissionName) => void }) {
+export function PermissionRows({ page = "accessibility", appName = "Mousetroke", waiting = false, status, showInputMonitoring = false, onGrant }: { page?: PermissionPage; appName?: string; waiting?: boolean; status?: PermissionStatus; showInputMonitoring?: boolean; onGrant: (permission: PermissionName) => void }) {
   const rows: PermissionName[] = ["accessibility"];
   if (showInputMonitoring) rows.push("input_monitoring");
   return <div className="permission-rows">
@@ -331,7 +331,7 @@ export function PermissionRows({ page = "accessibility", waiting = false, status
         <div>
           <strong>{name}</strong>
           <p>{t(permission === "accessibility" ? "mac.setup.accessibility_why" : "mac.setup.input_monitoring_why")}</p>
-          <span className={granted ? "permission-granted" : awaiting ? "permission-waiting" : "muted"} role="status">{granted ? `✓ ${t("mac.setup.granted")}` : t(awaiting ? PAGE_TEXT[page].waiting : checking ? "mac.setup.checking" : "mac.setup.pending")}</span>
+          <span className={granted ? "permission-granted" : awaiting ? "permission-waiting" : "muted"} role="status">{granted ? `✓ ${t("mac.setup.granted")}` : t(awaiting ? PAGE_TEXT[page].waiting : checking ? "mac.setup.checking" : "mac.setup.pending", { app: appName })}</span>
         </div>
         <button type="button" className={granted || awaiting ? "btn" : "btn primary"} disabled={granted} aria-label={t("mac.setup.grant_named", { permission: name })} onClick={() => onGrant(permission)}>{t("mac.setup.grant")}</button>
       </div>;
@@ -348,13 +348,13 @@ const PAGE_TEXT: Record<PermissionPage, { name: MsgKey; find: MsgKey; turnOn: Ms
   add_app: { name: "mac.setup.control_mac", find: "mac.setup.step_find_add_app", turnOn: "mac.setup.step_turn_on_add_app", ...SWITCH_TEXT },
 };
 
-export function PermissionSteps({ page, waiting }: { page: PermissionPage; waiting: boolean }) {
+export function PermissionSteps({ page, appName = "Mousetroke", waiting }: { page: PermissionPage; appName?: string; waiting: boolean }) {
   const steps: MsgKey[] = ["mac.setup.step_open", PAGE_TEXT[page].find, PAGE_TEXT[page].turnOn, "mac.setup.step_back"];
   const current = waiting ? 1 : 0;
   return <ol className="permission-steps">
     {steps.map((key, i) => <li key={key} className={i < current ? "done" : ""} aria-current={i === current ? "step" : undefined}>
       <span className="permission-step-mark" aria-hidden>{i < current ? "✓" : i + 1}</span>
-      <span>{t(key)}</span>
+      <span>{t(key, { app: appName })}</span>
     </li>)}
   </ol>;
 }
@@ -363,13 +363,14 @@ export function PermissionSteps({ page, waiting }: { page: PermissionPage; waiti
  * 迟迟没有生效时的处理办法，等得久了才展开并突出。界面不知道开关是什么状态，由用户按看到的情况选；
  * 删除重加只用于开关已打开仍不生效（系统可能留着旧签名的记录）。
  */
-export function PermissionHelp({ page, stuck }: { page: PermissionPage; stuck: boolean }) {
+export function PermissionHelp({ page, appName = "Mousetroke", stuck }: { page: PermissionPage; appName?: string; stuck: boolean }) {
+  const params = { app: appName };
   return <details className={`permission-help${stuck ? " stuck" : ""}`} open={stuck}>
     <summary>{t("mac.setup.stuck_title")}</summary>
     <ul>
-      <li><T k={PAGE_TEXT[page].stillOff} /></li>
-      <li><T k="mac.setup.stuck_missing" /></li>
-      <li><T k={PAGE_TEXT[page].stillOn} /></li>
+      <li><T k={PAGE_TEXT[page].stillOff} params={params} /></li>
+      <li><T k="mac.setup.stuck_missing" params={params} /></li>
+      <li><T k={PAGE_TEXT[page].stillOn} params={params} /></li>
     </ul>
   </details>;
 }
@@ -427,7 +428,7 @@ function AppsArt({ presets }: { presets: PresetApp[] | null }) {
 }
 
 /** 模拟系统设置的授权列表；`on` 时停在已打开的样子。步骤文字另有说明，读屏跳过整张图。 */
-export function PermissionArt({ page, on }: { page: PermissionPage; on: boolean }) {
+export function PermissionArt({ page, on, appName = "Mousetroke" }: { page: PermissionPage; on: boolean; appName?: string }) {
   const pointer = !on && <svg className="art-pointer" width="16" height="22" viewBox="-1 -1 14 21"><path d="M0 0 L0 15 L4 11 L7 18 L10 17 L7 10 L12 10 Z" /></svg>;
   const checkbox = page === "checkbox";
   const add = page === "add_app";
@@ -445,7 +446,7 @@ export function PermissionArt({ page, on }: { page: PermissionPage; on: boolean 
           <rect width="32" height="32" rx="8" fill="var(--trail)" />
           <polyline points="7,11 13.5,21 19,13 25,21" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <strong>Mousetroke</strong>
+        <strong>{appName}</strong>
         {!checkbox && <span className="art-target"><span className="art-switch" />{!add && pointer}</span>}
       </div>
       <div className="art-row art-buttons"><span className={add ? "art-target" : ""}>+{add && pointer}</span><span>−</span></div>
