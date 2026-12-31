@@ -10,6 +10,8 @@ Paste one complete block into a gesture's **Lua script** action. Each block defi
 
 Cross-platform recipes use `package.config` to choose `^` (Control on Windows) or `#` (Command on Mac). Clipboard recipes preserve **text only**, not images or other formats. Their 200 ms waits are examples, not an application guarantee; increase them if the destination is slow. They replace clipboard contents temporarily and restore the saved text, even if you copy something else during that interval.
 
+On Linux, change `or "#"` to `or "^"` in these recipes. Branches that use `/usr/bin/…`, `com.apple.…` or `^#q` are for Mac only; see [`ms.run`](lua-api.md#msrun) and [`ms.cmd`](lua-api.md#mscmd) for the Linux form.
+
 ## Type fixed text
 
 Purpose: insert a reusable sentence with one mouse gesture.
@@ -243,6 +245,8 @@ Mac uses Control+Command+Q. Windows calls the system lock function directly; Ctr
 ## Pause gestures for ten minutes
 
 Purpose: temporarily pause the engine, then resume it while Mousetroke remains running.
+
+This example does not work on Linux: a script can run for at most 5 seconds, so gestures stay paused until you resume them manually.
 
 ```lua
 function ms_action()

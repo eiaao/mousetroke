@@ -29,7 +29,7 @@ impl Layout {
     }
 
     /// 虚拟键码在当前布局里的 evdev 键码，以及要不要按 Shift。`shift` 为配置里是否带 Shift。
-    fn locate(&self, vk: u16, shift: bool) -> Option<(u16, bool)> {
+    pub(crate) fn locate(&self, vk: u16, shift: bool) -> Option<(u16, bool)> {
         let fallback = vk_to_evdev(vk)?;
         let (Some(keymap), Some(character)) = (&self.keymap, us_character(vk)) else { return Some((fallback, shift)) };
         let find = |character: char, layout: u32, level: u32| {

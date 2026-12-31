@@ -80,12 +80,15 @@ Use `ms.log("pid=%d title=%s", pid, title)` e consulte **Sobre → Abrir log**:
 
 - Windows: `%APPDATA%\mousetroke\mousetroke.log`.
 - Mac: `~/Library/Logs/mousetroke/mousetroke.log`.
+- Linux — `~/.local/state/mousetroke/mousetroke.log`
 
 Erros de carregamento e de execução aparecem lá com `gesture_script` como nome do chunk. `ms.show_toast("Reached this step")` é uma verificação visual rápida. Resultados opcionais de API podem ser `nil`; teste-os antes de aritmética ou acesso a table. Veja a [referência da API](lua-api.md) para chamadas sem suporte no Mac.
 
 ## Tempo de execução e limites
 
-Cada execução de script cria uma VM Lua nova em uma thread de trabalho, com um **limite de alocação Lua de 8 MiB**. As globais não persistem entre gestos. O tempo de execução não define limite de instruções nem de tempo de relógio. Evite loops infinitos. `ms.sleep(ms)` bloqueia o worker daquele script, não o gancho de entrada nem a thread principal da interface. `ms.keys` espera a sequência terminar; no Mac, a entrada é avançada pelo temporizador da thread principal enquanto o worker do Lua espera.
+**Windows / Mac** — Cada execução de script cria uma VM Lua nova em uma thread de trabalho, com um **limite de alocação Lua de 8 MiB**. As globais não persistem entre gestos. O tempo de execução não define limite de instruções nem de tempo de relógio. Evite loops infinitos. `ms.sleep(ms)` bloqueia o worker daquele script, não o gancho de entrada nem a thread principal da interface. `ms.keys` espera a sequência terminar; no Mac, a entrada é avançada pelo temporizador da thread principal enquanto o worker do Lua espera.
+
+**Linux · Lua 5.4 · 8 MiB** — Cada script roda em um processo separado por até 5 segundos. Outros scripts são ignorados nesse período. Comandos externos podem continuar em execução. O KWin usa coordenadas lógicas globais. Há suporte para busca, foco, estado e fixação de janelas, mouse, teclas e área de transferência de texto. As teclas vão para a janela em foco. Consultas sobre estado físico das teclas e brilho retornam nil.
 
 As bibliotecas padrão disponíveis são as funções base, `coroutine`, `table`, `io`, `os`, `string`, `utf8`, `math` e `package`. `debug` não é carregado; o carregamento de módulos nativos em C está desativado pelo modo seguro do mlua. `os.date` está disponível. Isto não é um sandbox de segurança do sistema operacional: `io`, `os` e as APIs de processo podem acessar arquivos ou executar comandos com os seus direitos de usuário. Execute apenas scripts e configurações em que você confia.
 

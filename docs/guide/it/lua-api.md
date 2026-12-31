@@ -6,6 +6,8 @@ order: 9
 
 # API Lua
 
+**Linux** — KWin usa coordinate logiche globali. Supporta ricerca, attivazione, stato e fissaggio delle finestre, mouse, tasti e appunti di testo. I tasti vanno alla finestra attiva. Le richieste sullo stato fisico dei tasti e sulla luminosità restituiscono nil.
+
 Queste sono tutte le funzioni registrate su `ms` dal runtime condiviso. Gli esempi sono istruzioni da collocare dentro `ms_action`, dove `pos`, `wid`, `pid`, `exe`, `title` e `mode` sono disponibili. Vedi [Nozioni di base su Lua](lua-basics.md) per uno script completo e le [ricette](lua-examples.md) per azioni pronte all'uso.
 
 ## Convenzioni
@@ -30,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-Attende un numero non negativo di millisecondi (intero senza segno a 64 bit). Blocca il worker di questo script su entrambe le piattaforme; il motore dei gesti/thread principale continua. Nessun valore restituito e nessun timeout di script installato.
+Attende un numero non negativo di millisecondi (intero senza segno a 64 bit). Blocca il worker di questo script su entrambe le piattaforme; il motore dei gesti/thread principale continua. Nessun valore restituito. Su Windows e Mac non c'è alcun timeout per lo script; su Linux l'intero script può durare al massimo 5 secondi, attese comprese.
 
 ```lua
 ms.sleep(100)
@@ -307,6 +309,12 @@ else
 end
 ```
 
+L'esempio sopra vale solo per Windows e Mac. Linux accetta un ID applicazione (il nome del file `.desktop`), il percorso assoluto di un file `.desktop`, il percorso di un eseguibile o il nome di un programma presente in `PATH`; gli argomenti vengono suddivisi gestendo le virgolette. Per esempio, per aprire Konsole:
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -319,6 +327,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+L'esempio sopra vale solo per Windows e Mac. Linux esegue il comando con `bash -c`. Per esempio, per aprire il Monitor di sistema:
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 Continua con la [sintassi di invio dei tasti](key-sequences.md), le [ricette](lua-examples.md) o le [posizioni dei log](config.md#posizioni-dei-file).

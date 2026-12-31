@@ -53,6 +53,9 @@ fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
     // 输入守护：从标准输入取得已连接的 socket，不读配置、不写日志文件
+    if args == ["lua-worker"] {
+        std::process::exit(mousetroke_linux::lua::worker());
+    }
     if args == ["input-guard"] {
         if let Err(e) = guard::serve_stdin() {
             eprintln!("mousetroke input-guard: {e}");

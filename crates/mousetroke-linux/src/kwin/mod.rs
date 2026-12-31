@@ -47,8 +47,7 @@ pub struct Window {
 impl Window {
     /// UUID 的前 64 位，用作引擎的窗口标识。
     pub fn wid(&self) -> usize {
-        let hex: String = self.id.chars().filter(char::is_ascii_hexdigit).take(16).collect();
-        usize::from_str_radix(&hex, 16).unwrap_or(0)
+        window_id(&self.id)
     }
 
     pub fn target(&self) -> Target {
@@ -146,7 +145,10 @@ fn load_script(calls: &Connection, plugin: &str, text: &str, service: &Connectio
 
 /// 在 KWin 里运行一小段脚本，取得它用 `reply(文字)` 送回的结果。供设置程序使用，不依赖主程序在运行。
 pub fn query(script: &str) -> Result<String, String> {
-    const PLUGIN: &str = "mousetroke-query";
+    named_query("mousetroke-query", script)
+}
+
+pub(crate) fn named_query(plugin: &str, script: &str) -> Result<String, String> {
     // 脚本按名称加载，同时查询会互相卸载
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
     let _guard = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
@@ -167,8 +169,8 @@ pub fn query(script: &str) -> Result<String, String> {
         }
     });
     let text = format!("const reply = (text) => callDBus(\"@SERVICE@\", \"/kwin\", \"org.mousetroke.KWin\", \"Reply\", text);\n{script}");
-    let result = load_script(&calls, PLUGIN, &text, &inbox).and_then(|()| rx.recv_timeout(QUERY_TIMEOUT).map_err(|e| e.to_string()));
-    let _ = scripting(&calls, "unloadScript", &(PLUGIN,));
+    let result = load_script(&calls, plugin, &text, &inbox).and_then(|()| rx.recv_timeout(QUERY_TIMEOUT).map_err(|e| e.to_string()));
+    let _ = scripting(&calls, "unloadScript", &(plugin,));
     let _ = inbox.close(); // 没有答复时让接收线程结束
     result
 }
@@ -437,4 +439,37 @@ fn parse(member: &str, message: &Message) -> Option<Event> {
         "Screens" => Event::Screens(serde_json::from_str(&text).ok()?),
         _ => return None,
     })
+}
+
+/// 只列出普通窗口、对话框和工具窗口，包括最小化的窗口。脚本参数不含来自用户的字符串。
+#[derive(Deserialize)]
+pub(crate) struct AppWindow {
+    pub id: String,
+    pub pid: u32,
+    pub class: String,
+    pub desktop: String,
+    pub title: String,
+    pub state: String,
+}
+
+impl AppWindow {
+    pub fn wid(&self) -> usize {
+        window_id(&self.id)
+    }
+}
+
+fn window_id(id: &str) -> usize {
+    let hex: String = id.chars().filter(char::is_ascii_hexdigit).take(16).collect();
+    usize::from_str_radix(&hex, 16).unwrap_or(0)
+}
+
+pub(crate) fn windows(plugin: &str) -> Result<Vec<AppWindow>, String> {
+    let data = named_query(plugin, r#"
+        reply(JSON.stringify(workspace.stackingOrder.filter(w => w.normalWindow || w.dialog || w.utility).reverse().map(w => ({
+            id: String(w.internalId), pid: Math.max(0, w.pid), class: String(w.resourceClass),
+            desktop: String(w.desktopFileName), title: w.caption,
+            state: w.minimized ? "min" : w.fullScreen ? "fullscreen" : w.maximizeMode === 3 ? "max" : "normal"
+        }))));
+    "#)?;
+    serde_json::from_str(&data).map_err(|e| e.to_string())
 }

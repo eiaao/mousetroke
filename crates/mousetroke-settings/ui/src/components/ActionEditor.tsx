@@ -373,6 +373,7 @@ function ActionFields({ action, onChange, depth }: { action: AdvancedAction; onC
           />
           <p className="field-help">
             {t("ui.action.lua_help")}{" "}
+            {currentPlatform() === "linux" && <>{t("linux.lua.help")}{" "}</>}
             <button type="button" className="link" onClick={() => api.openPath("lua_basics")}>{t("ui.action.lua_docs")}</button>
             {" · "}
             <button type="button" className="link" onClick={() => api.openPath("lua_api")}>{t("ui.action.lua_api_docs")}</button>

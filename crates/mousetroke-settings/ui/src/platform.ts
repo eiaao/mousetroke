@@ -18,7 +18,7 @@ const MISSING: Record<Platform, readonly Feature[]> = {
   macos: ["elevate", "strokesplus"],
   linux: [
     "edges", "keyboard_steps", "ignore_keys", "pause_hotkey", "tray_switch", "self_update", "labs", "strokesplus",
-    "fun", "lua", "elevate", "text_method", "brightness",
+    "fun", "elevate", "text_method", "brightness",
   ],
 };
 /** 程序用标识登记（mac 的 bundle id、Linux 的 .desktop 名称），显示名要另取；Windows 直接用文件名。 */

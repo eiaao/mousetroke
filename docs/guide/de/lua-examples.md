@@ -10,6 +10,8 @@ Fügen Sie einen vollständigen Block in die Aktion **Lua-Skript** einer Geste e
 
 Plattformübergreifende Rezepte verwenden `package.config`, um `^` (Strg unter Windows) oder `#` (Command auf dem Mac) zu wählen. Zwischenablagen-Rezepte bewahren **nur Text**, keine Bilder oder anderen Formate. Ihre 200-ms-Wartezeiten sind Beispiele, keine Garantie der Anwendung; verlängern Sie sie, wenn das Ziel langsam ist. Sie ersetzen den Zwischenablageninhalt vorübergehend und stellen den gesicherten Text wieder her, selbst wenn Sie in der Zwischenzeit etwas anderes kopieren.
 
+Unter Linux ersetzen Sie in diesen Rezepten `or "#"` durch `or "^"`. Zweige mit `/usr/bin/…`, `com.apple.…` oder `^#q` gelten nur für den Mac; die Schreibweise für Linux steht unter [`ms.run`](lua-api.md#msrun) und [`ms.cmd`](lua-api.md#mscmd).
+
 ## Festen Text eingeben
 
 Ziel: mit einer Mausgeste einen wiederverwendbaren Satz einfügen.
@@ -243,6 +245,8 @@ Der Mac verwendet Control+Command+Q. Windows ruft die Sperrfunktion des Systems 
 ## Gesten für zehn Minuten pausieren
 
 Ziel: die Engine vorübergehend pausieren und danach fortsetzen, während Mousetroke weiterläuft.
+
+Dieses Beispiel eignet sich nicht für Linux: Ein Skript läuft dort höchstens 5 Sekunden, daher bleiben die Gesten pausiert, bis Sie sie manuell fortsetzen.
 
 ```lua
 function ms_action()

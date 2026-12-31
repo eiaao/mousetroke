@@ -10,6 +10,8 @@ Pega un bloque completo en la acción **Script de Lua** de un gesto. Cada bloque
 
 Las recetas multiplataforma usan `package.config` para elegir `^` (Control en Windows) o `#` (Command en Mac). Las recetas del portapapeles conservan **solo texto**, no imágenes ni otros formatos. Sus esperas de 200 ms son ejemplos, no una garantía para todas las aplicaciones; auméntalas si el destino es lento. Sustituyen el contenido del portapapeles temporalmente y restauran el texto guardado, aunque copies otra cosa durante ese intervalo.
 
+En Linux, cambia `or "#"` por `or "^"` en estas recetas. Las ramas que usan `/usr/bin/…`, `com.apple.…` o `^#q` son solo para Mac; consulta la forma para Linux en [`ms.run`](lua-api.md#msrun) y [`ms.cmd`](lua-api.md#mscmd).
+
 ## Escribir texto fijo
 
 Finalidad: insertar una frase reutilizable con un solo gesto de ratón.
@@ -243,6 +245,8 @@ Mac usa Control+Command+Q. Windows llama directamente a la función de bloqueo d
 ## Pausar los gestos durante diez minutos
 
 Finalidad: pausar temporalmente el motor y reanudarlo mientras Mousetroke sigue en ejecución.
+
+Este ejemplo no sirve en Linux: un script puede durar como máximo 5 segundos, así que los gestos quedan en pausa hasta que los reanudes manualmente.
 
 ```lua
 function ms_action()

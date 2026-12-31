@@ -24,7 +24,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Screen corners and edges (Windows, Mac): Start menu or Spotlight, show desktop, volume, brightness (DDC/CI for
   external monitors on Windows)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
-  media & system keys, popup menu, Lua script (no Lua on Linux)
+  media & system keys, popup menu, Lua script
 - Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen
 - Screenshot to text (Windows, macOS 14 or later): circle text to copy, translate or search it, using the
   OCR built into the system or, on Windows, the one in your installed WeChat
@@ -76,7 +76,7 @@ cargo test --workspace       :: engine, importer, i18n and settings tests
 |---|---|
 | `crates/mousetroke-core` | Platform-independent logic: config schema, recognizer, matcher, key-sequence syntax, built-in defaults, legacy-format importer |
 | `crates/mousetroke-engine` | Gesture state machine shared by all platforms |
-| `crates/mousetroke-lua` | Lua runtime shared by Windows and Mac |
+| `crates/mousetroke-lua` | Lua runtime shared by Windows, Mac and Linux |
 | `crates/mousetroke-fx` | Drawing for the fun effects |
 | `crates/mousetroke-labs` | Experimental features: keystroke overlay, desktop pet, floating button |
 | `crates/mousetroke-win` | Windows layer: low-level hooks, trail overlay, input injection, tray |

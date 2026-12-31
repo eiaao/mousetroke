@@ -80,12 +80,15 @@ Verwenden Sie `ms.log("pid=%d title=%s", pid, title)` und sehen Sie unter **Übe
 
 - Windows: `%APPDATA%\mousetroke\mousetroke.log`.
 - Mac: `~/Library/Logs/mousetroke/mousetroke.log`.
+- Linux — `~/.local/state/mousetroke/mousetroke.log`
 
 Ladefehler und Ausführungsfehler erscheinen dort mit `gesture_script` als Chunk-Name. `ms.show_toast("Reached this step")` ist eine schnelle Sichtprüfung. Optionale API-Ergebnisse können `nil` sein; prüfen Sie sie vor Arithmetik oder Tabellenzugriff. Nicht unterstützte Mac-Aufrufe finden Sie in der [API-Referenz](lua-api.md).
 
 ## Laufzeit und Grenzen
 
-Jede Skriptausführung erzeugt eine frische Lua-VM in einem Worker-Thread mit einem **Lua-Speicherlimit von 8 MiB**. Globale Variablen bleiben zwischen Gesten nicht erhalten. Die Laufzeit setzt kein Befehlszähler- oder Zeitlimit. Vermeiden Sie Endlosschleifen. `ms.sleep(ms)` blockiert den Worker dieses Skripts, nicht den Eingabe-Hook oder den Haupt-UI-Thread. `ms.keys` wartet, bis seine Folge abgeschlossen ist; auf dem Mac treibt der Timer des Hauptthreads die Eingaben voran, während der Lua-Worker wartet.
+**Windows / Mac** — Jede Skriptausführung erzeugt eine frische Lua-VM in einem Worker-Thread mit einem **Lua-Speicherlimit von 8 MiB**. Globale Variablen bleiben zwischen Gesten nicht erhalten. Die Laufzeit setzt kein Befehlszähler- oder Zeitlimit. Vermeiden Sie Endlosschleifen. `ms.sleep(ms)` blockiert den Worker dieses Skripts, nicht den Eingabe-Hook oder den Haupt-UI-Thread. `ms.keys` wartet, bis seine Folge abgeschlossen ist; auf dem Mac treibt der Timer des Hauptthreads die Eingaben voran, während der Lua-Worker wartet.
+
+**Linux · Lua 5.4 · 8 MiB** — Jedes Skript läuft in einem eigenen Prozess für höchstens 5 Sekunden. Weitere Skripte werden währenddessen übersprungen. Externe Befehle können weiterlaufen. KWin verwendet globale logische Koordinaten. Fenstersuche, Fokus, Status, Anheften, Maus, Tasten und Textzwischenablage werden unterstützt. Tasten gehen an das fokussierte Fenster. Abfragen zum physischen Tastenstatus und zur Helligkeit ergeben nil.
 
 Verfügbare Standardbibliotheken sind die Basisfunktionen, `coroutine`, `table`, `io`, `os`, `string`, `utf8`, `math` und `package`. `debug` ist nicht geladen; das Laden nativer C-Module ist durch den abgesicherten Modus von mlua deaktiviert. `os.date` ist verfügbar. Das ist keine Sicherheitssandbox des Betriebssystems: `io`, `os` und die Prozess-APIs können mit Ihren Benutzerrechten auf Dateien zugreifen oder Befehle ausführen. Führen Sie nur Skripte und Konfigurationen aus, denen Sie vertrauen.
 

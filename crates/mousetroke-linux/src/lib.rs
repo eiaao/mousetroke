@@ -15,6 +15,7 @@ pub mod desktop;
 pub mod guard;
 pub mod identity;
 mod keyboard;
+pub mod lua;
 pub mod kwin;
 pub mod launch;
 mod menu;

@@ -11,6 +11,8 @@ homepage.workspace = true
 mousetroke-core = { path = "../mousetroke-core" }
 mousetroke-engine = { path = "../mousetroke-engine" }
 mousetroke-labs = { path = "../mousetroke-labs" }
+mousetroke-lua = { path = "../mousetroke-lua" }
+regex = "1"
 ab_glyph = "0.2"
 ksni = { version = "0.3.6", default-features = false, features = ["async-io", "blocking"] }
 libc = "0.2"

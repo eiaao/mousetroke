@@ -6,6 +6,8 @@ order: 9
 
 # Lua API
 
+**Linux** — KWin 使用全域邏輯座標。支援視窗查找、啟用、狀態和置頂、滑鼠、按鍵及文字剪貼簿。按鍵傳送到焦點視窗。實體按鍵狀態和亮度查詢傳回 nil。
+
 本頁列出共用執行環境註冊到 `ms` 的全部函式。範例是放入 `ms_action` 的語句，函式中可使用 `pos`、`wid`、`pid`、`exe`、`title`、`mode`。完整指令碼見 [Lua 入門](lua-basics.md)，可直接用作動作的指令碼見[實用範例](lua-examples.md)。
 
 ## 約定
@@ -30,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-等待非負毫秒數（64 位元無號整數）。兩平台均阻塞目前指令碼工作執行緒，手勢引擎／主執行緒繼續執行。無傳回值，執行時沒有指令碼超時。
+等待非負毫秒數（64 位元無號整數）。兩平台均阻塞目前指令碼工作執行緒，手勢引擎／主執行緒繼續執行。無傳回值。Windows 和 Mac 沒有指令碼超時；Linux 上整個指令碼最多執行 5 秒，等待時間也計算在內。
 
 ```lua
 ms.sleep(100)
@@ -307,6 +309,12 @@ else
 end
 ```
 
+上面的範例只適用於 Windows 和 Mac。Linux 接受應用程式識別碼（`.desktop` 檔名）、`.desktop` 檔案的絕對路徑、可執行檔路徑或 `PATH` 裡的程式名稱，按引號規則拆分參數。例如開啟 Konsole：
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -319,6 +327,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+上面的範例只適用於 Windows 和 Mac。Linux 用 `bash -c` 執行命令。例如開啟系統監視器：
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 繼續閱讀：[按鍵語法](key-sequences.md)、[實用範例](lua-examples.md)、[日誌位置](config.md#檔案位置)。

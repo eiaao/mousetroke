@@ -6,6 +6,8 @@ order: 9
 
 # Lua-API
 
+**Linux** — KWin verwendet globale logische Koordinaten. Fenstersuche, Fokus, Status, Anheften, Maus, Tasten und Textzwischenablage werden unterstützt. Tasten gehen an das fokussierte Fenster. Abfragen zum physischen Tastenstatus und zur Helligkeit ergeben nil.
+
 Das sind alle Funktionen, die die gemeinsame Laufzeit auf `ms` registriert. Die Beispiele sind Anweisungen für den Einsatz innerhalb von `ms_action`, wo `pos`, `wid`, `pid`, `exe`, `title` und `mode` verfügbar sind. Siehe [Lua-Grundlagen](lua-basics.md) für ein vollständiges Skript und [Rezepte](lua-examples.md) für fertige Aktionen.
 
 ## Konventionen
@@ -30,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-Wartet auf eine nichtnegative Millisekundenanzahl (vorzeichenlose 64-Bit-Zahl). Blockiert auf beiden Plattformen den Worker dieses Skripts; die Gesten-Engine bzw. der Hauptthread läuft weiter. Kein Rückgabewert, und es wird kein Skript-Timeout installiert.
+Wartet auf eine nichtnegative Millisekundenanzahl (vorzeichenlose 64-Bit-Zahl). Blockiert auf beiden Plattformen den Worker dieses Skripts; die Gesten-Engine bzw. der Hauptthread läuft weiter. Kein Rückgabewert. Unter Windows und auf dem Mac gibt es kein Skript-Timeout; unter Linux darf das gesamte Skript einschließlich Wartezeiten höchstens 5 Sekunden laufen.
 
 ```lua
 ms.sleep(100)
@@ -307,6 +309,12 @@ else
 end
 ```
 
+Das Beispiel oben gilt nur für Windows und Mac. Linux akzeptiert eine App-ID (den Namen der `.desktop`-Datei), den absoluten Pfad einer `.desktop`-Datei, den Pfad einer ausführbaren Datei oder einen Programmnamen aus `PATH`; Argumente werden mit Anführungszeichenbehandlung getrennt. So öffnen Sie zum Beispiel Konsole:
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -319,6 +327,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+Das Beispiel oben gilt nur für Windows und Mac. Linux führt den Befehl mit `bash -c` aus. So öffnen Sie zum Beispiel die Systemüberwachung:
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 Weiter geht es mit [Syntax für Tasten senden](key-sequences.md), [Rezepten](lua-examples.md) oder [Protokollpfaden](config.md#dateispeicherorte).

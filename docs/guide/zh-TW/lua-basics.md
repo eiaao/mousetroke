@@ -80,12 +80,15 @@ Lua 字串會先處理轉義，再交給按鍵解析器。`"\\"` 表示一個反
 
 - Windows：`%APPDATA%\mousetroke\mousetroke.log`。
 - Mac：`~/Library/Logs/mousetroke/mousetroke.log`。
+- Linux — `~/.local/state/mousetroke/mousetroke.log`
 
 載入錯誤和執行錯誤會寫入日誌，程式碼區塊名稱為 `gesture_script`。`ms.show_toast("执行到这里")` 可以快速觀察進度。可選傳回值可能為 `nil`，先判斷再做運算或讀取欄位。不支援的 Mac 呼叫見 [API 參考](lua-api.md)。
 
 ## 執行環境與限制
 
-每次執行都會在工作執行緒建立獨立 Lua VM，**Lua 分配記憶體上限 8 MiB**。全域變數不會跨手勢保留。執行時沒有指令數量限制或執行逾時，請避免無限迴圈。`ms.sleep(ms)` 阻塞本次指令碼的工作執行緒，不阻塞輸入鉤子或主介面執行緒。`ms.keys` 會等序列傳送完再傳回；Mac 由主執行緒計時器推進輸入，Lua 工作執行緒等待。
+**Windows / Mac** — 每次執行都會在工作執行緒建立獨立 Lua VM，**Lua 分配記憶體上限 8 MiB**。全域變數不會跨手勢保留。執行時沒有指令數量限制或執行逾時，請避免無限迴圈。`ms.sleep(ms)` 阻塞本次指令碼的工作執行緒，不阻塞輸入鉤子或主介面執行緒。`ms.keys` 會等序列傳送完再傳回；Mac 由主執行緒計時器推進輸入，Lua 工作執行緒等待。
+
+**Linux · Lua 5.4 · 8 MiB** — 每個腳本使用獨立程序，限時 5 秒，忙碌時略過下一個腳本。外部命令可能繼續執行。KWin 使用全域邏輯座標。支援視窗查找、啟用、狀態和置頂、滑鼠、按鍵及文字剪貼簿。按鍵傳送到焦點視窗。實體按鍵狀態和亮度查詢傳回 nil。
 
 可用標準庫包括基礎函式、`coroutine`、`table`、`io`、`os`、`string`、`utf8`、`math` 和 `package`。沒有載入 `debug`，mlua 安全模式停用原生 C 模組載入。可以用 `os.date` 取日期。這並不是作業系統安全沙箱：`io`、`os` 和程序 API 可使用目前使用者權限存取檔案、執行命令。請只執行可信指令碼和設定。
 

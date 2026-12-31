@@ -28,6 +28,7 @@ const ACTIVATE_SETTLE: Duration = Duration::from_millis(30);
 const PASTE_DELAY_MS: u32 = 150;
 
 pub struct Job {
+    pub ticket: crate::lua::Ticket,
     pub action: Action,
     pub target: Option<Target>,
     pub vars: Vars,
@@ -36,7 +37,9 @@ pub struct Job {
 
 /// 需要主循环做的动作。
 pub enum Request {
+    Script(crate::lua::Ticket, Box<Request>),
     TogglePause,
+    SetPaused(bool),
     Settings,
     /// 弹出菜单；选中的动作带着同样的目标和变量执行。
     Menu { items: Vec<MenuItem>, target: Option<Target>, vars: Vars, pos: (i32, i32) },
@@ -50,19 +53,21 @@ pub struct Runner {
     /// 桌面归当前用户使用。锁屏或切走用户后为 false：延时的按键不能落到锁屏界面或别的用户那里。
     input_allowed: Arc<AtomicBool>,
     keyboard: Option<Keyboard>,
+    lua: Option<std::sync::mpsc::SyncSender<crate::lua::Script>>,
     number: u32,
 }
 
 impl Runner {
     pub fn new(bridge: Bridge, keymap: Arc<Mutex<String>>, activated: Receiver<(u32, Option<bool>)>, input_allowed: Arc<AtomicBool>) -> Self {
-        Self { bridge, keymap, activated, input_allowed, keyboard: None, number: 0 }
+        Self { bridge, keymap, activated, input_allowed, keyboard: None, lua: None, number: 0 }
     }
 
     /// 启动执行线程。`request` 在该线程里调用；每个动作之后调用一次 `done`，好让提示及时显示。
-    pub fn spawn(mut self, request: impl Fn(Request) + Send + 'static, done: impl Fn() + Send + 'static) -> std::io::Result<Sender<Job>> {
+    pub fn spawn(mut self, request: impl Fn(Request) + Send + Clone + 'static, done: impl Fn() + Send + Clone + 'static) -> std::io::Result<Sender<Job>> {
         let (tx, rx) = channel::<Job>();
         // 提前建好：KWin 认出新键盘要一点时间，第一次动作才建会丢掉按键
         self.open_keyboard();
+        self.lua = Some(crate::lua::spawn(request.clone(), done.clone())?);
         std::thread::Builder::new().name("actions".into()).spawn(move || {
             // 上次用的键盘映射；内容没变就不重新解析
             let mut layout = (String::new(), Layout::new("", 0));
@@ -85,7 +90,7 @@ impl Runner {
         let Some(action) = prepare_action(job.action, Platform::Linux, i18n::lang()) else { return };
         let (name, result) = match action {
             PreparedAction::Native(action) => (action.id(), self.native(action, job.target, layout, request)),
-            PreparedAction::Advanced(action) => self.advanced(action, job.target, job.vars, job.pos, layout, request),
+            PreparedAction::Advanced(action) => self.advanced(Job { action, ..job }, layout, request),
         };
         if let Err(e) = result {
             report_action_failure(name, &e);
@@ -115,6 +120,7 @@ impl Runner {
                 Some(text) => clipboard::set_text(&text).map_err(|e| e.to_string())?,
                 None => no_selection(),
             },
+            NativeAction::AppVolume { app, change } => audio::app(app.as_deref(), *change, target.as_ref())?,
             NativeAction::SetVolume(level) => audio::change(&self.bridge, Device::Speaker, LevelChange::To(*level))?,
             NativeAction::MicVolume(change) => audio::change(&self.bridge, Device::Microphone, *change)?,
             NativeAction::DisplayOff => drop(launch::output("kscreen-doctor", &["--dpms", "off"])?),
@@ -124,7 +130,8 @@ impl Runner {
         Ok(())
     }
 
-    fn advanced(&mut self, action: Action, target: Option<Target>, mut vars: Vars, pos: (i32, i32), layout: &mut (String, Layout), request: &impl Fn(Request)) -> (&'static str, Result<(), String>) {
+    fn advanced(&mut self, job: Job, layout: &mut (String, Layout), request: &impl Fn(Request)) -> (&'static str, Result<(), String>) {
+        let Job { action, target, mut vars, pos, ticket } = job;
         if !action_supported(&action, Platform::Linux) {
             push_toast(t(keys::PRESET_STATUS_PENDING).into(), 1600);
             return ("", Ok(()));
@@ -145,6 +152,20 @@ impl Runner {
             }
             Action::KeySequence { keys, .. } => ("key_sequence", self.keys(&keys, target, layout)),
             Action::SystemKey { key, step } => ("system_key", self.system_key(&key, step, layout)),
+            Action::Lua { code } => {
+                let keymap = self.keymap.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                let script = crate::lua::Script {
+                    code, pos, vars, keymap, ticket,
+                    wid: target.as_ref().map_or(0, |t| t.wid),
+                    pid: target.as_ref().map_or(0, |t| t.pid),
+                    layout: self.bridge.keyboard_layout(),
+                    paused: mousetroke_engine::PAUSED.load(Ordering::Relaxed),
+                };
+                if self.lua.as_ref().is_none_or(|tx| tx.try_send(script).is_err()) {
+                    push_toast(t(keys::LINUX_LUA_BUSY).into(), 1500);
+                }
+                ("lua", Ok(()))
+            }
             Action::Shell { script } => {
                 read_lazy_vars(&script, &mut vars);
                 ("shell", launch::shell(&script, &vars).map_err(|e| e.to_string()))

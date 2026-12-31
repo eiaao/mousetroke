@@ -80,12 +80,15 @@ Usa `ms.log("pid=%d title=%s", pid, title)` y consulta **Acerca de → Abrir reg
 
 - Windows: `%APPDATA%\mousetroke\mousetroke.log`.
 - Mac: `~/Library/Logs/mousetroke/mousetroke.log`.
+- Linux — `~/.local/state/mousetroke/mousetroke.log`
 
 Los errores de carga y de ejecución aparecen allí con `gesture_script` como nombre del fragmento. `ms.show_toast("Reached this step")` es una comprobación visual rápida. Los resultados de las API opcionales pueden ser `nil`; compruébalos antes de una aritmética o de acceder a una tabla. Consulta la [referencia de la API](lua-api.md) para las llamadas no admitidas en Mac.
 
 ## Tiempo de ejecución y límites
 
-Cada ejecución de un script crea una máquina virtual de Lua nueva en un hilo de trabajo, con un **límite de asignación de Lua de 8 MiB**. Las variables globales no persisten entre gestos. El tiempo de ejecución no impone ningún límite de instrucciones ni de reloj. Evita los bucles infinitos. `ms.sleep(ms)` bloquea el hilo de trabajo de ese script, no el gancho de entrada ni el hilo de la interfaz principal. `ms.keys` espera a que su secuencia termine; en Mac, la entrada avanza por el temporizador del hilo principal mientras el hilo de Lua espera.
+**Windows / Mac** — Cada ejecución de un script crea una máquina virtual de Lua nueva en un hilo de trabajo, con un **límite de asignación de Lua de 8 MiB**. Las variables globales no persisten entre gestos. El tiempo de ejecución no impone ningún límite de instrucciones ni de reloj. Evita los bucles infinitos. `ms.sleep(ms)` bloquea el hilo de trabajo de ese script, no el gancho de entrada ni el hilo de la interfaz principal. `ms.keys` espera a que su secuencia termine; en Mac, la entrada avanza por el temporizador del hilo principal mientras el hilo de Lua espera.
+
+**Linux · Lua 5.4 · 8 MiB** — Cada script se ejecuta en un proceso independiente durante un máximo de 5 segundos. Mientras tanto se omiten otros scripts. Los comandos externos pueden seguir ejecutándose. KWin usa coordenadas lógicas globales. Admite búsqueda, enfoque, estado y fijación de ventanas, ratón, teclas y portapapeles de texto. Las teclas van a la ventana enfocada. Las consultas de estado físico de teclas y brillo devuelven nil.
 
 Las bibliotecas estándar disponibles son las funciones base, `coroutine`, `table`, `io`, `os`, `string`, `utf8`, `math` y `package`. `debug` no se carga; la carga de módulos C nativos está desactivada por el modo seguro de mlua. `os.date` está disponible. Esto no es un entorno aislado de seguridad del sistema operativo: `io`, `os` y las API de proceso pueden acceder a archivos o ejecutar comandos con tus derechos de usuario. Ejecuta solo scripts y configuraciones en los que confíes.
 

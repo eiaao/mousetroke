@@ -6,6 +6,8 @@ order: 9
 
 # API Lua
 
+**Linux** — KWin utilise des coordonnées logiques globales. La recherche, le focus, l’état et l’épinglage des fenêtres, la souris, les touches et le presse-papiers texte sont pris en charge. Les touches vont à la fenêtre active. L’état physique des touches et la luminosité renvoient nil.
+
 Voici toutes les fonctions enregistrées sur `ms` par le moteur d’exécution commun. Les exemples sont des instructions à placer dans `ms_action`, où `pos`, `wid`, `pid`, `exe`, `title` et `mode` sont disponibles. Voir les [bases de Lua](lua-basics.md) pour un script complet et les [recettes](lua-examples.md) pour des actions prêtes à l’emploi.
 
 ## Conventions
@@ -30,7 +32,7 @@ ms.log("pid=%d app=%s", pid, exe)
 
 `ms.sleep(milliseconds: integer) -> nil`
 
-Attend un nombre de millisecondes non négatif (non signé 64 bits). Bloque ce thread de travail de script sur les deux plateformes ; le moteur de gestes/thread principal continue. Aucune valeur de retour et aucun délai d’exécution de script n’est installé.
+Attend un nombre de millisecondes non négatif (non signé 64 bits). Bloque ce thread de travail de script sur les deux plateformes ; le moteur de gestes/thread principal continue. Aucune valeur de retour. Windows et Mac n’imposent aucune limite de durée au script ; sous Linux, le script entier est limité à 5 secondes, attentes comprises.
 
 ```lua
 ms.sleep(100)
@@ -307,6 +309,12 @@ else
 end
 ```
 
+L’exemple ci-dessus ne concerne que Windows et Mac. Linux accepte un identifiant d’application (le nom du fichier `.desktop`), le chemin absolu d’un fichier `.desktop`, le chemin d’un exécutable ou le nom d’un programme présent dans `PATH` ; les arguments sont découpés en gérant les guillemets. Par exemple, pour ouvrir Konsole :
+
+```lua
+ms.run("org.kde.konsole")
+```
+
 ### `ms.cmd`
 
 `ms.cmd(command: string) -> nil`
@@ -319,6 +327,12 @@ if package.config:sub(1, 1) == "\\" then
 else
   ms.cmd('/usr/bin/open -a "Activity Monitor"')
 end
+```
+
+L’exemple ci-dessus ne concerne que Windows et Mac. Linux exécute la commande avec `bash -c`. Par exemple, pour ouvrir la Surveillance du système :
+
+```lua
+ms.cmd("plasma-systemmonitor")
 ```
 
 Poursuivez avec la [syntaxe d’envoi de touches](key-sequences.md), les [recettes](lua-examples.md) ou les [emplacements du journal](config.md#emplacements-des-fichiers).
