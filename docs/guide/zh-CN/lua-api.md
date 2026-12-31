@@ -318,7 +318,7 @@ else
 end
 ```
 
-上面的示例只适用于 Windows 和 Mac。Linux 接受程序标识（`.desktop` 文件名）、`.desktop` 文件路径、可执行文件路径或 `PATH` 里的程序名，按引号规则拆分参数。例如打开 Konsole：
+上面的示例只适用于 Windows 和 Mac。Linux 接受程序标识（`.desktop` 文件名）、`.desktop` 文件的绝对路径、可执行文件路径或 `PATH` 里的程序名，按引号规则拆分参数。例如打开 Konsole：
 
 ```lua
 ms.run("org.kde.konsole")

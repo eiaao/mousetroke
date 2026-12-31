@@ -309,7 +309,7 @@ else
 end
 ```
 
-Das Beispiel oben gilt nur für Windows und Mac. Linux akzeptiert eine App-ID (den Namen der `.desktop`-Datei), den Pfad einer `.desktop`-Datei, den Pfad einer ausführbaren Datei oder einen Programmnamen aus `PATH`; Argumente werden mit Anführungszeichenbehandlung getrennt. So öffnen Sie zum Beispiel Konsole:
+Das Beispiel oben gilt nur für Windows und Mac. Linux akzeptiert eine App-ID (den Namen der `.desktop`-Datei), den absoluten Pfad einer `.desktop`-Datei, den Pfad einer ausführbaren Datei oder einen Programmnamen aus `PATH`; Argumente werden mit Anführungszeichenbehandlung getrennt. So öffnen Sie zum Beispiel Konsole:
 
 ```lua
 ms.run("org.kde.konsole")

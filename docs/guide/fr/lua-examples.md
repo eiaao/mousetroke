@@ -246,6 +246,8 @@ Mac utilise Control+Command+Q. Windows appelle directement la fonction de verrou
 
 Objectif : suspendre temporairement le moteur, puis le reprendre pendant que Mousetroke continue de tourner.
 
+Cet exemple ne convient pas à Linux : un script y est limité à 5 secondes, donc les gestes restent en pause jusqu’à ce que vous les repreniez manuellement.
+
 ```lua
 function ms_action()
   ms.set_paused(true)

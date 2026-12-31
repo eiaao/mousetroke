@@ -246,6 +246,8 @@ Mac은 Control+Command+Q를 사용합니다. Windows는 시스템의 잠금 기�
 
 목적: 엔진을 일시적으로 일시 정지한 다음, Mousetroke가 실행된 상태를 유지하며 재개합니다.
 
+이 예시는 Linux에서는 사용할 수 없습니다. 스크립트가 최대 5초까지만 실행되므로 일시 정지한 뒤 자동으로 재개되지 않으며, 수동으로 재개해야 합니다.
+
 ```lua
 function ms_action()
   ms.set_paused(true)

@@ -309,7 +309,7 @@ else
 end
 ```
 
-上面的範例只適用於 Windows 和 Mac。Linux 接受應用程式識別碼（`.desktop` 檔名）、`.desktop` 檔案路徑、可執行檔路徑或 `PATH` 裡的程式名稱，按引號規則拆分參數。例如開啟 Konsole：
+上面的範例只適用於 Windows 和 Mac。Linux 接受應用程式識別碼（`.desktop` 檔名）、`.desktop` 檔案的絕對路徑、可執行檔路徑或 `PATH` 裡的程式名稱，按引號規則拆分參數。例如開啟 Konsole：
 
 ```lua
 ms.run("org.kde.konsole")

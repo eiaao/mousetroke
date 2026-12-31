@@ -246,6 +246,8 @@ Mac は Control+Command+Q を使い、Windows はシステムのロック機能�
 
 目的：エンジンを一時的に停止し、Mousetroke を起動したまま再開します。
 
+この例は Linux では使えません。スクリプトの実行時間は最長 5 秒のため、一時停止したあと自動では再開されず、手動で再開する必要があります。
+
 ```lua
 function ms_action()
   ms.set_paused(true)

@@ -246,6 +246,8 @@ Mac usa Control+Command+Q. Windows chiama direttamente la funzione di blocco del
 
 Scopo: mettere temporaneamente in pausa il motore, poi riprenderlo mentre Mousetroke resta in esecuzione.
 
+Questo esempio non è adatto a Linux: uno script può durare al massimo 5 secondi, quindi i gesti restano in pausa finché non li riprendi manualmente.
+
 ```lua
 function ms_action()
   ms.set_paused(true)

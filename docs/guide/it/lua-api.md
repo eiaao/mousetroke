@@ -309,7 +309,7 @@ else
 end
 ```
 
-L'esempio sopra vale solo per Windows e Mac. Linux accetta un ID applicazione (il nome del file `.desktop`), il percorso di un file `.desktop`, il percorso di un eseguibile o il nome di un programma presente in `PATH`; gli argomenti vengono suddivisi gestendo le virgolette. Per esempio, per aprire Konsole:
+L'esempio sopra vale solo per Windows e Mac. Linux accetta un ID applicazione (il nome del file `.desktop`), il percorso assoluto di un file `.desktop`, il percorso di un eseguibile o il nome di un programma presente in `PATH`; gli argomenti vengono suddivisi gestendo le virgolette. Per esempio, per aprire Konsole:
 
 ```lua
 ms.run("org.kde.konsole")

@@ -246,6 +246,8 @@ Mac uses Control+Command+Q. Windows calls the system lock function directly; Ctr
 
 Purpose: temporarily pause the engine, then resume it while Mousetroke remains running.
 
+This example does not work on Linux: a script can run for at most 5 seconds, so gestures stay paused until you resume them manually.
+
 ```lua
 function ms_action()
   ms.set_paused(true)

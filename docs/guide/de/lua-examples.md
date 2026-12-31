@@ -246,6 +246,8 @@ Der Mac verwendet Control+Command+Q. Windows ruft die Sperrfunktion des Systems 
 
 Ziel: die Engine vorübergehend pausieren und danach fortsetzen, während Mousetroke weiterläuft.
 
+Dieses Beispiel eignet sich nicht für Linux: Ein Skript läuft dort höchstens 5 Sekunden, daher bleiben die Gesten pausiert, bis Sie sie manuell fortsetzen.
+
 ```lua
 function ms_action()
   ms.set_paused(true)

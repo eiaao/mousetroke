@@ -246,6 +246,8 @@ Mac usa Control+Command+Q. Windows llama directamente a la función de bloqueo d
 
 Finalidad: pausar temporalmente el motor y reanudarlo mientras Mousetroke sigue en ejecución.
 
+Este ejemplo no sirve en Linux: un script puede durar como máximo 5 segundos, así que los gestos quedan en pausa hasta que los reanudes manualmente.
+
 ```lua
 function ms_action()
   ms.set_paused(true)

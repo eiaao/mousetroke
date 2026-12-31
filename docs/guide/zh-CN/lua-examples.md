@@ -246,6 +246,8 @@ Mac 是 Control+Command+Q，Windows 直接调用系统的锁屏功能。Ctrl+Alt
 
 用途：临时暂停引擎，Mousetroke 持续运行时到时恢复。
 
+此示例不适用于 Linux：脚本最多运行 5 秒，暂停后不会自动恢复，需要手动恢复。
+
 ```lua
 function ms_action()
   ms.set_paused(true)

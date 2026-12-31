@@ -309,7 +309,7 @@ else
 end
 ```
 
-El ejemplo anterior es solo para Windows y Mac. Linux acepta un ID de aplicación (el nombre del archivo `.desktop`), la ruta de un archivo `.desktop`, la ruta de un ejecutable o el nombre de un programa incluido en `PATH`; los argumentos se dividen gestionando las comillas. Por ejemplo, para abrir Konsole:
+El ejemplo anterior es solo para Windows y Mac. Linux acepta un ID de aplicación (el nombre del archivo `.desktop`), la ruta absoluta de un archivo `.desktop`, la ruta de un ejecutable o el nombre de un programa incluido en `PATH`; los argumentos se dividen gestionando las comillas. Por ejemplo, para abrir Konsole:
 
 ```lua
 ms.run("org.kde.konsole")

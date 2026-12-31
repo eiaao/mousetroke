@@ -318,7 +318,7 @@ else
 end
 ```
 
-The example above is for Windows and Mac only. Linux accepts an app ID (the `.desktop` file name), the path of a `.desktop` file, an executable path or a program name on `PATH`; arguments are split with quote handling. For example, to open Konsole:
+The example above is for Windows and Mac only. Linux accepts an app ID (the `.desktop` file name), the absolute path of a `.desktop` file, an executable path or a program name on `PATH`; arguments are split with quote handling. For example, to open Konsole:
 
 ```lua
 ms.run("org.kde.konsole")

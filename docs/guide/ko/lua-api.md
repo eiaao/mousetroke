@@ -309,7 +309,7 @@ else
 end
 ```
 
-위 예시는 Windows와 Mac 전용입니다. Linux에서는 앱 ID(`.desktop` 파일 이름), `.desktop` 파일 경로, 실행 파일 경로 또는 `PATH`에 있는 프로그램 이름을 받으며, 인수는 따옴표 처리와 함께 나눕니다. 예를 들어 Konsole을 열려면 다음과 같이 합니다.
+위 예시는 Windows와 Mac 전용입니다. Linux에서는 앱 ID(`.desktop` 파일 이름), `.desktop` 파일의 절대 경로, 실행 파일 경로 또는 `PATH`에 있는 프로그램 이름을 받으며, 인수는 따옴표 처리와 함께 나눕니다. 예를 들어 Konsole을 열려면 다음과 같이 합니다.
 
 ```lua
 ms.run("org.kde.konsole")

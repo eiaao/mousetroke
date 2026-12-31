@@ -246,6 +246,8 @@ Mac 是 Control+Command+Q，Windows 直接呼叫系統的鎖定功能。Ctrl+Alt
 
 用途：暫時暫停引擎，Mousetroke 持續執行時到時恢復。
 
+此範例不適用於 Linux：指令碼最多執行 5 秒，暫停後不會自動恢復，需要手動恢復。
+
 ```lua
 function ms_action()
   ms.set_paused(true)

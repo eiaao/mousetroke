@@ -309,7 +309,7 @@ else
 end
 ```
 
-上の例は Windows と Mac 専用です。Linux では、アプリ ID（`.desktop` ファイルの名前）、`.desktop` ファイルのパス、実行ファイルのパス、`PATH` にあるプログラム名を指定できます。引数は引用符を処理して分割されます。たとえば Konsole を開くには次のようにします。
+上の例は Windows と Mac 専用です。Linux では、アプリ ID（`.desktop` ファイルの名前）、`.desktop` ファイルの絶対パス、実行ファイルのパス、`PATH` にあるプログラム名を指定できます。引数は引用符を処理して分割されます。たとえば Konsole を開くには次のようにします。
 
 ```lua
 ms.run("org.kde.konsole")

@@ -309,7 +309,7 @@ else
 end
 ```
 
-L’exemple ci-dessus ne concerne que Windows et Mac. Linux accepte un identifiant d’application (le nom du fichier `.desktop`), le chemin d’un fichier `.desktop`, le chemin d’un exécutable ou le nom d’un programme présent dans `PATH` ; les arguments sont découpés en gérant les guillemets. Par exemple, pour ouvrir Konsole :
+L’exemple ci-dessus ne concerne que Windows et Mac. Linux accepte un identifiant d’application (le nom du fichier `.desktop`), le chemin absolu d’un fichier `.desktop`, le chemin d’un exécutable ou le nom d’un programme présent dans `PATH` ; les arguments sont découpés en gérant les guillemets. Par exemple, pour ouvrir Konsole :
 
 ```lua
 ms.run("org.kde.konsole")
