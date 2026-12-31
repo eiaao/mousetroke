@@ -90,6 +90,8 @@ pub(super) fn implementation(id: &str) -> Implementation {
         "system.calculator" => Launch("org.kde.kcalc"),
         "system.display_off" => Native(NativePreset::DisplayOff),
         "system.sleep" => Native(NativePreset::Sleep),
+        "display.brightness_up" => SystemKey("BRIGHTNESS_UP"),
+        "display.brightness_down" => SystemKey("BRIGHTNESS_DOWN"),
         "media.play_pause" => SystemKey("PLAY_PAUSE"),
         "media.previous" => SystemKey("PREVIOUS"),
         "media.next" => SystemKey("NEXT"),
@@ -116,7 +118,7 @@ pub(super) fn implementation(id: &str) -> Implementation {
 mod tests {
     use crate::caps::{action_supported, Platform};
     use crate::presets::actions::{Implementation, REGISTRY};
-    use crate::schema::{Action, Config, PatternKey, Step};
+    use crate::schema::{Action, Config, Step};
 
     /// 上面的表按名称对应：写错名称会悄悄变成“未实现”。
     #[test]
@@ -130,9 +132,11 @@ mod tests {
     fn defaults_only_contain_gestures_that_work() {
         let cfg = Config::builtin_for(Platform::Linux);
         assert!(cfg.all_bindings().count() > 25);
+        assert_eq!(crate::matcher::edge_triggers(&cfg), [crate::edge::RIGHT_BOTTOM]);
         for b in cfg.all_bindings() {
-            assert!(!b.disabled && action_supported(&b.action, Platform::Linux), "{}", b.name);
-            assert!(!b.pattern.iter().any(|s| matches!(s, Step::Edge { .. } | Step::Press { key: PatternKey::Keyboard(_) })), "{}", b.name);
+            assert!(!b.disabled || matches!(b.pattern.as_slice(), [Step::Edge { .. }]));
+            assert!(action_supported(&b.action, Platform::Linux), "{}", b.name);
+            assert!(crate::caps::usable_on(b, Platform::Linux), "{}", b.name);
             assert!(matches!(b.action, Action::Preset { .. }), "{}", b.name);
         }
     }

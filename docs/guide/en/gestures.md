@@ -6,6 +6,8 @@ order: 3
 
 # Mouse gestures
 
+**Linux** — Hold Ctrl, Shift or Alt before pressing the right, middle or side button. Release the modifier after the gesture to send shortcuts. The left button works with other mouse buttons or the wheel, but not with keyboard keys.
+
 ## Record a directional stroke
 
 Open **All apps → Mouse gestures → New gesture**. Name it, then choose **How it starts**: **Hold down the right button**, **Hold down the middle button**, **Hold down the side button 1** or **Hold down the side button 2**. Side buttons correspond to X1 and X2.

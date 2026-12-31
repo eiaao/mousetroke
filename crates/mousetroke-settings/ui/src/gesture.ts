@@ -316,7 +316,6 @@ export function modClass(key: string): number | null {
 /** 修饰键勾选的候选，顺序与引擎 `held_modifiers` 一致（按位置匹配）。
  *  Windows 不提供 Win：按住 Win 再点鼠标，松开时可能弹出开始菜单。 */
 export function modChoices(): number[] {
-  if (!has("keyboard_steps")) return [];
   return isMac() ? [0x11, 0x10, 0x12, 0x5b] : [0x11, 0x10, 0x12];
 }
 

@@ -6,6 +6,8 @@ order: 4
 
 # Coins et bords de l’écran
 
+**Linux · Plasma** — Placez le pointeur dans le coin choisi pour lancer l’action. Linux prend en charge les quatre coins sans étape supplémentaire. Seul le coin inférieur droit est actif par défaut. Placez-y le pointeur pour afficher le bureau. Les gestes de luminosité règlent simultanément tous les écrans pris en charge par Plasma.
+
 ## Essayer les réglages par défaut
 
 Sous **Toutes les applications → Bords de l’écran**, chaque liaison de coin ou de bord est modifiable.

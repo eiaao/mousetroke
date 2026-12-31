@@ -1,4 +1,4 @@
-import { has, isMac } from "../platform";
+import { currentPlatform, has, isMac } from "../platform";
 import { useEffect, useRef, useState } from "react";
 import type { PermissionName, PermissionPage, PermissionStatus, PresetApp } from "../types";
 import { api, errText } from "../api";
@@ -398,15 +398,18 @@ function GestureArt() {
 }
 
 function EdgeArt() {
+  const linux = currentPlatform() === "linux";
   return (
     <svg viewBox="0 0 320 180" className="art art-edge" aria-hidden>
       <rect className="art-window" x="20" y="14" width="280" height="152" rx="10" />
-      <path className="art-corner" d="M20 136 v20 a10 10 0 0 0 10 10 h20" />
-      <path className="art-cursor" d="M0 0 L0 15 L4 11 L7 18 L10 17 L7 10 L12 10 Z" />
+      <g transform={linux ? "translate(320 0) scale(-1 1)" : undefined}>
+        <path className="art-corner" d="M20 136 v20 a10 10 0 0 0 10 10 h20" />
+        <path className="art-cursor" d="M0 0 L0 15 L4 11 L7 18 L10 17 L7 10 L12 10 Z" />
+      </g>
       <g className="art-label">
-        <rect x="110" y="70" width="100" height="24" rx="8" />
+        <rect x={linux ? 60 : 110} y="70" width={linux ? 200 : 100} height="24" rx="8" />
         <text x="160" y="86" textAnchor="middle">
-          {t("ui.guide.art_start_menu")}
+          {t(linux ? "builtin.gesture.show_desktop" : "ui.guide.art_start_menu")}
         </text>
       </g>
     </svg>

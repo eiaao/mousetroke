@@ -1,5 +1,5 @@
 //! 动作执行：单独的线程，按触发顺序逐个执行。
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -52,14 +52,15 @@ pub struct Runner {
     pub activated: Receiver<(u32, Option<bool>)>,
     /// 桌面归当前用户使用。锁屏或切走用户后为 false：延时的按键不能落到锁屏界面或别的用户那里。
     input_allowed: Arc<AtomicBool>,
+    modifiers: Arc<AtomicU8>,
     keyboard: Option<Keyboard>,
     lua: Option<std::sync::mpsc::SyncSender<crate::lua::Script>>,
     number: u32,
 }
 
 impl Runner {
-    pub fn new(bridge: Bridge, keymap: Arc<Mutex<String>>, activated: Receiver<(u32, Option<bool>)>, input_allowed: Arc<AtomicBool>) -> Self {
-        Self { bridge, keymap, activated, input_allowed, keyboard: None, lua: None, number: 0 }
+    pub fn new(bridge: Bridge, keymap: Arc<Mutex<String>>, activated: Receiver<(u32, Option<bool>)>, input_allowed: Arc<AtomicBool>, modifiers: Arc<AtomicU8>) -> Self {
+        Self { bridge, keymap, activated, input_allowed, modifiers, keyboard: None, lua: None, number: 0 }
     }
 
     /// 启动执行线程。`request` 在该线程里调用；每个动作之后调用一次 `done`，好让提示及时显示。
@@ -88,6 +89,20 @@ impl Runner {
 
     fn run(&mut self, job: Job, layout: &mut (String, Layout), request: &impl Fn(Request)) {
         let Some(action) = prepare_action(job.action, Platform::Linux, i18n::lang()) else { return };
+        // Wayland 不能替用户释放物理修饰键。只在需要发送输入时等松手，超时跳过，避免发出另一个快捷键。
+        if matches!(&action, PreparedAction::Advanced(Action::KeySequence { .. } | Action::Lua { .. })
+            | PreparedAction::Native(NativeAction::TypeText { .. } | NativeAction::DateTime { .. } | NativeAction::CopyPlain))
+        {
+            let until = std::time::Instant::now() + Duration::from_secs(1);
+            while self.modifiers.load(Ordering::Relaxed) != 0 {
+                if !self.input_allowed.load(Ordering::Relaxed) { return; }
+                if Instant::now() >= until {
+                    push_toast(t(keys::LINUX_MODIFIER_HELD).into(), 1500);
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
         let (name, result) = match action {
             PreparedAction::Native(action) => (action.id(), self.native(action, job.target, layout, request)),
             PreparedAction::Advanced(action) => self.advanced(Job { action, ..job }, layout, request),
@@ -193,10 +208,17 @@ impl Runner {
     }
 
     fn system_key(&mut self, key: &str, step: Option<u32>, layout: &mut (String, Layout)) -> Result<(), String> {
-        let step = step.map_or(audio::DEFAULT_STEP, |s| s.min(100) as i8);
+        let volume = step.map_or(audio::DEFAULT_STEP, |s| s.min(100) as i8);
         let press = match key.to_ascii_uppercase().as_str() {
-            "VOLUME_UP" => return audio::change(&self.bridge, Device::Speaker, LevelChange::By(step)),
-            "VOLUME_DOWN" => return audio::change(&self.bridge, Device::Speaker, LevelChange::By(-step)),
+            "VOLUME_UP" => return audio::change(&self.bridge, Device::Speaker, LevelChange::By(volume)),
+            "VOLUME_DOWN" => return audio::change(&self.bridge, Device::Speaker, LevelChange::By(-volume)),
+            direction @ ("BRIGHTNESS_UP" | "BRIGHTNESS_DOWN") => {
+                let ratio = f64::from(step.unwrap_or(10).min(50)) / 100.0;
+                if !self.bridge.brightness(if direction == "BRIGHTNESS_UP" { ratio } else { -ratio }).unwrap_or(false) {
+                    push_toast(t(keys::OVERLAY_BRIGHTNESS_UNSUPPORTED).into(), 1500);
+                }
+                return Ok(());
+            }
             "MUTE" | "VOLUME_MUTE" => return audio::change(&self.bridge, Device::Speaker, LevelChange::ToggleMute { restore: 0 }),
             "PLAY" | "PLAY_PAUSE" | "MEDIA_PLAY" | "MEDIA_PLAY_PAUSE" => "{MEDIA_PLAY_PAUSE}",
             "NEXT" | "MEDIA_NEXT" => "{MEDIA_NEXT}",

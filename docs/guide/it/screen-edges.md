@@ -6,6 +6,8 @@ order: 4
 
 # Angoli e bordi dello schermo
 
+**Linux · Plasma** — Porta il puntatore nell’angolo scelto per eseguire l’azione. Linux supporta i quattro angoli senza passaggi aggiuntivi. Per impostazione predefinita è attivo solo l’angolo in basso a destra. Porta lì il puntatore per mostrare il desktop. I gesti per la luminosità regolano insieme tutti gli schermi supportati da Plasma.
+
 ## Provare le impostazioni predefinite
 
 Sotto **Tutte le app → Bordi dello schermo**, ogni associazione di angolo o bordo è modificabile.

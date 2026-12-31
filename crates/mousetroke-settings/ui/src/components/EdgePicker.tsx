@@ -1,3 +1,4 @@
+import { currentPlatform } from "../platform";
 import { EDGE, edgeName } from "../gesture";
 import { t } from "../i18n";
 
@@ -18,7 +19,7 @@ export function EdgePicker({ value, onChange }: { value: number; onChange: (edge
   return (
     <div className="edge-picker">
       <div className="edge-screen" role="radiogroup" aria-label={t("ui.pattern.edge_aria")}>
-        {ZONES.map((z) => (
+        {ZONES.filter((z) => currentPlatform() !== "linux" || [3, 6, 9, 12].includes(z.edge)).map((z) => (
           <button
             key={z.edge}
             type="button"

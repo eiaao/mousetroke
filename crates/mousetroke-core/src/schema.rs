@@ -1044,11 +1044,17 @@ impl Config {
             cfg.scopes.retain(|scope| !scope.app.as_ref().is_some_and(|app| crate::presets::MAC_DISABLE_SUGGESTIONS.iter().any(|(identity, _, _)| app.exe == *identity)));
         }
         if platform == crate::caps::Platform::Linux {
-            // 只留真正能用的：没有实现的动作、读不到的键盘和屏幕边缘都不放
+            // 只留真正能用的：没有实现的动作、普通键组合和贴边手势都不放
             cfg.scopes.retain(|scope| !matches!(scope.id.as_str(), "explorer" | "cmd" | "desktop"));
             cfg.settings.pause_hotkey = "^%#p".into();
             for scope in &mut cfg.scopes {
                 scope.bindings.retain(|b| crate::caps::usable_on(b, platform));
+                // 避开 Plasma 概览、最大化窗口的关闭按钮和应用菜单。
+                for b in &mut scope.bindings {
+                    if let [Step::Edge { edge }] = b.pattern.as_slice() {
+                        b.disabled = *edge != crate::edge::RIGHT_BOTTOM;
+                    }
+                }
             }
         }
         // 新用户自带的程序分组：不放手势、沿用通用手势，行为与没有分组时一致（#148）
@@ -1609,7 +1615,7 @@ mod builtin_tests {
     fn builtin_config_is_complete_and_valid() {
         let cfg = Config::builtin();
         let bindings: Vec<&Binding> = cfg.all_bindings().collect();
-        // Linux 只放已实现的动作，没有屏幕边缘和键盘组合
+        // Linux 只放已实现的动作，没有贴边手势和普通键组合
         assert!(bindings.len() >= if cfg!(target_os = "linux") { 30 } else { 40 }, "内置手势太少：{}", bindings.len());
         for b in &bindings {
             let key = b.name_key.as_deref().unwrap_or_else(|| panic!("{} 缺少 name_key", b.name));

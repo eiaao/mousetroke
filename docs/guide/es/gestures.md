@@ -6,6 +6,8 @@ order: 3
 
 # Gestos de ratón
 
+**Linux** — Mantén pulsada Ctrl, Mayús o Alt antes de pulsar el botón derecho, central o lateral. Suelta la tecla tras el gesto para enviar atajos. El botón izquierdo se puede combinar con otros botones o con la rueda, pero no con teclas del teclado.
+
 ## Grabar un trazo direccional
 
 Abre **Todas las aplicaciones → Gestos de ratón → Nuevo gesto**. Ponle nombre y elige **Cómo empieza**: **Mantener pulsado el botón derecho**, **Mantener pulsado el botón central**, **Mantener pulsado el botón lateral 1** o **Mantener pulsado el botón lateral 2**. Los botones laterales corresponden a X1 y X2.

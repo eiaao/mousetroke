@@ -6,6 +6,8 @@ order: 4
 
 # Esquinas y bordes de la pantalla
 
+**Linux · Plasma** — Mueve el puntero a la esquina elegida para ejecutar la acción. Linux admite las cuatro esquinas sin pasos adicionales. Solo la esquina inferior derecha está activa de forma predeterminada. Mueve el puntero allí para mostrar el escritorio. Los gestos de brillo ajustan a la vez todas las pantallas compatibles con Plasma.
+
 ## Probar los valores predeterminados
 
 En **Todas las aplicaciones → Bordes de pantalla**, todas las asignaciones de esquina o borde son editables.

@@ -6,6 +6,8 @@ order: 3
 
 # Gestes de souris
 
+**Linux** — Maintenez Ctrl, Maj ou Alt avant d’appuyer sur le bouton droit, central ou latéral. Relâchez la touche après le geste pour envoyer les raccourcis. Le bouton gauche se combine avec les autres boutons ou la molette, mais pas avec les touches du clavier.
+
 ## Enregistrer un tracé directionnel
 
 Ouvrez **Toutes les applications → Gestes de souris → Nouveau geste**. Nommez-le, puis choisissez **Comment ça commence** : **Maintenir le bouton droit enfoncé**, **Maintenir le bouton du milieu enfoncé**, **Maintenir le bouton latéral 1 enfoncé** ou **Maintenir le bouton latéral 2 enfoncé**. Les boutons latéraux correspondent à X1 et X2.

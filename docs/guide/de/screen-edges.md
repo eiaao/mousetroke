@@ -6,6 +6,8 @@ order: 4
 
 # Bildschirmecken und -ränder
 
+**Linux · Plasma** — Bewege den Zeiger in die gewählte Ecke. Linux unterstützt die vier Ecken ohne weitere Schritte. Standardmäßig ist nur die untere rechte Ecke aktiv. Bewege den Zeiger dorthin, um den Desktop anzuzeigen. Helligkeitsgesten ändern die Helligkeit aller von Plasma unterstützten Bildschirme gleichzeitig.
+
 ## Die Standardeinstellungen ausprobieren
 
 Unter **Alle Apps → Bildschirmränder** ist jede Ecken- oder Randbindung bearbeitbar.

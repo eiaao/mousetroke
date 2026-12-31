@@ -6,6 +6,8 @@ order: 3
 
 # Gestos de mouse
 
+**Linux** — Segure Ctrl, Shift ou Alt antes de pressionar o botão direito, central ou lateral. Solte a tecla após o gesto para enviar atalhos. O botão esquerdo pode ser combinado com outros botões ou com a roda do mouse, mas não com teclas do teclado.
+
 ## Gravar um traçado direcional
 
 Abra **Todos os aplicativos → Gestos de mouse → Novo gesto**. Dê um nome a ele e escolha **Como começa**: **Segurar o botão direito**, **Segurar o botão do meio**, **Segurar o botão lateral 1** ou **Segurar o botão lateral 2**. Os botões laterais correspondem a X1 e X2.

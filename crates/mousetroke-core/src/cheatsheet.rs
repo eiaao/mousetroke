@@ -410,7 +410,7 @@ mod tests {
             binding("Columns", vec![RIGHT, trace(&[0, 0, 0, 50])], Action::Menu { columns: 2, items: Vec::new() }),
         ]);
         let listed = |platform| names(&sheet(&[&app, &global], platform));
-        assert_eq!(listed(Platform::Linux).iter().flat_map(|g| g.1.clone()).collect::<Vec<_>>(), ["App Lua", "Usable"]);
+        assert_eq!(listed(Platform::Linux).iter().flat_map(|g| g.1.clone()).collect::<Vec<_>>(), ["App Lua", "Usable", "Corner"]);
         for platform in [Platform::Windows, Platform::Macos] {
             assert_eq!(listed(platform).iter().map(|g| g.1.len()).sum::<usize>(), 5);
         }

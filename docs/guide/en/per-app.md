@@ -35,7 +35,7 @@ Settings carried over from an earlier version have no **Desktop**, and neither d
 
 On Mac, **Desktop** can be added both ways and starts empty; until you add it, gestures drawn there apply to the frontmost app. Once added, they work on empty desktop space and on icons, and desktop widgets keep their own right-click menu; Finder windows still count as Finder. A **Desktop** synced from Windows works on Mac too, but its two built-in gestures send Windows keys; on Mac, change them to `#+n` (new folder) and `{ENTER}` (rename). Keystrokes from desktop gestures act where the gesture started. Starting on an icon that is not selected selects it first. Starting on a selected icon or an empty spot sends the keys right away if the desktop has focus, and keeps the selection, including several icons. If the desktop does not have focus, for example because you are using a Finder window, Mousetroke first clicks the desktop once where the gesture started and puts the pointer back: an empty spot keeps the selection, an icon becomes the only one selected. If a modifier key or mouse button is held, the starting point is covered, you press a key or mouse button in the meantime, or the desktop is not ready within 1 second, nothing is sent and you see “Click the desktop first, then draw the gesture again”. Key sequences with only mouse clicks or scrolling do not need desktop focus and run directly. The automatic click was tested on macOS 27; if it does not work on an earlier version, you see the same message.
 
-On Linux, **Desktop** can only be added from the **Add app…** list; it starts empty and has no screen edges.
+On Linux, **Desktop** can only be added from the **Add app…** list; it starts empty.
 
 ## App groups
 

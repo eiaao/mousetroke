@@ -67,6 +67,10 @@ pub trait Host {
     fn screens(&self) -> Vec<mousetroke_core::edge::ScreenRect> {
         Vec::new()
     }
+    /// 由桌面单独报告驻留后的角落，按键手势中的移动不参与边角识别。
+    fn external_corners(&self) -> bool {
+        false
+    }
     /// 查询屏幕坐标下的目标；输入回调调用，须快速返回。
     fn target_at(&self, x: i32, y: i32) -> Target;
     /// 判断设置界面/系统外壳等应直接放行的目标；按键捕获前调用。

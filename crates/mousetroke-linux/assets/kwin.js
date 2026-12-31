@@ -70,7 +70,41 @@ function activate(number, w) {
     send("Activated", number + " " + (!w || workspace.activeWindow !== w ? -1 : switched ? 1 : 0));
 }
 
+// 只有在角落停稳才跨进程询问窗口。缓存屏幕矩形，避免每次移动都查询 KWin。
+let displays = [], radius = 0, corner = null;
+const dwell = new QTimer();
+dwell.singleShot = true;
+function checkCorner() {
+    const p = workspace.cursorPos;
+    let hit = null;
+    for (const g of displays) {
+        const x = p.x - g.x, y = p.y - g.y;
+        if (x < 0 || y < 0 || x >= g.width || y >= g.height) continue;
+        const right = g.width - 1 - x, bottom = g.height - 1 - y;
+        if (Math.min(x, right) <= radius && Math.min(y, bottom) <= radius)
+            hit = g.name + ":" + (x < right) + ":" + (y < bottom);
+        break;
+    }
+    if (hit === corner) return;
+    corner = hit;
+    if (hit && !tracking) dwell.start();
+    else dwell.stop();
+}
+dwell.timeout.connect(() => {
+    if (tracking) return;
+    const p = workspace.cursorPos;
+    send("Corner", p.x + " " + p.y, describe(workspace.windowAt(p, 1)[0]), describe(workspace.activeWindow));
+});
+
 const commands = {
+    corners(size, delay) {
+        if (radius) workspace.cursorPosChanged.disconnect(checkCorner);
+        radius = Number(size);
+        dwell.stop();
+        dwell.interval = Number(delay);
+        corner = null;
+        if (radius) workspace.cursorPosChanged.connect(checkCorner);
+    },
     keep() {},
     begin(number) {
         const p = workspace.cursorPos;
@@ -119,10 +153,11 @@ function wait() {
 lost.timeout.connect(wait);
 
 function screens() {
-    send("Screens", JSON.stringify(workspace.screens.map((s) => {
+    displays = workspace.screens.map((s) => {
         const g = s.geometry, a = workspace.clientArea(KWin.MaximizeArea, s, workspace.currentDesktop);
         return { name: s.name, scale: s.devicePixelRatio, x: g.x, y: g.y, width: g.width, height: g.height, work: [a.x, a.y, a.width, a.height] };
-    })));
+    });
+    send("Screens", JSON.stringify(displays));
 }
 
 workspace.screensChanged.connect(screens);

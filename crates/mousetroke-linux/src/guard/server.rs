@@ -32,6 +32,7 @@ struct Server {
     grab: bool,
     watcher: OwnedFd,
     reported: u32,
+    buttons_held: bool,
 }
 
 /// 从标准输入取得已连接的 socket 并运行（`mousetroke input-guard`）。
@@ -50,6 +51,7 @@ pub fn serve(stream: UnixStream) -> io::Result<()> {
         grab: false,
         watcher: watch_input_dir()?,
         reported: 0,
+        buttons_held: false,
     };
     let result = server.run();
     // 先发抬起再销毁虚拟设备：设备消失后，来不及读的事件会一起丢掉
@@ -202,6 +204,11 @@ impl Server {
                 Out::Tell(_) => {}
                 Out::Quit(reason) => return Ok(Some(reason)),
             }
+        }
+        // 拖动时不触发角落。左键等直接放行的键也计入，不等主进程裁决。
+        if self.buttons_held != self.router.buttons_held() {
+            self.buttons_held = self.router.buttons_held();
+            self.channel.send(FromGuard::ButtonsHeld(self.buttons_held))?;
         }
         told.map(|()| None)
     }

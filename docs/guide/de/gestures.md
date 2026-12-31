@@ -6,6 +6,8 @@ order: 3
 
 # Mausgesten
 
+**Linux** — Halte Strg, Umschalt oder Alt gedrückt, bevor du die rechte, mittlere oder eine seitliche Maustaste drückst. Lass die Zusatztaste nach der Geste los, um Tastenkürzel zu senden. Die linke Maustaste lässt sich mit anderen Maustasten oder dem Mausrad kombinieren, aber nicht mit Tastaturtasten.
+
 ## Eine gerichtete Zeichenfolge aufnehmen
 
 Öffnen Sie **Alle Apps → Mausgesten → Neue Geste**. Benennen Sie sie und wählen Sie dann unter **Wie sie beginnt**: **Die rechte Maustaste gedrückt halten**, **Die mittlere Maustaste gedrückt halten**, **Die seitliche Taste 1 gedrückt halten** oder **Die seitliche Taste 2 gedrückt halten**. Die seitlichen Tasten entsprechen X1 und X2.

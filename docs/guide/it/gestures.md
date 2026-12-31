@@ -6,6 +6,8 @@ order: 3
 
 # Gesti del mouse
 
+**Linux** — Tieni premuto Ctrl, Maiusc o Alt prima di premere il pulsante destro, centrale o laterale. Rilascia il tasto dopo il gesto per inviare le scorciatoie. Il pulsante sinistro si può combinare con gli altri pulsanti o la rotellina, ma non con la tastiera.
+
 ## Registrare un tracciato direzionale
 
 Apri **Tutte le app → Gesti del mouse → Nuovo gesto**. Dagli un nome, poi scegli **Come inizia**: **Tenere premuto il pulsante destro**, **Tenere premuto il pulsante centrale**, **Tenere premuto il pulsante laterale 1** o **Tenere premuto il pulsante laterale 2**. I pulsanti laterali corrispondono a X1 e X2.

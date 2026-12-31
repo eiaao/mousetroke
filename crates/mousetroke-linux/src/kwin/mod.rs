@@ -85,6 +85,7 @@ pub enum Event {
     Screens(Vec<Screen>),
     /// `under` 是光标下的窗口，`active` 是前台窗口。
     Begin { number: u32, x: i32, y: i32, under: Option<Window>, active: Option<Window> },
+    Corner { x: i32, y: i32, under: Option<Window>, active: Option<Window> },
     Cursor { x: i32, y: i32 },
     End { number: u32, x: i32, y: i32 },
     /// [`Bridge::activate`]、[`Bridge::activate_app`] 的结果；None = 窗口已不在，或切换不过去。
@@ -223,6 +224,10 @@ impl Bridge {
         Ok(bridge)
     }
 
+    pub fn corners(&self, enabled: bool) {
+        self.command(format!("corners:{}:{}", if enabled { mousetroke_core::edge::CORNER_PX } else { 0 }, mousetroke_engine::EDGE_DWELL.as_millis()));
+    }
+
     pub fn begin(&self, number: u32) {
         self.command(format!("begin:{number}"));
     }
@@ -245,6 +250,16 @@ impl Bridge {
     /// 不还的话 KWin 会自己挑一个，多屏时不一定是原来那个。
     pub fn refocus(&self, wid: usize) {
         self.command(format!("refocus:{}:{wid:016x}", std::process::id()));
+    }
+
+    /// 使用和 Plasma 亮度键相同的显示器集合和屏显。
+    pub fn brightness(&self, ratio: f64) -> zbus::Result<bool> {
+        const SERVICE: &str = "org.kde.ScreenBrightness";
+        let proxy = zbus::blocking::Proxy::new(&self.calls, SERVICE, "/org/kde/ScreenBrightness", SERVICE)?;
+        let displays: Vec<String> = proxy.get_property("DisplaysDBusNames")?;
+        if displays.is_empty() { return Ok(false); }
+        proxy.call_method("AdjustBrightnessRatio", &(ratio, 0u32))?;
+        Ok(true)
     }
 
     /// 显示 Plasma 的音量提示。没有 Plasma 时不显示，不算出错。
@@ -423,8 +438,12 @@ fn parse(member: &str, message: &Message) -> Option<Event> {
         Some((number.parse().ok()?, x, y))
     };
     let window = |text: &str| if text.is_empty() { Some(None) } else { serde_json::from_str(text).ok().map(Some) };
-    if member == "Begin" {
+    if member == "Begin" || member == "Corner" {
         let (at, under, active) = body.deserialize::<(String, String, String)>().ok()?;
+        if member == "Corner" {
+            let (x, y) = point(&at)?;
+            return Some(Event::Corner { x, y, under: window(&under)?, active: window(&active)? });
+        }
         let (number, x, y) = numbered(&at)?;
         return Some(Event::Begin { number, x, y, under: window(&under)?, active: window(&active)? });
     }
