@@ -1,12 +1,14 @@
-//! 弹出菜单的绘制：单独的线程里取系统配色和字体，画成图片交给覆盖层。
+//! 弹出菜单和手势列表面板的绘制：单独的线程里取系统配色、字体和程序图标，画成图片交给覆盖层。
 use std::sync::mpsc::{channel, Sender};
 
-use mousetroke_core::panel::MARGIN;
-use mousetroke_labs::panel::{self as art, Align, Image, Text};
+use mousetroke_core::panel::{Panel, MARGIN};
+use mousetroke_labs::panel::{self as art, Align, AppInfo, Icon, Image, Text, ICON};
 use resvg::tiny_skia::{Pixmap, Stroke, Transform};
+use resvg::usvg;
 use zbus::blocking::Connection;
 use zbus::zvariant::OwnedValue;
 
+use crate::desktop;
 use crate::menu::{self, Node, ARROW_W, PAD, ROW_H, TEXT_X};
 use crate::text::Fonts;
 
@@ -25,13 +27,15 @@ pub struct Card {
 }
 
 pub enum View {
+    Panel(Box<Panel>),
     Menu(Vec<menu::Card>),
 }
 
 pub enum Request {
     /// 打开菜单前先量好文字宽度；同时重新读取系统配色。
     Measure(Node),
-    Draw { view: View, scale: f64 },
+    /// `fresh` 表示刚打开，重新读取系统配色。
+    Draw { view: View, scale: f64, fresh: bool },
 }
 
 pub enum Reply {
@@ -46,8 +50,11 @@ pub fn spawn(done: impl Fn(u32, Reply) + Send + 'static) -> std::io::Result<Send
         let mut painter = Painter::default();
         while let Ok(mut next) = rx.recv() {
             // 只画最新的一帧
-            while let Request::Draw { .. } = next.1 {
-                let Ok(newer) = rx.try_recv() else { break };
+            while let Request::Draw { fresh, .. } = next.1 {
+                let Ok(mut newer) = rx.try_recv() else { break };
+                if let Request::Draw { fresh: newer, .. } = &mut newer.1 {
+                    *newer |= fresh;
+                }
                 next = newer;
             }
             let (session, request) = next;
@@ -76,6 +83,9 @@ struct Painter {
     bus: Option<Connection>,
     theme: Theme,
     regular: Fonts,
+    bold: Fonts,
+    /// 最近一次的程序：标识、图标像素边长、信息。
+    app: Option<(String, u32, AppInfo)>,
 }
 
 impl Painter {
@@ -86,7 +96,15 @@ impl Painter {
                 node.measure(&mut |label| self.regular.width(label, FONT_SIZE) as f64);
                 Reply::Measured(node)
             }
-            Request::Draw { view: View::Menu(cards), scale } => Reply::Drawn(cards.iter().map(|c| self.menu(c, scale as f32)).collect()),
+            Request::Draw { view, scale, fresh } => {
+                if fresh {
+                    self.refresh();
+                }
+                Reply::Drawn(match view {
+                    View::Panel(panel) => vec![self.panel(&panel)],
+                    View::Menu(cards) => cards.iter().map(|c| self.menu(c, scale as f32)).collect(),
+                })
+            }
         }
     }
 
@@ -117,12 +135,30 @@ impl Painter {
         let family = text(3, "font").and_then(|f| f.split(',').next().map(str::to_owned)).unwrap_or_else(|| "Noto Sans".into());
         let lang = mousetroke_core::i18n::lang().tag();
         self.regular.select(&family, "regular", lang);
+        self.bold.select(&family, "bold", lang);
     }
 
     fn texts(&mut self, image: &mut Image) {
         for text in std::mem::take(&mut image.texts) {
-            self.regular.draw_line(&mut image.px, (image.w as usize, image.h as usize), &text);
+            let fonts = if text.bold { &mut self.bold } else { &mut self.regular };
+            fonts.draw_line(&mut image.px, (image.w as usize, image.h as usize), &text);
         }
+    }
+
+    fn panel(&mut self, panel: &Panel) -> Card {
+        let size = (ICON * panel.area.scale).ceil() as u32;
+        if let Some(id) = panel.app.as_ref().filter(|id| !self.app.as_ref().is_some_and(|(i, s, _)| i == *id && *s == size)) {
+            let entry = desktop::find(id);
+            let icon = entry.as_ref().and_then(|e| icon(&desktop::icon_path(&e.icon)?, size));
+            self.app = Some((id.clone(), size, AppInfo { name: entry.map(|e| e.name).filter(|n| !n.is_empty()), icon }));
+        }
+        let none = AppInfo { name: None, icon: None };
+        let app = self.app.as_ref().filter(|_| panel.app.is_some()).map_or(&none, |a| &a.2);
+        let mut image = art::render(panel, self.theme.dark, app);
+        self.texts(&mut image);
+        let (w, h) = panel.size();
+        let margin = MARGIN as f64;
+        Card { x: panel.origin.0 as f64 + margin, y: panel.origin.1 as f64 + margin, width: w as f64 - margin * 2.0, height: h as f64 - margin * 2.0, image }
     }
 
     fn menu(&mut self, card: &menu::Card, s: f32) -> Card {
@@ -171,4 +207,23 @@ impl Painter {
         self.texts(&mut image);
         Card { x: card.x, y: card.y, width: card.width, height: card.height, image }
     }
+}
+
+/// 图标文件画成 `size` 见方；认不出的格式返回 None。
+fn icon(path: &std::path::Path, size: u32) -> Option<Icon> {
+    let data = std::fs::read(path).ok()?;
+    let mut target = Pixmap::new(size, size)?;
+    let fit = |w: f32, h: f32| {
+        let k = size as f32 / w.max(h);
+        Transform::from_row(k, 0.0, 0.0, k, (size as f32 - w * k) / 2.0, (size as f32 - h * k) / 2.0)
+    };
+    if path.extension().is_some_and(|e| e == "svg") {
+        let tree = usvg::Tree::from_data(&data, &usvg::Options::default(), &Default::default()).ok()?;
+        resvg::render(&tree, fit(tree.size().width(), tree.size().height()), &mut target.as_mut());
+    } else {
+        let image = Pixmap::decode_png(&data).ok()?;
+        let paint = resvg::tiny_skia::PixmapPaint { quality: resvg::tiny_skia::FilterQuality::Bicubic, ..Default::default() };
+        target.draw_pixmap(0, 0, image.as_ref(), &paint, fit(image.width() as f32, image.height() as f32), None);
+    }
+    Some(Icon { size, px: art::image(&target, Vec::new()).px })
 }

@@ -1909,7 +1909,7 @@ impl Engine {
     }
 
     /// 关闭面板（暂停、配置重新载入、显示器变化时：面板上的内容和位置都可能已失效）。
-    fn close_panel(&mut self) {
+    pub fn close_panel(&mut self) {
         if self.panel.take().is_some() {
             self.host.hide_panel();
         }

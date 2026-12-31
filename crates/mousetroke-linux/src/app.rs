@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use mousetroke_core::i18n::{keys, t};
 use mousetroke_core::keymap::evdev_to_vk;
 use mousetroke_core::matcher;
+use mousetroke_core::panel::{Panel, MARGIN};
 use mousetroke_core::schema::{Action, Config, MouseButton, PatternKey, Step};
 use mousetroke_core::vars::Vars;
 use mousetroke_engine::{push_toast, Canvas, Engine, Host, InputEvent, Reload, Target, Verdict};
@@ -65,7 +66,7 @@ struct Context {
     pos: (i32, i32),
 }
 
-/// 菜单的浮层。
+/// 菜单和手势列表共用的浮层；同一时间只有一个打开着。
 struct Popup {
     painter: Sender<(u32, popup::Request)>,
     /// 每次关闭加一，丢弃关闭后才画好的内容。
@@ -75,6 +76,8 @@ struct Popup {
     /// 内容变了，要重画。
     changed: bool,
     pointer: (f64, f64),
+    /// 按着的键。
+    keys: Vec<u16>,
     repeat: Option<(u16, Instant)>,
     /// 已关闭，正等 KWin 收回焦点；最迟到这时销毁窗口。
     closing: Option<Instant>,
@@ -108,8 +111,9 @@ struct Shared {
     cursor: Cell<(i32, i32)>,
     /// 引擎要求补发的键；true = 单击，false = 只按下。
     replays: RefCell<Vec<(MouseButton, bool)>>,
-    /// 引擎打开了手势列表面板。
-    panel_opened: Cell<bool>,
+    /// 打开着的手势列表面板，以及它有没有变化。
+    panel: RefCell<Option<Panel>>,
+    panel_changed: Cell<bool>,
     jobs: Sender<Job>,
 }
 
@@ -158,14 +162,17 @@ impl Host for LinuxHost {
         })
     }
     fn panel_area(&self, x: i32, y: i32) -> mousetroke_core::panel::Area {
-        let work = self.0.overlay.borrow().screen_at(x, y).map_or((0, 0, 1, 1), |s| (s.work[0] as i32, s.work[1] as i32, s.work[2] as i32, s.work[3] as i32));
-        mousetroke_core::panel::Area { work, unit: 1.0, scale: 1.0 }
+        let overlay = self.0.overlay.borrow();
+        let ([x, y, w, h], scale) = overlay.screen_at(x, y).map_or(([0.0, 0.0, 1.0, 1.0], 1.0), |s| (s.work, s.scale));
+        mousetroke_core::panel::Area { work: (x as i32, y as i32, w as i32, h as i32), unit: 1.0, scale: scale as f32 }
     }
-    // 手势列表面板首版不做。设置里不提供，但从其他平台带来的配置里可能有：主循环随即关闭它
-    fn show_panel(&self, _panel: &mousetroke_core::panel::Panel) {
-        self.0.panel_opened.set(true);
+    fn show_panel(&self, panel: &Panel) {
+        self.0.panel.replace(Some(panel.clone()));
+        self.0.panel_changed.set(true);
     }
-    fn hide_panel(&self) {}
+    fn hide_panel(&self) {
+        self.0.panel.replace(None);
+    }
     fn new_canvas(&self, color: &str, width: f64) -> Option<Box<dyn Canvas>> {
         Some(Box::new(Handle::new(self.0.overlay.clone(), color, width)))
     }
@@ -197,7 +204,7 @@ fn swap(button: MouseButton, handedness: Handedness) -> MouseButton {
     }
 }
 
-/// 哪些物理键按下时需要守护报告。`popup` 表示菜单打开着，点别处要关闭它。
+/// 哪些物理键按下时需要守护报告。`popup` 表示菜单或手势列表打开着，点别处要关闭它。
 fn watch_mask(config: &Config, paused: bool, handedness: Handedness, popup: bool) -> u32 {
     if paused {
         return 0;
@@ -239,7 +246,8 @@ impl Port for Outlet<'_> {
     }
     fn engine(&mut self, event: InputEvent) -> Verdict {
         if let InputEvent::MouseDown { x, y, .. } = event {
-            if self.menu.as_ref().is_some_and(|m| m.menu.contains((x as f64, y as f64))) {
+            let on_panel = self.shared.panel.borrow().as_ref().is_some_and(|p| p.contains(x, y));
+            if on_panel || self.menu.as_ref().is_some_and(|m| m.menu.contains((x as f64, y as f64))) {
                 return Verdict::Pass; // 浮层窗口自己会收到
             }
             *self.menu = None;
@@ -329,7 +337,8 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         title: RefCell::default(),
         cursor: Cell::default(),
         replays: RefCell::default(),
-        panel_opened: Cell::default(),
+        panel: RefCell::default(),
+        panel_changed: Cell::default(),
         jobs,
     });
     let engine = Engine::new(config, Some(config_path.clone()), Box::new(LinuxHost(shared.clone()))).ok_or("engine failed to start")?;
@@ -364,7 +373,7 @@ pub fn run(config_path: PathBuf, guard_args: &[&str]) -> Result<(), String> {
         next_toast: now,
         next_config: now + CONFIG_TICK,
         menu: None,
-        popup: Popup { painter, session: 0, open: false, screen: None, changed: false, pointer: (0.0, 0.0), repeat: None, closing: None, waiting: None },
+        popup: Popup { painter, session: 0, open: false, screen: None, changed: false, pointer: (0.0, 0.0), keys: Vec::new(), repeat: None, closing: None, waiting: None },
         canvas: None,
         tray,
         update: None,
@@ -531,16 +540,6 @@ impl App {
             }
         }
         self.shared.cursor.set(self.session.cursor());
-        self.reject_panel();
-    }
-
-    fn reject_panel(&mut self) {
-        if self.shared.panel_opened.take() {
-            // 暂停会关闭面板；不关的话看不见的面板会吞掉点击
-            self.engine.set_paused(true);
-            self.engine.set_paused(false);
-            self.toast(t(keys::PRESET_STATUS_PENDING), 1600);
-        }
     }
 
     /// 处理浮层收到的输入，再让浮层窗口与内容一致。返回是否可能有要提交给 Wayland 的变化。
@@ -574,17 +573,22 @@ impl App {
             Input::Leave => return self.close_popup(),
             Input::Key(code, down) => {
                 let Some(vk) = evdev_to_vk(code) else { return };
+                self.popup.keys.retain(|k| *k != vk);
                 self.popup.repeat = None;
                 if down && self.popup.open {
+                    self.popup.keys.push(vk);
                     let (delay, rate) = self.shared.overlay.borrow_mut().popup().map_or((0, 0), |d| d.repeat());
                     self.popup.repeat = (rate > 0 && matcher::modifier_class(vk).is_none()).then(|| (vk, now + Duration::from_millis(delay.into())));
                     self.popup_key(vk);
+                } else if !down {
+                    self.engine.handle(InputEvent::KeyUp(vk));
                 }
                 return;
             }
             _ => {}
         }
         let at = self.popup.pointer;
+        let (x, y) = (at.0 as i32, at.1 as i32);
         if let Some(OpenMenu { menu, .. }) = &mut self.menu {
             let outcome = match input {
                 Input::Move(..) => menu.moved(at, now),
@@ -594,6 +598,16 @@ impl App {
                 _ => Outcome::None,
             };
             self.menu_outcome(outcome);
+        } else if self.shared.panel.borrow().is_some() {
+            let event = match input {
+                Input::Move(..) => InputEvent::MouseMove { x, y },
+                Input::Button(btn, true) => InputEvent::MouseDown { btn, x, y },
+                Input::Button(btn, false) => InputEvent::MouseUp { btn, x, y },
+                Input::Wheel(rows) => InputEvent::Wheel(rows),
+                _ => return,
+            };
+            self.shared.cursor.set((x, y));
+            self.engine.handle(event);
         }
     }
 
@@ -601,6 +615,8 @@ impl App {
         if let Some(open) = &mut self.menu {
             let outcome = open.menu.key(vk);
             self.menu_outcome(outcome);
+        } else if self.shared.panel.borrow().is_some() {
+            self.engine.handle(InputEvent::KeyDown(vk));
         }
     }
 
@@ -615,7 +631,6 @@ impl App {
                 if mousetroke_engine::is_engine_action(&action) {
                     self.shared.cursor.set((self.popup.pointer.0 as i32, self.popup.pointer.1 as i32));
                     self.engine.run_engine_action(&action, target, vars, pos);
-                    self.reject_panel();
                 } else if target.as_ref().is_some_and(|t| t.is_desktop) && mousetroke_core::action_geometry::skipped_on_desktop(&action) {
                     log!("桌面上跳过窗口操作、退出与结束程序");
                 } else {
@@ -628,18 +643,26 @@ impl App {
     fn close_popup(&mut self) {
         self.menu = None;
         self.popup.waiting = None;
+        self.engine.close_panel();
     }
 
     /// 内容变了就重画；内容没了就先把焦点还给原窗口，再销毁浮层窗口。
     fn sync_popup(&mut self, now: Instant) {
-        let open = self.menu.is_some();
+        let open = self.menu.is_some() || self.shared.panel.borrow().is_some();
         let mut overlay = self.shared.overlay.borrow_mut();
-        if open && std::mem::take(&mut self.popup.changed) {
-            let Some(OpenMenu { menu, .. }) = &self.menu else { return };
-            let cards = menu.cards();
-            self.popup.screen = overlay.screen_at(cards[0].x as i32, cards[0].y as i32).cloned();
+        if open && (std::mem::take(&mut self.popup.changed) | self.shared.panel_changed.take()) {
+            let (view, (x, y)) = match (&self.menu, &*self.shared.panel.borrow()) {
+                (Some(OpenMenu { menu, .. }), _) => {
+                    let cards = menu.cards();
+                    let at = (cards[0].x as i32, cards[0].y as i32);
+                    (View::Menu(cards), at)
+                }
+                (None, Some(panel)) => (View::Panel(Box::new(panel.clone())), (panel.origin.0 + MARGIN as i32, panel.origin.1 + MARGIN as i32)),
+                (None, None) => return,
+            };
+            self.popup.screen = overlay.screen_at(x, y).cloned();
             let scale = self.popup.screen.as_ref().map_or(1.0, |s| s.scale);
-            let _ = self.popup.painter.send((self.popup.session, popup::Request::Draw { view: View::Menu(cards), scale }));
+            let _ = self.popup.painter.send((self.popup.session, popup::Request::Draw { view, scale, fresh: !self.popup.open }));
         }
         let was_open = std::mem::replace(&mut self.popup.open, open);
         if let Some(display) = overlay.popup() {
@@ -662,6 +685,9 @@ impl App {
         if was_open != open {
             if !open {
                 self.popup.repeat = None;
+                for vk in std::mem::take(&mut self.popup.keys) {
+                    self.engine.handle(InputEvent::KeyUp(vk));
+                }
                 // 选中的动作可能有提示要显示
                 self.engine.toast_tick();
                 self.wake_toasts(now);
