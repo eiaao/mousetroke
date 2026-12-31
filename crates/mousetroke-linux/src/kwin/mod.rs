@@ -239,6 +239,12 @@ impl Bridge {
         self.command(format!("activate_app:{number}:{}", mousetroke_core::vars::url_encode(identity)));
     }
 
+    /// 菜单或手势列表关闭前，把焦点还给原来的窗口；用户已点到别处时不动。
+    /// 不还的话 KWin 会自己挑一个，多屏时不一定是原来那个。
+    pub fn refocus(&self, wid: usize) {
+        self.command(format!("refocus:{}:{wid:016x}", std::process::id()));
+    }
+
     /// 显示 Plasma 的音量提示。没有 Plasma 时不显示，不算出错。
     pub fn volume_osd(&self, microphone: bool, percent: i32) {
         let method = if microphone { "microphoneVolumeChanged" } else { "volumeChanged" };

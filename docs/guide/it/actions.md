@@ -67,7 +67,7 @@ La luminosità su Windows si regola per impostazione predefinita di 10 punti per
 
 ## Mostrare un menu
 
-Clicca **+ Aggiungi una voce**, inserisci il **Nome della voce di menu**, poi scegli un'azione dentro ogni voce. Clicca la freccia davanti a una voce, o l'azione sotto il suo nome, per espanderla o comprimerla; le nuove voci si espandono automaticamente. Usa **Sposta su**, **Sposta giù** ed **Elimina la voce di menu** per organizzarlo. Il menu compare nella posizione del gesto. L'editor non espone un campo per il numero di colonne e non offre un altro tipo di menu dentro una voce. Mac supporta una sola colonna; le impostazioni multi-colonna vengono segnalate come non supportate.
+Clicca **+ Aggiungi una voce**, inserisci il **Nome della voce di menu**, poi scegli un'azione dentro ogni voce. Clicca la freccia davanti a una voce, o l'azione sotto il suo nome, per espanderla o comprimerla; le nuove voci si espandono automaticamente. Usa **Sposta su**, **Sposta giù** ed **Elimina la voce di menu** per organizzarlo. Il menu compare nella posizione del gesto. L'editor non espone un campo per il numero di colonne e non offre un altro tipo di menu dentro una voce. Mac e Linux supportano una sola colonna; le impostazioni multi-colonna vengono segnalate come non supportate.
 
 ## Script Lua
 

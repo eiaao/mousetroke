@@ -2,8 +2,10 @@
 //! 空闲时没有窗口也没有缓冲，全屏程序仍能直接上屏。
 //!
 //! 坐标为 KWin 的全局逻辑坐标，绘制时按屏幕缩放换算成物理像素。只保存线段，每个缓冲区按需重画变化的区域。
-mod paint;
+pub mod paint;
 mod wayland;
+
+pub use wayland::Input;
 
 use std::cell::RefCell;
 use std::os::fd::RawFd;
@@ -146,6 +148,7 @@ impl Overlay {
         self.clear();
         if let Some(display) = &mut self.display {
             display.drop_surfaces();
+            display.drop_popup();
         }
         self.screens = screens;
     }
@@ -185,6 +188,11 @@ impl Overlay {
         }
         let fade = (self.fade > 0).then_some(self.fade_at);
         fade.into_iter().chain(self.empty_since.map(|t| t + LINGER)).min()
+    }
+
+    /// 菜单或手势列表的浮层窗口；没有连接 Wayland 时为 None。
+    pub fn popup(&mut self) -> Option<&mut wayland::Display> {
+        self.display.as_mut()
     }
 
     pub fn fade_due(&self, now: Instant) -> bool {

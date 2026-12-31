@@ -147,6 +147,12 @@ pub fn kvk_to_vk(kvk: u16) -> Option<u16> {
     (0..=0xFE).find(|&vk| vk_to_kvk(vk) == Some(kvk))
 }
 
+/// evdev 键码 → VK 逻辑键码，规则同 [`kvk_to_vk`]。
+pub fn evdev_to_vk(code: u16) -> Option<u16> {
+    if code == 96 { return Some(0x0D); }
+    (0..=0xFE).find(|&vk| vk_to_evdev(vk) == Some(code))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

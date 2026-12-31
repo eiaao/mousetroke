@@ -2024,7 +2024,7 @@ impl Engine {
     }
 
     /// 关闭面板（暂停、配置重新载入、显示器变化时：面板上的内容和位置都可能已失效）。
-    fn close_panel(&mut self) {
+    pub fn close_panel(&mut self) {
         if self.panel.take().is_some() {
             self.host.hide_panel();
         }
@@ -2036,7 +2036,7 @@ impl Engine {
         use mousetroke_core::i18n::{display_name, t};
         let t_ref = target.as_ref();
         let scopes = matcher::resolve_scopes(&self.cfg, t_ref.is_some_and(|t| t.is_desktop), t_ref.and_then(|t| t.exe.as_deref()));
-        let sheet = mousetroke_core::cheatsheet::sheet(&scopes);
+        let sheet = mousetroke_core::cheatsheet::sheet(&scopes, mousetroke_core::caps::Platform::CURRENT);
         if sheet.is_empty() {
             push_toast(t("preset.cheatsheet.empty").into(), 1600);
             return;

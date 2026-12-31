@@ -8,6 +8,7 @@
   { "action": { "type": "key_sequence", "keys": "{MOUSE_LEFT}^c{WHEEL_DOWN}", "mode": "mapping", "secured": false },
     "repaired": { "type": "key_sequence", "keys": "^c", "mode": "down_up", "secured": false } },
   { "action": { "type": "key_sequence", "keys": "#{TAB}", "mode": "down_up", "secured": false } },
+  { "action": { "type": "menu", "columns": 2, "items": [] }, "repaired": { "type": "menu", "columns": 1, "items": [] } },
   { "action": { "type": "shell", "script": "true" } },
   { "action": { "type": "open_url", "url_template": "https://example.com", "browser": null } }
 ]

@@ -1,4 +1,4 @@
-//! 提示文字的光栅化。用系统的 fontconfig（`fc-match`）选字体，逐字取轮廓；不做连字和双向排版。
+//! 提示文字、菜单和面板文字的光栅化。用系统的 fontconfig（`fc-match`）选字体，逐字取轮廓；不做连字和双向排版。
 //! 选字体、读字体要几毫秒，都在单独的线程里，不耽误按键裁决。
 use std::collections::HashSet;
 use std::fs::File;
@@ -7,6 +7,9 @@ use std::sync::mpsc::{channel, Sender};
 
 use ab_glyph::{point, Font, FontRef, GlyphId, PxScale, ScaleFont};
 use memmap2::Mmap;
+use mousetroke_labs::panel::{Align, Text};
+
+use crate::overlay::paint::{over, premultiplied};
 
 pub struct Request {
     pub generation: u32,
@@ -41,6 +44,11 @@ pub fn spawn(done: impl Fn(Mask) + Send + 'static) -> std::io::Result<Sender<Req
     Ok(tx)
 }
 
+/// 字号指字身高度，ab_glyph 的缩放指上下缘之间的高度。
+fn em(font: &FontRef, size: f32) -> PxScale {
+    PxScale::from(size * font.height_unscaled() / font.units_per_em().unwrap_or(1000.0))
+}
+
 struct Face {
     data: Mmap,
     index: u32,
@@ -54,14 +62,84 @@ impl Face {
 }
 
 #[derive(Default)]
-struct Fonts {
+pub struct Fonts {
     lang: &'static str,
+    /// 首选字体与粗细；空 = 系统的无衬线粗体。
+    family: String,
+    weight: &'static str,
     faces: Vec<Face>,
     /// 系统里没有字体能显示的字符，不再反复查找。
     missing: HashSet<char>,
 }
 
+/// 排好的一个字：字体、字形、横向位置。
+type Placed = (usize, GlyphId, f32);
+
 impl Fonts {
+    /// 选定界面字体；没变时保留已载入的。
+    pub fn select(&mut self, family: &str, weight: &'static str, lang: &'static str) {
+        if (self.family.as_str(), self.weight, self.lang) != (family, weight, lang) {
+            *self = Self { lang, family: family.into(), weight, ..Self::default() };
+            // 先载入首选字体，它没有的字再另找，否则英文也会用中文字体画
+            self.load(&[]);
+        }
+    }
+
+    /// 从 0 开始排一行字；返回各字的位置与总宽。
+    fn line(&self, fonts: &[FontRef], text: &str, size: f32) -> (Vec<Placed>, f32) {
+        let mut x = 0.0;
+        let placed = text.chars().filter_map(|c| fonts.iter().enumerate().map(|(i, f)| (i, f.glyph_id(c))).find(|(_, id)| id.0 != 0)).map(|(i, id)| {
+            let at = x;
+            x += fonts[i].as_scaled(em(&fonts[i], size)).h_advance(id);
+            (i, id, at)
+        });
+        (placed.collect(), x)
+    }
+
+    pub fn width(&mut self, text: &str, size: f32) -> f32 {
+        self.cover(text);
+        let fonts: Vec<FontRef> = self.faces.iter().filter_map(Face::font).collect();
+        self.line(&fonts, text, size).1
+    }
+
+    /// 按 `mousetroke_labs` 的约定画一段文字：竖直居中，放不下时末尾省略。`pixels` 为不透明底色上的预乘像素。
+    pub fn draw_line(&mut self, pixels: &mut [u32], (width, height): (usize, usize), text: &Text) {
+        self.cover(&text.text);
+        self.cover("…");
+        let fonts: Vec<FontRef> = self.faces.iter().filter_map(Face::font).collect();
+        let Some(first) = fonts.first() else { return };
+        let (mut glyphs, mut total) = self.line(&fonts, &text.text, text.size);
+        // 卡片宽度就是按文字量的，留一点误差
+        if total > text.w + 1.0 {
+            let (dots, dots_width) = self.line(&fonts, "…", text.size);
+            let keep = |(i, id, x): &Placed| x + fonts[*i].as_scaled(em(&fonts[*i], text.size)).h_advance(*id) + dots_width <= text.w;
+            glyphs.truncate(glyphs.iter().take_while(|g| keep(g)).count());
+            total = glyphs.last().map_or(0.0, |(i, id, x)| x + fonts[*i].as_scaled(em(&fonts[*i], text.size)).h_advance(*id));
+            glyphs.extend(dots.into_iter().map(|(i, id, x)| (i, id, x + total)));
+            total += dots_width;
+        }
+        let left = match text.align {
+            Align::Left => text.x,
+            Align::Center => text.x + (text.w - total) / 2.0,
+            Align::Right => text.x + text.w - total,
+        };
+        // 基线都按首选字体算，中英文各行高低一致
+        let metrics = first.as_scaled(em(first, text.size));
+        let baseline = (text.y + (metrics.ascent() + metrics.descent()) / 2.0).round();
+        let [_, r, g, b] = text.color.to_be_bytes();
+        for (i, id, x) in glyphs {
+            let Some(outline) = fonts[i].outline_glyph(id.with_scale_and_position(em(&fonts[i], text.size), point(left + x, baseline))) else { continue };
+            let at = outline.px_bounds().min;
+            outline.draw(|gx, gy, cover| {
+                let (px, py) = (at.x as i32 + gx as i32, at.y as i32 + gy as i32);
+                if (0..width as i32).contains(&px) && (0..height as i32).contains(&py) {
+                    let pixel = &mut pixels[py as usize * width + px as usize];
+                    *pixel = over(premultiplied((cover.min(1.0) * 255.0) as u8, [255, r, g, b]), *pixel);
+                }
+            });
+        }
+    }
+
     fn draw(&mut self, request: &Request) -> Mask {
         if self.lang != request.lang {
             // 同一个汉字在中日韩字体里写法不同
@@ -74,8 +152,7 @@ impl Fonts {
             .chars()
             .filter_map(|c| fonts.iter().enumerate().map(|(i, f)| (i, f.glyph_id(c))).find(|(_, id)| id.0 != 0))
             .collect();
-        // 字号指字身高度，ab_glyph 的缩放指上下缘之间的高度
-        let scale = |i: usize, size: f32| PxScale::from(size * fonts[i].height_unscaled() / fonts[i].units_per_em().unwrap_or(1000.0));
+        let scale = |i: usize, size: f32| em(&fonts[i], size);
         let advance = |size: f32| glyphs.iter().map(|(i, id)| fonts[*i].as_scaled(scale(*i, size)).h_advance(*id)).sum::<f32>();
         let mut size = request.size;
         let mut width = advance(size);
@@ -130,7 +207,20 @@ impl Fonts {
 
     fn load(&mut self, characters: &[char]) {
         let set: Vec<String> = characters.iter().map(|c| format!("{:x}", *c as u32)).collect();
-        let pattern = format!("sans-serif:bold:lang={}:charset={}", self.lang.to_ascii_lowercase(), set.join(" "));
+        // 名称里的这些字符在 fontconfig 的写法里有特殊含义
+        let mut family = String::new();
+        for c in self.family.chars() {
+            if "\\-:,=".contains(c) {
+                family.push('\\');
+            }
+            family.push(c);
+        }
+        let family = if family.is_empty() { "sans-serif".into() } else { format!("{family},sans-serif") };
+        let weight = if self.weight.is_empty() { "bold" } else { self.weight };
+        let mut pattern = format!("{family}:{weight}:lang={}", self.lang.to_ascii_lowercase());
+        if !set.is_empty() {
+            pattern += &format!(":charset={}", set.join(" "));
+        }
         let found = Command::new("fc-match").args(["-f", "%{index}\n%{file}", &pattern]).output();
         let found = match found {
             Ok(output) => String::from_utf8_lossy(&output.stdout).into_owned(),

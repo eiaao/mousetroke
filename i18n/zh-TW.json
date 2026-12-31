@@ -1147,7 +1147,7 @@
   "linux.setup.already": "權限已經具備，不需要做任何事。",
   "linux.setup.relogin": "規則已安裝，但目前登入還沒有得到權限。請登出後重新登入。",
   "linux.settings.keys_unsupported": "Linux 不支援此按鍵序列中的滑鼠鍵或未對映的鍵。",
-  "linux.ui.action.unsupported": "此動作含 Linux 版不支援的選項：管理員權限、視窗篩選、SendKeys、非按下並鬆開模式、滑鼠按鍵序列、選單或 Lua 腳本。不會執行；請修正後使用。",
+  "linux.ui.action.unsupported": "此動作含 Linux 版不支援的選項：管理員權限、視窗篩選、SendKeys、非按下並鬆開模式、滑鼠按鍵序列、多欄選單或 Lua 腳本。不會執行；請修正後使用。",
   "linux.ui.action.shell_help": "使用 bash -c 在背景執行，不顯示視窗。",
   "linux.ui.data.reveal": "在檔案管理員中顯示",
   "linux.ui.guide.p4_body": "系統匣裡的圖示：左鍵開啟設定，右鍵可以暫停手勢或結束。滑鼠出現異常時，同時按住左右鍵 3 秒會立即釋放滑鼠，再從系統匣恢復。",

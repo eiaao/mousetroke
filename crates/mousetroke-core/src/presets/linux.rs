@@ -103,6 +103,7 @@ pub(super) fn implementation(id: &str) -> Implementation {
         "media.mic_mute" => Native(NativePreset::MicVolume(LevelOp::Mute)),
         "mousetroke.toggle_pause" => Native(NativePreset::TogglePause),
         "mousetroke.settings" => Native(NativePreset::Settings),
+        "mousetroke.cheatsheet" => Native(NativePreset::Cheatsheet),
         "mousetroke.disable_here" => Native(NativePreset::DisableHere),
         _ => return Implementation::Pending { reason_key: "preset.status.pending" },
     })

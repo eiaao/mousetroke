@@ -2145,6 +2145,8 @@ dependencies = [
  "memmap2",
  "mousetroke-core",
  "mousetroke-engine",
+ "mousetroke-labs",
+ "resvg",
  "serde",
  "serde_json",
  "wayland-client",

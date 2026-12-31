@@ -88,6 +88,10 @@ const commands = {
         const same = (w) => [w.desktopFileName, w.resourceClass, w.resourceName].some((n) => String(n).toLowerCase() === name);
         activate(number, workspace.stackingOrder.filter((w) => w.normalWindow && same(w)).pop());
     },
+    refocus(pid, id) {
+        const w = find(id), active = workspace.activeWindow;
+        if (w && !w.minimized && active && String(active.pid) === pid) workspace.activeWindow = w;
+    },
     window(operation, id) {
         const w = find(id);
         if (w) operations[operation](w);

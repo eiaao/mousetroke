@@ -82,7 +82,7 @@ export function ActionEditor({ action, onChange, depth = 0, autoPick, unselected
       <details className="action-types-fold">
         <summary className="muted">{t("ui.actpick.change_type")}</summary>
         <div className={`action-types ${depth ? "compact" : ""}`} role="radiogroup" aria-label={t("ui.action.type_aria")}>
-          {ACTION_ORDER.filter((tp) => !(depth && tp === "menu") && (tp !== "menu" || has("menu")) && (tp !== "lua" || has("lua"))).map((tp) => (
+          {ACTION_ORDER.filter((tp) => !(depth && tp === "menu") && (tp !== "lua" || has("lua"))).map((tp) => (
             <button key={tp} type="button" role="radio" aria-checked={action.type === tp} className={action.type === tp ? "on" : ""} onClick={() => switchTo(tp)}>
               {actionName(tp)}
             </button>

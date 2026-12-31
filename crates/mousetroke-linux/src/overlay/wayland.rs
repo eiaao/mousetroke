@@ -1,4 +1,7 @@
 //! 覆盖层的 Wayland 部分：每个屏幕一个 layer-shell 窗口、两块共享内存缓冲；顺带取得键盘布局。
+//!
+//! 菜单和手势列表另用一个浮层窗口：同样铺满屏幕，但只有卡片上能点，打开时由 KWin 给它键盘焦点，
+//! 所以只在它有焦点时收得到按键。点卡片以外的地方，点击照常落到下面的窗口。
 use std::fs::File;
 use std::io;
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, RawFd};
@@ -11,6 +14,7 @@ use wayland_client::protocol::{
     wl_compositor::WlCompositor,
     wl_keyboard::{self, WlKeyboard},
     wl_output::{self, WlOutput},
+    wl_pointer::{self, WlPointer},
     wl_region::WlRegion,
     wl_registry::{self, WlRegistry},
     wl_seat::WlSeat,
@@ -18,16 +22,41 @@ use wayland_client::protocol::{
     wl_shm_pool::WlShmPool,
     wl_surface::WlSurface,
 };
-use wayland_client::{delegate_noop, Connection, Dispatch, EventQueue, QueueHandle};
+use wayland_client::{delegate_noop, Connection, Dispatch, EventQueue, QueueHandle, WEnum};
+use wayland_protocols::wp::cursor_shape::v1::client::{
+    wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
+    wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
+};
 use wayland_protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
     zwlr_layer_surface_v1::{self, Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
 };
 
-use super::paint::Rect;
+use mousetroke_core::schema::MouseButton;
+
+use super::paint::{over, Rect};
 use super::Scene;
 use crate::kwin::Screen;
+use crate::popup::Card;
+
+/// KWin 里滚轮一格的滚动量；触控板是连续的，攒够一格算一格。
+const NOTCH: f64 = 15.0;
+
+/// 浮层收到的输入，坐标为全局逻辑坐标。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Input {
+    Move(f64, f64),
+    /// 指针离开卡片。
+    Out,
+    Button(MouseButton, bool),
+    /// 正 = 向下，单位格。
+    Wheel(i32),
+    /// evdev 键码。
+    Key(u16, bool),
+    /// 失去键盘焦点。
+    Leave,
+}
 
 fn other(e: impl std::fmt::Display) -> io::Error {
     io::Error::other(e.to_string())
@@ -72,6 +101,14 @@ impl Drop for Surface {
     }
 }
 
+struct Popup {
+    surface: Surface,
+    /// 所在屏幕左上角的全局坐标。
+    origin: (f64, f64),
+    cards: Vec<Card>,
+    focused: bool,
+}
+
 #[derive(Default)]
 struct Globals {
     compositor: Option<WlCompositor>,
@@ -81,7 +118,26 @@ struct Globals {
     /// (注册编号, 输出, 名称)
     outputs: Vec<(u32, WlOutput, String)>,
     surfaces: Vec<Surface>,
+    popup: Option<Popup>,
+    inputs: Vec<Input>,
+    pointer: Option<WlPointer>,
+    /// 还不足一格的滚动量。
+    scrolled: f64,
+    /// 键盘自动重复：开始前的毫秒数与每秒次数；0 = 不重复。
+    repeat: (u32, u32),
+    shapes: Option<WpCursorShapeManagerV1>,
+    shape: Option<WpCursorShapeDeviceV1>,
     keymap: Arc<Mutex<String>>,
+}
+
+impl Globals {
+    fn all(&mut self) -> impl Iterator<Item = &mut Surface> {
+        self.surfaces.iter_mut().chain(self.popup.as_mut().map(|p| &mut p.surface))
+    }
+
+    fn is_popup(&self, surface: &WlSurface) -> bool {
+        self.popup.as_ref().is_some_and(|p| p.surface.surface == *surface)
+    }
 }
 
 pub struct Display {
@@ -103,6 +159,7 @@ impl Display {
         if globals.compositor.is_none() || globals.shm.is_none() || globals.layers.is_none() || globals.viewporter.is_none() {
             return Err(other("missing layer-shell, viewporter or shm"));
         }
+        globals.shape = globals.shapes.as_ref().zip(globals.pointer.as_ref()).map(|(shapes, pointer)| shapes.get_pointer(pointer, &queue.handle(), ()));
         Ok(Self { connection, queue, globals })
     }
 
@@ -127,35 +184,71 @@ impl Display {
             }
             let index = self.globals.surfaces.iter().position(|s| s.screen == screen.name).or_else(|| self.create(screen));
             let Some(surface) = index.map(|i| &mut self.globals.surfaces[i]) else { continue };
-            surface.changed = true;
-            let local = |v: f64, origin: f64| (v - origin) * screen.scale;
-            let area = Rect { left: local(area.left, screen.x), top: local(area.top, screen.y), right: local(area.right, screen.x), bottom: local(area.bottom, screen.y) };
-            for buffer in surface.memory.iter_mut().flat_map(|m| &mut m.buffers) {
-                buffer.stale = Some(buffer.stale.map_or(area, |s| s.union(area)));
-            }
+            surface.damage(area, screen);
         }
     }
 
     fn create(&mut self, screen: &Screen) -> Option<usize> {
+        let surface = self.create_surface(screen, KeyboardInteractivity::None)?;
+        self.globals.surfaces.push(surface);
+        Some(self.globals.surfaces.len() - 1)
+    }
+
+    /// 显示或更新浮层；换了屏幕时重建窗口。
+    pub fn show_popup(&mut self, screen: &Screen, cards: Vec<Card>) {
+        if self.globals.popup.as_ref().is_none_or(|p| p.surface.screen != screen.name) {
+            let surface = self.create_surface(screen, KeyboardInteractivity::OnDemand);
+            self.globals.popup = surface.map(|surface| Popup { surface, origin: (screen.x, screen.y), cards: Vec::new(), focused: false });
+        }
+        let (handle, globals) = (self.queue.handle(), &mut self.globals);
+        let (Some(popup), Some(compositor)) = (&mut globals.popup, &globals.compositor) else { return };
+        let region = compositor.create_region(&handle, ());
+        for card in &cards {
+            let (x, y) = (card.x - screen.x, card.y - screen.y);
+            region.add(x.round() as i32, y.round() as i32, card.width.round() as i32, card.height.round() as i32);
+        }
+        popup.surface.surface.set_input_region(Some(&region));
+        region.destroy();
+        for card in std::mem::replace(&mut popup.cards, cards).iter().chain(&popup.cards) {
+            popup.surface.damage(card.area(screen), screen);
+        }
+    }
+
+    pub fn popup_focused(&self) -> bool {
+        self.globals.popup.as_ref().is_some_and(|p| p.focused)
+    }
+
+    pub fn drop_popup(&mut self) {
+        self.globals.popup = None;
+    }
+
+    pub fn take_inputs(&mut self) -> Vec<Input> {
+        std::mem::take(&mut self.globals.inputs)
+    }
+
+    pub fn repeat(&self) -> (u32, u32) {
+        self.globals.repeat
+    }
+
+    fn create_surface(&self, screen: &Screen, keyboard: KeyboardInteractivity) -> Option<Surface> {
         let handle = self.queue.handle();
-        let globals = &mut self.globals;
+        let globals = &self.globals;
         let (_, output, _) = globals.outputs.iter().find(|(_, _, name)| *name == screen.name)?;
         let compositor = globals.compositor.as_ref()?;
         let surface = compositor.create_surface(&handle, ());
         let layer = globals.layers.as_ref()?.get_layer_surface(&surface, Some(output), Layer::Overlay, "mousetroke".into(), &handle, ());
         layer.set_anchor(Anchor::all());
         layer.set_exclusive_zone(-1); // 盖住面板
-        layer.set_keyboard_interactivity(KeyboardInteractivity::None);
+        layer.set_keyboard_interactivity(keyboard);
         let empty = compositor.create_region(&handle, ());
         surface.set_input_region(Some(&empty));
         empty.destroy();
         let viewport = globals.viewporter.as_ref()?.get_viewport(&surface, &handle, ());
         surface.commit();
-        globals.surfaces.push(Surface { screen: screen.name.clone(), surface, layer, viewport, size: None, memory: None, frame: None, changed: true });
-        Some(globals.surfaces.len() - 1)
+        Some(Surface { screen: screen.name.clone(), surface, layer, viewport, size: None, memory: None, frame: None, changed: true })
     }
 
-    pub fn pump(&mut self, readable: bool, scene: &Scene, screens: &[Screen]) -> io::Result<()> {
+    pub(super) fn pump(&mut self, readable: bool, scene: &Scene, screens: &[Screen]) -> io::Result<()> {
         if readable {
             if let Some(guard) = self.queue.prepare_read() {
                 match guard.read() {
@@ -166,10 +259,15 @@ impl Display {
         }
         self.queue.dispatch_pending(&mut self.globals).map_err(other)?;
         let handle = self.queue.handle();
-        let Globals { surfaces, shm: Some(shm), .. } = &mut self.globals else { return Ok(()) };
+        let Globals { surfaces, popup, shm: Some(shm), .. } = &mut self.globals else { return Ok(()) };
         for surface in surfaces {
             if let Some(screen) = screens.iter().find(|s| s.name == surface.screen) {
-                surface.present(shm, &handle, scene, screen)?;
+                surface.present(shm, &handle, screen, |pixels, size, clip| scene.draw(pixels, size, screen, clip))?;
+            }
+        }
+        if let Some(Popup { surface, cards, .. }) = popup {
+            if let Some(screen) = screens.iter().find(|s| s.name == surface.screen) {
+                surface.present(shm, &handle, screen, |pixels, size, clip| draw_cards(cards, pixels, size, screen, clip))?;
             }
         }
         match self.connection.flush() {
@@ -179,8 +277,54 @@ impl Display {
     }
 }
 
+impl Card {
+    /// 图片左上角在屏幕上的像素位置。
+    fn pixel(&self, screen: &Screen) -> (i32, i32) {
+        let margin = (mousetroke_core::panel::MARGIN as f64 * screen.scale).round();
+        let place = |v: f64, origin: f64| (((v - origin) * screen.scale).round() - margin) as i32;
+        (place(self.x, screen.x), place(self.y, screen.y))
+    }
+
+    /// 图片占的区域（全局逻辑坐标）。
+    fn area(&self, screen: &Screen) -> Rect {
+        let (x, y) = self.pixel(screen);
+        let logical = |v: i32, origin: f64| v as f64 / screen.scale + origin;
+        Rect { left: logical(x, screen.x), top: logical(y, screen.y), right: logical(x + self.image.w as i32, screen.x), bottom: logical(y + self.image.h as i32, screen.y) }
+    }
+}
+
+/// 清空并重画 `clip`，后面的卡片盖在前面的上面。
+fn draw_cards(cards: &[Card], pixels: &mut [u32], (width, _): (usize, usize), screen: &Screen, [l, t, r, b]: [usize; 4]) {
+    if l >= r {
+        return;
+    }
+    for y in t..b {
+        pixels[y * width + l..y * width + r].fill(0);
+    }
+    for card in cards {
+        let (left, top) = card.pixel(screen);
+        let (w, h) = (card.image.w as i32, card.image.h as i32);
+        for y in (t as i32).max(top)..(b as i32).min(top + h) {
+            for x in (l as i32).max(left)..(r as i32).min(left + w) {
+                let pixel = &mut pixels[y as usize * width + x as usize];
+                *pixel = over(card.image.px[((y - top) * w + x - left) as usize], *pixel);
+            }
+        }
+    }
+}
+
 impl Surface {
-    fn present(&mut self, shm: &WlShm, handle: &QueueHandle<Globals>, scene: &Scene, screen: &Screen) -> io::Result<()> {
+    /// 标记变化的区域（全局逻辑坐标）。
+    fn damage(&mut self, area: Rect, screen: &Screen) {
+        self.changed = true;
+        let local = |v: f64, origin: f64| (v - origin) * screen.scale;
+        let area = Rect { left: local(area.left, screen.x), top: local(area.top, screen.y), right: local(area.right, screen.x), bottom: local(area.bottom, screen.y) };
+        for buffer in self.memory.iter_mut().flat_map(|m| &mut m.buffers) {
+            buffer.stale = Some(buffer.stale.map_or(area, |s| s.union(area)));
+        }
+    }
+
+    fn present(&mut self, shm: &WlShm, handle: &QueueHandle<Globals>, screen: &Screen, draw: impl FnOnce(&mut [u32], (usize, usize), [usize; 4])) -> io::Result<()> {
         let Some((width, height)) = self.size.filter(|_| self.changed && self.frame.is_none()) else { return Ok(()) };
         if self.memory.is_none() {
             let size = ((width as f64 * screen.scale).round() as usize, (height as f64 * screen.scale).round() as usize);
@@ -195,7 +339,7 @@ impl Surface {
         let bytes = &mut map[buffer.start * 4..(buffer.start + size.0 * size.1) * 4];
         // 安全：映射按页对齐，起点是 4 的倍数，u32 没有无效取值。
         let (_, pixels, _) = unsafe { bytes.align_to_mut::<u32>() };
-        scene.draw(pixels, *size, screen, clip);
+        draw(pixels, *size, clip);
         let [l, t, r, b] = clip.map(|v| v as i32);
         self.surface.attach(Some(&buffer.buffer), 0, 0);
         self.surface.damage_buffer(l, t, r - l, b - t);
@@ -239,11 +383,16 @@ impl Dispatch<WlRegistry, ()> for Globals {
             wl_registry::Event::Global { name, interface, version } => match interface.as_str() {
                 "wl_compositor" => state.compositor = Some(registry.bind(name, version.min(4), handle, ())),
                 "wl_shm" => state.shm = Some(registry.bind(name, 1, handle, ())),
-                "zwlr_layer_shell_v1" => state.layers = Some(registry.bind(name, 1, handle, ())),
+                "zwlr_layer_shell_v1" => state.layers = Some(registry.bind(name, version.min(4), handle, ())),
                 "wp_viewporter" => state.viewporter = Some(registry.bind(name, 1, handle, ())),
                 // 第 4 版起带输出名称
                 "wl_output" if version >= 4 => state.outputs.push((name, registry.bind(name, 4, handle, ()), String::new())),
-                "wl_seat" => drop(registry.bind::<WlSeat, _, _>(name, 1, handle, ()).get_keyboard(handle, ())),
+                "wp_cursor_shape_manager_v1" => state.shapes = Some(registry.bind(name, 1, handle, ())),
+                "wl_seat" => {
+                    let seat = registry.bind::<WlSeat, _, _>(name, version.min(5), handle, ());
+                    seat.get_keyboard(handle, ());
+                    state.pointer = Some(seat.get_pointer(handle, ()));
+                }
                 _ => {}
             },
             wl_registry::Event::GlobalRemove { name } => {
@@ -269,11 +418,58 @@ impl Dispatch<WlOutput, ()> for Globals {
 
 impl Dispatch<WlKeyboard, ()> for Globals {
     fn event(state: &mut Self, _: &WlKeyboard, event: wl_keyboard::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
-        if let wl_keyboard::Event::Keymap { fd, size, .. } = event {
-            // 安全：KWin 给每个客户端的映射内容不再改动；协议要求用私有映射读取。
-            if let Ok(map) = unsafe { memmap2::MmapOptions::new().len(size as usize).map_copy_read_only(&File::from(fd)) } {
-                *state.keymap.lock().unwrap_or_else(|e| e.into_inner()) = keymap_text(&map);
+        match event {
+            wl_keyboard::Event::Keymap { fd, size, .. } => {
+                // 安全：KWin 给每个客户端的映射内容不再改动；协议要求用私有映射读取。
+                if let Ok(map) = unsafe { memmap2::MmapOptions::new().len(size as usize).map_copy_read_only(&File::from(fd)) } {
+                    *state.keymap.lock().unwrap_or_else(|e| e.into_inner()) = keymap_text(&map);
+                }
             }
+            wl_keyboard::Event::RepeatInfo { rate, delay } => state.repeat = (delay as u32, rate as u32),
+            wl_keyboard::Event::Enter { surface, .. } | wl_keyboard::Event::Leave { surface, .. } if !state.is_popup(&surface) => {}
+            wl_keyboard::Event::Enter { .. } => state.popup.iter_mut().for_each(|p| p.focused = true),
+            wl_keyboard::Event::Leave { .. } => {
+                state.popup.iter_mut().for_each(|p| p.focused = false);
+                state.inputs.push(Input::Leave);
+            }
+            wl_keyboard::Event::Key { key, state: WEnum::Value(pressed), .. } => state.inputs.push(Input::Key(key as u16, pressed == wl_keyboard::KeyState::Pressed)),
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WlPointer, ()> for Globals {
+    fn event(state: &mut Self, _: &WlPointer, event: wl_pointer::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        let (ox, oy) = state.popup.as_ref().map_or((0.0, 0.0), |p| p.origin);
+        match event {
+            wl_pointer::Event::Enter { serial, surface_x, surface_y, .. } => {
+                // 不设的话会沿用下面窗口的光标
+                if let Some(shape) = &state.shape {
+                    shape.set_shape(serial, Shape::Default);
+                }
+                state.scrolled = 0.0;
+                state.inputs.push(Input::Move(ox + surface_x, oy + surface_y));
+            }
+            wl_pointer::Event::Motion { surface_x, surface_y, .. } => state.inputs.push(Input::Move(ox + surface_x, oy + surface_y)),
+            wl_pointer::Event::Leave { .. } => state.inputs.push(Input::Out),
+            wl_pointer::Event::Button { button, state: WEnum::Value(pressed), .. } => {
+                let button = match button {
+                    0x110 => MouseButton::Left,
+                    0x111 => MouseButton::Right,
+                    0x112 => MouseButton::Middle,
+                    _ => return,
+                };
+                state.inputs.push(Input::Button(button, pressed == wl_pointer::ButtonState::Pressed));
+            }
+            wl_pointer::Event::Axis { axis: WEnum::Value(wl_pointer::Axis::VerticalScroll), value, .. } => {
+                state.scrolled += value;
+                let notches = (state.scrolled / NOTCH).trunc();
+                state.scrolled -= notches * NOTCH;
+                if notches != 0.0 {
+                    state.inputs.push(Input::Wheel(notches as i32));
+                }
+            }
+            _ => {}
         }
     }
 }
@@ -287,7 +483,7 @@ impl Dispatch<ZwlrLayerSurfaceV1, ()> for Globals {
         match event {
             zwlr_layer_surface_v1::Event::Configure { serial, width, height } => {
                 layer.ack_configure(serial);
-                if let Some(surface) = state.surfaces.iter_mut().find(|s| s.layer == *layer) {
+                if let Some(surface) = state.all().find(|s| s.layer == *layer) {
                     if surface.size.replace((width, height)).is_some_and(|old| old != (width, height)) {
                         surface.changed = true;
                         if let Some(memory) = surface.memory.take() {
@@ -296,7 +492,12 @@ impl Dispatch<ZwlrLayerSurfaceV1, ()> for Globals {
                     }
                 }
             }
-            zwlr_layer_surface_v1::Event::Closed => state.surfaces.retain(|s| s.layer != *layer),
+            zwlr_layer_surface_v1::Event::Closed => {
+                state.surfaces.retain(|s| s.layer != *layer);
+                if state.popup.take_if(|p| p.surface.layer == *layer).is_some() {
+                    state.inputs.push(Input::Leave);
+                }
+            }
             _ => {}
         }
     }
@@ -305,7 +506,7 @@ impl Dispatch<ZwlrLayerSurfaceV1, ()> for Globals {
 impl Dispatch<WlBuffer, ()> for Globals {
     fn event(state: &mut Self, buffer: &WlBuffer, event: wl_buffer::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
         if let wl_buffer::Event::Release = event {
-            let all = state.surfaces.iter_mut().filter_map(|s| s.memory.as_mut()).flat_map(|m| &mut m.buffers);
+            let all = state.all().filter_map(|s| s.memory.as_mut()).flat_map(|m| &mut m.buffers);
             all.filter(|b| b.buffer == *buffer).for_each(|b| b.busy = false);
         }
     }
@@ -314,7 +515,7 @@ impl Dispatch<WlBuffer, ()> for Globals {
 impl Dispatch<WlCallback, ()> for Globals {
     fn event(state: &mut Self, callback: &WlCallback, event: wl_callback::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
         if let wl_callback::Event::Done { .. } = event {
-            state.surfaces.iter_mut().filter(|s| s.frame.as_ref() == Some(callback)).for_each(|s| s.frame = None);
+            state.all().filter(|s| s.frame.as_ref() == Some(callback)).for_each(|s| s.frame = None);
         }
     }
 }
@@ -324,6 +525,8 @@ delegate_noop!(Globals: ignore WlShm);
 delegate_noop!(Globals: ignore WlShmPool);
 delegate_noop!(Globals: ignore WlRegion);
 delegate_noop!(Globals: ignore WlSeat);
+delegate_noop!(Globals: ignore WpCursorShapeManagerV1);
+delegate_noop!(Globals: ignore WpCursorShapeDeviceV1);
 delegate_noop!(Globals: ignore WlSurface);
 delegate_noop!(Globals: ignore ZwlrLayerShellV1);
 delegate_noop!(Globals: ignore WpViewporter);
