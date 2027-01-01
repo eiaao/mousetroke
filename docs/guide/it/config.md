@@ -52,6 +52,10 @@ Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=
 
 `settings.trail.gradient` fa cambiare colore alla scia lungo il percorso: `"rainbow"` (arcobaleno) o `"duo"` (due colori); se manca o ha un altro valore, la scia è a tinta unita. Con due colori va da `color_normal` a `settings.trail.color_end` (`#RRGGBB`, predefinito `#FF4D8D`) e ritorna, in ciclo; l’opacità è quella di `color_normal`. Nelle preferenze si trova in **Aspetto → Scia → Colore**. Le versioni 0.4.14 e precedenti ignorano entrambi i campi e li eliminano quando salvano la configurazione.
 
+`settings.label.background` è il colore di sfondo delle frecce, del nome del gesto e degli altri messaggi, nel formato `#RRGGBBAA` (predefinito `#14181CC8`). Le ultime due cifre sono l’opacità: `00` significa nessuno sfondo e sotto il 50% il testo riceve un contorno. Nelle preferenze si trova in **Aspetto → Nome del gesto → Sfondo**. Le versioni 0.4.18 e precedenti ignorano questo campo e lo eliminano quando salvano la configurazione.
+
+`settings.label.outline` è un valore booleano, predefinito `true`: con `false` il testo non riceve mai un contorno, per quanto tenue sia lo sfondo. Nelle preferenze si trova in **Aspetto → Nome del gesto → Sfondo → Contorno del testo**. Le versioni 0.4.18 e precedenti ignorano questo campo e lo eliminano quando salvano la configurazione.
+
 ## Esportare, importare e ripristinare
 
 Sotto **Importa ed esporta → File di configurazione di Mousetroke**, clicca **Esporta…** e salva un backup JSON.

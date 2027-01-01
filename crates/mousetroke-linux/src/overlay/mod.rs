@@ -106,6 +106,8 @@ pub struct Overlay {
     /// 已交给文字线程、还没画好的标签。
     wanted: Option<Wanted>,
     font_size: u32,
+    label_background: [u8; 4],
+    label_outline: bool,
     /// 上一个输入点（平滑曲线的控制点）与已画到的位置。
     previous: Option<(f64, f64)>,
     middle: Option<(f64, f64)>,
@@ -128,6 +130,8 @@ impl Overlay {
             generation: 0,
             wanted: None,
             font_size: 24,
+            label_background: parse_color("#14181CC8"),
+            label_outline: true,
             previous: None,
             middle: None,
             distance: 0.0,
@@ -215,7 +219,7 @@ impl Overlay {
         if mask.width == 0 {
             return;
         }
-        let placed = Placed { label: Label::new(&mask, wanted.color, wanted.screen.scale), screen: wanted.screen.name.clone(), at: wanted.at };
+        let placed = Placed { label: Label::new(&mask, wanted.color, self.label_background, self.label_outline.then_some(self.font_size), wanted.screen.scale), screen: wanted.screen.name.clone(), at: wanted.at };
         self.damage_label(&placed);
         self.scene.label = Some(placed);
     }
@@ -386,6 +390,11 @@ impl Canvas for Handle {
     }
     fn set_label_font_size(&mut self, size_px: u32) {
         self.overlay.borrow_mut().font_size = size_px.clamp(16, 96);
+    }
+    fn set_label_background(&mut self, color: &str, outline: bool) {
+        let mut overlay = self.overlay.borrow_mut();
+        overlay.label_background = parse_color(color);
+        overlay.label_outline = outline;
     }
     fn start_session(&mut self, x: i32, y: i32) {
         self.overlay.borrow_mut().start(x, y, self.color);

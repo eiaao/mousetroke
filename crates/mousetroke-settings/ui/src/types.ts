@@ -261,7 +261,7 @@ export interface Settings {
   pause_on_fullscreen?: boolean;
   show_tray: boolean;
   trail: { show: boolean; width: number; border: number; /** 轨迹外围的光晕（#269），仅 Windows、Linux，缺省为开。 */ glow?: boolean; /** 还没对上手势时轨迹显示为灰色（#274），缺省为关。 */ gray_unmatched?: boolean; fade_out: boolean; color_normal: string; /** 沿轨迹渐变（#276），缺省为纯色。 */ gradient?: "rainbow" | "duo"; /** 双色渐变的第二种颜色 #RRGGBB，缺省见 Feedback.tsx 的 COLOR_END。 */ color_end?: string };
-  label: { show: boolean; /** 画的过程中显示方向箭头（#152），缺省为开。 */ arrows?: boolean; font_size: number; pos: number; border: number; color_normal: string; /** 结束提示停留毫秒（#204），缺省 600。 */ hold_ms?: number };
+  label: { show: boolean; /** 画的过程中显示方向箭头（#152），缺省为开。 */ arrows?: boolean; font_size: number; pos: number; border: number; color_normal: string; /** 所有文字提示共用的背景（#331），缺省 #14181CC8。 */ background?: string; /** 背景太淡时给文字描边（#331），缺省为开。 */ outline?: boolean; /** 结束提示停留毫秒（#204），缺省 600。 */ hold_ms?: number };
   /** WebDAV 配置同步（默认坚果云），只在「导入与导出」里手动上传/下载。 */
   webdav?: WebDav;
 }

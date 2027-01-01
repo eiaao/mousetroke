@@ -2789,7 +2789,7 @@ input.menu-item-name:focus {
   color: var(--trail-ink);
 }
 
-/* 提示框与引擎的屏幕提示同样是深色底，浅色、深色主题下都一样 */
+/* 颜色和引擎的屏幕提示一样取自设置，不随浅色、深色主题变化 */
 .fb-bubble {
   position: absolute;
   left: 50%;
@@ -2797,7 +2797,6 @@ input.menu-item-name:focus {
   transform: translate(-50%, -50%);
   padding: 3px 10px;
   border-radius: 7px;
-  background: rgba(20, 24, 28, 0.8);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
@@ -2905,6 +2904,26 @@ input.menu-item-name:focus {
   opacity: 0.42;
 }
 
+/* 背景颜色多一个“描边”，一行放不下：颜色一行，不透明度、描边、恢复默认一行 */
+.fb-bar.two-rows {
+  flex-direction: column;
+  gap: 4px;
+  height: auto;
+  padding: 7px 9px;
+}
+
+.fb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+}
+
+/* 工具条变高，预览文字往上让 */
+.fb-stage:has(.two-rows) .fb-bubble {
+  top: 174px;
+}
+
 .fb-sep {
   width: 1px;
   height: 20px;
@@ -2947,6 +2966,10 @@ input.menu-item-name:focus {
 
 .fb-chip path {
   visibility: hidden;
+}
+
+.fb-chip:has(input:disabled):not(.fb-opts *) {
+  opacity: 0.42;
 }
 
 .fb-chip:has(input:checked) {
@@ -3035,9 +3058,18 @@ input.menu-item-name:focus {
   padding: 0 10px 0 7px;
 }
 
+/* 底下垫棋盘格，看得出透明 */
 .fb-swatch {
   width: 18px;
   height: 18px;
+  border-radius: 50%;
+  background: conic-gradient(#c9ced4 25%, #fff 0 50%, #c9ced4 0 75%, #fff 0) 0 0 / 8px 8px;
+  overflow: hidden;
+}
+
+.fb-swatch span {
+  display: block;
+  height: 100%;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
 }
@@ -3119,7 +3151,8 @@ input.menu-item-name:focus {
 
 /* 逐级收紧，见 Feedback.tsx 的 useFit */
 .fb-short,
-.fb-bar:not([data-tight="0"]) .fb-text,
+.fb-bar:not([data-tight="0"]) .fb-text:not(.named > *),
+.fb-bar:is([data-tight="2"], [data-tight="3"]) .fb-text,
 .fb-bar:is([data-tight="2"], [data-tight="3"]) .fb-long {
   display: none;
 }

@@ -89,6 +89,35 @@ test("colour editing replaces the toolbar; colour and opacity change independent
   } finally { await view.close(); }
 });
 
+test("prompt background has its own colour, can be fully transparent and resets (#331)", async () => {
+  let s = load();
+  delete s.label.background; // 旧配置没有这一项
+  const view = await mountPrefs(() => s, (v) => { s = v; });
+  const click = async (selector) => {
+    await act(async () => view.el.querySelector(selector).click());
+    await view.render();
+  };
+  try {
+    await openTab(view.el, 2);
+    await click('[data-color="background"]');
+    await click('.fb-dot[aria-label="#FFFFFF"]');
+    assert.equal(s.label.background, "#FFFFFFC8", "换颜色保留默认的不透明度");
+    const outline = () => byLabel(view.el, t("ui.prefs.outline"));
+    assert.deepEqual([outline().checked, outline().disabled], [true, true], "默认开启；背景够深时变灰");
+    await setValue(byLabel(view.el, t("ui.prefs.opacity")), "0");
+    await view.render();
+    assert.equal(s.label.background, "#FFFFFF00");
+    assert.equal(outline().disabled, false);
+    await act(async () => outline().click());
+    assert.equal(s.label.outline, false);
+    await view.render();
+    await act(async () => [...view.el.querySelectorAll(".fb-back")].at(-1).click());
+    assert.deepEqual([s.label.background, s.label.outline], ["#14181CC8", true]);
+    await click(".fb-back");
+    assert.equal(document.activeElement, view.el.querySelector('[data-color="background"]'));
+  } finally { await view.close(); }
+});
+
 test("steppers show hand-edited values as they are and write only real edits", async () => {
   let s = load();
   s.trail.width = 12.75; // 超出 1–10 的手改值

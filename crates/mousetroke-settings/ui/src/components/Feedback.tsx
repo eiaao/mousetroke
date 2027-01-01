@@ -34,6 +34,23 @@ function gradientStops(s: Settings["trail"]): string[] | null {
 const colorEnd = (s: Settings["trail"]) => splitColor(s.color_end ?? COLOR_END)[0];
 const RAINBOW = ["#FF0000", "#FFFF00", "#00FF00", "#00FFFF", "#0000FF", "#FF00FF", "#FF0000"];
 
+/** 与 schema.rs 的默认值一致。 */
+const TEXT_COLOR = "#FFFFFFE6";
+const BACKGROUND = "#14181CC8";
+const background = (s: Settings) => s.label.background ?? BACKGROUND;
+
+/** 背景够淡才会描边。 */
+const canOutline = (s: Settings) => splitColor(background(s))[1] < 0.5;
+
+/** 背景较淡时的文字描边，规则与引擎一致（mousetroke-core 的 label.rs）；描边一半被文字盖住，所以线宽是两倍。 */
+function outline(s: Settings): React.CSSProperties | undefined {
+  const [rgb, a] = splitColor(s.label.color_normal);
+  if (!canOutline(s) || s.label.outline === false) return undefined;
+  const n = parseInt(rgb.slice(1), 16);
+  const light = (n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114 >= 128000;
+  return { WebkitTextStroke: `${Math.min(Math.max((s.label.font_size ?? 24) / 16, 1.25), 3)}px ${css(joinColor(light ? "#14181C" : "#FFFFFF", a))}`, paintOrder: "stroke fill" };
+}
+
 type Change = (f: (s: Settings) => Settings, coalesce?: string) => void;
 
 // ---------------------------------------------------------------- 预览
@@ -152,7 +169,7 @@ function Preview({ s }: { s: Settings }) {
           <circle cx={tip[0]} cy={tip[1]} r={5} className="fb-cursor" opacity={released ? 0.35 : 1} />
         </svg>
         {text && (
-          <span className="fb-bubble" style={{ color: textColor, fontSize: (s.label.font_size ?? 24) / 2 }}>
+          <span className="fb-bubble" style={{ color: textColor, background: css(background(s)), fontSize: (s.label.font_size ?? 24) / 2, ...outline(s) }}>
             {text}
           </span>
         )}
@@ -171,10 +188,10 @@ function Preview({ s }: { s: Settings }) {
 const holdSeconds = (s: Settings) => Math.min(3, Math.max(0.3, (s.label.hold_ms ?? 600) / 1000));
 
 /** 可点选的小块：开着时有底色并打勾。 */
-function Chip({ label, short, title, checked, onChange }: { label: string; /** 放不下时改用的短名称。 */ short?: string; title?: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Chip({ label, short, title, disabled, checked, onChange }: { label: string; /** 放不下时改用的短名称。 */ short?: string; title?: string; disabled?: boolean; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="fb-chip" title={title ?? (short && label)}>
-      <input type="checkbox" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" aria-label={label} disabled={disabled} checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden>
         <path d="M4.2 7.8l2.2 2.2 4.4-4.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -252,20 +269,22 @@ function swatch(s: Settings["trail"]): string {
 }
 
 const PRESETS = ["#00C2FF", "#2F80FF", "#8B5CF6", "#FF4D8D", "#FF8A00", "#FFC400", "#22C55E", "#FFFFFF"];
+/** 背景多一个默认的深灰。 */
+const BACKGROUNDS = ["#14181C", ...PRESETS];
 
 /** 换颜色时就地替换工具条：常用色、自定义颜色、不透明度（#RRGGBBAA 的 AA）。换颜色不动不透明度，反过来也一样，撤销也各算一步。 */
-function Palette({ value, onChange, onClose, trail, onGradient }: { value: string; onChange: (color: string, part: "c" | "a") => void; onClose: () => void; /** 只有轨迹能选渐变（#276）。 */ trail?: Settings["trail"]; onGradient: (patch: Partial<Settings["trail"]>, coalesce?: string) => void }) {
+function Palette({ value, presets = PRESETS, minOpacity = 0.1, onReset, extra, onChange, onClose, trail, onGradient }: { value: string; presets?: string[]; minOpacity?: number; /** 恢复默认的颜色和不透明度。 */ onReset?: () => void; /** 跟在不透明度后面的选项；有它时分两行。 */ extra?: React.ReactNode; onChange: (color: string, part: "c" | "a") => void; onClose: () => void; /** 只有轨迹能选渐变（#276）。 */ trail?: Settings["trail"]; onGradient: (patch: Partial<Settings["trail"]>, coalesce?: string) => void }) {
   const [rgb, a] = splitColor(value);
   const solid = !trail || !gradientStops(trail);
-  const custom = solid && !PRESETS.includes(rgb.toUpperCase());
+  const custom = solid && !presets.includes(rgb.toUpperCase());
   const customLabel = t("ui.prefs.color_custom");
   const opacity = t("ui.prefs.opacity");
-  return (
+  const colors = (
     <>
       <button type="button" className="fb-back" autoFocus onClick={onClose}>
         ‹ {t("ui.keys.done")}
       </button>
-      {PRESETS.map((c) => (
+      {presets.map((c) => (
         <button key={c} type="button" className="fb-dot" aria-label={c} aria-pressed={solid && rgb.toUpperCase() === c} style={{ background: c }} onClick={() => onChange(joinColor(c, a), "c")} />
       ))}
       <span className={`fb-dot any ${custom ? "on" : ""}`} title={customLabel}>
@@ -290,12 +309,33 @@ function Palette({ value, onChange, onClose, trail, onGradient }: { value: strin
             ))}
         </>
       )}
-      <span className="fb-sep" />
+    </>
+  );
+  const rest = (
+    <>
       <label className="fb-alpha" title={opacity}>
         <span className="fb-text">{opacity}</span>
-        <input type="range" min={0.1} max={1} step={0.05} value={Math.round(a * 20) / 20} aria-label={opacity} onChange={(e) => onChange(joinColor(rgb, Number(e.target.value)), "a")} />
+        <input type="range" min={minOpacity} max={1} step={0.05} value={Math.round(a * 20) / 20} aria-label={opacity} onChange={(e) => onChange(joinColor(rgb, Number(e.target.value)), "a")} />
         <span className="num">{Math.round(a * 100)}%</span>
       </label>
+      {extra}
+      {onReset && (
+        <button type="button" className="fb-back" onClick={onReset}>
+          {t("ui.prefs.color_reset")}
+        </button>
+      )}
+    </>
+  );
+  return extra ? (
+    <>
+      <div className="fb-row">{colors}</div>
+      <div className="fb-row">{rest}</div>
+    </>
+  ) : (
+    <>
+      {colors}
+      <span className="fb-sep" />
+      {rest}
     </>
   );
 }
@@ -315,8 +355,8 @@ function useFit() {
     const fit = () => {
       for (let level = 0; level <= 3; level++) {
         bar.dataset.tight = String(level);
-        // scrollWidth 不算右侧内边距，直接看最后一项的位置
-        const room = bar.getBoundingClientRect().right - (bar.lastElementChild?.getBoundingClientRect().right ?? 0);
+        // scrollWidth 不算右侧内边距，直接看最靠右一项的位置
+        const room = bar.getBoundingClientRect().right - Math.max(...[...bar.children].map((c) => c.getBoundingClientRect().right));
         if (room >= 8) break;
       }
     };
@@ -338,14 +378,15 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
   const trail = (patch: Partial<Settings["trail"]>, coalesce?: string) => onChange((x) => ({ ...x, trail: { ...x.trail, ...patch } }), coalesce);
   const label = (patch: Partial<Settings["label"]>, coalesce?: string) => onChange((x) => ({ ...x, label: { ...x.label, ...patch } }), coalesce);
   const [tab, setTab] = useState<Tab>("trail");
-  const [coloring, setColoring] = useState(false);
+  /** 正在改哪种颜色；轨迹只有 color。 */
+  const [coloring, setColoring] = useState<"color" | "background" | null>(null);
   const bar = useFit();
   const tabs = useRef<HTMLDivElement>(null);
-  const refocus = useRef(false);
+  const refocus = useRef<typeof coloring>(null);
   useEffect(() => {
     if (coloring || !refocus.current) return;
-    refocus.current = false;
-    bar.current?.querySelector<HTMLElement>(".fb-color")?.focus();
+    bar.current?.querySelector<HTMLElement>(`[data-color="${refocus.current}"]`)?.focus();
+    refocus.current = null;
   }, [coloring, bar]);
 
   const items = {
@@ -355,14 +396,19 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
   };
   const cur = items[tab];
   const isTrail = tab === "trail";
-  const color = isTrail ? s.trail.color_normal : s.label.color_normal;
+  const colors = isTrail
+    ? [{ key: "color" as const, name: t("ui.prefs.color"), swatch: swatch(s.trail) }]
+    : [
+        { key: "color" as const, name: t("ui.prefs.text_color"), swatch: css(s.label.color_normal) },
+        { key: "background" as const, name: t("ui.prefs.background"), swatch: css(background(s)) },
+      ];
   const pick = (next: Tab) => {
     setTab(next);
-    setColoring(false);
+    setColoring(null);
   };
   const closeColors = () => {
-    refocus.current = true;
-    setColoring(false);
+    refocus.current = coloring;
+    setColoring(null);
   };
   const onTabKey = (e: React.KeyboardEvent) => {
     const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -372,7 +418,7 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
     pick(TABS[i]);
     tabs.current?.querySelectorAll<HTMLElement>("button")[i].focus();
   };
-  const hint = !isTrail ? t("ui.prefs.text_shared") : s.trail.show && s.trail.fade_out && s.label.show ? t("ui.prefs.fade_note") : "";
+  const hint = coloring === "background" ? t("ui.prefs.background_note") : !isTrail ? t("ui.prefs.text_shared") : s.trail.show && s.trail.fade_out && s.label.show ? t("ui.prefs.fade_note") : "";
 
   return (
     <div className="fb">
@@ -401,16 +447,20 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
         </div>
         <div
           key={tab}
-          className="fb-bar"
+          className={coloring === "background" ? "fb-bar two-rows" : "fb-bar"}
           role="tabpanel"
-          aria-label={coloring ? `${cur.name} · ${t("ui.prefs.color")}` : cur.name}
+          aria-label={coloring ? `${cur.name} · ${colors.find((c) => c.key === coloring)?.name}` : cur.name}
           ref={bar}
           onKeyDown={(e) => {
             if (coloring && e.key === "Escape") closeColors();
           }}
         >
-          {coloring ? (
-            <Palette value={color} trail={isTrail ? s.trail : undefined} onGradient={trail} onChange={(c, part) => (isTrail ? trail(part === "a" ? { color_normal: c } : { color_normal: c, gradient: undefined }, `t${part}`) : label({ color_normal: c }, `l${part}`))} onClose={closeColors} />
+          {coloring === "background" ? (
+            <Palette value={background(s)} presets={BACKGROUNDS} minOpacity={0} onReset={() => label({ background: BACKGROUND, outline: true })} extra={<Chip label={t("ui.prefs.outline")} disabled={!canOutline(s)} checked={s.label.outline ?? true} onChange={(v) => label({ outline: v })} />} onGradient={trail} onChange={(c, part) => label({ background: c }, `b${part}`)} onClose={closeColors} />
+          ) : coloring && isTrail ? (
+            <Palette value={s.trail.color_normal} trail={s.trail} onGradient={trail} onChange={(c, part) => trail(part === "a" ? { color_normal: c } : { color_normal: c, gradient: undefined }, `t${part}`)} onClose={closeColors} />
+          ) : coloring ? (
+            <Palette value={s.label.color_normal} onReset={() => label({ color_normal: TEXT_COLOR })} onGradient={trail} onChange={(c, part) => label({ color_normal: c }, `l${part}`)} onClose={closeColors} />
           ) : (
             <>
               <input type="checkbox" className="switch small" aria-label={cur.aria} title={cur.aria} checked={cur.on} onChange={(e) => cur.set(e.target.checked)} />
@@ -421,10 +471,14 @@ export function FeedbackSettings({ settings: s, onChange }: { settings: Settings
                 ) : (
                   <Stepper label={t("ui.prefs.size")} value={s.label.font_size ?? 24} min={16} max={96} step={4} digits={0} unit="px" onChange={(v) => label({ font_size: v }, "lfs")} />
                 )}
-                <button type="button" className="fb-color" aria-label={`${cur.name} · ${t("ui.prefs.color")}`} title={t("ui.prefs.color")} onClick={() => setColoring(true)}>
-                  <span className="fb-swatch" style={{ background: isTrail ? swatch(s.trail) : css(color) }} />
-                  <span className="fb-text">{t("ui.prefs.color")}</span>
-                </button>
+                {colors.map((c) => (
+                  <button key={c.key} type="button" className={isTrail ? "fb-color" : "fb-color named"} data-color={c.key} aria-label={`${cur.name} · ${c.name}`} title={c.name} onClick={() => setColoring(c.key)}>
+                    <span className="fb-swatch">
+                      <span style={{ background: c.swatch }} />
+                    </span>
+                    <span className="fb-text">{c.name}</span>
+                  </button>
+                ))}
                 {isTrail && !isMac() && <Chip label={t("ui.prefs.trail_glow")} checked={s.trail.glow ?? true} onChange={(v) => trail({ glow: v })} />}
                 {isTrail && <Chip label={t("ui.prefs.trail_gray")} title={t("ui.prefs.trail_gray_help")} checked={s.trail.gray_unmatched ?? false} onChange={(v) => trail({ gray_unmatched: v })} />}
                 {isTrail && <Chip label={t("ui.prefs.fade_out")} short={t("ui.prefs.fade_out_short")} checked={s.trail.fade_out} onChange={(v) => trail({ fade_out: v })} />}

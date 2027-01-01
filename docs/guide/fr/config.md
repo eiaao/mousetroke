@@ -52,6 +52,10 @@ Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `ed
 
 `settings.trail.gradient` fait varier la couleur de la traînée le long du tracé : `"rainbow"` (arc-en-ciel) ou `"duo"` (deux couleurs) ; en l’absence de valeur ou avec toute autre valeur, la traînée est unie. Avec deux couleurs, elle passe de `color_normal` à `settings.trail.color_end` (`#RRGGBB`, `#FF4D8D` par défaut), puis revient, en boucle ; l’opacité vient de `color_normal`. Dans les préférences : **Apparence → Traînée → Couleur**. Les versions 0.4.14 et antérieures ignorent ces deux champs et les suppriment à l’enregistrement de la configuration.
 
+`settings.label.background` est la couleur de fond des flèches, du nom du geste et des autres messages, au format `#RRGGBBAA` (`#14181CC8` par défaut). Les deux derniers chiffres donnent l’opacité : `00` signifie aucun fond et, en dessous de 50 %, le texte reçoit un contour. Dans les préférences : **Apparence → Nom du geste → Fond**. Les versions 0.4.18 et antérieures ignorent ce champ et le suppriment à l’enregistrement de la configuration.
+
+`settings.label.outline` est un booléen, `true` par défaut : avec `false`, le texte n’a jamais de contour, même si le fond est très léger. Dans les préférences : **Apparence → Nom du geste → Fond → Contour du texte**. Les versions 0.4.18 et antérieures ignorent ce champ et le suppriment à l’enregistrement de la configuration.
+
 ## Exporter, importer et restaurer
 
 Sous **Importer et exporter → Fichier de configuration Mousetroke**, cliquez sur **Exporter…** et enregistrez une sauvegarde JSON.

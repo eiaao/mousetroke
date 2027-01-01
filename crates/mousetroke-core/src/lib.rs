@@ -33,6 +33,7 @@ pub mod caps;
 pub mod cheatsheet;
 pub mod config_import;
 pub mod keymap;
+pub mod label;
 pub mod legacy;
 pub mod library;
 pub mod llm;

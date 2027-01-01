@@ -491,6 +491,7 @@ impl Engine {
         self.overlay.set_glow(cfg.settings.trail.glow);
         self.overlay.set_gradient(gradient::palette(&cfg.settings.trail), cfg.settings.trail.gray_unmatched);
         self.overlay.set_label_font_size(cfg.settings.label.font_size);
+        self.overlay.set_label_background(&cfg.settings.label.background, cfg.settings.label.outline);
         self.cfg = cfg;
     }
 
@@ -596,6 +597,8 @@ impl Engine {
         if let Some(mut o) = self.host.new_canvas(&s.color_normal, s.width) {
             o.set_glow(s.glow);
             o.set_gradient(gradient::palette(s), s.gray_unmatched);
+            o.set_label_font_size(self.cfg.settings.label.font_size);
+            o.set_label_background(&self.cfg.settings.label.background, self.cfg.settings.label.outline);
             self.overlay = o;
         }
         self.refresh_screens();

@@ -714,8 +714,21 @@ pub struct Label {
     pub border: u32,
     /// 箭头和手势名共用的文字颜色；识别成功时不变色（旧配置中的 `color_matched` 解析时忽略）。
     pub color_normal: String,
+    /// 所有文字提示共用的背景 "#RRGGBBAA"（#331）；见 [`crate::label`]。没改过时不写出。
+    #[serde(skip_serializing_if = "is_default_label_background")]
+    pub background: String,
+    /// 背景太淡时给文字描边（#331）；默认开启，不写出。
+    #[serde(skip_serializing_if = "is_true")]
+    pub outline: bool,
     /// 手势命中、未识别等结束提示停留多久（毫秒，#204）；引擎限制在 300..=3000。
     pub hold_ms: u32,
+}
+
+/// 与设置界面 Feedback.tsx 的 BACKGROUND 一致。
+const DEFAULT_LABEL_BACKGROUND: &str = "#14181CC8";
+
+fn is_default_label_background(color: &str) -> bool {
+    color == DEFAULT_LABEL_BACKGROUND
 }
 
 /// WebDAV 同步（默认坚果云）。只由设置界面显式上传/下载，引擎不参与。
@@ -935,6 +948,8 @@ impl Default for Settings {
                 pos: 0.25,
                 border: 1,
                 color_normal: "#FFFFFFE6".into(),
+                background: DEFAULT_LABEL_BACKGROUND.into(),
+                outline: true,
                 hold_ms: 600,
             },
             webdav: WebDav::default(),
@@ -1755,6 +1770,17 @@ mod update_schema_tests {
         cfg.settings.trail.gradient = Gradient::Duo;
         cfg.settings.trail.color_end = "#112233".into();
         assert_eq!(Config::from_json(&cfg.to_json()).unwrap().settings.trail, cfg.settings.trail);
+    }
+
+    #[test]
+    fn label_background_defaults_unwritten_and_round_trips() {
+        let mut cfg = Config::default();
+        assert!(!cfg.to_json().contains("\"background\"") && !cfg.to_json().contains("\"outline\""), "没改过时不写出");
+        let old = Config::from_json(r#"{"settings":{"label":{"font_size":32}}}"#).unwrap();
+        assert_eq!((old.settings.label.background.as_str(), old.settings.label.outline), ("#14181CC8", true), "旧配置没有这两项时为原来的深灰底、开启描边");
+        cfg.settings.label.background = "#14181C00".into();
+        cfg.settings.label.outline = false;
+        assert_eq!(Config::from_json(&cfg.to_json()).unwrap().settings.label, cfg.settings.label);
     }
 
     #[test]

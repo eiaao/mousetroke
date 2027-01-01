@@ -9,6 +9,7 @@ enum Command {
     Gradient(Option<Box<Palette>>, bool),
     Width(f64),
     LabelFontSize(u32),
+    LabelBackground(String, bool),
     Start(i32, i32),
     Line(i32, i32),
     Finish,
@@ -63,6 +64,9 @@ impl Canvas for DeferredCanvas {
     fn set_label_font_size(&mut self, size: u32) {
         self.push(Command::LabelFontSize(size));
     }
+    fn set_label_background(&mut self, color: &str, outline: bool) {
+        self.push(Command::LabelBackground(text(color), outline));
+    }
     fn start_session(&mut self, x: i32, y: i32) {
         self.push(Command::Start(x, y));
     }
@@ -92,6 +96,7 @@ impl Canvas for DeferredCanvas {
                 Command::Gradient(palette, recolors) => self.inner.set_gradient(palette, recolors),
                 Command::Width(width) => self.inner.set_width(width),
                 Command::LabelFontSize(size) => self.inner.set_label_font_size(size),
+                Command::LabelBackground(color, outline) => self.inner.set_label_background(&color, outline),
                 Command::Start(x, y) => self.inner.start_session(x, y),
                 Command::Line(x, y) => self.inner.line_to(x, y),
                 Command::Finish => self.inner.finish(),
@@ -127,6 +132,9 @@ pub(crate) mod tests {
         fn set_label_font_size(&mut self, _: u32) {
             self.0.borrow_mut().push("label-size");
         }
+        fn set_label_background(&mut self, _: &str, _: bool) {
+            self.0.borrow_mut().push("label-background");
+        }
         fn start_session(&mut self, _: i32, _: i32) {
             self.0.borrow_mut().push("start");
         }
@@ -161,6 +169,7 @@ pub(crate) mod tests {
         canvas.set_width(3.0);
         canvas.set_gradient(None, false);
         canvas.set_label_font_size(32);
+        canvas.set_label_background("black", true);
         canvas.start_session(1, 2);
         canvas.line_to(3, 4);
         canvas.recolor("gray", false);
@@ -172,7 +181,7 @@ pub(crate) mod tests {
         canvas.tick_fade();
         assert_eq!(
             *calls.borrow(),
-            ["color", "width", "gradient", "label-size", "start", "line", "recolor", "label", "fade", "clear", "finish", "tick"]
+            ["color", "width", "gradient", "label-size", "label-background", "start", "line", "recolor", "label", "fade", "clear", "finish", "tick"]
         );
         for i in 0..10_000 {
             canvas.line_to(i, i);

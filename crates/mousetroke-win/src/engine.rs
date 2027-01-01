@@ -43,6 +43,9 @@ impl Canvas for Overlay {
     fn set_label_font_size(&mut self, size_px: u32) {
         Overlay::set_label_font_size(self, size_px)
     }
+    fn set_label_background(&mut self, color: &str, outline: bool) {
+        Overlay::set_label_background(self, color, outline)
+    }
     fn start_session(&mut self, x: i32, y: i32) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Overlay, 1);
         Overlay::start_session(self, x, y)
