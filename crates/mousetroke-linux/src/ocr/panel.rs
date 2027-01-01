@@ -379,6 +379,7 @@ impl Session {
         let bounds = self.center(if install { 620 } else { 560 }, 460);
         let style = self.style;
         let mut translation: Option<String> = None;
+        let mut failure = None;
         let mut copied = false;
         let mut at = (0, 0);
         // 在相同缩放下先排版，按实际行高定卡片高度。滚动只改变绘制起点。
@@ -387,7 +388,7 @@ impl Session {
         measure.scale(self.screen.scale, self.screen.scale);
         'page: loop {
             let title = if translation.is_some() { t(keys::READ_SOURCE_TRANSLATION) } else { &result.title };
-            let title = layout(&measure, &format!("<b>{}</b>", escaped(title)), bounds.w - 32);
+            let title = layout(&measure, &format!("<b>{}</b>", escaped(failure.take().as_deref().unwrap_or(title))), bounds.w - 32);
             let content = translation.as_ref().unwrap_or(&result.text);
             let markup = if install { format!("<tt>{}</tt>", escaped(content)) } else { formatted(content) };
             let text = layout(&measure, &markup, bounds.w - 40);
@@ -481,16 +482,20 @@ impl Session {
                             if search || !result.translate_with_model {
                                 let url = if search { &links.search_url } else { &links.translate_url };
                                 let url = url.replace("%MS_SELECTED_TEXT%", &vars::url_encode(&result.text));
-                                return launch::open_url(&url, None).map_err(|_| t(keys::READ_OPEN_FAILED).into());
+                                if launch::open_url(&url, None).is_ok() {
+                                    return Ok(());
+                                }
+                                failure = Some(t(keys::READ_OPEN_FAILED).to_string());
+                                continue 'page;
                             }
                             if translation.is_none() {
-                                let settings = llm::load()?.settings().map_err(|e| e.message())?;
+                                let settings = llm::load().and_then(|store| store.settings().map_err(|e| e.message()));
                                 let (text, lang) = (result.text.clone(), links.language);
                                 drop(display);
-                                translation =
-                                    self.wait(t(keys::READ_TRANSLATING), move || llm::translate(&settings, &text, lang).map_err(|e| e.message()))?;
-                                if translation.is_none() {
-                                    return Ok(());
+                                match self.wait(t(keys::READ_TRANSLATING), move || llm::translate(&settings?, &text, lang).map_err(|e| e.message())) {
+                                    Ok(Some(text)) => translation = Some(text),
+                                    Ok(None) => return Ok(()),
+                                    Err(reason) => failure = Some(reason),
                                 }
                                 display = Display::connect(Default::default(), Default::default()).map_err(err)?;
                             } else {
