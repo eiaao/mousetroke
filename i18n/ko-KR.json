@@ -1866,7 +1866,6 @@
   "preset.status.windows_only": "이 동작은 Windows에서만 지원됩니다.",
   "preset.status.mac_only": "이 동작은 macOS에서만 지원됩니다.",
   "preset.status.needs_macos_14": "이 동작은 macOS 14 이상이 필요합니다.",
-  "preset.status.needs_macos_14_later": "Mac에서는 아직 제공되지 않습니다. 제공된 뒤에도 macOS 14 이상이 필요합니다.",
   "preset.status.unknown": "알 수 없는 동작 (최신 버전에서 생성)",
   "preset.status.invalid_param": "동작 매개변수가 없거나 잘못되었습니다.",
   "preset.ui.read_only": "이 동작은 읽기 전용이며 저장 시 원래 내용이 유지됩니다.",

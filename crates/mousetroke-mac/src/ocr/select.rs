@@ -32,14 +32,24 @@ type Point = (i32, i32);
 pub(super) struct Options {
     pub label: Option<String>,
     pub folder: Option<String>,
-    pub instant: bool,
+    pub instant: Option<Quick>,
+}
+
+pub(super) enum Quick {
+    Copy,
+    Pin,
+}
+
+pub(super) enum Finish {
+    Read,
+    Pin,
+    Export(Output),
 }
 
 pub(super) struct Selection {
     pub area: Rect,
     pub marked: Option<Image>,
-    /// 没有图片输出时执行识别或提问。
-    pub output: Option<Output>,
+    pub output: Finish,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -65,6 +75,7 @@ enum Mode {
 enum Outcome {
     Read(Rect),
     Copy(Rect),
+    Pin(Rect),
     Save(Rect, bool),
     Cancel,
 }
@@ -281,7 +292,7 @@ pub fn close() {
     finish(None);
 }
 
-fn finish(result: Option<(Rect, Option<Output>)>) {
+fn finish(result: Option<(Rect, Finish)>) {
     if let Some(state) = STATE.with(|s| s.borrow_mut().take()) {
         for cover in state.covers {
             KeyPanel::dismiss(cover.window);
@@ -341,7 +352,7 @@ fn cover(mtm: MainThreadMarker, screen: Rect, primary: f64, picture: &Picture, t
     Cover { window, screen, dim, border, handles, paint }
 }
 
-fn contents(layer: &CALayer, image: Option<&CGImage>) {
+pub(super) fn contents(layer: &CALayer, image: Option<&CGImage>) {
     // 安全：CGImage 是 CF 对象，可作为 CALayer.contents，图层持有自己的引用。
     unsafe { layer.setContents(image.map(|image| &*(image as *const CGImage as *const AnyObject))) }
 }
@@ -421,7 +432,9 @@ impl State {
     }
 
     fn confirm(&self) -> Option<Outcome> {
-        if self.options.label.is_some() {
+        if matches!(self.options.instant, Some(Quick::Pin)) {
+            self.session.selected().map(Outcome::Pin)
+        } else if self.options.label.is_some() {
             self.session.confirm()
         } else {
             self.session.selected().map(Outcome::Copy)
@@ -484,7 +497,7 @@ impl State {
             if !matches!(before, Mode::Adjust { from, .. } if Some(from) == self.session.sel) {
                 self.edit = Edit::default();
             }
-            if self.options.instant {
+            if self.options.instant.is_some() {
                 return self.confirm();
             }
         }
@@ -517,11 +530,12 @@ impl State {
             "Enter" | "NumpadEnter" => return self.confirm(),
             "KeyC" if ctrl => return self.confirm(),
             "KeyT" if ctrl => return sel.map(Outcome::Read),
+            "F3" if !flags.intersects(Flags::Command | Flags::Shift | Flags::Control | Flags::Option) => return sel.map(Outcome::Pin),
             "KeyS" if ctrl => return sel.map(|area| Outcome::Save(area, shift)),
             "KeyA" if ctrl => {
                 self.edit = Edit::default();
                 self.session.select_screen();
-                if self.options.instant {
+                if self.options.instant.is_some() {
                     return self.confirm();
                 }
             }
@@ -531,7 +545,7 @@ impl State {
                     self.edit = Edit::default();
                     self.session.sel = Some(r);
                     self.session.mode = Mode::Selected;
-                    if self.options.instant {
+                    if self.options.instant.is_some() {
                         return self.confirm();
                     }
                 }
@@ -676,8 +690,9 @@ fn on_input(input: Input) -> bool {
         return true;
     }
     match outcome {
-        Some(Outcome::Read(area)) => finish(Some((area, None))),
-        Some(Outcome::Copy(area)) => finish(Some((area, Some(Output::Copy)))),
+        Some(Outcome::Read(area)) => finish(Some((area, Finish::Read))),
+        Some(Outcome::Pin(area)) => finish(Some((area, Finish::Pin))),
+        Some(Outcome::Copy(area)) => finish(Some((area, Finish::Export(Output::Copy)))),
         Some(Outcome::Save(area, quick)) => save(area, quick),
         _ => {}
     }
@@ -704,7 +719,7 @@ fn save(area: Rect, quick: bool) {
         return;
     }
     match result {
-        Ok(Some(output)) => finish(Some((area, Some(output)))),
+        Ok(Some(output)) => finish(Some((area, Finish::Export(output)))),
         Ok(None) => {
             for window in windows {
                 window.orderFrontRegardless();
@@ -718,13 +733,17 @@ fn save(area: Rect, quick: bool) {
     }
 }
 
-/// 代替这两个光标的新接口要 macOS 15。
-#[allow(deprecated)]
 fn cursor(session: &Session, p: (i32, i32)) -> Retained<NSCursor> {
     let handle = match session.mode {
         Mode::Adjust { handle, .. } => Some(handle),
         _ => session.selected().and_then(|r| hit_handle(&r, p, 6)),
     };
+    handle_cursor(handle)
+}
+
+/// 代替这两个光标的新接口要 macOS 15。
+#[allow(deprecated)]
+pub(super) fn handle_cursor(handle: Option<Handle>) -> Retained<NSCursor> {
     match handle {
         Some(Handle::MOVE) => NSCursor::openHandCursor(),
         Some(Handle(_, 0)) => NSCursor::resizeLeftRightCursor(),
@@ -786,6 +805,8 @@ mod tests {
 
     #[test]
     fn the_toolbar_stays_on_screen_and_off_the_selection_when_possible() {
+        let toolbar = bar::layout(WINDOW, MAIN, &Edit::default()).0;
+        assert!(toolbar.buttons.iter().any(|(b, _)| *b == Button::Pin));
         let at = |sel| bar::layout(sel, MAIN, &Edit::default()).0.rect;
         assert_eq!(at(Rect::new(100, 100, 400, 300)).y, 406);
         assert_eq!(at(Rect::new(100, 500, 400, 390)).bottom(), 494);

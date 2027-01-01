@@ -3,7 +3,7 @@ use mousetroke_core::action_geometry::Monitor;
 use mousetroke_core::snip::Rect;
 use objc2::rc::Retained;
 use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
-use objc2_app_kit::{NSBackingStoreType, NSButton, NSColor, NSControl, NSEvent, NSPanel, NSScreen, NSView, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask};
+use objc2_app_kit::{NSBackingStoreType, NSButton, NSColor, NSControl, NSEvent, NSMenuItem, NSPanel, NSScreen, NSView, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::NSString;
 use std::cell::Cell;
@@ -18,7 +18,7 @@ pub enum Input<'a> {
 
 pub struct Ivars {
     takes_keys: Cell<bool>,
-    handler: fn(Input) -> bool,
+    handler: Box<dyn Fn(Input) -> bool>,
 }
 
 define_class!(
@@ -52,6 +52,10 @@ define_class!(
                 (self.ivars().handler)(Input::LostKey);
             }
         }
+        #[unsafe(method(menuItem:))]
+        fn menu_item(&self, sender: &NSMenuItem) {
+            (self.ivars().handler)(Input::Command(sender.tag()));
+        }
         #[unsafe(method(command:))]
         fn command(&self, sender: &NSControl) {
             (self.ivars().handler)(Input::Command(sender.tag()));
@@ -61,8 +65,8 @@ define_class!(
 
 impl KeyPanel {
     /// 无边框、透明底的窗口，在当前桌面和全屏应用上都能显示。
-    pub fn new(mtm: MainThreadMarker, frame: CGRect, takes_keys: bool, handler: fn(Input) -> bool) -> Retained<Self> {
-        let this = Self::alloc(mtm).set_ivars(Ivars { takes_keys: Cell::new(takes_keys), handler });
+    pub fn new(mtm: MainThreadMarker, frame: CGRect, takes_keys: bool, handler: impl Fn(Input) -> bool + 'static) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(Ivars { takes_keys: Cell::new(takes_keys), handler: Box::new(handler) });
         let style = NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel;
         // 安全：NSPanel 的指定初始化器，参数为有效的屏幕点矩形。
         let window: Retained<Self> = unsafe { msg_send![super(this), initWithContentRect: frame, styleMask: style, backing: NSBackingStoreType::Buffered, defer: false] };

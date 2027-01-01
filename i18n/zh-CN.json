@@ -1895,7 +1895,6 @@
   "preset.status.windows_only": "此动作仅支持 Windows。",
   "preset.status.mac_only": "此动作仅支持 macOS。",
   "preset.status.needs_macos_14": "此动作需要 macOS 14 或更高版本。",
-  "preset.status.needs_macos_14_later": "Mac 上暂未开放；以后开放时也需要 macOS 14 或更高版本。",
   "preset.status.unknown": "未知动作（来自较新版本）",
   "preset.status.invalid_param": "动作参数无效或尚未填写。",
   "preset.ui.read_only": "此动作以只读方式显示，保存时保留原始内容。",
