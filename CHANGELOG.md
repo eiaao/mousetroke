@@ -2,6 +2,44 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## 0.4.18 — 2027-01-01
+
+### English
+
+- Popup menus look better and are easier to read. Items get icons automatically, or pick your own; you can add dividers, and items with no action are grayed out. On Windows and Linux you can also choose a style (**System** or **Light blue**) and a size in Preferences. Thanks to @eKnaiXgnaW. (#328)
+- Popup menus are easier to edit: pick an action as soon as you add an item, drag items to reorder them, insert dividers in place and undo a deletion. A preview shows how the menu will look.
+- To show website icons in popup menus, opening Preferences now requests them from the sites in your menus. Only the domain is used, not the full address. Those sites can see your IP address and the time of the request.
+- The volume bar on a secondary monitor now looks closer to the Windows one and follows your light or dark mode and accent color (Windows). Thanks to @wj55. (#315)
+- New on Mac (macOS 14 or later): **Screenshot to text**, **Screenshot to AI model**, **Screenshot and annotate** and **Screenshot and pin to screen**. They need Screen Recording permission. Text recognition runs on your Mac; a screenshot is sent out only when you choose an AI model.
+- Preferences on Mac now shows the status of all system permissions in one place and helps you grant them.
+- You can now set up separate gestures for the desktop on Mac.
+- Key sequences and Lua scripts on Mac can now click the mouse and scroll.
+- New on Linux: popup menus, **Show gesture list**, Lua scripts, volume control for a single app, and screen brightness.
+- New on Linux: **Screenshot to text**, **Screenshot to AI model** and **Screenshot and annotate**. Text recognition on your computer uses Tesseract; if it’s missing, you’ll see the command to install it.
+- Linux now supports screen corners (off by default) and holding Ctrl, Shift or Alt with the right, middle or side button.
+- Linux now supports settings sync over WebDAV, tells you when a new version is out, and suggests Linux apps to turn gestures off in.
+- Fixed **Disable gestures in this app** doing nothing when chosen from a popup menu (Windows and Mac).
+- Fixed a canceled gesture at the screen edge still counting as an edge gesture after you moved away and released the button.
+- Fixed holding still to cancel a gesture taking up to a second too long on Linux.
+
+### 中文
+
+- 弹出菜单更好看，也更容易看清。菜单项会自动配上图标，也可以自己换；可以加分隔线，没有设置动作的项会变灰。Windows 和 Linux 还能在偏好设置里选样式（“系统”或“淡蓝”）和大小。感谢 @eKnaiXgnaW。（#328）
+- 编辑弹出菜单更方便：添加菜单项时直接选动作，可以拖动排序、就地插入分隔线，误删可以撤销，还能预览菜单的样子。
+- 为了在弹出菜单里显示网站图标，打开设置时会向菜单里的网站请求图标。只用到域名，不含完整网址；这些网站能看到你的 IP 和请求时间。
+- 在副屏调音量时，音量条更接近 Windows 自带的样子，并跟随系统的深浅色和主题色（Windows）。感谢 @wj55。（#315）
+- Mac 新增“截图并识别文字”“截图并交给大模型”“截图并标注”“截图并钉在屏幕上”，需要 macOS 14 或更高版本和录屏权限。文字识别在本机完成，只有选择大模型时才会把截图发出去。
+- Mac 的偏好设置会集中显示各项系统权限的状态，并引导你授权。
+- Mac 可以为桌面单独设置手势。
+- Mac 的按键序列和 Lua 脚本可以模拟鼠标点击和滚轮。
+- Linux 新增弹出菜单、“显示手势列表”、Lua 脚本、单个程序的音量调节和屏幕亮度调节。
+- Linux 新增“截图并识别文字”“截图并交给大模型”“截图并标注”。本机识别使用 Tesseract，没有安装时会提示安装命令。
+- Linux 支持触发角（默认关闭），也支持按住 Ctrl、Shift 或 Alt 再用右键、中键或侧键做手势。
+- Linux 支持用 WebDAV 同步配置，有新版本时会提醒，建议禁用的程序也换成了 Linux 上的程序。
+- 修复从弹出菜单选择“在当前程序中禁用手势”没有反应的问题（Windows 和 Mac）。
+- 修复在屏幕边缘取消手势后，移开再松开按键，仍被当成边缘手势的问题。
+- 修复 Linux 上停住取消手势最多会晚 1 秒的问题。
+
 ## 0.4.17 — 2026-12-30
 
 ### English
