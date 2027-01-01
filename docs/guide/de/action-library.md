@@ -33,7 +33,9 @@ Beim Öffnen erhält das Suchfeld den Fokus. Mit den Pfeiltasten nach oben und u
 
 Unter Windows funktionieren alle vier Aktionen. Ab macOS 14 stehen „Screenshot mit Anmerkungen“, „Screenshot mit Texterkennung“ und „Screenshot an KI-Modell“ zur Verfügung. „Screenshot mit Anmerkungen“ friert den ganzen Bildschirm ein; nach dem Aufziehen eines Bereichs oder dem Anklicken eines Fensters können Sie beschriften, Farben aufnehmen und das Ergebnis als PNG kopieren oder speichern. „Screenshot mit Texterkennung“ liest den Text in einem Bereich, „Screenshot an KI-Modell“ sendet den Screenshot an das eingerichtete Modell, das ihn erklärt, zusammenfasst, übersetzt oder eine Tabelle ausliest. Alle können den Bereich verwenden, den Sie mit einer Geste zeichnen: Zeichnen Sie einen Kreis oder ein Rechteck, und beim Loslassen wird dessen Umrahmung zur Auswahl. Ist der Bereich zu klein, wählen Sie ihn stattdessen selbst aus. Bei der Texterkennung gibt es außerdem „Erst anpassen“, und bei allen dreien können Sie einstellen, dass Sie den Bereich immer selbst auswählen. „Screenshot auf dem Bildschirm anheften“ heftet standardmäßig den von der Geste gezeichneten Bereich direkt an derselben Stelle an, ohne die Screenshot-Ansicht zu öffnen. Ist der Bereich zu klein oder zeichnet der Auslöser keine Spur, wählen Sie ihn selbst aus; beim Loslassen der Maus wird er angeheftet.
 
-**Windows · macOS 14+** · Bedienung im Screenshot-Fenster:
+**Linux** · [Screenshot mit Anmerkungen](actions.md) · `kde-spectacle` + `kdialog` — Bilder werden als PNG kopiert. WASD verschiebt den Farbabtastpunkt. Strg+T erkennt und kopiert lokal den Text des Originalbildes, auch verdeckten Text.
+
+**Windows · macOS 14+ · Linux** · Bedienung im Screenshot-Fenster:
 
 | Ziel | Bedienung |
 |---|---|

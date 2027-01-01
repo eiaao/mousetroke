@@ -10,6 +10,8 @@ Select or create a gesture, then click **Choose action** under **Action**. Searc
 
 Existing actions show **Change**. Presets that map to an editable advanced action also offer **Convert to advanced action**; native presets explain why conversion is unavailable. **Send a shortcut…** at the top of the picker records a key combination on the spot; the **Advanced** category opens commands, Lua and menus. The editors below remain available, including through **Change action type**.
 
+**Linux · Screenshot and annotate** — Drag a rectangle, click a window or use the gesture bounds on the monitor where you drew the gesture. Copy immediately or annotate, pixelate and pick colors before copying or saving a PNG. Capture requires `kde-spectacle` and Save As requires `kdialog`. Pinning is unavailable.
+
 **Linux · Screenshot to text / Screenshot to AI model** — Circle a region or drag a rectangle to copy text or show it in a panel. Only model actions send the selection to your configured service. KDE Wallet stores the key. Packages for screenshots and local recognition
 
 `sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng`

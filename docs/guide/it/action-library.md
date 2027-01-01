@@ -33,7 +33,9 @@ All’apertura del selettore, il campo di ricerca riceve il focus. Usa le frecce
 
 Su Windows funzionano tutte e quattro le azioni. Da macOS 14 sono disponibili «Cattura e annota», «Cattura e riconosci testo» e «Cattura e invia all’IA». «Cattura e annota» blocca l’intero schermo; dopo aver selezionato un’area o fatto clic su una finestra puoi annotare, prelevare colori e poi copiare o salvare come PNG. «Cattura e riconosci testo» legge il testo di un’area, mentre «Cattura e invia all’IA» invia lo screenshot al modello che hai configurato per spiegarlo, riassumerlo, tradurlo o estrarne una tabella. Tutte possono usare l’area disegnata con un gesto: disegna un cerchio o un riquadro e, al rilascio, il suo riquadro di delimitazione diventa la selezione. Se l’area è troppo piccola, la selezioni tu stesso. Per il testo puoi anche scegliere «Prima regola», e tutte e tre si possono impostare per selezionare sempre a mano. «Cattura e fissa sullo schermo» per impostazione predefinita fissa sul posto l’area disegnata dal gesto, senza aprire la schermata di cattura; se l’area è troppo piccola o l’attivazione non disegna una traccia, la selezioni tu stesso e viene fissata al rilascio del mouse.
 
-**Windows · macOS 14+** · Comandi della schermata di cattura:
+**Linux** · [Cattura e annota](actions.md) · `kde-spectacle` + `kdialog` — Le immagini vengono copiate in PNG. WASD sposta il punto di campionamento del colore. Ctrl+T riconosce e copia in locale il testo dell’immagine originale, compreso quello oscurato.
+
+**Windows · macOS 14+ · Linux** · Comandi della schermata di cattura:
 
 | Per fare | Azione |
 |---|---|

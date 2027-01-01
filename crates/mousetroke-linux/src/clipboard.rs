@@ -141,7 +141,10 @@ pub fn text() -> Option<String> {
     session.text(session.state.clipboard.as_ref())
 }
 
-/// 把文字放进剪贴板。
+pub fn set_png(data: Vec<u8>) -> io::Result<()> {
+    hold(vec![("image/png".to_owned(), data)]).map(drop)
+}
+
 pub fn set_text(text: &str) -> io::Result<()> {
     hold(text_contents(text)).map(drop)
 }

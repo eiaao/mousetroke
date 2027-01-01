@@ -111,7 +111,7 @@ impl Runner {
             return;
         }
         let (name, result) = match action {
-            PreparedAction::Native(action @ (NativeAction::Ocr { .. } | NativeAction::Ask { .. })) => {
+            PreparedAction::Native(action @ (NativeAction::Snip { .. } | NativeAction::Ocr { .. } | NativeAction::Ask { .. })) => {
                 request(Request::Capture(action, job.vars, job.pos));
                 return;
             }

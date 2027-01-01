@@ -10,6 +10,8 @@ Wählen oder erstellen Sie eine Geste und klicken Sie unter **Aktion** auf **Akt
 
 Vorhandene Aktionen zeigen **Ersetzen**. Voreinstellungen, die sich als bearbeitbare erweiterte Aktion darstellen lassen, bieten außerdem **In erweiterte Aktion umwandeln**; native Voreinstellungen erklären, warum die Umwandlung nicht verfügbar ist. **Tastenkürzel senden…** oben in der Auswahl nimmt eine Tastenkombination direkt auf; die Kategorie **Erweitert** öffnet Befehle, Lua und Menüs. Die folgenden Editoren bleiben verfügbar, auch über **Aktionstyp ändern**.
 
+**Linux · Screenshot mit Anmerkungen** — Ziehe auf dem Bildschirm der Geste einen Rahmen, klicke auf ein Fenster oder verwende den Bereich der Geste. Kopiere das Bild direkt oder füge Anmerkungen hinzu, verpixle Bereiche und wähle Farben, bevor du es kopierst oder als PNG speicherst. Für Aufnahmen wird `kde-spectacle` benötigt, für „Speichern unter“ `kdialog`. Anheften ist nicht verfügbar.
+
 **Linux · Screenshot mit Texterkennung / Screenshot an KI-Modell** — Kreise einen Bereich ein oder ziehe ein Rechteck auf, um Text zu kopieren oder anzuzeigen. Nur Modellaktionen senden die Auswahl an den eingerichteten Dienst. Die KDE-Brieftasche speichert den Schlüssel. Pakete für Bildschirmfotos und lokale Erkennung
 
 `sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng tesseract-ocr-deu`
