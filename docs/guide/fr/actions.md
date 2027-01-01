@@ -10,6 +10,8 @@ Sélectionnez ou créez un geste, puis cliquez sur **Choisir une action** sous *
 
 Les actions existantes affichent **Remplacer**. Les actions prédéfinies qui correspondent à une action avancée modifiable proposent aussi **Convertir en action avancée** ; les actions natives expliquent pourquoi la conversion est indisponible. **Envoyer un raccourci…**, en haut du sélecteur, enregistre une combinaison de touches sur place ; la catégorie **Avancées** ouvre les commandes, Lua et les menus. Les éditeurs ci-dessous restent accessibles, y compris par **Changer le type d'action**.
 
+**Linux · Capturer et annoter** — Sur l’écran du geste, tracez un rectangle, cliquez sur une fenêtre ou utilisez la zone du geste. Copiez directement ou annotez, pixellisez et prélevez des couleurs avant de copier ou d’enregistrer en PNG. La capture nécessite `kde-spectacle` et « Enregistrer sous » nécessite `kdialog`. L’épinglage est indisponible.
+
 **Linux · Capturer et reconnaître le texte / Capturer et envoyer à l’IA** — Entourez une zone ou tracez un rectangle pour copier le texte ou l’afficher dans un panneau. Seules les actions avec un modèle envoient la sélection au service configuré. Le portefeuille KDE conserve la clé. Paquets pour les captures et la reconnaissance locale
 
 `sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra`

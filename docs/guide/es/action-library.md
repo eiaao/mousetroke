@@ -33,7 +33,9 @@ Al abrir el selector, el foco se sitúa en el campo de búsqueda. Usa las flecha
 
 Windows admite las cuatro acciones. Desde macOS 14 se admiten «Capturar y anotar», «Capturar y reconocer texto» y «Capturar y enviar a la IA». «Capturar y anotar» congela toda la pantalla; tras seleccionar un área o hacer clic en una ventana puedes anotar, tomar colores y luego copiar o guardar como PNG. «Capturar y reconocer texto» lee el texto de un área y «Capturar y enviar a la IA» envía la captura al modelo que hayas configurado para que la explique, la resuma, la traduzca o extraiga una tabla. Todas pueden usar el área que dibujes con un gesto: dibuja un círculo o un recuadro y, al soltar, su marco exterior pasa a ser la selección. Si el área es demasiado pequeña, la seleccionas tú mismo. Para reconocer texto también puedes elegir «Ajustar antes», y las tres se pueden configurar para seleccionar siempre a mano. «Capturar y fijar en la pantalla» fija por defecto en su sitio el área dibujada por el gesto, sin abrir la vista de captura; si el área es demasiado pequeña o el activador no dibuja un trazo, la seleccionas tú mismo y se fija al soltar el ratón.
 
-**Windows · macOS 14+** · Controles de la pantalla de captura:
+**Linux** · [Capturar y anotar](actions.md) · `kde-spectacle` + `kdialog` — Las imágenes se copian en PNG. WASD ajusta el punto de muestreo del color. Ctrl+T reconoce y copia localmente el texto de la imagen original, incluso el que ocultaste.
+
+**Windows · macOS 14+ · Linux** · Controles de la pantalla de captura:
 
 | Para hacer | Acción |
 |---|---|

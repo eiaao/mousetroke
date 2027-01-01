@@ -10,6 +10,8 @@ Selecione ou crie um gesto e clique em **Escolher ação** em **Ação**. Pesqui
 
 As ações existentes mostram **Trocar**. As ações predefinidas que correspondem a uma ação avançada editável também oferecem **Converter em ação avançada**; as nativas explicam por que a conversão não está disponível. **Enviar um atalho…**, no topo do seletor, grava uma combinação de teclas na hora; a categoria **Avançadas** abre comandos, Lua e menus. Os editores abaixo continuam disponíveis, inclusive por **Alterar tipo de ação**.
 
+**Linux · Capturar e anotar** — Na tela do gesto, arraste para selecionar uma área, clique em uma janela ou use a área do gesto. Copie diretamente ou faça anotações, aplique mosaico e capture cores antes de copiar ou salvar em PNG. A captura requer `kde-spectacle` e “Salvar como” requer `kdialog`. Não é possível fixar a captura.
+
 **Linux · Capturar e reconhecer texto / Capturar e enviar à IA** — Circule uma área ou arraste um retângulo para copiar o texto ou exibi-lo em um painel. Só as ações com modelo enviam a seleção ao serviço configurado. A carteira do KDE guarda a chave. Pacotes para capturas de tela e reconhecimento local
 
 `sudo apt install kde-spectacle tesseract-ocr tesseract-ocr-eng tesseract-ocr-por`

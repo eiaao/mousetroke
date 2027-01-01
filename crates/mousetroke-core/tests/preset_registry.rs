@@ -424,7 +424,7 @@ fn screenshot_area_and_result_combine_freely() {
     use mousetroke_core::presets::native::{NativeAction, SnipSelection::*};
     for (selection, result, expected) in [("snip_manual", "snip_edit", Manual), ("snip_manual", "snip_copy", ManualCopy), ("snip_gesture", "snip_edit", Gesture), ("snip_gesture", "snip_copy", GestureCopy)] {
         let params = json!({"selection": selection, "result": result});
-        for platform in [Platform::Windows, Platform::Macos] {
+        for platform in [Platform::Windows, Platform::Macos, Platform::Linux] {
             assert_eq!(resolve("capture.snip", platform, params.as_object().unwrap(), Lang::ZhCn).unwrap(), PreparedAction::Native(NativeAction::Snip { folder: None, selection: expected }));
         }
     }
