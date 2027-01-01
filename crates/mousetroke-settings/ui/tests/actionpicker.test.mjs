@@ -1711,7 +1711,7 @@ test("an untouched request is listed by its task name, a changed one as custom",
   assert.equal(keys.actionDetail({ type: "preset", id: "text.search", params: {} }).text, t("preset.choice.baidu"));
 });
 
-test("menu items show their action and keep their own expanded state through edits (#294)", async () => {
+test("menu items use accordion expand, direct ActionPicker add with auto-naming, Alt+Arrow reorder, dividers, preview and undo toast (#294)", async () => {
   setup();
   const item = (label, action) => ({ label, action });
   const items = [
@@ -1720,51 +1720,176 @@ test("menu items show their action and keep their own expanded state through edi
     item("c", { type: "shell", script: "" }),
   ];
   let store;
+  const toasts = [];
   function Harness() {
     store = useConfigStore({ scopes: [{ id: "g", bindings: [{ ...keys.newBinding(), draft: undefined, action: { type: "menu", columns: 1, items } }] }] });
     return createElement(ActionEditor, {
       action: store.config.scopes[0].bindings[0].action,
       onChange: (action, key) => store.edit((c) => updateBinding(c, 0, 0, (b) => ({ ...b, action })), key),
+      onNotifyUndo: (text) => toasts.push(text),
     });
   }
   const view = await mount(createElement(Harness));
   const rows = () => [...view.el.querySelectorAll(".menu-item")];
-  const row = (label) => rows().find((r) => r.querySelector("input").value === label);
+  const row = (label) => rows().find((r) => r.querySelector("input.menu-item-name").value === label);
   const line = (label) => row(label).querySelector(".menu-item-action");
   const tool = (label, key) => row(label).querySelector(`[aria-label="${t(key)}"]`);
   const opened = () => rows().filter((r) => {
     const open = r.querySelector(".menu-item-action").getAttribute("aria-expanded") === "true";
     assert.equal(r.querySelector(".menu-item-body").hidden, !open);
     return open;
-  }).map((r) => r.querySelector("input").value);
+  }).map((r) => r.querySelector("input.menu-item-name").value);
 
   assert.deepEqual(opened(), []);
   assert.equal(line("a").textContent, `a ${t("action.launch_app")} · notepad++.exe`);
   assert.equal(line("b").textContent, `b ${t("ui.actpick.unselected")}`);
   assert.equal(line("c").textContent, `c ${t("action.shell")} · ${t("ui.list.not_set")}`);
+  // 未配置完整的项显示橙色圆点提示，完整的项不显示
+  assert.equal(!!row("a").querySelector(".menu-item-unusable-dot"), false);
+  assert.equal(!!row("b").querySelector(".menu-item-unusable-dot"), true);
+  assert.equal(!!row("c").querySelector(".menu-item-unusable-dot"), true);
 
-  await click(row("a").querySelector("input"));
+  await click(row("a").querySelector("input.menu-item-name"));
   assert.deepEqual(opened(), [], "点名称框不展开");
-  await click(row("b").querySelector(".menu-item-arrow"));
-  await click(line("c"));
-  await click(line("c"));
-  assert.deepEqual(opened(), ["b"]);
 
-  const added = t("ui.action.menu_item", { n: 4 });
+  // 手风琴展开：展开新项时自动收起旧项
+  await click(row("b").querySelector(".menu-item-arrow"));
+  assert.deepEqual(opened(), ["b"]);
+  await click(line("c"));
+  assert.deepEqual(opened(), ["c"]);
+  await click(line("c"));
+  assert.deepEqual(opened(), []);
+
+  // 点「+ 添加菜单项」直接弹出 ActionPicker；取消不留空白项
   await click(button(view.el, t("ui.action.add_menu_item")));
-  assert.deepEqual(opened(), ["b", added], "新项自动展开，已展开的不收起");
-  await click(tool("b", "ui.action.move_up"));
-  assert.deepEqual(opened(), ["b", added]);
-  await input(row("b").querySelector("input"), "b2");
+  assert.ok(view.el.querySelector(".act-modal"), "直接弹出动作选择器");
+  await click(button(view.el, t("common.cancel")));
+  assert.equal(view.el.querySelector(".act-modal"), null);
+  assert.equal(rows().length, 3, "取消不留空白项");
+
+  // 选中预置动作「关闭标签页」：自动插入并用动作名填充
+  await click(button(view.el, t("ui.action.add_menu_item")));
+  const closeTabName = t("preset.action.browser.close_tab.name");
+  await input(view.el.querySelector(".act-modal .search"), closeTabName);
+  await click(view.el.querySelector("#actpick-opt-0 button"));
+  assert.equal(rows().length, 4);
+  assert.ok(row(closeTabName), "自动用动作名填充名称");
+  assert.deepEqual(opened(), [], "已配置完整的预置项添加后保持收起");
+
+  // Alt+↑ 调整顺序并保持展开态，改名与修改按键后仍保持展开
+  await click(line("b"));
+  assert.deepEqual(opened(), ["b"]);
+  await key(row("b"), "ArrowUp", { altKey: true });
+  assert.deepEqual(rows().map((r) => r.querySelector("input.menu-item-name").value), ["b", "a", "c", closeTabName]);
+  assert.deepEqual(opened(), ["b"]);
+  await input(row("b").querySelector("input.menu-item-name"), "b2");
   await input(row("b2").querySelector(".keys-input input"), "^c");
-  assert.deepEqual(opened(), ["b2", added]);
+  assert.deepEqual(opened(), ["b2"]);
   assert.match(line("b2").textContent, /Ctrl/);
+  assert.equal(!!row("b2").querySelector(".menu-item-unusable-dot"), false);
+
+  // 就地插入分隔线与删除分隔线
+  await click(view.el.querySelector(".menu-gap-btn"));
+  assert.equal(view.el.querySelectorAll(".menu-divider").length, 1);
+  await click(view.el.querySelector(".menu-divider-del"));
+  assert.equal(view.el.querySelectorAll(".menu-divider").length, 0);
+
+  // 顶部轻量预览切换
+  await click(view.el.querySelector(".menu-preview-toggle"));
+  assert.ok(view.el.querySelector(".menu-card-preview"));
+  assert.equal(view.el.querySelectorAll(".menu-card-row").length, 4);
+
+  // 删除菜单项：焦点保留在列表内，触发撤销提示，撤销后恢复
   await click(tool("a", "ui.action.delete_item"));
   assert.ok(document.activeElement === tool("c", "ui.action.delete_item"), "删除后焦点留在列表里");
-  assert.deepEqual(opened(), ["b2", added]);
+  assert.deepEqual(toasts, [t("ui.app.deleted", { name: "a" })]);
+  assert.deepEqual(opened(), ["b2"]);
   await act(async () => store.undo());
-  assert.deepEqual(rows().map((r) => r.querySelector("input").value), ["b2", "a", "c", added]);
-  assert.deepEqual(opened(), ["b2", added]);
+  assert.deepEqual(rows().map((r) => r.querySelector("input.menu-item-name").value), ["b2", "a", "c", closeTabName]);
+  assert.deepEqual(opened(), ["b2"]);
+  await view.close();
+});
+
+test("inline swap keeps scripts and memory, shell auto-naming hides script, nested submenus isolate reorder and propagate undo", async () => {
+  setup();
+  const initial = {
+    type: "menu",
+    columns: 1,
+    items: [
+      { label: "A", action: { type: "shell", script: "echo KEEP" } },
+      { label: "Sub", action: { type: "menu", columns: 1, items: [
+        { label: "X", action: { type: "key_sequence", keys: "^c" } },
+        { label: "Y", action: { type: "key_sequence", keys: "^v" } },
+      ] } },
+      { label: "B", action: { type: "key_sequence", keys: "^z" } },
+    ],
+  };
+  let store;
+  const toasts = [];
+  function Harness() {
+    store = useConfigStore({ scopes: [{ id: "g", bindings: [{ ...keys.newBinding(), draft: undefined, action: initial }] }] });
+    return createElement(ActionEditor, {
+      action: store.config.scopes[0].bindings[0].action,
+      menuLook: { style: "light_blue", size: "large", theme: "dark" },
+      onChange: (action, key) => store.edit((c) => updateBinding(c, 0, 0, (b) => ({ ...b, action })), key),
+      onNotifyUndo: (text) => toasts.push(text),
+    });
+  }
+  const view = await mount(createElement(Harness));
+  const outerFields = () => view.el.querySelector(".menu-fields");
+  const directRows = (container) => [...container.querySelectorAll(":scope > .menu-item")];
+  const labelsOf = (container) => directRows(container).map((r) => r.querySelector(":scope > .menu-item-head input.menu-item-name").value);
+
+  // 1. 行内更换重选同类型 Shell 不覆盖脚本；切到 Lua 再切回 Shell 恢复原脚本
+  const pickAdvanced = async (rowEl, nameKey) => {
+    await click(rowEl.querySelector(`:scope > .menu-item-head [aria-label="${t("ui.actpick.change")}"]`));
+    await input(view.el.querySelector(".act-modal .search"), t(nameKey));
+    const opt = [...view.el.querySelectorAll("#actpick-list button")].find((b) => b.textContent === t(nameKey));
+    await click(opt);
+  };
+  await pickAdvanced(directRows(outerFields())[0], "action.shell");
+  assert.equal(store.config.scopes[0].bindings[0].action.items[0].action.script, "echo KEEP");
+  await pickAdvanced(directRows(outerFields())[0], "action.lua");
+  assert.equal(store.config.scopes[0].bindings[0].action.items[0].action.type, "lua");
+  await pickAdvanced(directRows(outerFields())[0], "action.shell");
+  assert.deepEqual(store.config.scopes[0].bindings[0].action.items[0].action, { type: "shell", script: "echo KEEP" });
+
+  // 2. 新增 Shell 并输入私密命令：菜单名保持本地化动作名，不泄漏命令首行
+  await click(outerFields().querySelector(":scope > .menu-fields-foot button"));
+  await input(view.el.querySelector(".act-modal .search"), t("action.shell"));
+  await click([...view.el.querySelectorAll("#actpick-list button")].find((b) => b.textContent === t("action.shell")));
+  const newShellRow = directRows(outerFields())[3];
+  const ta = newShellRow.querySelector("textarea");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value").set.call(ta, "echo DEMO_PRIVATE\necho 2");
+    ta.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  });
+  assert.equal(store.config.scopes[0].bindings[0].action.items[3].label, t("action.shell"));
+
+  // 3a. 展开嵌套子菜单，对子项 X 按 Alt+↓ 只调整子菜单内部顺序，不动外层顺序
+  await click(directRows(outerFields())[1].querySelector(":scope > .menu-item-head .menu-item-action"));
+  const subFields = directRows(outerFields())[1].querySelector(":scope > .menu-item-body .menu-fields");
+  await key(directRows(subFields)[0], "ArrowDown", { altKey: true });
+  assert.deepEqual(labelsOf(subFields), ["Y", "X"]);
+  assert.deepEqual(labelsOf(outerFields()).slice(0, 3), ["A", "Sub", "B"]);
+
+  // 3b. 删除子项触发撤销提示，且预览配置已透传到子菜单
+  await click(directRows(subFields)[1].querySelector(`:scope > .menu-item-head [aria-label="${t("ui.action.delete_item")}"]`));
+  assert.deepEqual(toasts, [t("ui.app.deleted", { name: "X" })]);
+  await click(subFields.querySelector(".menu-preview-toggle"));
+  assert.ok(subFields.querySelector(".menu-drawer-preview.preview-dark"));
+
+  // 3c. 外层拖拽只读本层行坐标，不受嵌套子项 data-index 干扰
+  const outer = directRows(outerFields());
+  outer.forEach((r, idx) => { r.getBoundingClientRect = () => ({ top: idx * 50, height: 40 }); });
+  directRows(subFields).forEach((r) => { r.getBoundingClientRect = () => ({ top: 1000, height: 40 }); });
+  const handle = outer[0].querySelector(":scope > .menu-item-head .menu-drag-handle");
+  await act(async () => handle.dispatchEvent(new dom.window.PointerEvent("pointerdown", { pointerId: 1, button: 0, buttons: 1, clientY: 10, bubbles: true })));
+  await act(async () => handle.dispatchEvent(new dom.window.PointerEvent("pointermove", { pointerId: 1, buttons: 1, clientY: 220, bubbles: true })));
+  await act(async () => handle.dispatchEvent(new dom.window.PointerEvent("pointerup", { pointerId: 1, clientY: 220, bubbles: true })));
+  assert.deepEqual(labelsOf(outerFields()).slice(0, 3), ["Sub", "B", t("action.shell")]);
+  assert.equal(labelsOf(outerFields())[3], "A");
+
   await view.close();
 });
 

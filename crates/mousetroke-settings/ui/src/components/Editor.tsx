@@ -3,7 +3,7 @@ import type { Action, Binding, Gesture, Step } from "../types";
 import { displayName, t } from "../i18n";
 import { presetDefinition, presetName } from "../actions";
 import { gestureName, modName, quoteJoin } from "../gesture";
-import { ActionEditor } from "./ActionEditor";
+import { ActionEditor, type MenuLookConfig } from "./ActionEditor";
 import { PatternEditor } from "./PatternEditor";
 import { GestureGlyph } from "./GestureLibrary";
 import { EditIcon, NavIcon } from "./Icons";
@@ -46,6 +46,8 @@ export interface EditorProps {
   onKeepHere: (before: Step[]) => void;
   onDelete: () => void;
   onClose: () => void;
+  menuLook?: MenuLookConfig;
+  onNotifyUndo?: (text: string) => void;
 }
 
 /** 共享手势的编辑会话：进入绑定后第一次改动前的画法；离开或点「改好了」即结束。 */
@@ -66,7 +68,7 @@ function isUnknownPreset(b: Binding): boolean {
   return b.action.type === "preset" && !presetDefinition(b.action);
 }
 
-export function Editor({ binding, bindingKey, scopeName, conflictWith, ignoreClash, otherBindings, autoPickAction, onPickerShown, onChange, onPatternChange, shared, canAdopt, onOpenPicker, onPromote, onUseElsewhere, onShowInLibrary, onKeepHere, onDelete, onClose }: EditorProps) {
+export function Editor({ binding, bindingKey, scopeName, conflictWith, ignoreClash, otherBindings, autoPickAction, onPickerShown, onChange, onPatternChange, shared, canAdopt, onOpenPicker, onPromote, onUseElsewhere, onShowInLibrary, onKeepHere, onDelete, onClose, menuLook, onNotifyUndo }: EditorProps) {
   // 草稿保留启用意图，用户仍可在完成前手动停用。
   const enabled = !binding.disabled || !!binding.draft;
   const conflict = conflictWith.length ? (
@@ -129,6 +131,8 @@ export function Editor({ binding, bindingKey, scopeName, conflictWith, ignoreCla
           autoPick={autoPickAction}
           unselected={!!binding.actionUnselected}
           onPickerShown={onPickerShown}
+          menuLook={menuLook}
+          onNotifyUndo={onNotifyUndo}
           onChange={(action: Action, c?: string) =>
             onChange((b) => {
               const preset = presetDefinition(action);

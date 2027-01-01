@@ -38,6 +38,18 @@ test("menu styles come from the backend, unknown ids show the default and stay u
   await act(async () => radios()[4].click());
   await render();
   assert.deepEqual([settings.menu_style, settings.menu_size, checked()], ["light_blue", "large", ["淡蓝", "大"]]);
+  // 舞台实时预览随尺寸缩放并支持浅/深色切换
+  assert.equal(el.querySelector(".menu-card-preview")?.getAttribute("data-size"), "large");
+  assert.equal(el.querySelector(".menu-card-row")?.style.height, "44px");
+  await act(async () => radios()[2].click());
+  await render();
+  assert.equal(el.querySelector(".menu-card-row")?.style.height, "28px");
+  const modeBtns = [...el.querySelectorAll(".ml-mode button")];
+  assert.equal(modeBtns.length, 2);
+  await act(async () => modeBtns[1].click());
+  assert.ok(el.querySelector(".ml-stage.preview-dark"));
+  await act(async () => modeBtns[0].click());
+  assert.ok(el.querySelector(".ml-stage.preview-light"));
 
   const prefs = () => act(async () => root.render(createElement(Prefs, { settings, engine: { autostart: false, exeFound: true }, onAutostart() {}, onChange })));
   initPlatform("windows");
