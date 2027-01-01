@@ -154,7 +154,7 @@ fn enqueue_request(mut request: Request) {
     STATE.with(|s| {
         let mut state = s.borrow_mut();
         if state.queue.len() < 64 {
-            if matches!(&request.action, Action::Preset { id, .. } if matches!(id.as_str(), "capture.ocr" | "capture.llm")) {
+            if matches!(&request.action, Action::Preset { id, .. } if matches!(id.as_str(), "capture.snip" | "capture.ocr" | "capture.llm")) {
                 request.seen = Some(crate::ocr::accept());
             }
             state.queue.push_back(request);
@@ -326,6 +326,7 @@ fn dispatch_native(action: NativeAction, request: Request) {
         }
     };
     match action {
+        NativeAction::Snip { selection, folder } => return start(selection, crate::ocr::Operation::Snip(folder)),
         NativeAction::Ocr { selection, engine, panel } => return start(selection, crate::ocr::Operation::read(engine, panel)),
         NativeAction::Ask { selection, ask, panel } => return start(selection, crate::ocr::Operation::Ask { ask, panel }),
         _ => {}
@@ -428,12 +429,12 @@ fn poll(pending: Pending) {
     }
 }
 #[cfg(not(test))]
-fn pasteboard() -> Retained<NSPasteboard> {
+pub(crate) fn pasteboard() -> Retained<NSPasteboard> {
     NSPasteboard::generalPasteboard()
 }
 /// 测试用自己的剪贴板，不碰系统的。
 #[cfg(test)]
-fn pasteboard() -> Retained<NSPasteboard> {
+pub(crate) fn pasteboard() -> Retained<NSPasteboard> {
     thread_local! { static BOARD: Retained<NSPasteboard> = NSPasteboard::pasteboardWithUniqueName(); }
     BOARD.with(Clone::clone)
 }

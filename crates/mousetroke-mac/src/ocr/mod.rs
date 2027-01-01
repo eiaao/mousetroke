@@ -1,14 +1,15 @@
-//! 识别文字和交给大模型（`capture.ocr`、`capture.llm`，macOS 14 起）：圈一下就识别圈内的文字，显示在小面板里，或直接复制。
+//! 截图标注、识别文字和交给大模型（`capture.snip`、`capture.ocr`、`capture.llm`，macOS 14 起）：圈一下就识别圈内的文字，显示在小面板里，或直接复制。
 //!
 //! 截图识别，要有屏幕录制权限；没有时不截图，直接引导授权（[`access`]）。
 //! 自动、系统和从 Windows 带来的微信识别用本机 Vision；只有明确选用大模型才发送选区。
-//! 截图和识别都在自己的线程里，不占用手势。图和文字不写日志、不落盘。
+//! 截图和识别都在自己的线程里，不占用手势。图和文字不写日志，只有用户主动保存才落盘。
 pub(crate) mod access;
 mod capture;
 mod coords;
 mod markdown;
 #[cfg(test)]
 mod model_test;
+mod output;
 mod panel;
 mod select;
 pub(crate) mod vision;
@@ -27,8 +28,11 @@ use objc2::MainThreadMarker;
 use objc2_app_kit::{NSWorkspace, NSWorkspaceActiveSpaceDidChangeNotification};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::{mpsc, Arc, Once};
+use std::sync::{mpsc, Arc, Mutex, Once};
 use std::time::{Duration, Instant};
+
+/// R 恢复上次确认的选区。只记位置，不保留画面。
+static LAST_AREA: Mutex<Option<Rect>> = Mutex::new(None);
 
 /// 手势范围的最小边长（逻辑点），更小的不像是在圈文字，改为自己框选。
 const MIN_SIZE: i32 = 10;
@@ -94,7 +98,7 @@ pub fn supported() -> bool {
     objc2::available!(macos = 14.0)
 }
 
-/// 配置里有识别文字的动作时，提前在后台准备好识别模型。
+/// 截图标注也能直接识别文字，和本机识别动作共用后台预热。
 pub(crate) fn prepare(config: &Config) {
     watch_spaces();
     if supported() && uses(config) {
@@ -105,7 +109,11 @@ pub(crate) fn prepare(config: &Config) {
 fn uses(config: &Config) -> bool {
     let mut found = false;
     for binding in config.all_bindings().filter(|b| !b.disabled && !b.draft) {
-        binding.action.visit(&mut |action| found |= matches!(action, Action::Preset { id, params } if id == "capture.ocr" && params.get("engine").and_then(|e| e.as_str()) != Some("ocr_llm")));
+        binding.action.visit(&mut |action| {
+            if let Action::Preset { id, params } = action {
+                found |= id == "capture.snip" || (id == "capture.ocr" && params.get("engine").and_then(|e| e.as_str()) != Some("ocr_llm"));
+            }
+        });
     }
     found
 }
@@ -172,6 +180,7 @@ pub(crate) fn selecting() -> bool {
 }
 
 pub(crate) enum Operation {
+    Snip(Option<String>),
     System(Option<ReadPanel>),
     Model(Option<ReadPanel>),
     Ask { ask: Ask, panel: bool },
@@ -193,8 +202,9 @@ pub(crate) fn start(selection: SnipSelection, operation: Operation, stroke: Opti
     let screens = crate::preset_actions::monitors(main_thread())?;
     let screens: Vec<Rect> = screens.iter().map(|m| Rect::new(m.bounds.x as i32, m.bounds.y as i32, m.bounds.width as i32, m.bounds.height as i32)).collect();
     let run = move || {
+        let failure = if matches!(operation, Operation::Snip(_)) { output::failed } else { failed };
         if let Err(error) = run(selection, operation, stroke, &screens, &task, &guidance) {
-            failed(&task, &error);
+            failure(&task, &error);
         }
     };
     std::thread::Builder::new().name("read-text".into()).spawn(run).map(|_| ()).map_err(|e| e.to_string())
@@ -247,23 +257,38 @@ fn run(selection: SnipSelection, operation: Operation, stroke: Option<Rect>, scr
     let mut access = ScreenRecording::check_fresh()?;
     let circled = stroke.filter(|_| selection == SnipSelection::GestureCopy);
 
-    let (area, image) = if let Some(area) = circled {
+    let (area, image, output) = if let Some(area) = circled {
         let Some(image) = allowed(&mut access, task, || capture::region(area, task))? else { return access::guide(access, task, guidance) };
-        (area, image)
+        (area, image, None)
     } else {
         let before = Prompts::before_capture();
         let Some(frozen) = allowed(&mut access, task, || capture::freeze(task))? else { return access::guide(access, task, guidance) };
         let stroke = stroke.filter(|_| selection == SnipSelection::Gesture);
-        let label = match &operation {
-            Operation::System(_) => t(keys::PIN_OCR),
-            Operation::Model(_) => t(keys::READ_SOURCE_LLM),
-            Operation::Ask { ask, .. } => &ask.name,
+        let (label, folder) = match &operation {
+            Operation::Snip(folder) => (None, folder.clone()),
+            Operation::System(_) => (Some(t(keys::PIN_OCR).to_string()), None),
+            Operation::Model(_) => (Some(t(keys::READ_SOURCE_LLM).to_string()), None),
+            Operation::Ask { ask, .. } => (Some(ask.name.clone()), None),
         };
-        let Some(area) = choose(&frozen, screens, stroke, &before, task, label.to_string())? else { return Ok(()) };
-        (area, frozen.crop(area).map_err(|e| format!("{e:?}"))?)
+        let options = select::Options { label, folder, instant: selection == SnipSelection::ManualCopy };
+        let Some(select::Selection { area, marked, output }) = choose(&frozen, screens, stroke, &before, task, options)? else { return Ok(()) };
+        // 本机识别读原图。复制、保存和明确选用的大模型只取标注后的画面，绝不传出打码前的图。
+        let local = output.is_none() && matches!(operation, Operation::System(_) | Operation::Snip(_));
+        let image = match marked {
+            Some(marked) if !local => marked,
+            _ => frozen.crop(area).map_err(|e| format!("{e:?}"))?,
+        };
+        (area, image, output)
     };
-    crate::log!("识别文字：截图 {}×{}，{} ms", image.w, image.h, started.elapsed().as_millis());
+    task.live()?;
+    *LAST_AREA.lock().unwrap() = Some(area);
+    crate::log!("截图 {}×{}，{} ms", image.w, image.h, started.elapsed().as_millis());
+    if let Some(output) = output {
+        return output::send(&image, output, task);
+    }
     match operation {
+        Operation::Snip(_) if circled.is_some() => output::send(&image, output::Output::Copy, task),
+        Operation::Snip(_) => recognize(image, None, area, task),
         Operation::System(links) => recognize(image, links, area, task),
         Operation::Model(links) => model(image, area, task, None, links.is_some(), links),
         Operation::Ask { ask, panel } => model(image, area, task, Some(ask), panel, None),
@@ -293,8 +318,8 @@ fn usable(area: Rect, screens: &[Rect]) -> Option<Rect> {
 }
 
 /// 让用户框选，取消时返回 `None`。
-fn choose(frozen: &capture::Frozen, screens: &[Rect], stroke: Option<Rect>, before: &Prompts, task: &Task, label: String) -> Result<Option<Rect>, String> {
-    let pictures = frozen.0.iter().map(|(d, p)| (d.frame, p.clone())).collect();
+fn choose(frozen: &capture::Frozen, screens: &[Rect], stroke: Option<Rect>, before: &Prompts, task: &Task, options: select::Options) -> Result<Option<select::Selection>, String> {
+    let pictures = frozen.clone();
     let windows = crate::targeting::on_screen()
         .iter()
         .map(|w| (w.layer, Rect::new(w.bounds.x as i32, w.bounds.y as i32, w.bounds.w as i32, w.bounds.h as i32)))
@@ -308,7 +333,7 @@ fn choose(frozen: &capture::Frozen, screens: &[Rect], stroke: Option<Rect>, befo
     let (tx, rx) = mpsc::channel();
     if step(task, {
         let task = task.clone();
-        move || select::open(main_thread(), pictures, windows, stroke, &label, task, tx)
+        move || select::open(main_thread(), pictures, windows, stroke, options, task, tx)
     })?.is_none() {
         return Ok(None);
     }
@@ -492,6 +517,16 @@ pub(crate) mod tests {
     }
     pub(crate) fn said() -> Vec<String> {
         SAID.take()
+    }
+
+    #[test]
+    fn enabled_snip_requests_vision_warmup() {
+        let mut config = Config::from_json(r#"{"scopes":[{"id":"global","name":"","kind":"global","bindings":[
+            {"name":"snip","pattern":[],"action":{"type":"preset","id":"capture.snip"}}
+        ]}]}"#).unwrap();
+        assert!(uses(&config));
+        config.scopes[0].bindings[0].disabled = true;
+        assert!(!uses(&config));
     }
 
     #[test]

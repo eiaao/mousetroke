@@ -34,6 +34,7 @@ pub struct Image {
 }
 
 /// 冻结的画面：每块屏一张。
+#[derive(Clone)]
 pub struct Frozen(pub Vec<(Display, Picture)>);
 
 /// 可以跨线程传的 `CGImage`。

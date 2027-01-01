@@ -6,6 +6,7 @@ use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThr
 use objc2_app_kit::{NSBackingStoreType, NSButton, NSColor, NSControl, NSEvent, NSPanel, NSScreen, NSView, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::NSString;
+use std::cell::Cell;
 
 pub enum Input<'a> {
     /// 鼠标和键盘事件；返回是否已处理，没处理的照常交给控件。
@@ -16,7 +17,7 @@ pub enum Input<'a> {
 }
 
 pub struct Ivars {
-    takes_keys: bool,
+    takes_keys: Cell<bool>,
     handler: fn(Input) -> bool,
 }
 
@@ -30,7 +31,7 @@ define_class!(
     impl KeyPanel {
         #[unsafe(method(canBecomeKeyWindow))]
         fn can_become_key(&self) -> bool {
-            self.ivars().takes_keys
+            self.ivars().takes_keys.get()
         }
         #[unsafe(method(sendEvent:))]
         fn send_event(&self, event: &NSEvent) {
@@ -46,7 +47,10 @@ define_class!(
         #[unsafe(method(resignKeyWindow))]
         fn resign_key(&self) {
             let _: () = unsafe { msg_send![super(self), resignKeyWindow] };
-            (self.ivars().handler)(Input::LostKey);
+            // 跨屏交接键盘时，旧窗口失焦不代表用户离开了框选。
+            if self.ivars().takes_keys.get() {
+                (self.ivars().handler)(Input::LostKey);
+            }
         }
         #[unsafe(method(command:))]
         fn command(&self, sender: &NSControl) {
@@ -58,7 +62,7 @@ define_class!(
 impl KeyPanel {
     /// 无边框、透明底的窗口，在当前桌面和全屏应用上都能显示。
     pub fn new(mtm: MainThreadMarker, frame: CGRect, takes_keys: bool, handler: fn(Input) -> bool) -> Retained<Self> {
-        let this = Self::alloc(mtm).set_ivars(Ivars { takes_keys, handler });
+        let this = Self::alloc(mtm).set_ivars(Ivars { takes_keys: Cell::new(takes_keys), handler });
         let style = NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel;
         // 安全：NSPanel 的指定初始化器，参数为有效的屏幕点矩形。
         let window: Retained<Self> = unsafe { msg_send![super(this), initWithContentRect: frame, styleMask: style, backing: NSBackingStoreType::Buffered, defer: false] };
@@ -70,6 +74,12 @@ impl KeyPanel {
         window.setAnimationBehavior(NSWindowAnimationBehavior::None);
         window.setCollectionBehavior(NSWindowCollectionBehavior::CanJoinAllSpaces | NSWindowCollectionBehavior::FullScreenAuxiliary | NSWindowCollectionBehavior::IgnoresCycle);
         window
+    }
+
+    pub(super) fn transfer_key_to(&self, next: &Self) {
+        self.ivars().takes_keys.set(false);
+        next.ivars().takes_keys.set(true);
+        next.makeKeyWindow();
     }
 
     pub fn button(&self, title: &str, tag: isize) -> Retained<NSButton> {

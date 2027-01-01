@@ -118,8 +118,8 @@ fn layout_excludes_both_shells_without_blocking_normal_app_windows() {
 fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
     for (platform, implemented, unsupported) in [
         (Platform::Windows, 116, vec!["app.hide", "system.force_quit_dialog"]),
-        (Platform::Macos, 104, vec![
-            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications", "capture.snip", "capture.pin",
+        (Platform::Macos, 105, vec![
+            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications", "capture.pin",
             // 悬浮按钮暂只支持 Windows（#215）
             "mousetroke.floater_toggle", "mousetroke.floater_show", "mousetroke.floater_hide",
             // 程序音量、显示器对比度没有公开接口
@@ -423,7 +423,10 @@ fn saved_capture_actions_keep_working_after_the_merge() {
 fn screenshot_area_and_result_combine_freely() {
     use mousetroke_core::presets::native::{NativeAction, SnipSelection::*};
     for (selection, result, expected) in [("snip_manual", "snip_edit", Manual), ("snip_manual", "snip_copy", ManualCopy), ("snip_gesture", "snip_edit", Gesture), ("snip_gesture", "snip_copy", GestureCopy)] {
-        assert_eq!(capture("capture.snip", json!({"selection": selection, "result": result})), NativeAction::Snip { folder: None, selection: expected });
+        let params = json!({"selection": selection, "result": result});
+        for platform in [Platform::Windows, Platform::Macos] {
+            assert_eq!(resolve("capture.snip", platform, params.as_object().unwrap(), Lang::ZhCn).unwrap(), PreparedAction::Native(NativeAction::Snip { folder: None, selection: expected }));
+        }
     }
 }
 
