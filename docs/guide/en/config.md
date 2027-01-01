@@ -52,6 +52,10 @@ When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portab
 
 `settings.trail.gradient` makes the trail change color along its path: `"rainbow"` or `"duo"` (two colors); if missing or any other value, the trail is a single color. Two colors goes from `color_normal` to `settings.trail.color_end` (`#RRGGBB`, default `#FF4D8D`) and back, repeating; opacity comes from `color_normal`. In Settings it is **Appearance → Trail → Color**. Versions 0.4.14 and earlier ignore both fields and drop them when saving the configuration.
 
+`settings.label.background` is the background color of the arrows, the gesture name and other messages, as `#RRGGBBAA` (default `#14181CC8`). The last two digits are the opacity: `00` means no background, and below 50% the text gets an outline. In Settings it is **Appearance → Gesture name → Background**. Versions 0.4.18 and earlier ignore this field and drop it when saving the configuration.
+
+`settings.label.outline` is a boolean, default `true`: set it to `false` to never outline the text, however faint the background is. In Settings it is **Appearance → Gesture name → Background → Text outline**. Versions 0.4.18 and earlier ignore this field and drop it when saving the configuration.
+
 ## Export, import and restore
 
 Under **Import & export → Mousetroke config file**, click **Export…** and save a JSON backup.

@@ -52,6 +52,10 @@ Cuando `mousetroke.ini` está junto a `mousetroke.exe` y contiene `edition=porta
 
 `settings.trail.gradient` hace que el rastro cambie de color a lo largo del recorrido: `"rainbow"` (arcoíris) o `"duo"` (dos colores); si falta o tiene otro valor, el rastro es de un solo color. Con dos colores va de `color_normal` a `settings.trail.color_end` (`#RRGGBB`, `#FF4D8D` de forma predeterminada) y vuelve, de forma repetida; la opacidad se toma de `color_normal`. En las preferencias aparece en **Aspecto → Rastro → Color**. Las versiones 0.4.14 y anteriores ignoran ambos campos y los eliminan al guardar la configuración.
 
+`settings.label.background` es el color de fondo de las flechas, el nombre del gesto y otros avisos, con el formato `#RRGGBBAA` (`#14181CC8` de forma predeterminada). Los dos últimos dígitos son la opacidad: `00` significa sin fondo y, por debajo del 50 %, el texto lleva un contorno. En las preferencias aparece en **Aspecto → Nombre del gesto → Fondo**. Las versiones 0.4.18 y anteriores ignoran este campo y lo eliminan al guardar la configuración.
+
+`settings.label.outline` es un valor booleano, `true` de forma predeterminada: con `false`, el texto nunca lleva contorno, por tenue que sea el fondo. En las preferencias aparece en **Aspecto → Nombre del gesto → Fondo → Contorno del texto**. Las versiones 0.4.18 y anteriores ignoran este campo y lo eliminan al guardar la configuración.
+
 ## Exportar, importar y restaurar
 
 En **Importar y exportar → Archivo de configuración de Mousetroke**, haz clic en **Exportar…** y guarda una copia de seguridad JSON.

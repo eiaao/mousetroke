@@ -1,4 +1,5 @@
 //! 轨迹与标签的软件绘制。像素为预乘 ARGB，观感与 Windows 覆盖层一致。
+use mousetroke_core::label;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rect {
@@ -92,7 +93,7 @@ impl Pen {
     }
 }
 
-/// 画好的标签：深色半透明圆角底板 + 文字。
+/// 画好的标签：圆角底板 + 文字，底板太淡时给文字描边。
 pub struct Label {
     pub width: usize,
     pub height: usize,
@@ -100,19 +101,26 @@ pub struct Label {
 }
 
 impl Label {
-    pub fn new(mask: &crate::text::Mask, color: [u8; 4], scale: f64) -> Self {
-        const BACKGROUND: [u8; 4] = [0xC8, 20, 24, 28];
+    /// `outline` 是决定描边粗细的字号；`None` 为关掉描边。
+    pub fn new(mask: &crate::text::Mask, color: [u8; 4], background: [u8; 4], outline: Option<u32>, scale: f64) -> Self {
         let (pad_x, pad_y) = ((12.0 * scale).round() as usize, (5.0 * scale).round() as usize);
         let (width, height) = (mask.width + pad_x * 2, mask.height + pad_y * 2);
         let radius = 9.0 * scale;
         let (hw, hh) = (width as f64 / 2.0, height as f64 / 2.0);
+        let edge = outline
+            .zip(label::outline_color(color, background[0]))
+            .map(|(size, color)| (color, label::spread(&mask.alpha, mask.width, (pad_x, pad_y), label::outline_width(size as f64) * scale)));
         let mut pixels = Vec::with_capacity(width * height);
         for y in 0..height {
             for x in 0..width {
                 let (qx, qy) = ((x as f64 + 0.5 - hw).abs() - (hw - radius), (y as f64 + 0.5 - hh).abs() - (hh - radius));
                 let outside = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius;
                 let cover = (0.5 - outside).clamp(0.0, 1.0);
-                let mut pixel = premultiplied((BACKGROUND[0] as f64 * cover) as u8, BACKGROUND);
+                let mut pixel = premultiplied((background[0] as f64 * cover) as u8, background);
+                if let Some((color, cover)) = &edge {
+                    let a = cover[y * width + x] as u32 * color[0] as u32 / 255;
+                    pixel = over(premultiplied(a as u8, *color), pixel);
+                }
                 if (pad_x..pad_x + mask.width).contains(&x) && (pad_y..pad_y + mask.height).contains(&y) {
                     let a = mask.alpha[(y - pad_y) * mask.width + x - pad_x] as u32 * color[0] as u32 / 255;
                     pixel = over(premultiplied(a as u8, color), pixel);
@@ -156,6 +164,20 @@ mod tests {
         let whole = draw(&[[0, 0, w, h]]);
         assert!(whole.iter().any(|p| p >> 24 == 0xE0));
         assert_eq!(whole, draw(&[[0, 0, 33, h], [33, 0, w, h]]));
+    }
+
+    /// 默认底板不描边；没有背景时底板全透明，文字四周有描边（#331），关掉后没有。
+    #[test]
+    fn transparent_background_outlines_the_text() {
+        let mask = crate::text::Mask { generation: 0, width: 9, height: 9, alpha: (0..81).map(|i| if i == 40 { 255 } else { 0 }).collect() };
+        let at = |background: &str, outline: bool, x: usize| {
+            let label = Label::new(&mask, parse_color("#FFFFFFFF"), parse_color(background), outline.then_some(24), 1.0);
+            label.pixels[9 * label.width + x]
+        };
+        let base = premultiplied(0xC8, [0, 20, 24, 28]);
+        assert_eq!([12, 15, 16].map(|x| at("#14181CC8", true, x)), [base, base, 0xFFFF_FFFF]);
+        assert_eq!([12, 15, 16].map(|x| at("#14181C00", true, x)), [0, premultiplied(0xFF, [0, 20, 24, 28]), 0xFFFF_FFFF]);
+        assert_eq!([12, 15, 16].map(|x| at("#14181C00", false, x)), [0, 0, 0xFFFF_FFFF]);
     }
 
     #[test]

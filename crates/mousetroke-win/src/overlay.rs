@@ -26,6 +26,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use mousetroke_core::gradient::{self, Palette};
+use mousetroke_core::label;
 
 const CLASS_NAME: &str = "MousetrokeOverlay";
 const FADE_TIMER_ID: usize = 1;
@@ -103,6 +104,8 @@ pub struct Overlay {
     scratch_height: i32,
     font: windows::Win32::Graphics::Gdi::HFONT,
     font_size: u32,
+    label_background: (u8, u8, u8, u8),
+    label_outline: bool,
     /// 标签字体创建时的语言标签（语言切换后丢弃重建）。
     font_tag: &'static str,
 }
@@ -245,6 +248,8 @@ impl Overlay {
                 scratch_height: 0,
                 font: windows::Win32::Graphics::Gdi::HFONT::default(),
                 font_size: 24,
+                label_background: parse_argb("#14181CC8"),
+                label_outline: true,
                 font_tag: "",
             })
         }
@@ -316,6 +321,11 @@ impl Overlay {
             // 下次绘制时在现有 DC 中换入新字体，再安全释放旧字体。
             self.font_tag = "";
         }
+    }
+
+    pub fn set_label_background(&mut self, color: &str, outline: bool) {
+        self.label_background = parse_argb(color);
+        self.label_outline = outline;
     }
 
     /// 手势会话开始：重置状态并**强制提交清掉上次残留**（区域级，代价小）。
@@ -614,8 +624,8 @@ impl Overlay {
         }
     }
 
-    /// 以 (cx, cy)（屏幕坐标）为中心绘制手势名：深色半透明圆角底板 + 文字
-    /// （GDI 灰度抗锯齿 → alpha 掩码）。底板保证白底网页上也看得清。
+    /// 以 (cx, cy)（屏幕坐标）为中心绘制手势名：圆角底板 + 文字
+    /// （GDI 灰度抗锯齿 → alpha 掩码）。底板太淡时给文字描边（可关闭），保证白底网页上也看得清。
     pub fn draw_label(&mut self, text: &str, cx: i32, cy: i32, color: &str) {
         // 轨迹淡出中再画提示（如手势执行后的提示）会被一起淡掉、一闪而过：
         // 先结束淡出并清掉旧轨迹（与 Mac 覆盖层一致）
@@ -715,7 +725,7 @@ impl Overlay {
             let (a, r, g, b) = parse_argb(color);
             // 底板几何（本地坐标）：文字四周留白，圆角
             const RADIUS: f32 = 9.0;
-            const BG: (u8, u8, u8, u8) = (0xC8, 20, 24, 28);
+            let bg = self.label_background;
             let (bw, bh) = (size.cx + PAD_X * 2, size.cy + PAD_Y * 2);
             if bw > self.width || bh > self.height {
                 return;
@@ -729,8 +739,17 @@ impl Overlay {
                 for col in 0..bw {
                     let cov = rounded_cover(col as f32 + 0.5, row as f32 + 0.5, bw as f32, bh as f32, RADIUS);
                     if cov > 0.0 {
-                        layer[(row * bw + col) as usize] = premul((BG.0 as f32 * cov) as u8, BG.1, BG.2, BG.3);
+                        layer[(row * bw + col) as usize] = premul((bg.0 as f32 * cov) as u8, bg.1, bg.2, bg.3);
                     }
+                }
+            }
+            if let Some([oa, or, og, ob]) = label::outline_color([a, r, g, b], bg.0).filter(|_| self.label_outline) {
+                let mask: Vec<u8> = (0..size.cy * size.cx)
+                    .map(|i| (*self.scratch_ptr.add((i / size.cx * self.scratch_width + i % size.cx) as usize) >> 16) as u8)
+                    .collect();
+                let edge = label::spread(&mask, size.cx as usize, (PAD_X as usize, PAD_Y as usize), label::outline_width(self.font_size as f64));
+                for (p, cover) in layer.iter_mut().zip(edge) {
+                    *p = over(premul((oa as u32 * cover as u32 / 255) as u8, or, og, ob), *p);
                 }
             }
             for row in 0..size.cy {
@@ -1209,6 +1228,25 @@ mod tests {
         }
         assert_eq!(px(&o, sentinel.0, sentinel.1), 0x8000_0000, "清零越过了内容区");
         unsafe { *o.pixels.add(sentinel.1 as usize * w as usize + sentinel.0 as usize) = 0 };
+    }
+
+    /// 没有背景时底板全透明，文字四周有深色描边（#331），关掉后没有；默认底板不描边。
+    #[test]
+    fn transparent_background_outlines_the_text() {
+        let mut o = Overlay::new("#00C2FFE0", 2.0).expect("overlay");
+        let mut draw = |background: &str, outline: bool| {
+            o.set_label_background(background, outline);
+            o.draw_label("测试", o.vx + 300, o.vy + 300, "#FFFFFFFF");
+            let (l, _, r, _) = o.label_rect.unwrap();
+            (o.label_layer.clone(), (r - l) as usize)
+        };
+        let dark = |layer: &[u32]| layer.iter().filter(|p| **p == premul(0xFF, 20, 24, 28)).count();
+        let (layer, w) = draw("#14181CC8", true);
+        assert_eq!((layer[w * 2 + w / 2], dark(&layer)), (premul(0xC8, 20, 24, 28), 0));
+        let (layer, w) = draw("#14181C00", true);
+        assert_eq!(layer[w * 2 + w / 2], 0);
+        assert!(dark(&layer) > 20);
+        assert_eq!(dark(&draw("#14181C00", false).0), 0);
     }
 
     /// 手动查看轨迹与标签渲染：`cargo test -p mousetroke-win label_render -- --ignored`，

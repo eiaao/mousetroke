@@ -4,17 +4,18 @@ use std::ptr;
 use std::time::{Duration, Instant};
 
 use mousetroke_core::gradient::{self, Palette};
+use mousetroke_core::label;
 use mousetroke_engine::Canvas;
 use objc2::{
-    define_class, msg_send, rc::Retained, runtime::Bool, MainThreadMarker, MainThreadOnly,
+    define_class, msg_send, rc::Retained, runtime::{AnyObject, Bool}, MainThreadMarker, MainThreadOnly,
 };
 use objc2_app_kit::{
     NSBackingStoreType, NSColor, NSFont, NSFontAttributeName, NSScreen, NSScreenSaverWindowLevel,
-    NSStringDrawing, NSView, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSStringDrawing, NSStrokeColorAttributeName, NSStrokeWidthAttributeName, NSView, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_core_foundation::{CFRetained, CFString, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{CGColor, CGMutablePath};
-use objc2_foundation::{ns_string, NSDictionary, NSNumber, NSObjectProtocol, NSString};
+use objc2_foundation::{ns_string, NSAttributedString, NSDictionary, NSNumber, NSObjectProtocol, NSString};
 use objc2_quartz_core::{
     CABasicAnimation, CALayer, CAMediaTiming, CAShapeLayer, CATextLayer, CATransaction,
 };
@@ -143,6 +144,8 @@ struct ScreenWindow {
     trail: Trail,
     pill: Retained<CALayer>,
     label: Retained<CATextLayer>,
+    /// 垫在文字下面的描边（#331），底板够深或关掉描边时隐藏。
+    edge: Retained<CATextLayer>,
     visible: bool,
 }
 
@@ -197,9 +200,14 @@ impl ScreenWindow {
         label.setFontSize(24.0);
         label.setAlignmentMode(ns_string!("center"));
         label.setTruncationMode(ns_string!("end"));
+        let edge = CATextLayer::layer();
+        edge.setAlignmentMode(ns_string!("center"));
+        edge.setTruncationMode(ns_string!("end"));
+        edge.setHidden(true);
+        pill.addSublayer(&edge);
         pill.addSublayer(&label);
         let scale = screen.backingScaleFactor();
-        for layer in [&*root, &*trail.group, &*pill, &*label] {
+        for layer in [&*root, &*trail.group, &*pill, &*edge, &*label] {
             layer.setContentsScale(scale);
         }
         trail.split(1, scale);
@@ -211,6 +219,7 @@ impl ScreenWindow {
             trail,
             pill,
             label,
+            edge,
             visible: false,
         })
     }
@@ -264,9 +273,30 @@ pub struct Overlay {
     /// 在同一轮里，立即收起再弹出，名称会闪一下（#209）。
     hide_pending: bool,
     label_font_size: f64,
+    label_background_alpha: u8,
+    label_outline: bool,
 }
 
 impl Overlay {
+    /// 背景太淡时垫在文字下面的描边文字（#331）：只描轮廓，一半被上面的文字盖住，所以线宽是两倍。
+    fn edge_text(&self, text: &NSString, font: &NSFont, value: &str) -> Option<Retained<NSAttributedString>> {
+        let [r, g, b, a] = rgba(value).map(|v| (v * 255.0).round() as u8);
+        let edge = label::outline_color([a, r, g, b], self.label_background_alpha).filter(|_| self.label_outline)?;
+        let [a, r, g, b] = edge.map(|v| v as f64 / 255.0);
+        let color = NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, a);
+        // NSStrokeWidth 是字号的百分比
+        let width = label::outline_width(self.label_font_size) * 2.0 / self.label_font_size * 100.0;
+        let width = NSNumber::new_f64(width);
+        // 安全：三个键分别对应 NSFont、NSColor、NSNumber，与 AppKit 文档一致。
+        unsafe {
+            let attributes = NSDictionary::<NSString, AnyObject>::from_slices(
+                &[NSFontAttributeName, NSStrokeColorAttributeName, NSStrokeWidthAttributeName],
+                &[font.as_ref(), color.as_ref(), width.as_ref()],
+            );
+            Some(NSAttributedString::new_with_attributes(text, &attributes))
+        }
+    }
+
     pub fn new(mtm: MainThreadMarker, color: &str, width: f64) -> Option<Self> {
         let screens = NSScreen::screens(mtm);
         let primary_height = screens.firstObject()?.frame().size.height;
@@ -297,6 +327,8 @@ impl Overlay {
             fade_deadline: None,
             hide_pending: false,
             label_font_size: 24.0,
+            label_background_alpha: 0xC8,
+            label_outline: true,
         };
         overlay.set_color(color);
         overlay.set_width(width);
@@ -422,6 +454,15 @@ impl Canvas for Overlay {
         }
     }
 
+    fn set_label_background(&mut self, value: &str, outline: bool) {
+        let _tx = Transaction::new();
+        self.label_outline = outline;
+        self.label_background_alpha = (rgba(value)[3] * 255.0).round() as u8;
+        for screen in &self.windows {
+            screen.pill.setBackgroundColor(Some(&color(value)));
+        }
+    }
+
     fn start_session(&mut self, x: i32, y: i32) {
         STARTS.with(|n| n.set(n.get().saturating_add(1)));
         let _tx = Transaction::new();
@@ -544,6 +585,7 @@ impl Canvas for Overlay {
         let attributes =
             unsafe { NSDictionary::from_slices(&[NSFontAttributeName], &[font.as_ref()]) };
         let size = unsafe { text.sizeWithAttributes(Some(&attributes)) };
+        let edge = self.edge_text(&text, &font, value);
         for screen in &mut self.windows {
             screen.pill.setHidden(true);
             if !screen.frame.contains(x as f64, y as f64) {
@@ -570,6 +612,12 @@ impl Canvas for Overlay {
             // 安全：CATextLayer.string 接受 NSString，setter 会复制字符串。
             unsafe { screen.label.setString(Some(&text)) };
             screen.label.setForegroundColor(Some(&color(value)));
+            screen.edge.setHidden(edge.is_none());
+            if let Some(edge) = &edge {
+                screen.edge.setFrame(screen.label.frame());
+                // 安全：CATextLayer.string 接受 NSAttributedString，setter 会复制。
+                unsafe { screen.edge.setString(Some(edge)) };
+            }
             screen.pill.setHidden(false);
             screen.show();
         }
@@ -625,6 +673,8 @@ mod tests {
                 windows: Vec::new(),
                 virtual_rect: (0, 0, 1, 1),
                 label_font_size: 24.0,
+                label_background_alpha: 0xC8,
+                label_outline: true,
                 previous: None,
                 middle: None,
                 gradient: None,

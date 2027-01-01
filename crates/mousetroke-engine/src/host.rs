@@ -34,6 +34,8 @@ pub trait Canvas {
     fn set_glow(&mut self, _on: bool) {}
     /// 设置提示文字大小；配置更新时调用。
     fn set_label_font_size(&mut self, size_px: u32);
+    /// 设置文字提示的背景颜色（#331），`outline` 为真时，太淡就由宿主给文字描边；配置更新时调用。
+    fn set_label_background(&mut self, color: &str, outline: bool);
     /// 在屏幕坐标开始一次绘制；输入回调调用，须快速返回。
     fn start_session(&mut self, x: i32, y: i32);
     /// 追加屏幕坐标轨迹点；高频输入回调调用，不得无界扩容。

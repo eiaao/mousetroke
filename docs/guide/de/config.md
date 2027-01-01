@@ -52,6 +52,10 @@ Liegt `mousetroke.ini` neben `mousetroke.exe` und enthält `edition=portable`, w
 
 `settings.trail.gradient` lässt die Spur entlang ihres Verlaufs die Farbe wechseln: `"rainbow"` (Regenbogen) oder `"duo"` (zweifarbig); fehlt der Wert oder ist er unbekannt, bleibt die Spur einfarbig. Zweifarbig verläuft von `color_normal` zu `settings.trail.color_end` (`#RRGGBB`, Standard `#FF4D8D`) und wieder zurück, fortlaufend; die Deckkraft stammt aus `color_normal`. In den Einstellungen: **Erscheinungsbild → Spur → Farbe**. Version 0.4.14 und älter ignorieren beide Felder und verwerfen sie beim Speichern der Konfiguration.
 
+`settings.label.background` ist die Hintergrundfarbe der Pfeile, des Gestennamens und anderer Hinweise im Format `#RRGGBBAA` (Standard `#14181CC8`). Die letzten beiden Stellen sind die Deckkraft: `00` bedeutet kein Hintergrund, unter 50 % erhält der Text eine Kontur. In den Einstellungen: **Erscheinungsbild → Gestenname → Hintergrund**. Version 0.4.18 und älter ignorieren dieses Feld und verwerfen es beim Speichern der Konfiguration.
+
+`settings.label.outline` ist ein boolescher Wert, Standard `true`: Mit `false` erhält der Text nie eine Kontur, egal wie schwach der Hintergrund ist. In den Einstellungen: **Erscheinungsbild → Gestenname → Hintergrund → Textkontur**. Version 0.4.18 und älter ignorieren dieses Feld und verwerfen es beim Speichern der Konfiguration.
+
 ## Exportieren, Importieren und Wiederherstellen
 
 Klicken Sie unter **Import und Export → Mousetroke-Konfigurationsdatei** auf **Exportieren…** und speichern Sie ein JSON-Backup.

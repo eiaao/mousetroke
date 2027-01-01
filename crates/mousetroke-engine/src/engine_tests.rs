@@ -35,6 +35,8 @@ struct Log {
     glows: Vec<bool>,
     /// 每次传给绘制面的渐变：起点颜色，以及画的过程中会不会换色。
     gradients: Vec<(Option<[u8; 3]>, bool)>,
+    /// 每次传给绘制面的提示字号、背景和描边开关。
+    label_styles: Vec<String>,
     /// 画的过程中给已有轨迹换的颜色。
     recolors: Vec<(String, bool)>,
     samples: Vec<Vec<i32>>,
@@ -63,7 +65,12 @@ impl Canvas for FakeCanvas {
     fn set_glow(&mut self, on: bool) {
         self.0.borrow_mut().glows.push(on);
     }
-    fn set_label_font_size(&mut self, _: u32) {}
+    fn set_label_font_size(&mut self, size: u32) {
+        self.0.borrow_mut().label_styles.push(size.to_string());
+    }
+    fn set_label_background(&mut self, color: &str, outline: bool) {
+        self.0.borrow_mut().label_styles.push(format!("{color} {outline}"));
+    }
     fn start_session(&mut self, _: i32, _: i32) {}
     fn line_to(&mut self, _: i32, _: i32) {
         self.0.borrow_mut().lines += 1;
@@ -1496,7 +1503,7 @@ fn conflicting_ignore_key_is_inactive() {
     assert_eq!(t.up(B::Right), Verdict::Pass);
 }
 
-/// 光晕（#269）和渐变（#276）在启动、热加载、显示器变化重建覆盖层时都要传给绘制面。
+/// 光晕（#269）、渐变（#276）和提示的字号、背景、描边（#331）在启动、热加载、显示器变化重建覆盖层时都要传给绘制面。
 #[test]
 fn trail_style_reaches_canvas() {
     let mut cfg = config(false);
@@ -1504,11 +1511,15 @@ fn trail_style_reaches_canvas() {
     cfg.settings.trail.glow = false;
     cfg.settings.trail.gradient = Gradient::Rainbow;
     cfg.settings.trail.gray_unmatched = true;
+    cfg.settings.label.font_size = 40;
+    cfg.settings.label.background = "#FFFFFF00".into();
+    cfg.settings.label.outline = false;
     t.e.apply_config(cfg);
     t.e.on_display_change();
     assert_eq!(t.log.borrow().glows, [true, false, false]);
     let rainbow = (Some([255, 0, 0]), true);
     assert_eq!(t.log.borrow().gradients, [(None, false), rainbow, rainbow]);
+    assert_eq!(t.log.borrow().label_styles, ["24", "#14181CC8 true", "40", "#FFFFFF00 false", "40", "#FFFFFF00 false"]);
 }
 
 /// #274：开启后没对上手势时轨迹变灰，对上恢复原色；松手时按最终结果定。默认关闭时从不换色。
