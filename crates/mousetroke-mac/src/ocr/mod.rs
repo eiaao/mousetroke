@@ -1,4 +1,4 @@
-//! 截图标注、识别文字和交给大模型（`capture.snip`、`capture.ocr`、`capture.llm`，macOS 14 起）：圈一下就识别圈内的文字，显示在小面板里，或直接复制。
+//! 截图标注、钉图、识别文字和交给大模型（`capture.snip`、`capture.pin`、`capture.ocr`、`capture.llm`，macOS 14 起）：圈一下就识别圈内的文字，显示在小面板里，或直接复制。
 //!
 //! 截图识别，要有屏幕录制权限；没有时不截图，直接引导授权（[`access`]）。
 //! 自动、系统和从 Windows 带来的微信识别用本机 Vision；只有明确选用大模型才发送选区。
@@ -11,6 +11,7 @@ mod markdown;
 mod model_test;
 mod output;
 mod panel;
+pub(crate) mod pin;
 mod select;
 pub(crate) mod vision;
 pub(crate) mod window;
@@ -98,7 +99,7 @@ pub fn supported() -> bool {
     objc2::available!(macos = 14.0)
 }
 
-/// 截图标注也能直接识别文字，和本机识别动作共用后台预热。
+/// 截图标注和钉图都能直接识别文字，和本机识别动作共用后台预热。
 pub(crate) fn prepare(config: &Config) {
     watch_spaces();
     if supported() && uses(config) {
@@ -111,7 +112,7 @@ fn uses(config: &Config) -> bool {
     for binding in config.all_bindings().filter(|b| !b.disabled && !b.draft) {
         binding.action.visit(&mut |action| {
             if let Action::Preset { id, params } = action {
-                found |= id == "capture.snip" || (id == "capture.ocr" && params.get("engine").and_then(|e| e.as_str()) != Some("ocr_llm"));
+                found |= matches!(id.as_str(), "capture.snip" | "capture.pin") || (id == "capture.ocr" && params.get("engine").and_then(|e| e.as_str()) != Some("ocr_llm"));
             }
         });
     }
@@ -181,6 +182,7 @@ pub(crate) fn selecting() -> bool {
 
 pub(crate) enum Operation {
     Snip(Option<String>),
+    Pin,
     System(Option<ReadPanel>),
     Model(Option<ReadPanel>),
     Ask { ask: Ask, panel: bool },
@@ -202,7 +204,7 @@ pub(crate) fn start(selection: SnipSelection, operation: Operation, stroke: Opti
     let screens = crate::preset_actions::monitors(main_thread())?;
     let screens: Vec<Rect> = screens.iter().map(|m| Rect::new(m.bounds.x as i32, m.bounds.y as i32, m.bounds.width as i32, m.bounds.height as i32)).collect();
     let run = move || {
-        let failure = if matches!(operation, Operation::Snip(_)) { output::failed } else { failed };
+        let failure = if matches!(operation, Operation::Snip(_) | Operation::Pin) { output::failed } else { failed };
         if let Err(error) = run(selection, operation, stroke, &screens, &task, &guidance) {
             failure(&task, &error);
         }
@@ -251,34 +253,44 @@ fn tell_toast(task: &Task, text: String, ms: u64) -> Result<(), String> {
     })
 }
 
-fn run(selection: SnipSelection, operation: Operation, stroke: Option<Rect>, screens: &[Rect], task: &Task, guidance: &access::Guidance) -> Result<(), String> {
+fn run(selection: SnipSelection, mut operation: Operation, stroke: Option<Rect>, screens: &[Rect], task: &Task, guidance: &access::Guidance) -> Result<(), String> {
     let started = Instant::now();
     let stroke = stroke.and_then(|area| usable(area, screens));
     let mut access = ScreenRecording::check_fresh()?;
     let circled = stroke.filter(|_| selection == SnipSelection::GestureCopy);
 
-    let (area, image, output) = if let Some(area) = circled {
+    let (area, image, marked, output) = if let Some(area) = circled {
         let Some(image) = allowed(&mut access, task, || capture::region(area, task))? else { return access::guide(access, task, guidance) };
-        (area, image, None)
+        (area, image, None, None)
     } else {
         let before = Prompts::before_capture();
         let Some(frozen) = allowed(&mut access, task, || capture::freeze(task))? else { return access::guide(access, task, guidance) };
         let stroke = stroke.filter(|_| selection == SnipSelection::Gesture);
         let (label, folder) = match &operation {
             Operation::Snip(folder) => (None, folder.clone()),
+            Operation::Pin => (None, None),
             Operation::System(_) => (Some(t(keys::PIN_OCR).to_string()), None),
             Operation::Model(_) => (Some(t(keys::READ_SOURCE_LLM).to_string()), None),
             Operation::Ask { ask, .. } => (Some(ask.name.clone()), None),
         };
-        let options = select::Options { label, folder, instant: selection == SnipSelection::ManualCopy };
-        let Some(select::Selection { area, marked, output }) = choose(&frozen, screens, stroke, &before, task, options)? else { return Ok(()) };
-        // 本机识别读原图。复制、保存和明确选用的大模型只取标注后的画面，绝不传出打码前的图。
-        let local = output.is_none() && matches!(operation, Operation::System(_) | Operation::Snip(_));
-        let image = match marked {
-            Some(marked) if !local => marked,
-            _ => frozen.crop(area).map_err(|e| format!("{e:?}"))?,
+        let instant = match operation {
+            Operation::Pin => Some(select::Quick::Pin),
+            _ if selection == SnipSelection::ManualCopy => Some(select::Quick::Copy),
+            _ => None,
         };
-        (area, image, output)
+        let options = select::Options { label, folder, instant };
+        let Some(select::Selection { area, marked, output }) = choose(&frozen, screens, stroke, &before, task, options)? else { return Ok(()) };
+        // 钉图保留原图以供本机识别。复制、保存和明确选用的大模型只取标注后的画面。
+        let crop = || frozen.crop(area).map_err(|e| format!("{e:?}"));
+        match output {
+            select::Finish::Pin => {
+                operation = Operation::Pin;
+                (area, crop()?, marked, None)
+            }
+            select::Finish::Read if matches!(operation, Operation::System(_) | Operation::Snip(_)) => (area, crop()?, None, None),
+            select::Finish::Read => (area, marked.map_or_else(crop, Ok)?, None, None),
+            select::Finish::Export(out) => (area, marked.map_or_else(crop, Ok)?, None, Some(out)),
+        }
     };
     task.live()?;
     *LAST_AREA.lock().unwrap() = Some(area);
@@ -287,6 +299,7 @@ fn run(selection: SnipSelection, operation: Operation, stroke: Option<Rect>, scr
         return output::send(&image, output, task);
     }
     match operation {
+        Operation::Pin => tell(task, move || pin::show(area, image, marked)),
         Operation::Snip(_) if circled.is_some() => output::send(&image, output::Output::Copy, task),
         Operation::Snip(_) => recognize(image, None, area, task),
         Operation::System(links) => recognize(image, links, area, task),
@@ -520,13 +533,15 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn enabled_snip_requests_vision_warmup() {
-        let mut config = Config::from_json(r#"{"scopes":[{"id":"global","name":"","kind":"global","bindings":[
-            {"name":"snip","pattern":[],"action":{"type":"preset","id":"capture.snip"}}
-        ]}]}"#).unwrap();
-        assert!(uses(&config));
-        config.scopes[0].bindings[0].disabled = true;
-        assert!(!uses(&config));
+    fn enabled_snip_and_pin_request_vision_warmup() {
+        for id in ["capture.snip", "capture.pin"] {
+            let mut config = Config::from_json(&serde_json::json!({"scopes":[{"id":"global","name":"","kind":"global","bindings":[
+                {"name":"snip","pattern":[],"action":{"type":"preset","id":id}}
+            ]}]}).to_string()).unwrap();
+            assert!(uses(&config));
+            config.scopes[0].bindings[0].disabled = true;
+            assert!(!uses(&config));
+        }
     }
 
     #[test]

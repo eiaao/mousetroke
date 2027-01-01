@@ -371,7 +371,9 @@ unsafe extern "C-unwind" fn callback(
             0
         };
         let input = map_event(kind, button, key, flags, pos.x as i32, pos.y as i32, wheel);
-        let input = for_engine(input, crate::ocr::selecting());
+        let pin = matches!(kind, Kind::LeftMouseDown | Kind::RightMouseDown | Kind::ScrollWheel)
+            && crate::ocr::pin::contains((pos.x as i32, pos.y as i32));
+        let input = for_engine(input, crate::ocr::selecting() || pin);
         if input.and_then(|input| crate::app::with_engine(|engine| engine.handle(input))) == Some(Verdict::Swallow) {
             ptr::null_mut()
         } else {

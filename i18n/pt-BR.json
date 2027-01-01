@@ -1895,7 +1895,6 @@
   "preset.status.windows_only": "Esta ação só é compatível com Windows.",
   "preset.status.mac_only": "Esta ação só é compatível com macOS.",
   "preset.status.needs_macos_14": "Esta ação requer o macOS 14 ou posterior.",
-  "preset.status.needs_macos_14_later": "Ainda não disponível no Mac. Quando estiver, também exigirá o macOS 14 ou posterior.",
   "preset.status.unknown": "Ação desconhecida (de uma versão mais recente)",
   "preset.status.invalid_param": "Um parâmetro da ação está ausente ou é inválido.",
   "preset.ui.read_only": "Esta ação é somente leitura; seu conteúdo é preservado ao salvar.",

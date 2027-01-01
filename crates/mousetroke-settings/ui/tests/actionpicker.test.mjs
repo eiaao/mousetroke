@@ -1768,7 +1768,7 @@ test("menu items show their action and keep their own expanded state through edi
   await view.close();
 });
 
-test("Mac offers local and AI recognition, keeps WeChat as automatic and requires macOS 14 for both actions", async () => {
+test("Mac offers local and AI recognition, keeps WeChat as automatic and requires macOS 14 for capture actions", async () => {
   setup();
   platform.initPlatform("macos");
   const native = { status: "implemented", value: { type: "native", value: { type: "ocr" } } };
@@ -1807,14 +1807,13 @@ test("Mac offers local and AI recognition, keeps WeChat as automatic and require
       await click(picker.el.querySelector(".llm-modal .modal-head .icon-btn"));
       assert.equal(picker.el.querySelector('[role=radio][aria-checked="true"] b').textContent, auto);
     } finally { await picker.close(); }
-    // macOS 13 及更早：都列出来，写明要 macOS 14；还没开放的另外说明，不能让人以为升级就能用
-    const later = catalog.presets.filter((p) => p.category === "capture" && !["capture.ocr", "capture.llm", "capture.region"].includes(p.id));
-    assert.ok(later.length > 0);
-    ask.macos = ocr.macos = { status: "unsupported", value: { reason_key: "preset.status.needs_macos_14" } };
-    for (const p of later) p.macos = { status: "unsupported", value: { reason_key: "preset.status.needs_macos_14_later" } };
+    // macOS 13 及更早：都列出来，写明要 macOS 14。
+    const modern = catalog.presets.filter((p) => p.category === "capture" && p.id !== "capture.region");
+    const reason = "preset.status.needs_macos_14";
+    for (const p of modern) p.macos = { status: "unsupported", value: { reason_key: reason } };
     actions.initActionCatalog(catalog);
     assert.deepEqual(actions.visiblePresets("capture", "").map((p) => p.id), catalog.presets.filter((p) => p.category === "capture").map((p) => p.id));
-    for (const [id, reason] of [["capture.ocr", "preset.status.needs_macos_14"], ["capture.llm", "preset.status.needs_macos_14"], ...later.map((p) => [p.id, "preset.status.needs_macos_14_later"])]) {
+    for (const { id } of modern) {
       const view = await mount(createElement(ActionPicker, { initialId: id, onPick() {}, onClose() {} }));
       try {
         assert.equal(view.el.querySelector(".field-warn").textContent, t(reason));

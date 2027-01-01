@@ -38,7 +38,7 @@ struct Request {
     vars: Vars,
     pos: (i32, i32),
     window: Option<Window>,
-    /// 只有识别文字才有，放进队列时填。
+    /// 截图相关动作放进队列时填。
     seen: Option<crate::ocr::Job>,
     /// “按住左键 + 键”：执行前要先补发 `State::held` 里的抬起（#181）。
     release: bool,
@@ -154,7 +154,7 @@ fn enqueue_request(mut request: Request) {
     STATE.with(|s| {
         let mut state = s.borrow_mut();
         if state.queue.len() < 64 {
-            if matches!(&request.action, Action::Preset { id, .. } if matches!(id.as_str(), "capture.snip" | "capture.ocr" | "capture.llm")) {
+            if matches!(&request.action, Action::Preset { id, .. } if matches!(id.as_str(), "capture.snip" | "capture.pin" | "capture.ocr" | "capture.llm")) {
                 request.seen = Some(crate::ocr::accept());
             }
             state.queue.push_back(request);
@@ -327,6 +327,7 @@ fn dispatch_native(action: NativeAction, request: Request) {
     };
     match action {
         NativeAction::Snip { selection, folder } => return start(selection, crate::ocr::Operation::Snip(folder)),
+        NativeAction::SnipPin { selection } => return start(selection, crate::ocr::Operation::Pin),
         NativeAction::Ocr { selection, engine, panel } => return start(selection, crate::ocr::Operation::read(engine, panel)),
         NativeAction::Ask { selection, ask, panel } => return start(selection, crate::ocr::Operation::Ask { ask, panel }),
         _ => {}

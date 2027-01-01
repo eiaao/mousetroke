@@ -88,9 +88,9 @@ pub trait System {
     fn shoot(&self, filter: &Self::Filter, source: Rect, size: (i32, i32)) -> Result<Picture, Error>;
 }
 
-/// 截图里要去掉的窗口：本程序的轨迹、提示和面板，都浮在普通窗口上面；普通层的（设置窗口）照样截。
-fn ours(layer: isize, pid: i32) -> bool {
-    layer != 0 && pid == std::process::id() as i32
+/// 排除本程序的轨迹、提示和辅助面板。钉图和部分辅助窗同层，按窗口编号区分。
+fn exclude(layer: isize, pid: i32, id: u32, pins: &[u32]) -> bool {
+    layer != 0 && pid == std::process::id() as i32 && !pins.contains(&id)
 }
 
 struct Kit;
@@ -100,11 +100,12 @@ impl System for Kit {
 
     /// 每次现查：缓存过期会漏掉新窗口，轨迹又会截进图里。
     fn list(&self) -> Result<Vec<Screen<Self::Filter>>, Error> {
+        let pins = super::on_main(|| Ok(super::pin::window_ids())).map_err(Error::Failed)?;
         // 安全：均为公开接口，参数有效；回调由 `wait` 接住。
         unsafe {
             let content = wait::<SCShareableContent>(|done| SCShareableContent::getShareableContentExcludingDesktopWindows_onScreenWindowsOnly_completionHandler(false, false, done))?;
-            let own = |w: &SCWindow| w.owningApplication().is_some_and(|app| ours(w.windowLayer(), app.processID()));
-            let windows: Vec<_> = content.windows().iter().filter(|w| own(w)).collect();
+            let omit = |w: &SCWindow| w.owningApplication().is_some_and(|app| exclude(w.windowLayer(), app.processID(), w.windowID(), &pins));
+            let windows: Vec<_> = content.windows().iter().filter(|w| omit(w)).collect();
             let windows = NSArray::from_retained_slice(&windows);
             Ok(content
                 .displays()
@@ -226,11 +227,15 @@ pub mod tests {
     }
 
     #[test]
-    fn only_our_floating_windows_are_left_out() {
+    fn capture_keeps_pins_but_excludes_our_other_overlays() {
+        use objc2_app_kit::NSFloatingWindowLevel;
         let me = std::process::id() as i32;
-        assert!(ours(1000, me) && ours(25, me), "轨迹、提示和面板");
-        assert!(!ours(0, me), "设置窗口照样截");
-        assert!(!ours(1000, me + 1), "别的应用的浮层照样截");
+        let pins = [41, 42];
+        assert!(!exclude(NSFloatingWindowLevel, me, 42, &pins), "再次截图时保留钉图");
+        assert!(exclude(NSFloatingWindowLevel, me, 43, &pins), "同层的辅助窗仍排除");
+        assert!(exclude(1000, me, 44, &pins) && exclude(25, me, 45, &pins), "轨迹、提示和面板");
+        assert!(!exclude(0, me, 46, &pins), "设置窗口照样截");
+        assert!(!exclude(1000, me + 1, 47, &pins), "别的应用的浮层照样截");
     }
 
     #[test]

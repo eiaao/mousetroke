@@ -1638,9 +1638,8 @@ mod tests {
             action_presets::Implementation::Unsupported { reason_key } if reason_key == key => Some(p.id),
             _ => None,
         }).collect::<Vec<_>>();
-        assert_eq!(reason(false, "preset.status.needs_macos_14"), ["capture.snip", "capture.ocr", "capture.llm"]);
-        assert_eq!(reason(false, "preset.status.needs_macos_14_later"), ["capture.pin"]);
-        assert!(reason(true, "preset.status.needs_macos_14").is_empty() && reason(true, "preset.status.needs_macos_14_later").is_empty());
+        assert_eq!(reason(false, "preset.status.needs_macos_14"), ["capture.snip", "capture.pin", "capture.ocr", "capture.llm"]);
+        assert!(reason(true, "preset.status.needs_macos_14").is_empty());
     }
 
     #[cfg(target_os = "macos")]

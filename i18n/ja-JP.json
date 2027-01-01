@@ -1866,7 +1866,6 @@
   "preset.status.windows_only": "このアクションはWindowsのみ対応です。",
   "preset.status.mac_only": "このアクションはmacOSのみ対応です。",
   "preset.status.needs_macos_14": "このアクションにはmacOS 14以降が必要です。",
-  "preset.status.needs_macos_14_later": "Macではまだ使えません。対応後もmacOS 14以降が必要です。",
   "preset.status.unknown": "不明なアクション（新しいバージョンの機能）",
   "preset.status.invalid_param": "アクションのパラメータが未入力または無効です。",
   "preset.ui.read_only": "このアクションは読み取り専用です。保存時も元の内容を保持します。",

@@ -1,11 +1,12 @@
 //! 和 Windows 共用按钮顺序、布局、提示、粗细和色板，图标取自系统。
 use super::*;
-use mousetroke_core::snip::{layout_buttons, style_layout, StylePanel, Toolbar, TOOLBAR};
+use mousetroke_core::snip::{style_layout, toolbar_layout, StylePanel, Toolbar, TOOLBAR};
 use objc2_app_kit::{NSButton, NSImage};
 
 pub(super) struct Bar {
     main: Retained<NSBox>,
     buttons: Vec<(Button, Retained<NSButton>)>,
+    separators: Vec<Retained<NSBox>>,
     style: Retained<NSBox>,
     cells: Vec<Retained<NSButton>>,
     size: Retained<NSTextField>,
@@ -27,17 +28,12 @@ fn icon(b: Button) -> (&'static str, &'static str) {
         Button::Ocr => ("text.viewfinder", keys::SNIP_OCR),
         Button::Save => ("square.and.arrow.down", keys::SNIP_SAVE),
         Button::Copy => ("checkmark", keys::SNIP_COPY),
-        Button::Pin => unreachable!(),
+        Button::Pin => ("pin", keys::SNIP_PIN),
     }
 }
 
-fn items() -> impl Iterator<Item = Option<Button>> {
-    TOOLBAR.into_iter().filter(|b| *b != Some(Button::Pin))
-}
-
 pub(super) fn layout(sel: Rect, screen: Rect, edit: &Edit) -> (Toolbar, Option<StylePanel>) {
-    let items: Vec<_> = items().collect();
-    let bar = layout_buttons(&sel, &screen, 1.0, &items);
+    let bar = toolbar_layout(&sel, &screen, 1.0);
     let style = edit.current_tool().map(|tool| style_layout(&bar, &screen, 1.0, !matches!(tool, Tool::Mosaic | Tool::Blur)));
     (bar, style)
 }
@@ -72,7 +68,7 @@ impl Bar {
             parent.addSubview(&b);
             b
         };
-        let buttons = items()
+        let buttons = TOOLBAR.into_iter()
             .flatten()
             .enumerate()
             .map(|(i, b)| {
@@ -86,6 +82,12 @@ impl Bar {
                 (b, view)
             })
             .collect();
+        let separators = TOOLBAR.iter().filter(|b| b.is_none()).map(|_| {
+            let line = NSBox::new(mtm);
+            line.setBoxType(objc2_app_kit::NSBoxType::Separator);
+            main.addSubview(&line);
+            line
+        }).collect();
         let cells = (0..3 + COLORS.len())
             .map(|i| {
                 let view = button(&style, -1 - i as isize);
@@ -96,7 +98,7 @@ impl Bar {
                 view
             })
             .collect();
-        Self { main, buttons, style, cells, size }
+        Self { main, buttons, separators, style, cells, size }
     }
 
     pub fn hide(&self) {
@@ -109,6 +111,9 @@ impl Bar {
         let (bar, panel) = layout(sel, cover.screen, edit);
         place(cover, &self.main, bar.rect);
         let pos = |r: Rect, parent: Rect| rect((r.x - parent.x) as f64, (parent.bottom() - r.bottom()) as f64, r.w as f64, r.h as f64);
+        for (line, x) in self.separators.iter().zip(bar.separators) {
+            line.setFrame(rect((x - bar.rect.x) as f64, 9., 1., (bar.rect.h - 18) as f64));
+        }
         for ((b, view), (_, r)) in self.buttons.iter().zip(bar.buttons) {
             view.setFrame(pos(r, bar.rect));
             let active = matches!(b, Button::Tool(t) if Some(*t) == edit.tool);
@@ -184,7 +189,7 @@ impl State {
             Button::Ocr => return Some(Outcome::Read(area)),
             Button::Save => return Some(Outcome::Save(area, shift)),
             Button::Close => return Some(Outcome::Cancel),
-            Button::Pin => unreachable!(),
+            Button::Pin => return Some(Outcome::Pin(area)),
         }
         None
     }

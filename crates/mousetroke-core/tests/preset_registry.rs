@@ -118,8 +118,8 @@ fn layout_excludes_both_shells_without_blocking_normal_app_windows() {
 fn each_platform_has_only_explicit_unsupported_or_pending_actions() {
     for (platform, implemented, unsupported) in [
         (Platform::Windows, 116, vec!["app.hide", "system.force_quit_dialog"]),
-        (Platform::Macos, 105, vec![
-            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications", "capture.pin",
+        (Platform::Macos, 106, vec![
+            "window.toggle_topmost", "desktop.clipboard_history", "desktop.notifications",
             // 悬浮按钮暂只支持 Windows（#215）
             "mousetroke.floater_toggle", "mousetroke.floater_show", "mousetroke.floater_hide",
             // 程序音量、显示器对比度没有公开接口
@@ -450,8 +450,10 @@ fn ask_uses_the_default_request_until_the_user_writes_one() {
 fn pin_defaults_to_the_gesture_area() {
     use mousetroke_core::presets::native::{NativeAction, SnipSelection};
     for (params, selection) in [(json!({}), SnipSelection::GestureCopy), (json!({"selection": "pin_gesture"}), SnipSelection::GestureCopy), (json!({"selection": "snip_manual"}), SnipSelection::Manual)] {
-        let action = resolve("capture.pin", Platform::Windows, params.as_object().unwrap(), Lang::ZhCn).unwrap();
-        assert_eq!(action, PreparedAction::Native(NativeAction::SnipPin { selection }));
+        for platform in [Platform::Windows, Platform::Macos] {
+            let action = resolve("capture.pin", platform, params.as_object().unwrap(), Lang::ZhCn).unwrap();
+            assert_eq!(action, PreparedAction::Native(NativeAction::SnipPin { selection }));
+        }
     }
 }
 

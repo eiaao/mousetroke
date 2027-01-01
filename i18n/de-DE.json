@@ -1895,7 +1895,6 @@
   "preset.status.windows_only": "Diese Aktion wird nur unter Windows unterstützt.",
   "preset.status.mac_only": "Diese Aktion wird nur unter macOS unterstützt.",
   "preset.status.needs_macos_14": "Für diese Aktion ist macOS 14 oder neuer erforderlich.",
-  "preset.status.needs_macos_14_later": "Auf dem Mac noch nicht verfügbar. Auch später wird dafür macOS 14 oder neuer nötig sein.",
   "preset.status.unknown": "Unbekannte Aktion (aus einer neueren Version)",
   "preset.status.invalid_param": "Ein Aktionsparameter fehlt oder ist ungültig.",
   "preset.ui.read_only": "Diese Aktion ist schreibgeschützt; ihr Inhalt bleibt beim Speichern erhalten.",

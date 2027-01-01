@@ -1953,7 +1953,6 @@
   "preset.status.windows_only": "Это действие поддерживается только в Windows.",
   "preset.status.mac_only": "Это действие поддерживается только в macOS.",
   "preset.status.needs_macos_14": "Для этого действия нужна macOS 14 или новее.",
-  "preset.status.needs_macos_14_later": "На Mac пока недоступно. Когда появится, тоже потребуется macOS 14 или новее.",
   "preset.status.unknown": "Неизвестное действие (из более новой версии)",
   "preset.status.invalid_param": "Параметр действия отсутствует или неверен.",
   "preset.ui.read_only": "Это действие доступно только для чтения; при сохранении содержимое сохраняется.",

@@ -1895,7 +1895,6 @@
   "preset.status.windows_only": "此動作僅支援 Windows。",
   "preset.status.mac_only": "此動作僅支援 macOS。",
   "preset.status.needs_macos_14": "此動作需要 macOS 14 或更新版本。",
-  "preset.status.needs_macos_14_later": "Mac 上尚未開放；日後開放時也需要 macOS 14 或更新版本。",
   "preset.status.unknown": "未知動作（來自較新版本）",
   "preset.status.invalid_param": "動作參數無效或尚未填寫。",
   "preset.ui.read_only": "此動作以只讀方式顯示，儲存時保留原始內容。",
