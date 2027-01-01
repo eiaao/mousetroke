@@ -12,10 +12,11 @@ export function currentPlatform(): Platform { return platform; }
 export type Feature =
   | "edges" | "keyboard_steps" | "ignore_keys" | "pause_hotkey" // 触发：屏幕边角、键盘参与的手势、快捷键
   | "tray_switch" | "self_update" | "webdav" | "labs" | "strokesplus" // 应用：托盘开关、自动下载并安装更新、同步、实验功能、导入
+  | "menu_look" // 弹出菜单的样式和大小（Mac 用系统菜单）
   | "fun" | "lua" | "elevate" | "text_method" | "brightness"; // 动作
 const MISSING: Record<Platform, readonly Feature[]> = {
   windows: [],
-  macos: ["elevate", "strokesplus"],
+  macos: ["elevate", "strokesplus", "menu_look"],
   linux: [
     "keyboard_steps", "ignore_keys", "pause_hotkey", "tray_switch", "self_update", "labs", "strokesplus",
     "fun", "elevate", "text_method",

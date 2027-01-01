@@ -4,6 +4,7 @@ pub mod controls;
 pub mod floater;
 pub mod input;
 pub mod keyviz;
+pub mod menu;
 pub mod pet;
 pub mod poll;
 pub mod privacy;

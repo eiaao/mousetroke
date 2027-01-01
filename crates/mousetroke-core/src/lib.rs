@@ -14,6 +14,7 @@
 //! - [`library`]：手势库（共享手势的引用维护、内置建库、整理导入分析）
 //! - [`cheatsheet`]：「显示手势列表」列出的手势（当前目标可用的，分专属和通用）
 //! - [`panel`]：「显示手势列表」面板的布局、命中测试、折叠和滚动
+//! - [`menu`]：弹出菜单的布局与交互（Windows、Linux 共用），[`menu_style`]：它的样式与尺寸
 //! - [`gradient`]：轨迹渐变的颜色（各平台覆盖层共用）
 //! - [`keyseq`]：按键序列语法解析（AutoIt/SendKeys 风格语法）
 //! - [`matcher`]：捕获会话 → 步骤序列 → 作用域选择与绑定匹配
@@ -37,6 +38,9 @@ pub mod library;
 pub mod llm;
 pub mod keyseq;
 pub mod matcher;
+pub mod menu;
+pub mod menu_icon;
+pub mod menu_style;
 pub mod names;
 pub mod ocr;
 pub mod panel;

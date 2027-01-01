@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
+import { Modal } from "./Dialogs";
 import { CROP_VIEW, ICON_OUT, cropLimits, initialCrop, moveCrop, outputRect, zoomCrop, type Crop } from "../iconCrop";
 
 /** 可上传的图片格式（#193）；GIF 不支持。 */
@@ -29,6 +30,30 @@ export function loadImage(file: File): Promise<{ img: HTMLImageElement; w: numbe
     };
     reader.readAsDataURL(file);
   });
+}
+
+/** 选图标弹窗里的“上传图片”（#193）：选文件 → 裁剪 → PNG 图片数据。`cropper` 不为空时替换整个弹窗。 */
+export function useIconUpload(onPick: (dataUrl: string) => void, onClose: () => void, options: { out?: number; previews?: number[] } = {}) {
+  const file = useRef<HTMLInputElement>(null);
+  const [image, setImage] = useState<{ img: HTMLImageElement; w: number; h: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const choose = () => file.current?.click();
+  const fileInput = (
+    <input ref={file} type="file" accept={ICON_ACCEPT} hidden onChange={(e) => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      if (!f) return;
+      setError(null);
+      loadImage(f).then(setImage, (err: Error) => setError(err.message));
+    }} />
+  );
+  const cropper = image && (
+    <Modal title={t("ui.groups.icon_crop_title")} onClose={onClose} onEscape={() => (setImage(null), true)}>
+      {fileInput}
+      <IconCropper key={image.img.src} {...image} {...options} onDone={onPick} onRechoose={choose} onCancel={() => setImage(null)} />
+    </Modal>
+  );
+  return { choose, fileInput, error, cropper };
 }
 
 /** 正方形取景框：拖动移动、滚轮或滑块缩放；确定后画成 `out` 见方的 PNG（默认 ICON_OUT）。

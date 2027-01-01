@@ -82,7 +82,7 @@ fn scopes_match_by_rule_kind_and_members() {
 
 #[test]
 fn risky_actions_need_review_even_inside_menus() {
-    let menu = Action::Menu { columns: 1, items: vec![MenuItem { label: "x".into(), action: Action::Lua { code: "os.execute('x')".into() } }] };
+    let menu = Action::Menu { columns: 1, items: vec![MenuItem::new("x", Action::Lua { code: "os.execute('x')".into() })] };
     let incoming = config(vec![scope("g", ScopeKind::Global, vec![
         binding("plain", wheel(1), close()),
         binding("shell", wheel(2), Action::Shell { script: "del x".into() }),

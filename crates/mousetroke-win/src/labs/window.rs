@@ -8,7 +8,7 @@ use std::path::Path;
 use windows::{
     core::{w, BOOL, PCWSTR},
     Win32::{
-        Foundation::{COLORREF, HWND, LRESULT, RECT, SIZE, WPARAM},
+        Foundation::{COLORREF, HWND, LRESULT, POINT, RECT, SIZE, WPARAM},
         Graphics::Gdi::*,
         System::{LibraryLoader::GetModuleHandleW, RemoteDesktop::*},
         UI::HiDpi::*,
@@ -33,25 +33,32 @@ impl Screen {
         x >= l && x < r && y >= t && y < b
     }
 }
+unsafe fn screen(mon: HMONITOR) -> Option<Screen> {
+    let mut mi = MONITORINFOEXW::default();
+    mi.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
+    if !GetMonitorInfoW(mon, &mut mi.monitorInfo).as_bool() {
+        return None;
+    }
+    let r = mi.monitorInfo.rcWork;
+    let mut x = 96;
+    let mut y = 96;
+    let _ = GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &mut x, &mut y);
+    Some(Screen {
+        name: String::from_utf16_lossy(&mi.szDevice)
+            .trim_end_matches('\0')
+            .into(),
+        area: [r.left, r.top, r.right, r.bottom],
+        scale: (x as f32 / 96.).clamp(1., 4.),
+        primary: mi.monitorInfo.dwFlags & 1 != 0,
+    })
+}
+/// 这一点所在的显示器，按完整边界判断（任务栏上也算）；不在任何显示器上时取最近的。
+pub fn screen_at(x: i32, y: i32) -> Option<Screen> {
+    unsafe { screen(MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST)) }
+}
 pub fn screens() -> Vec<Screen> {
     unsafe extern "system" fn visit(mon: HMONITOR, _: HDC, _: *mut RECT, data: LPARAM) -> BOOL {
-        let list = &mut *(data.0 as *mut Vec<Screen>);
-        let mut mi = MONITORINFOEXW::default();
-        mi.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
-        if GetMonitorInfoW(mon, &mut mi.monitorInfo).as_bool() {
-            let r = mi.monitorInfo.rcWork;
-            let mut x = 96;
-            let mut y = 96;
-            let _ = GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &mut x, &mut y);
-            list.push(Screen {
-                name: String::from_utf16_lossy(&mi.szDevice)
-                    .trim_end_matches('\0')
-                    .into(),
-                area: [r.left, r.top, r.right, r.bottom],
-                scale: (x as f32 / 96.).clamp(1., 4.),
-                primary: mi.monitorInfo.dwFlags & 1 != 0,
-            });
-        }
+        (*(data.0 as *mut Vec<Screen>)).extend(screen(mon));
         BOOL(1)
     }
     let mut list = Vec::new();

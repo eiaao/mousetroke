@@ -367,7 +367,7 @@ mod tests {
             close("Global up", up),
             close("Global left", left),
             binding("List", vec![RIGHT, trace(&[0, 0, 0, 50])], cheatsheet()),
-            binding("Menu", vec![RIGHT, trace(&[0, 0, 50, 0])], Action::Menu { columns: 1, items: vec![MenuItem { label: "x".into(), action: cheatsheet() }] }),
+            binding("Menu", vec![RIGHT, trace(&[0, 0, 50, 0])], Action::Menu { columns: 1, items: vec![MenuItem::new("x", cheatsheet())] }),
         ]);
         let sheet = sheet(&[&app, &group, &global], Platform::Windows);
         // 被前面作用域同模式覆盖的、本身含手势列表的（含嵌在菜单里的）不列出
@@ -438,7 +438,7 @@ mod tests {
     #[test]
     fn detects_only_a_top_level_cheatsheet() {
         assert!(is_cheatsheet(&cheatsheet()));
-        assert!(!is_cheatsheet(&Action::Menu { columns: 1, items: vec![MenuItem { label: "x".into(), action: cheatsheet() }] }));
+        assert!(!is_cheatsheet(&Action::Menu { columns: 1, items: vec![MenuItem::new("x", cheatsheet())] }));
         assert!(!is_cheatsheet(&Action::Shell { script: "x".into() }));
     }
 

@@ -25,6 +25,11 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
   external monitors on Windows)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script
+- Popup menus support custom icons, separators and submenus. On Windows and Linux you can also
+  change the menu style and size. Mac uses the system menu.
+  When you open Settings, Mousetroke requests missing or outdated website icons in the background.
+  Only the domain from each menu URL is used to request `/favicon.ico`. The site can see your IP
+  address and the time of the request. Opening a menu uses cached icons only.
 - Screenshots (Windows, macOS 14 or later): select a region or window, annotate, pick colors, copy or save. Pinning is available on Windows.
 - Screenshot to text (Windows, macOS 14+, Linux): circle text to copy, translate or search it, using the
   built-in OCR (Tesseract on Linux), an AI model or, on Windows, the OCR in your installed WeChat

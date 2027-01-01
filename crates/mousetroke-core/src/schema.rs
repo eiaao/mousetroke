@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde::ser::SerializeStruct;
 
 use crate::gradient::Gradient;
+use crate::menu_style::MenuSize;
 
 // ================================================================ 配置根
 
@@ -526,6 +527,19 @@ pub enum WindowOpKind {
 pub struct MenuItem {
     pub label: String,
     pub action: Action,
+    /// 图标（#328）：内置图标名、`app:<程序身份>`、PNG 图片数据（格式同分组图标），或 `none` 不显示；
+    /// 不写时按动作自动配，见 [`crate::menu_icon`]。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// 这一项上方有分隔线；排在第一项时不画。
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub divider: bool,
+}
+
+impl MenuItem {
+    pub fn new(label: impl Into<String>, action: Action) -> Self {
+        Self { label: label.into(), action, icon: None, divider: false }
+    }
 }
 
 impl Action {
@@ -606,6 +620,12 @@ pub struct Settings {
     /// 彩蛋：手势乱画到超长被取消时，在光标处扔一颗炸弹（默认开启）。
     #[serde(default = "yes")]
     pub scribble_bomb: bool,
+    /// 弹出菜单的样式标识（#328），见 [`crate::menu_style`]；不认识的按默认样式显示，值照样保留。Mac 用系统菜单，只保留值。
+    #[serde(skip_serializing_if = "is_default_menu_style")]
+    pub menu_style: String,
+    /// 弹出菜单的大小（#328），同样不用于 Mac。
+    #[serde(skip_serializing_if = "is_default_menu_size")]
+    pub menu_size: MenuSize,
     pub trail: Trail,
     pub label: Label,
     /// 默认值不写出：全新配置与旧版本逐字节一致，备份和 diff 也少一段噪音。
@@ -616,6 +636,14 @@ pub struct Settings {
 pub const DEFAULT_LONG_PRESS_MS: u32 = 500;
 
 pub const DEFAULT_STALL_CANCEL_MS: u32 = 10_000;
+
+fn is_default_menu_style(id: &str) -> bool {
+    id == crate::menu_style::STYLES[0].id
+}
+
+fn is_default_menu_size(size: &MenuSize) -> bool {
+    *size == MenuSize::default()
+}
 
 fn is_default_stall_cancel(ms: &u32) -> bool {
     *ms == DEFAULT_STALL_CANCEL_MS
@@ -886,6 +914,8 @@ impl Default for Settings {
             update_check: true,
             update_notify: true,
             scribble_bomb: true,
+            menu_style: crate::menu_style::STYLES[0].id.into(),
+            menu_size: MenuSize::default(),
             trail: Trail {
                 show: true,
                 width: 2.0,
@@ -1665,6 +1695,15 @@ mod update_schema_tests {
         cfg.settings.theme = UiTheme::Dark;
         let copy: Config = serde_json::from_str(&serde_json::to_string(&cfg).unwrap()).unwrap();
         assert_eq!(copy.settings.theme, UiTheme::Dark);
+    }
+
+    #[test]
+    fn menu_style_defaults_and_keeps_unknown_ids() {
+        let mut cfg = Config::from_json(r#"{"version":1,"scopes":[],"settings":{}}"#).unwrap();
+        assert!(cfg.settings.menu_style == "system" && !cfg.to_json().contains("menu_"));
+        cfg.settings.menu_style = "from_the_future".into();
+        cfg.settings.menu_size = MenuSize::Large;
+        assert_eq!(Config::from_json(&cfg.to_json()).unwrap().settings, cfg.settings);
     }
 
     #[test]

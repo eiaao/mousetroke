@@ -16,6 +16,7 @@
 #[doc(hidden)]
 pub use mousetroke_engine as __engine;
 
+pub mod app_path;
 pub mod autostart;
 pub mod brightness;
 pub mod engine;
@@ -32,6 +33,7 @@ pub mod log;
 pub mod lua;
 pub mod overlay;
 mod panel;
+mod popup;
 mod preset_actions;
 pub mod preset_datetime;
 pub mod preset_layout;
@@ -39,6 +41,7 @@ pub mod preset_power;
 pub mod preset_text;
 mod read;
 mod snip;
+pub mod site_icon;
 pub mod targeting;
 mod toast;
 pub mod tray;

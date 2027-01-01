@@ -11,6 +11,7 @@ pub mod icons;
 pub mod picker;
 
 pub use mousetroke_core::schema::default_config_path;
+pub use mousetroke_linux::site_icon;
 pub use mousetroke_linux::system::{languages as system_langs, log_path};
 pub use mousetroke_linux::{llm, update, webdav};
 

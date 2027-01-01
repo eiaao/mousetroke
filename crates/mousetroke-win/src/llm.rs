@@ -66,7 +66,7 @@ pub fn save_to(path: &Path, store: &Store) -> Result<(), String> {
 }
 
 fn request(verb: &str, url: &str, headers: &str, body: &[u8], cap: usize, timeout: Duration, cancel: &http::Cancel) -> Result<Response, Error> {
-    http::send(&http::Request { verb, url, headers, body, cap, timeout }, cancel).map_err(|e| match e {
+    http::send(&http::Request { verb, url, headers, body, cap, timeout, redirects: 0 }, cancel).map_err(|e| match e {
         http::Error::Invalid => Error::Url,
         http::Error::Network => Error::Network,
         http::Error::Timeout => Error::Timeout,

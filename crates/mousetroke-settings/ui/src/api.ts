@@ -1,6 +1,6 @@
 import { persistedConfig } from "./store";
 import { invoke } from "@tauri-apps/api/core";
-import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionName, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, SpPlan, WebDav, ConfigImportPreview, LlmChoice, LlmModel, LlmView } from "./types";
+import type { Action, ActionCatalog, AppInfo, Config, EngineStatus, ImportPlan, ImportSource, InitState, PermissionName, PermissionStatus, PresetApp, RunningApp, Scope, GroupTemplate, MenuStyle, SpPlan, WebDav, ConfigImportPreview, LlmChoice, LlmModel, LlmView } from "./types";
 import type { UsageStats } from "./stats";
 import { t, type MsgKey } from "./i18n";
 import type { KeyLike } from "./gesture";
@@ -68,6 +68,12 @@ export const api = {
   presetApps: () => invoke<PresetApp[]>("preset_apps"),
   /** 新建分组的推荐模板（成员带本机安装检测）。 */
   groupTemplates: () => invoke<GroupTemplate[]>("group_templates"),
+  /** 弹出菜单的样式，第一项是默认。 */
+  menuStyles: () => invoke<MenuStyle[]>("menu_styles"),
+  /** 网站图标：读本机存下的、从网站取原图（取不到为 null）、存下解码好的 PNG。 */
+  siteIcons: (hosts: string[]) => invoke<Record<string, { url: string | null; stale: boolean }>>("site_icons", { hosts }),
+  fetchSiteIcon: (host: string) => invoke<string | null>("fetch_site_icon", { host }),
+  saveSiteIcon: (host: string, image: string) => invoke<void>("save_site_icon", { host, image }),
   /** 一批程序是否在本机找得到。 */
   appsInstalled: (exes: string[]) => invoke<Record<string, boolean>>("apps_installed", { exes }),
   appInfo: () => invoke<AppInfo>("app_info"),
