@@ -1166,6 +1166,8 @@ function Main({ init }: { init: InitState }) {
           onKeepHere={keepHere}
           onDelete={() => deleteBinding(sel)}
           onClose={() => setEditorOpen(false)}
+          menuLook={{ style: config.settings.menu_style, size: config.settings.menu_size, theme: config.settings.theme }}
+          onNotifyUndo={(text) => notify(text, t("common.undo"), undo)}
         />
       )}
 

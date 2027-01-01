@@ -372,8 +372,8 @@ export function Prefs({
           </div>
         </div>
         <FeedbackSettings settings={s} onChange={onChange} />
-        {has("fun") && <Toggle label={t("ui.prefs.scribble_bomb")} help={t("ui.prefs.scribble_bomb_help")} checked={s.scribble_bomb ?? true} onChange={(v) => onChange((x) => ({ ...x, scribble_bomb: v }))} />}
         {has("menu_look") && <MenuLook settings={s} onChange={onChange} />}
+        {has("fun") && <Toggle label={t("ui.prefs.scribble_bomb")} help={t("ui.prefs.scribble_bomb_help")} checked={s.scribble_bomb ?? true} onChange={(v) => onChange((x) => ({ ...x, scribble_bomb: v }))} />}
       </div>
     </section>
   );

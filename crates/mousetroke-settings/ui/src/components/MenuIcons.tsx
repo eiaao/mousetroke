@@ -2,8 +2,8 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import icons from "../../../../mousetroke-core/assets/icons.json";
 import { ICON_DATA_PREFIX } from "../iconCrop";
-import { t, type MsgKey } from "../i18n";
-import { autoIcon, menuIcon, tileColor, type MenuIcon } from "../menuIcon";
+import { currentLang, t, type MsgKey } from "../i18n";
+import { autoIcon, iconTip, menuIcon, tileColor, type MenuIcon } from "../menuIcon";
 import { matchText } from "../pinyin";
 import { useSiteIcon } from "../siteIcons";
 import type { MenuItem } from "../types";
@@ -91,11 +91,14 @@ function MenuIconPicker({ item, onPick, onClose }: { item: MenuItem; onPick: (ic
             <div key={c.id} className="icon-cat">
               <p className="muted icon-grid-sub">{t(`ui.groups.icon_cat.${c.id}` as MsgKey)}</p>
               <div className="icon-grid" role="listbox" aria-label={t(`ui.groups.icon_cat.${c.id}` as MsgKey)}>
-                {c.icons.map((name) => (
-                  <button key={name} type="button" role="option" aria-selected={item.icon === name} aria-label={name} className={`icon-cell ${item.icon === name ? "on" : ""}`} onClick={() => onPick(name)}>
-                    <GroupIcon icon={name} size={20} />
-                  </button>
-                ))}
+                {c.icons.map((name) => {
+                  const tip = iconTip(name, currentLang());
+                  return (
+                    <button key={name} type="button" role="option" aria-selected={item.icon === name} aria-label={tip} data-tip={tip} className={`icon-cell ${item.icon === name ? "on" : ""}`} onClick={() => onPick(name)}>
+                      <GroupIcon icon={name} size={20} />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ))}

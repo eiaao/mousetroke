@@ -52,6 +52,48 @@ export function EditIcon() {
   );
 }
 
+/** 六点拖拽把手图标。 */
+export function GripIcon() {
+  return (
+    <svg className="ico" width="14" height="14" viewBox="0 0 16 16" aria-hidden>
+      <circle cx="5.5" cy="3.5" r="1.15" fill="currentColor" />
+      <circle cx="10.5" cy="3.5" r="1.15" fill="currentColor" />
+      <circle cx="5.5" cy="8" r="1.15" fill="currentColor" />
+      <circle cx="10.5" cy="8" r="1.15" fill="currentColor" />
+      <circle cx="5.5" cy="12.5" r="1.15" fill="currentColor" />
+      <circle cx="10.5" cy="12.5" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** 更换动作图标。 */
+export function SwapIcon() {
+  return (
+    <svg className="ico" width="15" height="15" viewBox="0 0 16 16" aria-hidden>
+      <path className="ico-line" d="M3 5.5h9.5m0 0-2.5-2.5m2.5 2.5-2.5 2.5M13 10.5H3.5m0 0 2.5-2.5m-2.5 2.5 2.5 2.5" />
+    </svg>
+  );
+}
+
+/** 预览（眼睛）图标。 */
+export function EyeIcon() {
+  return (
+    <svg className="ico" width="15" height="15" viewBox="0 0 16 16" aria-hidden>
+      <path className="ico-line" d="M1.6 8s2.4-4.2 6.4-4.2S14.4 8 14.4 8s-2.4 4.2-6.4 4.2S1.6 8 1.6 8Z" />
+      <circle className="ico-line" cx="8" cy="8" r="1.9" />
+    </svg>
+  );
+}
+
+/** 轻量关闭 / 删除小叉图标。 */
+export function CloseIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg className="ico" width={size} height={size} viewBox="0 0 16 16" aria-hidden>
+      <path className="ico-line" d="m4.2 4.2 7.6 7.6M11.8 4.2l-7.6 7.6" />
+    </svg>
+  );
+}
+
 /** 小鼠标图标，高亮指定按键（筛选标签、触发方式用）。 */
 export function MouseIcon({ button, size = 16 }: { button?: MouseButton; size?: number }) {
   return (

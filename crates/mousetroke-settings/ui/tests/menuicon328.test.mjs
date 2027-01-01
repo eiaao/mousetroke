@@ -6,7 +6,7 @@ import { createServer } from "vite";
 // 弹出菜单项的图标与分隔线（#328）
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
 after(() => server.close());
-const { dividerSlot, menuIcon, menuSites, moveItem, removeItem } = await server.ssrLoadModule("/src/menuIcon.ts");
+const { defaultMenuItemLabel, dividerSlot, iconTip, isMenuActionUsable, menuIcon, menuSites, moveItem, moveMenuItem, removeItem } = await server.ssrLoadModule("/src/menuIcon.ts");
 
 const text = (i) => ({ none: () => "none", builtin: () => i.name, app: () => `app:${i.id}|${text(i.or)}`, image: () => "image", site: () => `site:${i.host}:${i.letter}` })[i.kind]();
 
@@ -42,4 +42,24 @@ test("only sites shown in menus are fetched, by host alone", () => {
     ] } },
   ] }] };
   assert.deepEqual(menuSites(config), ["a.com", "b.com"]);
+});
+
+test("menu item helpers cover auto-naming, usability, drag-reorder with dividers, and icon tips", () => {
+  assert.equal(defaultMenuItemLabel({ type: "open_url", url_template: "https://www.github.com/org/repo" }), "github.com");
+  assert.equal(defaultMenuItemLabel({ type: "launch_app", exe: "/Applications/Safari.app" }), "Safari");
+  assert.equal(defaultMenuItemLabel({ type: "launch_app", exe: "C:\\Tools\\code.exe" }), "code");
+  assert.equal(defaultMenuItemLabel({ type: "key_sequence", keys: "^c" }), "Ctrl+C");
+  // Shell/Lua 自动命名只用本地化动作名，不泄漏脚本首行
+  assert.doesNotMatch(defaultMenuItemLabel({ type: "shell", script: "echo SECRET_TOKEN\necho 2" }), /SECRET_TOKEN/);
+  assert.equal(isMenuActionUsable({ type: "key_sequence", keys: "" }), false);
+  assert.equal(isMenuActionUsable({ type: "key_sequence", keys: " " }), true);
+  assert.equal(isMenuActionUsable({ type: "shell", script: "  " }), false);
+  assert.equal(isMenuActionUsable({ type: "shell", script: "echo hi" }), true);
+  const items = [{ label: "a" }, { label: "b", divider: true }, { label: "c" }];
+  const reordered = moveMenuItem(items, 2, 0);
+  assert.equal(reordered.map((i) => (i.divider ? "-" : "") + i.label).join(""), "c-ab");
+  assert.equal(iconTip("copy", "zh-CN"), "复制");
+  assert.equal(iconTip("copy", "en-US"), "Copy");
+  assert.equal(iconTip("half", "zh-CN"), "半屏");
+  assert.equal(iconTip("half", "en-US"), "Half");
 });

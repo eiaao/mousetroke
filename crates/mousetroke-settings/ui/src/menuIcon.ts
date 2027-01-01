@@ -2,6 +2,11 @@ import icons from "../../../mousetroke-core/assets/icons.json";
 import type { Action, Config, MenuItem } from "./types";
 import { isAdvancedAction, isPresetAction } from "./types";
 import { ICON_DATA_PREFIX } from "./iconCrop";
+import { missingRequiredParams, presetDefinition, presetName, presetParamValues, presetPlatformStatus } from "./actions";
+import { actionName, actionSummary, keyseqToCaps, pathLeaf, urlHost } from "./gesture";
+import { t, type Lang } from "./i18n";
+import { moveItem as moveListItem } from "./listOrder";
+import { unsupportedAction } from "./platform";
 
 // 弹出菜单项的图标（#328）：与引擎的 mousetroke-core menu_icon.rs 同一规则、同一份数据，
 // 两边共用 tests/fixtures/menu-icons.json 的用例。
@@ -105,4 +110,81 @@ export function withDividers(items: MenuItem[], dividers: boolean[]): MenuItem[]
     const { divider: _, ...rest } = it;
     return divider ? { ...rest, divider } : rest;
   });
+}
+
+/** 拖拽调整顺序：把 from 处的菜单项移到 to 处的前面（to = 数量时放到最后）；分隔线留在原位。 */
+export function moveMenuItem(items: MenuItem[], from: number, to: number): MenuItem[] {
+  const { list } = moveListItem(items, from, to);
+  return list === items ? items : withDividers(list, items.map((it) => !!it.divider));
+}
+
+/** 与引擎 menu_icon::usable 一致：未配置完整或本平台不支持的动作在弹出菜单中会变灰不可点。 */
+export function isMenuActionUsable(action: Action): boolean {
+  if (isPresetAction(action)) {
+    const preset = presetDefinition(action);
+    if (!preset || presetPlatformStatus(preset) !== "implemented") return false;
+    return missingRequiredParams(preset, presetParamValues(preset, action)).length === 0;
+  }
+  if (!isAdvancedAction(action) || unsupportedAction(action)) return false;
+  switch (action.type) {
+    case "key_sequence": return action.keys.length > 0;
+    case "shell": return action.script.trim().length > 0;
+    case "lua": return action.code.trim().length > 0;
+    case "open_url": return action.url_template.trim().length > 0;
+    case "launch_app": return action.exe.trim().length > 0;
+    case "menu": return action.items.length > 0;
+    case "window_op":
+    case "system_key":
+      return true;
+  }
+}
+
+function appLabel(raw: string): string {
+  const leaf = pathLeaf(raw).replace(/\.(exe|app)$/i, "");
+  if (!raw.includes("/") && !raw.includes("\\") && /^[a-z0-9-]+\.[a-z0-9.-]+$/i.test(leaf)) {
+    return leaf.split(".").pop() || leaf;
+  }
+  return leaf;
+}
+
+/** 选完动作后自动填充的菜单项名称：优先用域名、程序名、文件夹/文件名、快捷键或动作名。 */
+export function defaultMenuItemLabel(action: Action, fallbackIndex?: number): string {
+  if (isPresetAction(action)) {
+    const preset = presetDefinition(action);
+    if (preset) {
+      const param = (name: string) => String(action.params?.[name] ?? "").trim();
+      if (preset.id === "open.website" && param("url")) return urlHost(param("url"));
+      if (preset.id === "open.app" && param("app")) return appLabel(param("app"));
+      if ((preset.id === "open.folder" || preset.id === "open.file") && param("path")) return pathLeaf(param("path"));
+      return presetName(preset);
+    }
+  }
+  if (isAdvancedAction(action)) {
+    switch (action.type) {
+      case "key_sequence": {
+        const keys = action.keys.trim();
+        return keys ? keyseqToCaps(keys).map((g) => g.join("+")).join(" ") : actionName("key_sequence");
+      }
+      case "open_url":
+        return action.url_template.trim() ? urlHost(action.url_template) : actionName("open_url");
+      case "launch_app":
+        return action.exe.trim() ? appLabel(action.exe) : actionName("launch_app");
+      case "shell":
+      case "lua":
+        return actionName(action.type);
+      default:
+        return actionSummary(action) || actionName(action.type);
+    }
+  }
+  return fallbackIndex ? t("ui.action.menu_item", { n: fallbackIndex }) : "";
+}
+
+/** 内置图标的悬停提示：中文取中文关键词首词，其余语言取英文关键词首词并首字母大写。 */
+export function iconTip(name: string, lang: Lang): string {
+  const kw = (icons.keywords as Record<string, string>)[name];
+  if (!kw) return name;
+  const tokens = kw.trim().split(/\s+/);
+  if (lang === "zh-CN" || lang === "zh-TW") return tokens[0] || name;
+  const ascii = tokens.find((w) => /^[a-z0-9-]+$/i.test(w)) ?? name;
+  return ascii.charAt(0).toUpperCase() + ascii.slice(1);
 }
