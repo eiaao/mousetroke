@@ -33,7 +33,9 @@ The search box receives focus when the picker opens. Use Up/Down to move through
 
 Windows supports all four actions. macOS 14 or later supports “Screenshot and annotate”, “Screenshot to text” and “Screenshot to AI model”. “Screenshot and annotate” freezes the whole screen; after you select an area or click a window you can annotate, pick colors, then copy or save as PNG. “Screenshot to text” reads the text in an area, and “Screenshot to AI model” sends the screenshot to the model you set up to explain, summarize, translate or extract a table. All of them can use the area you draw with a gesture: draw a circle or box, and its bounding box becomes the selection when you release. If the area is too small, you select one yourself instead. “Screenshot to text” also offers “Adjust first”, and each of the three can be set to always let you select. “Screenshot and pin to screen” by default pins the area drawn by the gesture in place, without opening the screenshot view; if the area is too small or the trigger draws no trail, you select one yourself and it is pinned when you release the mouse.
 
-**Windows · macOS 14+** · Controls in the screenshot screen:
+**Linux** · [Screenshot and annotate](actions.md) · `kde-spectacle` + `kdialog` — Images are copied as PNG. WASD adjusts the color sample point. Ctrl+T reads and copies text locally from the original image, including text hidden by annotations.
+
+**Windows · macOS 14+ · Linux** · Controls in the screenshot screen:
 
 | To do this | Do this |
 |---|---|

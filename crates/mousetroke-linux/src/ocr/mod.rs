@@ -116,13 +116,14 @@ impl Session {
         self.live.load(Ordering::Acquire)
     }
 
-    fn start(&self, action: NativeAction, vars: Vars, desktop: Rect) -> Result<(), String> {
+    fn start(&self, mut action: NativeAction, vars: Vars, desktop: Rect) -> Result<(), String> {
         let (selection, model, panel) = match &action {
             NativeAction::Ocr { selection, engine, panel } => (*selection, *engine == OcrEngine::Llm, panel.is_some()),
+            NativeAction::Snip { selection, .. } => (*selection, false, false),
             NativeAction::Ask { selection, panel, .. } => (*selection, true, *panel),
             _ => return Ok(()),
         };
-        if !model {
+        if !model && !matches!(action, NativeAction::Snip { .. }) {
             if let Some(text) = missing() {
                 return self.show(ResultText { title: t(keys::LINUX_OCR_INSTALL).into(), text, links: None, translate_with_model: false }, true);
             }
@@ -134,14 +135,29 @@ impl Session {
         }
         let failed = || tf(keys::SNIP_FAILED, &[("error", "Spectacle (kde-spectacle)")]);
         let frame = capture().ok_or_else(failed)?;
+        if !self.active() {
+            return Ok(());
+        }
         let s = &self.screen;
         let bounds = Rect::new(s.x as i32, s.y as i32, s.width as i32, s.height as i32);
         let stroke = gesture(&vars).and_then(|r| r.intersect(&bounds)).filter(|r| r.w >= 10 && r.h >= 10);
         let area = match stroke.filter(|_| selection == SnipSelection::GestureCopy) {
+            Some(r) if matches!(action, NativeAction::Snip { .. }) => {
+                let png = crop(&frame, desktop, r).save_to_bufferv("png", &[]).map_err(|_| failed())?;
+                return panel::copy_png(png);
+            }
             Some(r) => r,
             None => {
                 let initial = stroke.filter(|_| selection == SnipSelection::Gesture);
-                let Some(r) = self.select(crop(&frame, desktop, bounds), bounds, initial)? else { return Ok(()) };
+                let Some(r) = self.select(crop(&frame, desktop, bounds), bounds, initial, &action)? else { return Ok(()) };
+                // 标注工具条的识字按钮用原图、本机识别并复制。
+                if matches!(action, NativeAction::Snip { .. }) {
+                    if let Some(text) = missing() {
+                        return self
+                            .show(ResultText { title: t(keys::LINUX_OCR_INSTALL).into(), text, links: None, translate_with_model: false }, true);
+                    }
+                    action = NativeAction::Ocr { selection, engine: OcrEngine::System, panel: None };
+                }
                 r
             }
         };

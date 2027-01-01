@@ -28,6 +28,7 @@ use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1},
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
 };
+use wayland_protocols::wp::text_input::zv3::client::{zwp_text_input_manager_v3::ZwpTextInputManagerV3, zwp_text_input_v3::{self, ZwpTextInputV3}};
 use wayland_protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
@@ -124,6 +125,12 @@ struct Popup {
 
 #[derive(Default)]
 struct Globals {
+    seat: Option<WlSeat>,
+    text_manager: Option<ZwpTextInputManagerV3>,
+    ime: Option<ZwpTextInputV3>,
+    preedit: String,
+    committed: String,
+    masks: [u32; 4],
     compositor: Option<WlCompositor>,
     shm: Option<WlShm>,
     layers: Option<ZwlrLayerShellV1>,
@@ -411,6 +418,7 @@ impl Dispatch<WlRegistry, ()> for Globals {
                 "org_kde_kwin_keystate" if version >= 5 => {
                     registry.bind::<OrgKdeKwinKeystate, _, _>(name, 5, handle, ()).fetch_states();
                 }
+                "zwp_text_input_manager_v3" => state.text_manager = Some(registry.bind(name, 1, handle, ())),
                 "wl_compositor" => state.compositor = Some(registry.bind(name, version.min(4), handle, ())),
                 "wl_shm" => state.shm = Some(registry.bind(name, 1, handle, ())),
                 "zwlr_layer_shell_v1" => state.layers = Some(registry.bind(name, version.min(4), handle, ())),
@@ -420,6 +428,7 @@ impl Dispatch<WlRegistry, ()> for Globals {
                 "wp_cursor_shape_manager_v1" => state.shapes = Some(registry.bind(name, 1, handle, ())),
                 "wl_seat" => {
                     let seat = registry.bind::<WlSeat, _, _>(name, version.min(5), handle, ());
+                    state.seat = Some(seat.clone());
                     seat.get_keyboard(handle, ());
                     state.pointer = Some(seat.get_pointer(handle, ()));
                 }
@@ -465,6 +474,9 @@ impl Dispatch<WlKeyboard, ()> for Globals {
                 if let Ok(map) = unsafe { memmap2::MmapOptions::new().len(size as usize).map_copy_read_only(&File::from(fd)) } {
                     *state.keymap.lock().unwrap_or_else(|e| e.into_inner()) = keymap_text(&map);
                 }
+            }
+            wl_keyboard::Event::Modifiers { mods_depressed, mods_latched, mods_locked, group, .. } => {
+                state.masks = [mods_depressed, mods_latched, mods_locked, group];
             }
             wl_keyboard::Event::RepeatInfo { rate, delay } => state.repeat = (delay as u32, rate as u32),
             wl_keyboard::Event::Enter { surface, .. } | wl_keyboard::Event::Leave { surface, .. } if !state.is_popup(&surface) => {}
@@ -572,3 +584,51 @@ delegate_noop!(Globals: ignore WlSurface);
 delegate_noop!(Globals: ignore ZwlrLayerShellV1);
 delegate_noop!(Globals: ignore WpViewporter);
 delegate_noop!(Globals: ignore WpViewport);
+
+// 只在标注窗口创建输入法对象。普通按键按 KWin 的键盘布局解释。
+delegate_noop!(Globals: ignore ZwpTextInputManagerV3);
+
+impl Display {
+    pub fn annotation_keyboard(&mut self) -> Option<xkbcommon::xkb::State> {
+        use xkbcommon::xkb;
+        let g = &mut self.globals;
+        if let (Some(manager), Some(seat)) = (&g.text_manager, &g.seat) {
+            g.ime = Some(manager.get_text_input(seat, &self.queue.handle(), ()));
+        }
+        let ctx = xkb::Context::new(xkb::CONTEXT_NO_DEFAULT_INCLUDES);
+        let map = g.keymap.lock().ok()?.clone();
+        xkb::Keymap::new_from_string(&ctx, map, xkb::KEYMAP_FORMAT_TEXT_V1, xkb::KEYMAP_COMPILE_NO_FLAGS).map(|map| xkb::State::new(&map))
+    }
+
+    pub fn keyboard_masks(&self) -> [u32; 4] {
+        self.globals.masks
+    }
+
+    pub fn text_input(&mut self, cursor: Option<(i32, i32)>) {
+        let g = &mut self.globals;
+        let Some(ime) = &g.ime else { return };
+        if let Some((x, y)) = cursor {
+            ime.enable();
+            ime.set_cursor_rectangle(x, y, 1, 24);
+        } else {
+            ime.disable();
+            g.preedit.clear();
+            g.committed.clear();
+        }
+        ime.commit();
+    }
+
+    pub fn composition(&mut self) -> (String, &str) {
+        (std::mem::take(&mut self.globals.committed), &self.globals.preedit)
+    }
+}
+
+impl Dispatch<ZwpTextInputV3, ()> for Globals {
+    fn event(state: &mut Self, _: &ZwpTextInputV3, event: zwp_text_input_v3::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+        match event {
+            zwp_text_input_v3::Event::PreeditString { text, .. } => state.preedit = text.unwrap_or_default(),
+            zwp_text_input_v3::Event::CommitString { text: Some(text) } => state.committed.push_str(&text),
+            _ => {}
+        }
+    }
+}

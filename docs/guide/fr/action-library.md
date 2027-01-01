@@ -33,7 +33,9 @@ Les actions prédéfinies décrivent ce que vous voulez faire, par exemple ferme
 
 Les quatre actions sont disponibles sous Windows. À partir de macOS 14, « Capturer et annoter », « Capturer et reconnaître le texte » et « Capturer et envoyer à l’IA » sont disponibles. « Capturer et annoter » fige tout l’écran ; une fois une zone sélectionnée ou une fenêtre cliquée, vous pouvez annoter, prélever des couleurs, puis copier ou enregistrer en PNG. « Capturer et reconnaître le texte » lit le texte d’une zone, et « Capturer et envoyer à l’IA » envoie la capture au modèle que vous avez configuré pour l’expliquer, la résumer, la traduire ou en extraire un tableau. Toutes peuvent utiliser la zone dessinée avec un geste : tracez un cercle ou un cadre, et son rectangle englobant devient la sélection au relâchement. Si la zone est trop petite, vous la sélectionnez vous-même. Pour la reconnaissance de texte, vous pouvez aussi choisir « Ajuster d’abord », et les trois peuvent être réglées pour toujours vous laisser sélectionner. « Capturer et épingler à l’écran » épingle par défaut sur place la zone tracée par le geste, sans ouvrir l’interface de capture ; si la zone est trop petite ou si le déclencheur ne trace rien, vous la sélectionnez vous-même et elle est épinglée au relâchement de la souris.
 
-**Windows · macOS 14+** · Commandes de l’écran de capture :
+**Linux** · [Capturer et annoter](actions.md) · `kde-spectacle` + `kdialog` — Les images sont copiées au format PNG. WASD ajuste le point de prélèvement de couleur. Ctrl+T reconnaît et copie localement le texte de l’image originale, y compris le texte masqué.
+
+**Windows · macOS 14+ · Linux** · Commandes de l’écran de capture :
 
 | Pour faire | Action |
 |---|---|

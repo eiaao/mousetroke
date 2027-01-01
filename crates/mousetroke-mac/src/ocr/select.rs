@@ -4,7 +4,7 @@ mod draw;
 mod edit;
 mod magnifier;
 
-use self::{bar::Bar, edit::Edit, magnifier::Magnifier};
+use self::{bar::Bar, magnifier::Magnifier};
 use super::capture::{Frozen, Image, Picture};
 use super::window::{add, board, primary_height, rect, Input, KeyPanel};
 use super::{
@@ -12,7 +12,7 @@ use super::{
     Task,
 };
 use mousetroke_core::i18n::{keys, t, tf};
-use mousetroke_core::snip::{drag, hit_handle, nudge, pick_window, Button, Grip, Handle, Mark, Marks, Nudge, Rect, Size, Tool, COLORS};
+use mousetroke_core::snip::{drag, hit_handle, nudge, pick_window, Button, Edit, Handle, Mark, Nudge, Rect, Size, Tool, COLORS};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{AnyThread, MainThreadMarker, MainThreadOnly};
@@ -458,7 +458,7 @@ impl State {
             }
             if !self.edit.adjustable() {
                 if sel.contains(p) {
-                    self.edit.down(p, sel);
+                    self.edit.down(p, sel, draw::text_rect);
                     if self.edit.draft.is_some() {
                         self.start_text();
                     }
@@ -639,7 +639,7 @@ impl State {
         };
         if self.edit.adjustable() {
             cursor(&self.session, p).set();
-        } else if self.session.selected().is_some_and(|area| self.edit.hit(p, area).is_some()) {
+        } else if self.session.selected().is_some_and(|area| self.edit.hit(p, area, draw::text_rect).is_some()) {
             NSCursor::openHandCursor().set();
         } else if self.edit.tool == Some(Tool::Text) {
             NSCursor::IBeamCursor().set();
@@ -805,17 +805,17 @@ mod tests {
         assert_eq!(mousetroke_core::snip::color_text(rgb, true), "#00FF00");
         let frozen = Frozen(vec![(Display { frame: area, scale: 2.0 }, picture)]);
         let mut edit = Edit { tool: Some(Tool::Rect), color: 0xff0000, ..Edit::default() };
-        edit.down((-50, 20), area);
+        edit.down((-50, 20), area, draw::text_rect);
         edit.update((20, 60), false, area);
         edit.up();
         edit.undo(false);
         assert!(draw::render(&frozen, area, &edit).unwrap().is_none());
         edit.undo(true);
         edit.tool = Some(Tool::Text);
-        edit.down((-14, 24), area);
+        edit.down((-14, 24), area, draw::text_rect);
         edit.draft.as_mut().unwrap().text = "A\nB".into();
         edit.commit();
-        assert!(edit.hit((-10, 52), area).is_some());
+        assert!(edit.hit((-10, 52), area, draw::text_rect).is_some());
         let image = draw::render(&frozen, area, &edit).unwrap().unwrap();
         assert_eq!(image.px[20 * 240 + 40], 0xffff0000);
         assert_eq!(image.px[61 * 240 + 51], 0xff00ff00);
@@ -843,11 +843,11 @@ mod tests {
         let picture = Picture(crate::labs::image(&pixels, 120, 60).unwrap());
         let frozen = Frozen(vec![(Display { frame: area, scale: 1.0 }, picture)]);
         let mut edit = Edit { tool: Some(Tool::Mosaic), ..Edit::default() };
-        edit.down((10, 30), area);
+        edit.down((10, 30), area, draw::text_rect);
         edit.update((30, 30), false, area);
         edit.up();
         edit.tool = Some(Tool::Blur);
-        edit.down((40, 10), area);
+        edit.down((40, 10), area, draw::text_rect);
         edit.update((80, 50), false, area);
         edit.up();
         let image = draw::render(&frozen, area, &edit).unwrap().unwrap();

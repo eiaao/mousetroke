@@ -3,12 +3,14 @@
 //! 只有纯逻辑；抓屏、绘制、输入和输出由平台层负责。
 //! 选区坐标由平台统一，Windows 用物理像素，macOS 用逻辑点。
 
+mod edit;
 mod geometry;
 mod marks;
 mod pin;
 mod text;
 mod toolbar;
 
+pub use edit::Edit;
 pub use geometry::*;
 pub use marks::*;
 pub use pin::*;

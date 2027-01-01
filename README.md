@@ -25,7 +25,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
   external monitors on Windows)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script
-- Screenshots (Windows, macOS 14 or later): select a region or window, annotate, pick colors, copy or save. Pinning is available on Windows.
+- Screenshots (Windows, macOS 14 or later, Linux): select a region or window, annotate, pick colors, copy or save. Pinning is available on Windows.
 - Screenshot to text (Windows, macOS 14+, Linux): circle text to copy, translate or search it, using the
   built-in OCR (Tesseract on Linux), an AI model or, on Windows, the OCR in your installed WeChat
 - Circle to ask AI (Windows, macOS 14+, Linux): circle anything on screen and have an AI model explain, summarize,

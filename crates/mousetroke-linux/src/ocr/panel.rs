@@ -1,4 +1,5 @@
 //! 用与菜单相同的 Wayland 浮层。Markdown 只渲染 core 解析出的格式，不加载网页或远程图片。
+mod editor;
 use super::{ResultText, Session};
 use crate::{
     clipboard, launch, llm,
@@ -6,6 +7,7 @@ use crate::{
     popup::Card,
 };
 use cairo::{Context, Format, ImageSurface};
+pub(super) use editor::copy_png;
 use gdk_pixbuf::{
     glib::{
         markup_escape_text,
@@ -18,7 +20,7 @@ use mousetroke_core::{
     llm::markdown::{self, Block, Span},
     panel::MARGIN,
     schema::MouseButton,
-    snip::{self, Rect},
+    snip::Rect,
     vars,
 };
 use mousetroke_labs::panel::Image;
@@ -271,81 +273,21 @@ impl Session {
     }
 
     fn inputs(&self, display: &mut Display, timeout: i32) -> Result<Option<Vec<Input>>, String> {
-        display.step(false, &self.screen).map_err(err)?;
-        let mut fd = libc::pollfd { fd: display.fd(), events: libc::POLLIN, revents: 0 };
-        // SAFETY: fd 指向一个有效 pollfd，显示连接在等待期间保持打开。
-        if unsafe { libc::poll(&mut fd, 1, timeout) } > 0 {
-            display.step(true, &self.screen).map_err(err)?;
-        }
-        let events = display.take_inputs();
+        let events = self.poll(display, timeout)?;
         if !self.active() || events.iter().any(|e| matches!(e, Input::Key(1, true) | Input::Leave | Input::Button(MouseButton::Right, true))) {
             return Ok(None);
         }
         Ok(Some(events))
     }
 
-    pub(super) fn select(&self, image: Pixbuf, bounds: Rect, initial: Option<Rect>) -> Result<Option<Rect>, String> {
-        let mut display = Display::connect(Default::default(), Default::default()).map_err(err)?;
-        let mut pixels = Vec::with_capacity((image.width() * image.height() * 4) as usize);
-        for row in image.read_pixel_bytes().chunks(image.rowstride() as usize) {
-            for p in row.chunks_exact(image.n_channels() as usize).take(image.width() as usize) {
-                pixels.extend_from_slice(&[p[2], p[1], p[0], 255]);
-            }
+    fn poll(&self, display: &mut Display, timeout: i32) -> Result<Vec<Input>, String> {
+        display.step(false, &self.screen).map_err(err)?;
+        let mut fd = libc::pollfd { fd: display.fd(), events: libc::POLLIN, revents: 0 };
+        // SAFETY: fd 指向一个有效 pollfd，显示连接在等待期间保持打开。
+        if unsafe { libc::poll(&mut fd, 1, timeout) } > 0 {
+            display.step(true, &self.screen).map_err(err)?;
         }
-        let bg = ImageSurface::create_for_data(pixels, Format::Rgb24, image.width(), image.height(), image.width() * 4).map_err(err)?;
-        let (mut at, mut selection, mut drag) = ((0, 0), initial.unwrap_or_default(), None);
-        let hint = Rect::new(bounds.x + (bounds.w - 520) / 2, bounds.y + 25, 520, 50);
-        let ok = Rect::new(hint.right() - 96, hint.y + 8, 88, 34);
-        let mut dirty = true;
-        loop {
-            if dirty {
-                let card = self.card(bounds, |ctx| {
-                    ctx.save().map_err(err)?;
-                    ctx.translate(bounds.x.into(), bounds.y.into());
-                    ctx.scale(bounds.w as f64 / bg.width() as f64, bounds.h as f64 / bg.height() as f64);
-                    ctx.set_source_surface(&bg, 0., 0.).map_err(err)?;
-                    ctx.paint().map_err(err)?;
-                    ctx.restore().map_err(err)?;
-                    ctx.set_source_rgba(0., 0., 0., 0.42);
-                    rect(ctx, bounds);
-                    rect(ctx, selection);
-                    ctx.set_fill_rule(cairo::FillRule::EvenOdd);
-                    ctx.fill().map_err(err)?;
-                    ctx.set_source_rgb(0.1, 0.68, 1.);
-                    rect(ctx, selection);
-                    ctx.stroke().map_err(err)?;
-                    self.style.frame(ctx, hint)?;
-                    color(ctx, self.style.text);
-                    label(ctx, t(keys::LINUX_OCR_SELECT), Rect { x: hint.x + 8, w: hint.w - 112, ..hint });
-                    self.style.button(ctx, ok, t(keys::COMMON_OK), true, false)
-                })?;
-                display.capture(&self.screen, vec![card]);
-                dirty = false;
-            }
-            let Some(events) = self.inputs(&mut display, 150)? else { return Ok(None) };
-            for input in events {
-                let usable = selection.w >= 10 && selection.h >= 10;
-                match input {
-                    Input::Move(x, y) => {
-                        at = bounds.clamp_point((x as i32, y as i32));
-                        if let Some((start, old, handle)) = drag {
-                            selection = match handle {
-                                Some(h) => snip::drag(&old, h, start, at, &bounds),
-                                None => Rect::from_points(start, at),
-                            };
-                            dirty = true;
-                        }
-                    }
-                    Input::Button(MouseButton::Left, true) if usable && ok.contains(at) => return Ok(Some(selection)),
-                    Input::Key(28, true) if usable => return Ok(Some(selection)),
-                    Input::Button(MouseButton::Left, true) => drag = Some((at, selection, snip::hit_handle(&selection, at, 6))),
-                    Input::Button(MouseButton::Left, false) => {
-                        drag = None;
-                    }
-                    _ => {}
-                }
-            }
-        }
+        Ok(display.take_inputs())
     }
 
     pub(super) fn wait<T: Send + 'static>(&self, title: &str, job: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<Option<T>, String> {
