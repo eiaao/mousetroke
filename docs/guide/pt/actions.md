@@ -73,6 +73,8 @@ O brilho no Windows ajusta por padrão em 10 pontos percentuais usando DDC/CI co
 
 Clique em **+ Adicionar item de menu**, digite o **Nome do item de menu** e escolha uma ação dentro de cada item. Clique na seta à frente de um item, ou na ação abaixo do nome, para expandi-lo ou recolhê-lo; itens novos são expandidos automaticamente. Use **Mover para cima**, **Mover para baixo** e **Excluir o item de menu** para organizá-lo. O menu aparece na posição do gesto. O editor não expõe um campo de número de colunas e não oferece outro tipo de menu dentro de um item. O Mac e o Linux suportam uma única coluna; configurações multicoluna são marcadas como sem suporte.
 
+Clique no ícone de um item para alterá-lo ou ocultá-lo. Use separadores para agrupar itens. Os itens sem ação aparecem em cinza. No Windows e no Linux, ajuste o estilo e o tamanho nas preferências. No Mac, o menu é o do sistema. Ao abrir as configurações, o aplicativo solicita os ícones ausentes ou vencidos aos sites usando apenas o domínio de cada URL. O site pode ver seu endereço IP e a hora da solicitação.
+
 ## Script Lua
 
 Cole um script completo que defina `ms_action`. O editor aponta para as [noções básicas de Lua](lua-basics.md), a [referência da API](lua-api.md) e os [exemplos](lua-examples.md). A área de texto aceita Tab como dois espaços.

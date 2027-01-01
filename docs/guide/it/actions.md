@@ -73,6 +73,8 @@ La luminosità su Windows si regola per impostazione predefinita di 10 punti per
 
 Clicca **+ Aggiungi una voce**, inserisci il **Nome della voce di menu**, poi scegli un'azione dentro ogni voce. Clicca la freccia davanti a una voce, o l'azione sotto il suo nome, per espanderla o comprimerla; le nuove voci si espandono automaticamente. Usa **Sposta su**, **Sposta giù** ed **Elimina la voce di menu** per organizzarlo. Il menu compare nella posizione del gesto. L'editor non espone un campo per il numero di colonne e non offre un altro tipo di menu dentro una voce. Mac e Linux supportano una sola colonna; le impostazioni multi-colonna vengono segnalate come non supportate.
 
+Fai clic sull’icona di una voce per cambiarla o nasconderla. Usa i separatori per raggruppare le voci. Quelle senza azione appaiono in grigio. Su Windows e Linux puoi regolare stile e dimensioni nelle preferenze. Su Mac si usa il menu di sistema. Quando apri le impostazioni, l’app richiede le icone mancanti o scadute ai siti usando solo il dominio di ciascun URL. Il sito può vedere il tuo indirizzo IP e l’ora della richiesta.
+
 ## Script Lua
 
 Incolla uno script completo che definisce `ms_action`. L'editor rimanda a [Introduzione a Lua](lua-basics.md), al [riferimento API](lua-api.md) e agli [esempi](lua-examples.md). L'area di testo accetta Tab come due spazi.

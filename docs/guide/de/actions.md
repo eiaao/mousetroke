@@ -73,6 +73,8 @@ Die Windows-Helligkeit stellt standardmäßig um 10 Prozentpunkte über DDC/CI m
 
 Klicken Sie auf **+ Menüeintrag hinzufügen**, geben Sie den **Namen des Menüeintrags** ein und wählen Sie in jedem Eintrag eine Aktion. Klicken Sie auf den Pfeil vor einem Eintrag oder auf die Aktion unter seinem Namen, um ihn auf- oder zuzuklappen; neue Einträge werden automatisch aufgeklappt. Ordnen Sie ihn mit **Nach oben**, **Nach unten** und **Menüeintrag löschen**. Das Menü erscheint an der Gestenposition. Der Editor bietet kein Feld für die Spaltenanzahl und innerhalb eines Eintrags keinen weiteren Menütyp. Mac und Linux unterstützen eine Spalte; mehrspaltige Einstellungen werden als nicht unterstützt markiert.
 
+Klicke auf das Symbol eines Eintrags, um es zu ändern oder auszublenden. Trennlinien gruppieren Einträge. Einträge ohne Aktion sind ausgegraut. Unter Windows und Linux kannst du Stil und Größe in den Einstellungen ändern. Auf dem Mac erscheint das Systemmenü. Beim Öffnen der Einstellungen lädt die App fehlende oder veraltete Website-Symbole nach. Dazu verwendet sie nur die Domain der URL. Die Website sieht deine IP-Adresse und den Zeitpunkt des Zugriffs.
+
 ## Lua-Skript
 
 Fügen Sie ein vollständiges Skript ein, das `ms_action` definiert. Der Editor verlinkt auf [Lua-Grundlagen](lua-basics.md), die [API-Referenz](lua-api.md) und [Beispiele](lua-examples.md). Das Textfeld wandelt Tab in zwei Leerzeichen um.

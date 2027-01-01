@@ -73,6 +73,8 @@ El brillo en Windows se ajusta por defecto en 10 puntos porcentuales usando DDC/
 
 Haz clic en **+ Añadir un elemento de menú**, introduce el **Nombre del elemento de menú** y luego elige una acción dentro de cada elemento. Haz clic en la flecha delante de un elemento, o en la acción bajo su nombre, para desplegarlo o contraerlo; los elementos nuevos se despliegan automáticamente. Usa **Subir**, **Bajar** y **Eliminar el elemento de menú** para organizarlo. El menú aparece en la posición del gesto. El editor no expone ningún campo de número de columnas ni ofrece otro tipo de menú dentro de un elemento. Mac y Linux admiten una sola columna; los ajustes de varias columnas se marcan como no admitidos.
 
+Haz clic en el icono de un elemento para cambiarlo u ocultarlo. Usa separadores para agrupar elementos. Los que no tienen acción aparecen en gris. En Windows y Linux puedes ajustar el estilo y el tamaño en Preferencias. En Mac se usa el menú del sistema. Al abrir los ajustes, la aplicación solicita los iconos de sitios web que faltan o han caducado usando solo el dominio de cada URL. El sitio puede ver tu IP y la hora de la solicitud.
+
 ## Script de Lua
 
 Pega un script completo que defina `ms_action`. El editor enlaza a [Fundamentos de Lua](lua-basics.md), la [referencia de la API](lua-api.md) y los [ejemplos](lua-examples.md). El área de texto acepta Tab como dos espacios.
