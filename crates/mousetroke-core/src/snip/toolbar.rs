@@ -75,9 +75,14 @@ pub struct Toolbar {
 
 /// 工具条位置：选区下方右对齐；下方放不下就放上方，都放不下就放在选区里面的底部。左右不超出显示器。
 pub fn toolbar_layout(sel: &Rect, screen: &Rect, scale: f64) -> Toolbar {
+    layout_buttons(sel, screen, scale, &TOOLBAR)
+}
+
+/// 按平台实际提供的按钮计算宽度和位置。
+pub fn layout_buttons(sel: &Rect, screen: &Rect, scale: f64, items: &[Option<Button>]) -> Toolbar {
     let px = |v: f64| (v * scale).round() as i32;
     let (button, sep, pad, gap) = (px(BUTTON), px(SEPARATOR), px(PADDING), px(GAP));
-    let width = TOOLBAR.iter().map(|b| if b.is_some() { button } else { sep }).sum::<i32>() + 2 * pad;
+    let width = items.iter().map(|b| if b.is_some() { button } else { sep }).sum::<i32>() + 2 * pad;
     let height = button + 2 * pad;
     let x = (sel.right() - width).min(screen.right() - width).max(screen.x);
     let (y, above) = if sel.bottom() + gap + height <= screen.bottom() {
@@ -90,7 +95,7 @@ pub fn toolbar_layout(sel: &Rect, screen: &Rect, scale: f64) -> Toolbar {
     let mut buttons = Vec::new();
     let mut separators = Vec::new();
     let mut cx = x + pad;
-    for b in TOOLBAR {
+    for &b in items {
         match b {
             Some(b) => {
                 buttons.push((b, Rect::new(cx, y + pad, button, button)));

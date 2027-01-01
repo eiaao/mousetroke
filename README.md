@@ -25,7 +25,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
   external monitors on Windows)
 - Eight action types: send keys, window actions, open an app, open a URL, run a command,
   media & system keys, popup menu, Lua script
-- Screenshots (Windows): select a region or click a window, annotate, pick colors, pin it on screen
+- Screenshots (Windows, macOS 14 or later): select a region or window, annotate, pick colors, copy or save. Pinning is available on Windows.
 - Screenshot to text (Windows, macOS 14+, Linux): circle text to copy, translate or search it, using the
   built-in OCR (Tesseract on Linux), an AI model or, on Windows, the OCR in your installed WeChat
 - Circle to ask AI (Windows, macOS 14+, Linux): circle anything on screen and have an AI model explain, summarize,
@@ -106,7 +106,7 @@ same release's `SHA256SUMS.txt` (which also lists the Windows exe). Mirror:
    mouse gestures, control windows and send keyboard shortcuts. Setup shows **Ready** once
    the engine’s event taps are active, then a short guide.
    Try holding the right button and drawing `←` in a window. You can skip and grant later
-   from the menu bar. Gestures don’t need **Screen Recording**; “Screenshot to text” and
+   from the menu bar. Gestures don’t need **Screen Recording**. “Screenshot and annotate”, “Screenshot to text” and
    “Screenshot to AI model” need it, and macOS asks the first time you use it. When System Settings opens for a
    permission, a small helper window appears beside it so you can drag the app icon straight
    into the list if macOS didn’t add it automatically. You can also view Accessibility, Input

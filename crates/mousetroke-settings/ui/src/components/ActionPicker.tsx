@@ -545,7 +545,8 @@ function ParamField({ param, value, showRequired, onChange }: { param: ActionPre
   const customUrl = param.label_key === "preset.param.search_url";
   const displayValue = customUrl ? value.replaceAll("%MS_SELECTED_TEXT%", selectionLabel) : value;
   const required = presetParamRequired(param);
-  const placeholder = displayName("", `${param.label_key}_ph`) || undefined;
+  const placeholder = currentPlatform() === "macos" && param.label_key === "preset.param.snip_folder"
+    ? "~/Pictures/Mousetroke" : displayName("", `${param.label_key}_ph`) || undefined;
   const help = displayName("", `${param.label_key}_help`);
   const empty = required && !(param.kind.type === "multiline_text" ? value : value.trim());
   const error = empty && showRequired ? <span className="field-error">{t("ui.actpick.required")}</span> : null;

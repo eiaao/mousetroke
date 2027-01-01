@@ -162,6 +162,8 @@ const fn platform_notes(id: &str) -> PlatformNotes {
         Some("preset.note.fun_no_capture")
     } else if matches!(id.as_bytes(), b"media.mic_mute") {
         Some("preset.note.mic_mute_mac")
+    } else if matches!(id.as_bytes(), b"capture.snip") {
+        Some("mac.prefs.screen_recording_why")
     } else if matches!(id.as_bytes(), b"capture.ocr" | b"capture.llm") {
         Some("preset.note.ocr_mac")
     } else { None };
@@ -376,7 +378,7 @@ pub static REGISTRY: &[Preset] = &[
     preset!("system.calculator", Desktop, launch(r"%SystemRoot%\System32\calc.exe"), launch("com.apple.calculator")),
     preset!("system.display_off", Desktop, native(NativePreset::DisplayOff), native(NativePreset::DisplayOff)),
     preset!("system.sleep", Desktop, native(NativePreset::Sleep), native(NativePreset::Sleep)),
-    preset!("capture.snip", Capture, native(NativePreset::Snip), WINDOWS_ONLY, SNIP_PARAMS),
+    preset!("capture.snip", Capture, native(NativePreset::Snip), native(NativePreset::Snip), SNIP_PARAMS),
     preset!("capture.pin", Capture, native(NativePreset::SnipPin), WINDOWS_ONLY, PIN_PARAMS),
     preset!("capture.ocr", Capture, native(NativePreset::Ocr), native(NativePreset::Ocr), OCR_PARAMS),
     preset!("capture.llm", Capture, native(NativePreset::Ask), native(NativePreset::Ask), ASK_PARAMS),
@@ -518,12 +520,12 @@ pub fn expand(id: &str, platform: Platform, params: &Params, ui_lang: Lang) -> R
 }
 
 /// 四个截图动作在 Mac 上要 macOS 14（`supported`）；更早的系统上为什么不能用。
-/// 标注和钉图升级系统后也还不能用。
+/// 钉图升级系统后也还不能用。
 pub fn unavailable_on_this_mac(id: &str, supported: bool) -> Option<&'static str> {
     match id {
         _ if supported => None,
-        "capture.ocr" | "capture.llm" => Some("preset.status.needs_macos_14"),
-        "capture.snip" | "capture.pin" => Some("preset.status.needs_macos_14_later"),
+        "capture.snip" | "capture.ocr" | "capture.llm" => Some("preset.status.needs_macos_14"),
+        "capture.pin" => Some("preset.status.needs_macos_14_later"),
         _ => None,
     }
 }
