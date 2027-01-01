@@ -7,12 +7,14 @@
 use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use mousetroke_core::schema::Config;
+use mousetroke_core::schema::{Config, MouseButton};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::SystemInformation::GetTickCount;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, GetLastInputInfo, LASTINPUTINFO, VIRTUAL_KEY, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON, VK_XBUTTON1, VK_XBUTTON2,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, GetMessageW, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, HHOOK,
+    CallNextHookEx, DispatchMessageW, GetMessageW, GetSystemMetrics, SM_SWAPBUTTON, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, HHOOK,
     KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
     WM_RBUTTONDOWN, WM_RBUTTONUP, LLMHF_INJECTED, LLKHF_EXTENDED, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_KEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP, XBUTTON1,
@@ -348,12 +350,41 @@ fn for_log(ev: &InputEvent) -> String {
     }
 }
 
+// 钩子报逻辑键，GetAsyncKeyState 查物理键。左键组合本来就会放行按下、延后补发抬起。
+fn release_key(btn: MouseButton, swapped: bool) -> Option<VIRTUAL_KEY> {
+    match btn {
+        MouseButton::Left => None,
+        MouseButton::Right => Some(if swapped { VK_LBUTTON } else { VK_RBUTTON }),
+        MouseButton::Middle => Some(VK_MBUTTON),
+        MouseButton::X1 => Some(VK_XBUTTON1),
+        MouseButton::X2 => Some(VK_XBUTTON2),
+    }
+}
+
+fn pressed(vk: VIRTUAL_KEY) -> bool {
+    unsafe { GetAsyncKeyState(vk.0 as i32) < 0 }
+}
+
+pub(crate) fn mouse_state() -> [bool; 6] {
+    [
+        pressed(VK_LBUTTON), pressed(VK_RBUTTON), pressed(VK_MBUTTON), pressed(VK_XBUTTON1), pressed(VK_XBUTTON2),
+        unsafe { GetSystemMetrics(SM_SWAPBUTTON) != 0 },
+    ]
+}
+
 /// 引擎事件转发（吞下 → 1，放行 → 链上）。
 fn forward(ev: InputEvent, injected: bool, code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     // try_borrow_mut：若在回调内被系统重入（如 SendInput 同步分发），
     // 直接放行该事件，绝不在 extern "system" 里 panic（会 abort 整个进程）。
     let t0 = std::time::Instant::now();
-    let verdict = crate::popup::input(ev).or_else(|| crate::engine::with_engine(|e| e.handle_input(ev, injected)));
+    let mut verdict = crate::popup::input(ev).or_else(|| crate::engine::with_engine(|e| e.handle_input(ev, injected)));
+    // #340：按下回调超时时系统可能已放行按下。此时再吞抬起会使其他窗口点不动。
+    if let (Some(Verdict::Swallow), InputEvent::MouseUp { btn, .. }) = (verdict, ev) {
+        if release_key(btn, unsafe { GetSystemMetrics(SM_SWAPBUTTON) != 0 }).is_some_and(pressed) {
+            crate::log!("{btn:?} 系统仍显示按下，放行抬起，物理键 [左,右,中,X1,X2,左右互换]={:?}", mouse_state());
+            verdict = Some(Verdict::Pass);
+        }
+    }
     let swallow = verdict == Some(Verdict::Swallow);
     // The original injected argument is engine-specific. Labs reads the raw LL flags.
     crate::labs::observe(ev, swallow, injected, lparam);
@@ -457,6 +488,18 @@ unsafe extern "system" fn kbd_proc(code: i32, wparam: WPARAM, lparam: LPARAM) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn release_check_uses_physical_buttons_and_skips_left_chords() {
+        assert_eq!(release_key(MouseButton::Right, false), Some(VK_RBUTTON));
+        assert_eq!(release_key(MouseButton::Right, true), Some(VK_LBUTTON));
+        for swapped in [false, true] {
+            assert_eq!(release_key(MouseButton::Left, swapped), None);
+            assert_eq!(release_key(MouseButton::Middle, swapped), Some(VK_MBUTTON));
+            assert_eq!(release_key(MouseButton::X1, swapped), Some(VK_XBUTTON1));
+            assert_eq!(release_key(MouseButton::X2, swapped), Some(VK_XBUTTON2));
+        }
+    }
 
     #[test]
     fn input_unseen_compares_ticks_with_wraparound() {

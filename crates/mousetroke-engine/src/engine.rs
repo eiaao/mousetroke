@@ -145,8 +145,8 @@ pub const EDGE_DWELL: Duration = Duration::from_millis(30);
 const EDGE_PRESS_PX: i32 = 1;
 /// 边缘捕获中、尚无附加按键时，离开边缘超过此距离(px) → 取消。
 const EDGE_LEAVE_PX: i32 = 32;
-/// 手势结束后空闲多久归还工作集。
-const TRIM_AFTER: Duration = Duration::from_secs(3);
+/// 等空闲满一分钟再归还工作集，避免频繁清掉下一次钩子回调要用的页面（#340）。
+const TRIM_AFTER: Duration = Duration::from_secs(60);
 /// 补发点击的回声窗口：其他鼠标工具（uTools 长按右键等）会截下我们补发的点击再重发，
 /// 重发后我们的标记丢失、只剩系统的"注入"标志。窗口内匹配的注入事件视为回声，直接放行。
 const ECHO_WINDOW: Duration = Duration::from_millis(500);

@@ -325,6 +325,9 @@ fn is_paused() -> bool {
 /// 暂停状态变化后同步图标与提示。
 fn sync_pause_ui(announce: bool) {
     let paused = is_paused();
+    if paused {
+        crate::log!("暂停手势，物理键 [左,右,中,X1,X2,左右互换]={:?}", crate::hooks::mouse_state());
+    }
     shell_icon(NIM_MODIFY, paused);
     if announce {
         // 日志保持中文（不翻译）；屏幕 toast 走词条

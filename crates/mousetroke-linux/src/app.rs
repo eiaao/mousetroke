@@ -32,7 +32,7 @@ const LABEL_Y: f64 = 0.8;
 /// 有手势或提示时提示计时的节奏；空闲时只有每秒一次的配置检查。
 const TOAST_TICK: Duration = Duration::from_millis(250);
 const CONFIG_TICK: Duration = Duration::from_secs(1);
-/// 最近一次活动后保持提示计时这么久（引擎在空闲 3 秒后归还内存）。
+/// 最近一次活动后保持高频提示计时这么久，之后每秒仍会检查空闲归还。
 const ACTIVE: Duration = Duration::from_secs(5);
 /// 插上鼠标后等 KWin 载入它的设置再读。
 const HANDEDNESS_DELAY: Duration = Duration::from_secs(1);

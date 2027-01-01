@@ -2531,6 +2531,17 @@ fn edge_actions_keep_focus_other_gestures_activate() {
     assert_eq!(t.log.borrow().keep_focus, [false]);
 }
 
+#[test]
+fn working_set_stays_resident_until_one_minute_idle() {
+    let mut t = T::new(false);
+    t.e.active_at = Some(Instant::now() - Duration::from_secs(59));
+    t.e.toast_tick();
+    assert!(t.e.active_at.is_some());
+    t.e.active_at = Some(Instant::now() - Duration::from_secs(61));
+    t.e.toast_tick();
+    assert!(t.e.active_at.is_none());
+}
+
 /// 连续滚轮调亮度时每格一条提示：只显示最新的一条，不逐条排队（#166）。
 #[test]
 fn toast_tick_shows_only_the_newest_toast() {

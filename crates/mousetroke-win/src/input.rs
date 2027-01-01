@@ -61,7 +61,9 @@ pub fn send_mouse(btn: MouseButton, down: bool) {
             },
         },
     };
-    unsafe { SendInput(&[input], std::mem::size_of::<INPUT>() as i32) };
+    if unsafe { SendInput(&[input], std::mem::size_of::<INPUT>() as i32) } != 1 {
+        crate::log!("SendInput 鼠标注入失败：{btn:?} {}，{}", if down { "按下" } else { "抬起" }, std::io::Error::last_os_error());
+    }
 }
 
 /// 发送滚轮。`delta` 为 Windows 原始单位（120 = 一格，正 = 向上/向右）。
