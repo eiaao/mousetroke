@@ -381,7 +381,7 @@ fn on_input(input: Input) -> bool {
 }
 
 /// 复制或剪切选中的文字。和按钮一样排队写剪贴板；剪切等写好了再删，免得两头都没有。
-fn copy_selection(view: Retained<NSTextView>, cut: bool) {
+pub(super) fn copy_selection(view: Retained<NSTextView>, cut: bool) {
     let range = view.selectedRange();
     if range.length == 0 {
         return;

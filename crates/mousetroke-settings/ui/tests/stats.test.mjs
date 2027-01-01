@@ -65,7 +65,9 @@ test("binding ids persist from the UI id; copies keep their own new id", () => {
   assert.ok(saved.scopes[0].bindings.every((b) => !("uiId" in b)));
 });
 
-test("stats page shows tiles, calendar and bars; bars follow a selected day", async () => {
+test("stats page shows tiles, calendar and bars; bars follow a selected day", async (context) => {
+  // 柱状图默认只统计当年，固定本地日期，让今天和昨天落在同一年。
+  context.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 5, 16, 12) });
   const { createRoot } = await import("react-dom/client");
   const today = stats.dayKey(new Date());
   const yesterday = stats.dayKey(stats.addDays(new Date(), -1));

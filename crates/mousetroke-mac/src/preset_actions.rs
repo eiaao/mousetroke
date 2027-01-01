@@ -69,9 +69,9 @@ pub(crate) fn execute(
         NativeAction::SetVolume(level) => set_volume(level),
         NativeAction::MicVolume(change) => mic_volume(change),
         // 由动作队列直接交给 `ocr`，不占用执行动作的线程（见 actions::dispatch_native）
-        NativeAction::Ocr { .. } | NativeAction::Ask { .. } => Ok(()),
+        NativeAction::Snip { .. } | NativeAction::Ocr { .. } | NativeAction::Ask { .. } => Ok(()),
         // 程序音量、对比度没有公开接口，动作在 Mac 上标为不支持；锁屏在 Mac 上用按键
-        NativeAction::Lock | NativeAction::AppVolume { .. } | NativeAction::Contrast(_) | NativeAction::Snip { .. } | NativeAction::SnipPin { .. } => Err("This action is Windows-only".into()),
+        NativeAction::Lock | NativeAction::AppVolume { .. } | NativeAction::Contrast(_) | NativeAction::SnipPin { .. } => Err("This action is Windows-only".into()),
         // 在鼠标所在的屏幕上播放（不用手势起点：动作可能来自弹出菜单）。
         NativeAction::Effect(effect) => {
             crate::fx::play(effect, None);

@@ -1,40 +1,71 @@
-//! 自己框选要识别的范围：每块屏盖一个窗口，拖出或点选一个窗口，调整后按回车、双击或点按钮确认。
-//!
-//! 底下是冻结的画面。选区的规则和 Windows 的截图界面一样
-//! （放大镜、WASD、R 恢复上次区域还没有做）。坐标是全局逻辑点，左上原点。
-use super::capture::Picture;
-use super::Task;
+//! 在冻结的画面上框选、标注和取色。选区用全局逻辑点，左上原点；图像和放大镜保留物理像素。
+mod bar;
+mod draw;
+mod edit;
+mod magnifier;
+
+use self::{bar::Bar, edit::Edit, magnifier::Magnifier};
+use super::capture::{Frozen, Image, Picture};
 use super::window::{add, board, primary_height, rect, Input, KeyPanel};
-use mousetroke_core::i18n::{keys, t};
-use mousetroke_core::snip::{drag, hit_handle, nudge, pick_window, Handle, Nudge, Rect};
+use super::{
+    output::{self, Output},
+    Task,
+};
+use mousetroke_core::i18n::{keys, t, tf};
+use mousetroke_core::snip::{drag, hit_handle, nudge, pick_window, Button, Grip, Handle, Mark, Marks, Nudge, Rect, Size, Tool, COLORS};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{AnyThread, MainThreadMarker, MainThreadOnly};
-use objc2_app_kit::{NSBox, NSButton, NSColor, NSCursor, NSEvent, NSEventModifierFlags, NSEventType, NSFont, NSScreenSaverWindowLevel, NSTextField, NSTrackingArea, NSTrackingAreaOptions, NSView};
-use objc2_core_foundation::CGPoint;
+use objc2_app_kit::{
+    NSBox, NSColor, NSCursor, NSEvent, NSEventModifierFlags as Flags, NSEventType, NSFont, NSScreenSaverWindowLevel, NSTextField, NSTextView, NSTrackingArea,
+    NSTrackingAreaOptions, NSView,
+};
+use objc2_core_foundation::{CGPoint, CGRect};
 use objc2_core_graphics::{CGColor, CGImage, CGMutablePath, CGPath};
 use objc2_foundation::{ns_string, NSString};
 use objc2_quartz_core::{kCAFillRuleEvenOdd, CALayer, CAShapeLayer, CATransaction};
 use std::cell::RefCell;
 use std::sync::mpsc;
 
-const READ: isize = 1;
-const CLOSE: isize = 2;
+type Point = (i32, i32);
+
+pub(super) struct Options {
+    pub label: Option<String>,
+    pub folder: Option<String>,
+    pub instant: bool,
+}
+
+pub(super) struct Selection {
+    pub area: Rect,
+    pub marked: Option<Image>,
+    /// 没有图片输出时执行识别或提问。
+    pub output: Option<Output>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Mode {
     /// 还没选，鼠标下的窗口亮着。
     Idle,
     /// 按下了还没拖开：原地松开就是选中那个窗口。
-    Pending { start: (i32, i32) },
-    Selecting { start: (i32, i32) },
-    Adjust { handle: Handle, start: (i32, i32), from: Rect },
+    Pending {
+        start: (i32, i32),
+    },
+    Selecting {
+        start: (i32, i32),
+    },
+    Adjust {
+        handle: Handle,
+        start: (i32, i32),
+        from: Rect,
+    },
     Selected,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Outcome {
     Read(Rect),
+    Copy(Rect),
+    Save(Rect, bool),
     Cancel,
 }
 
@@ -70,7 +101,11 @@ impl Session {
 
     /// 亮着的部分。
     fn lit(&self) -> Option<Rect> {
-        if matches!(self.mode, Mode::Idle | Mode::Pending { .. }) { self.hover } else { self.sel }
+        if matches!(self.mode, Mode::Idle | Mode::Pending { .. }) {
+            self.hover
+        } else {
+            self.sel
+        }
     }
 
     fn on_move(&mut self, p: (i32, i32)) {
@@ -146,13 +181,13 @@ struct Cover {
     dim: Retained<CAShapeLayer>,
     border: Retained<CAShapeLayer>,
     handles: Retained<CAShapeLayer>,
+    paint: Retained<CALayer>,
 }
 
-struct Bar {
-    board: Retained<NSBox>,
-    size: Retained<NSTextField>,
-    read: Retained<NSButton>,
-    close: Retained<NSButton>,
+impl Cover {
+    fn local(&self, r: Rect) -> CGRect {
+        rect((r.x - self.screen.x) as f64, (self.screen.bottom() - r.bottom()) as f64, r.w as f64, r.h as f64)
+    }
 }
 
 struct State {
@@ -162,7 +197,15 @@ struct State {
     primary: f64,
     /// 这次识别；用户在这里取消时作废。
     task: Task,
-    done: mpsc::Sender<Option<Rect>>,
+    done: mpsc::Sender<Option<Selection>>,
+    options: Options,
+    frozen: Frozen,
+    edit: Edit,
+    text: Option<Retained<NSTextView>>,
+    marked: Option<Image>,
+    lens: Magnifier,
+    saving: bool,
+    key: Retained<KeyPanel>,
 }
 
 thread_local! {
@@ -170,31 +213,55 @@ thread_local! {
 }
 
 fn with<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
-    STATE.with(|s| s.borrow_mut().as_mut().map(f))
+    STATE.with(|s| s.try_borrow_mut().ok()?.as_mut().map(f))
 }
 
 /// 打开框选界面；选好后从 `done` 交出范围，取消时交出 `None`。
 /// `frozen` 是各块屏冻结的画面。`sel` 是先选好的范围。
-pub fn open(mtm: MainThreadMarker, frozen: Vec<(Rect, Picture)>, windows: Vec<Rect>, sel: Option<Rect>, label: &str, task: Task, done: mpsc::Sender<Option<Rect>>) -> Result<(), String> {
+pub(super) fn open(
+    mtm: MainThreadMarker,
+    frozen: Frozen,
+    windows: Vec<Rect>,
+    sel: Option<Rect>,
+    options: Options,
+    task: Task,
+    done: mpsc::Sender<Option<Selection>>,
+) -> Result<(), String> {
     close();
     // 之前开始的手势到此为止；之后的鼠标和键盘归框选，见 `events`
     crate::app::with_engine(mousetroke_engine::Engine::cancel_capture);
     let primary = primary_height(mtm);
-    let to = |r: mousetroke_core::action_geometry::Rect| Rect::new(r.x as i32, r.y as i32, r.width as i32, r.height as i32);
-    let screens: Vec<Rect> = crate::preset_actions::monitors(mtm)?.iter().map(|m| to(m.bounds)).collect();
-    let session = Session::new(screens.clone(), windows, sel, global(NSEvent::mouseLocation(), primary));
+    let screens: Vec<Rect> = frozen.0.iter().map(|(d, _)| d.frame).collect();
+    if screens.is_empty() {
+        return Err("No display".into());
+    }
+    let mut mouse = NSEvent::mouseLocation();
+    mouse.y = primary - mouse.y;
+    let session = Session::new(screens.clone(), windows, sel, (mouse.x.floor() as i32, mouse.y.floor() as i32));
     let front = session.sel.map_or(session.cursor, |r| (r.x + r.w / 2, r.y + r.h / 2));
     let main = screens.iter().position(|s| s.contains(front)).unwrap_or(0);
-    let covers: Vec<Cover> = screens
-        .iter()
-        .enumerate()
-        .map(|(i, screen)| cover(mtm, *screen, primary, frozen.iter().find(|(at, _)| at == screen).map(|(_, p)| p), i == main))
-        .collect();
+    let covers: Vec<_> = frozen.0.iter().enumerate().map(|(i, (d, p))| cover(mtm, d.frame, primary, p, i == main)).collect();
     let key = covers[main].window.clone();
-    let bar = bar(mtm, &key, label);
-    let windows: Vec<_> = covers.iter().map(|c| c.window.clone()).collect();
-    STATE.with(|s| *s.borrow_mut() = Some(State { session, covers, bar, primary, task, done }));
-    redraw();
+    let bar = Bar::new(&key, options.label.as_deref());
+    let mut state = State {
+        session,
+        covers,
+        bar,
+        primary,
+        task,
+        done,
+        options,
+        frozen,
+        edit: Edit::default(),
+        text: None,
+        marked: None,
+        lens: Magnifier::new(mtm, mouse),
+        saving: false,
+        key: key.clone(),
+    };
+    state.redraw()?;
+    let windows: Vec<_> = state.covers.iter().map(|c| c.window.clone()).collect();
+    STATE.with(|s| *s.borrow_mut() = Some(state));
     for window in windows {
         window.orderFrontRegardless();
     }
@@ -214,14 +281,14 @@ pub fn close() {
     finish(None);
 }
 
-fn finish(area: Option<Rect>) {
+fn finish(result: Option<(Rect, Option<Output>)>) {
     if let Some(state) = STATE.with(|s| s.borrow_mut().take()) {
         for cover in state.covers {
             KeyPanel::dismiss(cover.window);
         }
         NSCursor::arrowCursor().set();
         // 等结果的线程可能已经退出
-        let _ = state.done.send(area);
+        let _ = state.done.send(result.map(|(area, output)| Selection { area, output, marked: state.marked }));
     }
 }
 
@@ -230,7 +297,7 @@ fn global(p: CGPoint, primary: f64) -> (i32, i32) {
     (p.x.floor() as i32, (primary - p.y).floor() as i32)
 }
 
-fn cover(mtm: MainThreadMarker, screen: Rect, primary: f64, picture: Option<&Picture>, takes_keys: bool) -> Cover {
+fn cover(mtm: MainThreadMarker, screen: Rect, primary: f64, picture: &Picture, takes_keys: bool) -> Cover {
     let (w, h) = (screen.w as f64, screen.h as f64);
     let window = KeyPanel::new(mtm, rect(screen.x as f64, primary - screen.bottom() as f64, w, h), takes_keys, on_input);
     window.setLevel(NSScreenSaverWindowLevel);
@@ -244,13 +311,12 @@ fn cover(mtm: MainThreadMarker, screen: Rect, primary: f64, picture: Option<&Pic
     let root = CALayer::layer();
     view.setLayer(Some(&root));
     view.setWantsLayer(true);
-    if let Some(Picture(image)) = picture {
-        let back = CALayer::layer();
-        back.setFrame(full);
-        // 安全：CGImage 是 CF 对象，可作为 CALayer.contents。
-        unsafe { back.setContents(Some(&*(&**image as *const CGImage as *const AnyObject))) };
-        root.addSublayer(&back);
-    }
+    let back = CALayer::layer();
+    back.setFrame(full);
+    contents(&back, Some(&picture.0));
+    root.addSublayer(&back);
+    let paint = CALayer::layer();
+    root.addSublayer(&paint);
     let shape = |fill: Option<&CGColor>, stroke: Option<&CGColor>| {
         let layer = CAShapeLayer::new();
         layer.setFrame(full);
@@ -272,47 +338,49 @@ fn cover(mtm: MainThreadMarker, screen: Rect, primary: f64, picture: Option<&Pic
     view.addTrackingArea(&area);
     window.setContentView(Some(&content));
     window.setAcceptsMouseMovedEvents(true);
-    Cover { window, screen, dim, border, handles }
+    Cover { window, screen, dim, border, handles, paint }
 }
 
-fn bar(mtm: MainThreadMarker, window: &KeyPanel, label: &str) -> Bar {
-    let read = window.button(label, READ);
-    read.setKeyEquivalent(ns_string!("\r"));
-    let close = window.close_button(t(keys::SNIP_CLOSE), CLOSE);
-    let size = NSTextField::labelWithString(ns_string!(""), mtm);
-    size.setFont(Some(&NSFont::systemFontOfSize(11.0)));
-    size.setTextColor(Some(&NSColor::secondaryLabelColor()));
-    let board = board(mtm);
-    for view in [&*size as &NSView, &read, &close] {
-        board.addSubview(view);
+fn contents(layer: &CALayer, image: Option<&CGImage>) {
+    // 安全：CGImage 是 CF 对象，可作为 CALayer.contents，图层持有自己的引用。
+    unsafe { layer.setContents(image.map(|image| &*(image as *const CGImage as *const AnyObject))) }
+}
+
+impl State {
+    fn cover_at(&self, p: Point) -> &Cover {
+        self.covers.iter().find(|c| c.screen.contains(p)).unwrap_or(&self.covers[0])
     }
-    Bar { board, size, read, close }
-}
 
-/// 工具条放在选区右下方，放不下就放上面，再不行放在选区里面。
-fn bar_at(sel: Rect, screen: Rect, (w, h): (i32, i32)) -> Rect {
-    let y = if sel.bottom() + 8 + h <= screen.bottom() {
-        sel.bottom() + 8
-    } else if sel.y - 8 - h >= screen.y {
-        sel.y - 8 - h
-    } else {
-        sel.bottom() - 8 - h
-    };
-    Rect::new(sel.right() - w, y, w, h).clamp_into(&screen)
-}
-
-fn redraw() {
-    with(|s| {
+    fn redraw(&mut self) -> Result<(), String> {
         CATransaction::begin();
         CATransaction::setDisableActions(true);
-        let (lit, selected) = (s.session.lit(), s.session.selected());
-        for cover in &s.covers {
-            // 图层以左下为原点
-            let local = |r: Rect| rect((r.x - cover.screen.x) as f64, (cover.screen.bottom() - r.bottom()) as f64, r.w as f64, r.h as f64);
+        let result = self.draw();
+        CATransaction::commit();
+        result
+    }
+
+    fn draw(&mut self) -> Result<(), String> {
+        let (lit, selected) = (self.session.lit(), self.session.selected());
+        if self.edit.dirty {
+            self.marked = match selected {
+                Some(sel) => draw::render(&self.frozen, sel, &self.edit)?,
+                None => None,
+            };
+            let picture = self.marked.as_ref().map(|m| crate::labs::image(&m.px, m.w, m.h).ok_or("Preview annotation")).transpose()?;
+            for c in &self.covers {
+                if let Some(r) = selected {
+                    c.paint.setFrame(c.local(r));
+                }
+                contents(&c.paint, picture.as_deref());
+            }
+            self.edit.dirty = false;
+        }
+        for cover in &self.covers {
+            let local = |r| cover.local(r);
             // 安全：路径只在本次创建时修改；矩形变换为空。
             unsafe {
                 let dim = CGMutablePath::new();
-                CGMutablePath::add_rect(Some(&dim), std::ptr::null(), rect(0.0, 0.0, cover.screen.w as f64, cover.screen.h as f64));
+                CGMutablePath::add_rect(Some(&dim), std::ptr::null(), local(cover.screen));
                 let visible = lit.and_then(|r| r.intersect(&cover.screen));
                 if let Some(r) = visible {
                     CGMutablePath::add_rect(Some(&dim), std::ptr::null(), local(r));
@@ -320,138 +388,334 @@ fn redraw() {
                 cover.dim.setPath(Some(&dim));
                 let border = lit.filter(|_| visible.is_some()).map(|r| CGPath::with_rect(local(r), std::ptr::null()));
                 cover.border.setPath(border.as_deref());
-                let handles = selected.map(|r| {
-                    let path = CGMutablePath::new();
-                    for (_, (x, y)) in Handle::around(&r) {
-                        CGMutablePath::add_rect(Some(&path), std::ptr::null(), local(Rect::new(x - 3, y - 3, 7, 7)));
+                let path = CGMutablePath::new();
+                let handle = |p| CGMutablePath::add_rect(Some(&path), std::ptr::null(), local(Rect::around(p, 3)));
+                if let Some(r) = selected.filter(|_| self.edit.adjustable()) {
+                    for (_, p) in Handle::around(&r) {
+                        handle(p);
                     }
-                    path
-                });
-                cover.handles.setPath(handles.as_deref().map(|p| &**p));
+                }
+                if let Some(i) = self.edit.selected {
+                    for (_, p) in self.edit.draft.as_ref().unwrap_or(&self.edit.marks.items[i]).grips() {
+                        handle(p);
+                    }
+                }
+                cover.handles.setPath(Some(&path));
             }
         }
-        let Some(sel) = selected else {
-            s.bar.board.removeFromSuperview();
-            CATransaction::commit();
-            return;
+        if let Some(sel) = selected {
+            let cover = self.cover_at((sel.x + sel.w / 2, sel.bottom() - 1));
+            self.bar.show(cover, sel, &self.edit, self.options.label.as_deref());
+        } else {
+            self.bar.hide();
+        }
+        let busy = match self.session.mode {
+            Mode::Selected => false,
+            Mode::Adjust { handle, .. } => handle != Handle::MOVE,
+            _ => true,
         };
-        let (read, close) = (s.bar.read.frame().size, s.bar.close.frame().size);
-        s.bar.size.setStringValue(&NSString::from_str(&format!("{} × {}", sel.w, sel.h)));
-        s.bar.size.sizeToFit();
-        let size = s.bar.size.frame().size;
-        let h = read.height + 12.0;
-        let w = 10.0 + size.width + 10.0 + read.width + 6.0 + close.width + 10.0;
-        let center = (sel.x + sel.w / 2, sel.y + sel.h / 2);
-        // 选区跨屏时放在中心所在的那块屏上
-        let cover = s.covers.iter().find(|c| c.screen.contains(center)).unwrap_or(&s.covers[0]);
-        let at = bar_at(sel, cover.screen, (w.ceil() as i32, h.ceil() as i32));
-        if let Some(view) = cover.window.contentView() {
-            let frame = rect((at.x - cover.screen.x) as f64, (cover.screen.bottom() - at.bottom()) as f64, at.w as f64, at.h as f64);
-            add(&view, &s.bar.board, frame);
-        }
-        let middle = |height: f64| ((h - height) / 2.0).round();
-        s.bar.size.setFrameOrigin(CGPoint::new(10.0, middle(size.height)));
-        s.bar.read.setFrameOrigin(CGPoint::new(20.0 + size.width, middle(read.height)));
-        s.bar.close.setFrameOrigin(CGPoint::new(26.0 + size.width + read.width, middle(close.height)));
-        CATransaction::commit();
-    });
-}
-
-fn on_input(input: Input) -> bool {
-    let outcome = match input {
-        Input::Command(READ) => with(|s| s.session.confirm()).flatten(),
-        Input::Command(_) => Some(Outcome::Cancel),
-        // 被系统提示、切换桌面等抢走的，由等结果的一方说明
-        Input::LostKey => {
-            close();
-            return true;
-        }
-        Input::Event(event) => match on_event(event) {
-            Some(outcome) => outcome,
-            None => return false,
-        },
-    };
-    match outcome {
-        Some(Outcome::Read(area)) => finish(Some(area)),
-        Some(Outcome::Cancel) => {
-            with(|s| s.task.cancel());
-            finish(None);
-        }
-        None => redraw(),
+        let over = self.bar.contains(self.session.cursor, self.primary);
+        let cover = self.covers.iter().find(|c| c.screen.contains(self.session.cursor)).unwrap_or(&self.covers[0]);
+        self.lens.update(cover, &self.frozen, !over && (busy || self.lens.show))?;
+        Ok(())
     }
-    true
-}
 
-/// 没处理的返回 `None`，照常交给工具条的按钮。
-fn on_event(event: &NSEvent) -> Option<Option<Outcome>> {
-    with(|s| {
-        // 用事件自己的位置：忙的时候积压几个事件，处理时鼠标早就到别处了
-        let p = match event.window(s.covers[0].window.mtm()) {
-            Some(window) if event.r#type() != NSEventType::KeyDown => global(window.convertPointToScreen(event.locationInWindow()), s.primary),
-            _ => s.session.cursor,
-        };
+    fn confirm(&self) -> Option<Outcome> {
+        if self.options.label.is_some() {
+            self.session.confirm()
+        } else {
+            self.session.selected().map(Outcome::Copy)
+        }
+    }
+
+    fn right(&mut self) -> Option<Outcome> {
+        if self.text.is_some() {
+            self.end_text(false);
+        } else if self.edit.draft.is_some() || self.edit.drag.is_some() {
+            self.edit.cancel();
+        } else if self.edit.selected.take().is_none() && self.edit.tool.take().is_none() {
+            self.edit = Edit::default();
+            return self.session.on_right();
+        }
+        None
+    }
+
+    fn motion(&mut self, p: Point, shift: bool) {
+        self.session.on_move(p);
+        if self.text.is_none() && (self.edit.draft.is_some() || self.edit.drag.is_some()) {
+            self.edit.update(p, shift, self.session.sel.unwrap());
+        }
+    }
+
+    fn down(&mut self, p: Point, double: bool) -> Option<Outcome> {
+        if self.text.is_some() {
+            self.end_text(true);
+            return None;
+        }
+        if let Some(sel) = self.session.selected() {
+            if double && self.edit.tool.is_none() && self.edit.selected.is_none() && sel.contains(p) {
+                return self.confirm();
+            }
+            if !self.edit.adjustable() {
+                if sel.contains(p) {
+                    self.edit.down(p, sel);
+                    if self.edit.draft.is_some() {
+                        self.start_text();
+                    }
+                }
+                return None;
+            }
+        }
+        self.session.on_down(p);
+        None
+    }
+
+    fn up(&mut self, p: Point, shift: bool) -> Option<Outcome> {
+        if self.text.is_some() {
+            return None;
+        }
+        if self.edit.draft.is_some() || self.edit.drag.is_some() {
+            self.edit.update(p, shift, self.session.sel.unwrap());
+            self.edit.up();
+            self.start_text();
+        } else if !matches!(self.session.mode, Mode::Idle | Mode::Selected) {
+            let before = self.session.mode;
+            self.session.on_up(p);
+            if !matches!(before, Mode::Adjust { from, .. } if Some(from) == self.session.sel) {
+                self.edit = Edit::default();
+            }
+            if self.options.instant {
+                return self.confirm();
+            }
+        }
+        None
+    }
+
+    fn key(&mut self, event: &NSEvent) -> Option<Outcome> {
+        let flags = event.modifierFlags();
+        let ctrl = flags.intersects(Flags::Command | Flags::Control);
+        let shift = flags.contains(Flags::Shift);
+
+        if self.text.is_some() {
+            self.text_key(event);
+            return None;
+        }
+        let code = crate::keycapture::dom_code(event.keyCode())?;
+        let code = code.as_str();
+        if self.edit.drag.is_some() || self.edit.draft.is_some() {
+            return (code == "Escape").then_some(Outcome::Cancel);
+        }
+        let sel = self.session.selected();
+        match code {
+            "Escape" if self.edit.selected.take().is_none() => return Some(Outcome::Cancel),
+            "Backspace" | "Delete" => {
+                if let Some(i) = self.edit.selected.take() {
+                    self.edit.marks.remove(i);
+                    self.edit.dirty = true;
+                }
+            }
+            "Enter" | "NumpadEnter" => return self.confirm(),
+            "KeyC" if ctrl => return self.confirm(),
+            "KeyT" if ctrl => return sel.map(Outcome::Read),
+            "KeyS" if ctrl => return sel.map(|area| Outcome::Save(area, shift)),
+            "KeyA" if ctrl => {
+                self.edit = Edit::default();
+                self.session.select_screen();
+                if self.options.instant {
+                    return self.confirm();
+                }
+            }
+            "KeyZ" | "KeyY" if ctrl => self.edit.undo(code == "KeyY" || shift),
+            "KeyR" if !ctrl => {
+                if let Some(r) = super::LAST_AREA.lock().unwrap().and_then(|r| r.intersect(&self.session.bounds)) {
+                    self.edit = Edit::default();
+                    self.session.sel = Some(r);
+                    self.session.mode = Mode::Selected;
+                    if self.options.instant {
+                        return self.confirm();
+                    }
+                }
+            }
+            "KeyC" if !ctrl => {
+                if let Some(value) = self.lens.value.clone() {
+                    crate::actions::with_clipboard(move || match crate::actions::set_clipboard(&value) {
+                        Ok(()) => super::toast(tf(keys::SNIP_COLOR_COPIED, &[("color", &value)]), 1600),
+                        Err(error) => super::toast(tf(keys::SNIP_FAILED, &[("error", &error)]), 3200),
+                    });
+                }
+            }
+            // W A S D 移动一个物理像素。定位接口不产生 MouseMoved，主动更新放大镜。
+            "KeyW" | "KeyA" | "KeyS" | "KeyD" if !ctrl => {
+                let step = 1.0 / self.frozen.0.iter().find(|(d, _)| d.frame.contains(self.session.cursor))?.0.scale;
+                let mut at = self.lens.at;
+                match code {
+                    "KeyW" => at.y -= step,
+                    "KeyA" => at.x -= step,
+                    "KeyS" => at.y += step,
+                    _ => at.x += step,
+                }
+                let p = (at.x.floor() as i32, at.y.floor() as i32);
+                if self.session.screens.iter().any(|s| s.contains(p))
+                    && objc2_core_graphics::CGWarpMouseCursorPosition(at) == objc2_core_graphics::CGError::Success
+                {
+                    self.lens.at = at;
+                    self.motion(p, shift);
+                }
+            }
+            "ArrowLeft" | "ArrowRight" | "ArrowDown" | "ArrowUp" if self.edit.adjustable() => {
+                let dir = match code {
+                    "ArrowLeft" => (-1, 0),
+                    "ArrowRight" => (1, 0),
+                    "ArrowDown" => (0, 1),
+                    _ => (0, -1),
+                };
+                // ⌃ 加方向键可能被系统用于切桌面，保留已有的 ⌥ 用法。
+                let kind = if ctrl || flags.contains(Flags::Option) {
+                    Nudge::Grow
+                } else if shift {
+                    Nudge::Shrink
+                } else {
+                    Nudge::Move
+                };
+                self.session.nudge(kind, dir);
+                if self.session.sel != sel {
+                    self.edit = Edit::default();
+                }
+            }
+            _ => {}
+        }
+        None
+    }
+
+    /// 未处理的事件交给原生控件，尤其是工具栏按钮的按下和松开。
+    fn event(&mut self, event: &NSEvent) -> Option<Option<Outcome>> {
         let kind = event.r#type();
-        let mouse_event = matches!(kind, NSEventType::LeftMouseDown | NSEventType::LeftMouseUp | NSEventType::MouseMoved | NSEventType::RightMouseDown);
-        if mouse_event && matches!(s.session.mode, Mode::Selected) && over_bar(s, p) {
+        let flags = event.modifierFlags();
+        let shift = flags.contains(Flags::Shift);
+        match kind {
+            NSEventType::KeyDown => return Some(self.key(event)),
+            NSEventType::FlagsChanged if self.text.is_none() => {
+                match event.keyCode() {
+                    58 | 61 if flags.contains(Flags::Option) => self.lens.show = !self.lens.show,
+                    56 | 60 if shift && self.lens.value.is_some() => self.lens.hex = !self.lens.hex,
+                    _ => return None,
+                }
+                return Some(None);
+            }
+            NSEventType::ScrollWheel => {
+                if self.edit.current_tool().is_some() && self.edit.drag.is_none() && event.scrollingDeltaY() != 0.0 {
+                    self.edit.size = self.edit.size.step(event.scrollingDeltaY() > 0.0);
+                    self.style();
+                }
+                return Some(None);
+            }
+            NSEventType::LeftMouseDown | NSEventType::LeftMouseUp | NSEventType::LeftMouseDragged | NSEventType::MouseMoved | NSEventType::RightMouseDown => {}
+            _ => return None,
+        }
+        let window = event.window(self.key.mtm())?;
+        let at = window.convertPointToScreen(event.locationInWindow());
+        let p = global(at, self.primary);
+        self.lens.at = CGPoint::new(at.x, self.primary - at.y);
+        self.session.cursor = p;
+        if self.session.mode == Mode::Selected
+            && self.edit.drag.is_none()
+            && (self.edit.draft.is_none() || self.text.is_some())
+            && self.bar.contains(p, self.primary)
+        {
             NSCursor::arrowCursor().set();
+            self.lens.value = None;
+            self.lens.hide();
             return None;
         }
         let outcome = match kind {
             NSEventType::MouseMoved | NSEventType::LeftMouseDragged => {
-                s.session.on_move(p);
+                self.motion(p, shift);
                 None
             }
-            NSEventType::LeftMouseDown if event.clickCount() == 2 && s.session.selected().is_some_and(|r| r.contains(p)) => s.session.confirm(),
-            NSEventType::LeftMouseDown => {
-                s.session.on_down(p);
-                None
-            }
-            NSEventType::LeftMouseUp if s.session.mode != Mode::Idle => {
-                s.session.on_up(p);
-                None
-            }
-            NSEventType::RightMouseDown => s.session.on_right(),
-            NSEventType::KeyDown => on_key(s, event)?,
-            _ => return None,
+            NSEventType::LeftMouseDown => self.down(p, event.clickCount() == 2),
+            NSEventType::LeftMouseUp => self.up(p, shift),
+            NSEventType::RightMouseDown => self.right(),
+            _ => unreachable!(),
         };
-        cursor(&s.session, p).set();
-        Some(outcome)
-    })?
-}
-
-fn over_bar(s: &State, (x, y): (i32, i32)) -> bool {
-    let Some(window) = s.bar.board.window() else { return false };
-    let frame = window.convertRectToScreen(s.bar.board.frame());
-    let y = s.primary - y as f64;
-    (frame.origin.x..frame.origin.x + frame.size.width).contains(&(x as f64)) && (frame.origin.y..frame.origin.y + frame.size.height).contains(&y)
-}
-
-fn on_key(s: &mut State, event: &NSEvent) -> Option<Option<Outcome>> {
-    let flags = event.modifierFlags();
-    let dir = match event.keyCode() {
-        123 => (-1, 0),
-        124 => (1, 0),
-        125 => (0, 1),
-        126 => (0, -1),
-        53 => return Some(Some(Outcome::Cancel)),
-        36 | 76 => return Some(s.session.confirm()),
-        _ if flags.contains(NSEventModifierFlags::Command) && event.charactersIgnoringModifiers().is_some_and(|k| k.to_string().eq_ignore_ascii_case("a")) => {
-            s.session.select_screen();
-            return Some(None);
+        if self.edit.adjustable() {
+            cursor(&self.session, p).set();
+        } else if self.session.selected().is_some_and(|area| self.edit.hit(p, area).is_some()) {
+            NSCursor::openHandCursor().set();
+        } else if self.edit.tool == Some(Tool::Text) {
+            NSCursor::IBeamCursor().set();
+        } else {
+            NSCursor::crosshairCursor().set();
         }
-        // 其他按键没有用处；不交给系统，免得发出提示音
-        _ => return if flags.contains(NSEventModifierFlags::Command) { None } else { Some(None) },
+        Some(outcome)
+    }
+}
+
+fn on_input(input: Input) -> bool {
+    let outcome = match input {
+        Input::Command(tag) => with(|s| s.command(tag, NSEvent::modifierFlags_class().contains(Flags::Shift))).flatten(),
+        Input::LostKey => {
+            if with(|s| !s.saving) == Some(true) {
+                close();
+            }
+            return true;
+        }
+        Input::Event(event) => match with(|s| s.event(event)).flatten() {
+            Some(outcome) => outcome,
+            None => return false,
+        },
     };
-    // ⌃ 加方向键在 Mac 上是切换桌面，往外扩改用 ⌥
-    let kind = if flags.contains(NSEventModifierFlags::Option) {
-        Nudge::Grow
-    } else if flags.contains(NSEventModifierFlags::Shift) {
-        Nudge::Shrink
-    } else {
-        Nudge::Move
+    if outcome == Some(Outcome::Cancel) {
+        with(|s| s.task.cancel());
+        close();
+        return true;
+    }
+    // 正在输入文字时直接点复制/保存，也须先把文字画进图里。
+    if let Some(Err(error)) = with(State::redraw) {
+        with(|s| output::failed(&s.task, &error));
+        close();
+        return true;
+    }
+    match outcome {
+        Some(Outcome::Read(area)) => finish(Some((area, None))),
+        Some(Outcome::Copy(area)) => finish(Some((area, Some(Output::Copy)))),
+        Some(Outcome::Save(area, quick)) => save(area, quick),
+        _ => {}
+    }
+    true
+}
+
+/// 原生保存面板有自己的事件循环，弹出时让出焦点且不持有 STATE 的借用。
+fn save(area: Rect, quick: bool) {
+    let Some((key, windows, folder)) = with(|s| {
+        s.saving = true;
+        (s.key.clone(), s.covers.iter().map(|c| c.window.clone()).collect::<Vec<_>>(), s.options.folder.clone())
+    }) else {
+        return;
     };
-    s.session.nudge(kind, dir);
-    Some(None)
+    for window in &windows {
+        window.orderOut(None);
+    }
+    let result = output::destination(key.mtm(), folder.as_deref(), quick);
+    if with(|s| {
+        s.saving = false;
+        std::ptr::eq(&*s.key, &*key) && !s.task.cancelled()
+    }) != Some(true)
+    {
+        return;
+    }
+    match result {
+        Ok(Some(output)) => finish(Some((area, Some(output)))),
+        Ok(None) => {
+            for window in windows {
+                window.orderFrontRegardless();
+            }
+            key.makeKeyAndOrderFront(None);
+        }
+        Err(error) => {
+            with(|s| output::failed(&s.task, &error));
+            close();
+        }
+    }
 }
 
 /// 代替这两个光标的新接口要 macOS 15。
@@ -522,10 +786,73 @@ mod tests {
 
     #[test]
     fn the_toolbar_stays_on_screen_and_off_the_selection_when_possible() {
-        let size = (200, 40);
-        assert_eq!(bar_at(Rect::new(100, 100, 400, 300), MAIN, size), Rect::new(300, 408, 200, 40));
-        assert_eq!(bar_at(Rect::new(100, 500, 400, 390), MAIN, size).bottom(), 492);
-        assert_eq!(bar_at(MAIN, MAIN, size).bottom(), 892);
-        assert_eq!(bar_at(Rect::new(0, 0, 20, 20), MAIN, size).x, 0);
+        let at = |sel| bar::layout(sel, MAIN, &Edit::default()).0.rect;
+        assert_eq!(at(Rect::new(100, 100, 400, 300)).y, 406);
+        assert_eq!(at(Rect::new(100, 500, 400, 390)).bottom(), 494);
+        assert_eq!(at(MAIN).bottom(), 894);
+        assert_eq!(at(Rect::new(0, 0, 20, 20)).x, 0);
+    }
+
+    #[test]
+    fn annotate_a_retina_crop_copy_and_save_the_same_png() {
+        use super::super::coords::Display;
+        use objc2_app_kit::{NSPasteboardTypePNG, NSPasteboardTypeTIFF};
+        let area = Rect::new(-60, 10, 120, 80);
+        let mut pixels = vec![0xffffffff; 240 * 160];
+        pixels[61 * 240 + 51] = 0xff00ff00;
+        let picture = Picture(crate::labs::image(&pixels, 240, 160).unwrap());
+        let (_, rgb) = magnifier::sample(&picture, (51, 61)).unwrap();
+        assert_eq!(mousetroke_core::snip::color_text(rgb, true), "#00FF00");
+        let frozen = Frozen(vec![(Display { frame: area, scale: 2.0 }, picture)]);
+        let mut edit = Edit { tool: Some(Tool::Rect), color: 0xff0000, ..Edit::default() };
+        edit.down((-50, 20), area);
+        edit.update((20, 60), false, area);
+        edit.up();
+        edit.undo(false);
+        assert!(draw::render(&frozen, area, &edit).unwrap().is_none());
+        edit.undo(true);
+        edit.tool = Some(Tool::Text);
+        edit.down((-14, 24), area);
+        edit.draft.as_mut().unwrap().text = "A\nB".into();
+        edit.commit();
+        assert!(edit.hit((-10, 52), area).is_some());
+        let image = draw::render(&frozen, area, &edit).unwrap().unwrap();
+        assert_eq!(image.px[20 * 240 + 40], 0xffff0000);
+        assert_eq!(image.px[61 * 240 + 51], 0xff00ff00);
+        assert!((30..70).any(|row| image.px[row * 240 + 92..row * 240 + 120].iter().any(|&px| px != 0xffffffff)));
+        output::send(&image, Output::Copy, &Task::default()).unwrap();
+        crate::actions::tick();
+        let board = crate::actions::pasteboard();
+        let png = board.dataForType(unsafe { NSPasteboardTypePNG }).unwrap().to_vec();
+        assert!(board.dataForType(unsafe { NSPasteboardTypeTIFF }).is_some());
+        let path = std::env::temp_dir().join(format!("mousetroke-snip-{}.png", std::process::id()));
+        output::send(&image, Output::Save { path: path.clone(), quick: true }, &Task::default()).unwrap();
+        let saved = std::fs::read(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+        assert!(saved.starts_with(b"\x89PNG") && saved == png);
+    }
+
+    #[test]
+    fn filters_change_the_marked_pixels_only() {
+        use super::super::coords::Display;
+        let area = Rect::new(0, 0, 120, 60);
+        let mut pixels = vec![0xffffffff; 120 * 60];
+        for x in [20, 60, 100] {
+            pixels[30 * 120 + x] = 0xff000000;
+        }
+        let picture = Picture(crate::labs::image(&pixels, 120, 60).unwrap());
+        let frozen = Frozen(vec![(Display { frame: area, scale: 1.0 }, picture)]);
+        let mut edit = Edit { tool: Some(Tool::Mosaic), ..Edit::default() };
+        edit.down((10, 30), area);
+        edit.update((30, 30), false, area);
+        edit.up();
+        edit.tool = Some(Tool::Blur);
+        edit.down((40, 10), area);
+        edit.update((80, 50), false, area);
+        edit.up();
+        let image = draw::render(&frozen, area, &edit).unwrap().unwrap();
+        assert_ne!(image.px[30 * 120 + 20], 0xff000000);
+        assert_ne!(image.px[30 * 120 + 60], 0xff000000);
+        assert_eq!(image.px[30 * 120 + 100], 0xff000000);
     }
 }
