@@ -10,6 +10,7 @@ import { initActionCatalog } from "./actions";
 import { actionSummary, conflicts, decompose, fileName, gestureName, ignoreKeyConflicts, keyseqToCaps, newBinding, nowSeconds, uid, untouchedNew } from "./gesture";
 import { displayName, initLang, t, useLang } from "./i18n";
 import { updateBinding, updateScope, useConfigStore } from "./store";
+import { useSiteIconSync } from "./siteIcons";
 import { downloadIsFresh, type DownloadSent } from "./sync";
 import { presetDefinition, presetName } from "./actions";
 import {
@@ -124,6 +125,7 @@ function memberScopeOf(exe: string, id: string): Scope {
 function Main({ init }: { init: InitState }) {
   const store = useConfigStore(init.config);
   const { config, edit } = store;
+  useSiteIconSync(config);
   // 快捷键撤销／重做后，页面和选中项跟着原来的作用域和手势走（#170）：
   // 调整顺序后撤销，按位置会选到别的手势；组内程序第一次修改后撤销，按位置会落到别的作用域上。
   // 提示条里的“撤销”自己指定撤销后的页面和选中，直接调 store.undo，不走这里

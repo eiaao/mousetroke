@@ -103,6 +103,7 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>, updated: bool)
     install_hooks()?;
     crate::engine::with_engine(|e| crate::labs::configure(e.config(), crate::tray::cfg_path()));
     if let Some(cfg) = crate::engine::with_engine(|e| e.config().clone()) {
+        crate::popup::configure(&cfg);
         crate::floater::configure(&cfg, crate::tray::cfg_path());
     }
     crate::log!("引擎已启动：钩子/托盘/热键就绪（托盘菜单或 Ctrl+C 退出）");
@@ -277,7 +278,7 @@ impl HookWatch {
 }
 
 /// 前台是管理员窗口（而本程序不是）时返回其进程号：系统不调用我们的钩子，钩子没见到输入是正常的。
-fn elevated_foreground() -> Option<u32> {
+pub(crate) fn elevated_foreground() -> Option<u32> {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
     let mut pid = 0;
     unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid)) };
@@ -352,7 +353,7 @@ fn forward(ev: InputEvent, injected: bool, code: i32, wparam: WPARAM, lparam: LP
     // try_borrow_mut：若在回调内被系统重入（如 SendInput 同步分发），
     // 直接放行该事件，绝不在 extern "system" 里 panic（会 abort 整个进程）。
     let t0 = std::time::Instant::now();
-    let verdict = crate::engine::with_engine(|e| e.handle_input(ev, injected));
+    let verdict = crate::popup::input(ev).or_else(|| crate::engine::with_engine(|e| e.handle_input(ev, injected)));
     let swallow = verdict == Some(Verdict::Swallow);
     // The original injected argument is engine-specific. Labs reads the raw LL flags.
     crate::labs::observe(ev, swallow, injected, lparam);
@@ -407,7 +408,10 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
         _ => return CallNextHookEx(None, code, wparam, lparam),
     };
     // 落在悬浮按钮上的左键、右键由按钮窗口自己处理，不交给引擎（#215）
-    if crate::floater::claims(&ev) {
+    if !crate::popup::covers(&ev) && crate::floater::claims(&ev) {
+        if matches!(ev, InputEvent::MouseDown { .. }) {
+            crate::popup::dismiss();
+        }
         return CallNextHookEx(None, code, wparam, lparam);
     }
     if matches!(ev, InputEvent::MouseDown { .. }) {

@@ -4,15 +4,19 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use block2::RcBlock;
 use mousetroke_core::i18n::{keys, t};
+use mousetroke_core::menu::Node;
+use mousetroke_core::menu_icon::{self, MenuIcon};
+use mousetroke_core::schema::{Action, MenuItem};
+use mousetroke_labs::menu::Icons;
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, Sel};
-use objc2::{define_class, msg_send, sel, MainThreadMarker, MainThreadOnly};
+use objc2::{AllocAnyThread, define_class, msg_send, sel, MainThreadMarker, MainThreadOnly};
 use objc2_app_kit::{
-    NSBezierPath, NSColor, NSEventModifierFlags, NSImage, NSLineCapStyle, NSMenu, NSMenuItem,
-    NSStatusBar, NSStatusItem, NSWorkspace,
+    NSBezierPath, NSColor, NSEventModifierFlags, NSFont, NSFontAttributeName, NSForegroundColorAttributeName, NSImage, NSLineCapStyle, NSMenu, NSMenuItem,
+    NSStatusBar, NSStatusItem, NSStringDrawing, NSWorkspace,
 };
 use objc2_foundation::{
-    ns_string, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSURL,
+    ns_string, NSDictionary, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSURL,
 };
 
 use crate::permissions::Permissions;
@@ -105,28 +109,70 @@ define_class!(
     }
 );
 
-/// 必须在 tap 返回后的主线程调用；模态跟踪仍泵送 common-mode tap 和计时器。
-pub fn popup(
-    items: &[mousetroke_core::schema::MenuItem],
-    pos: (i32, i32),
-    mtm: MainThreadMarker,
-) -> Option<mousetroke_core::schema::Action> {
-    use mousetroke_core::schema::Action;
-    fn build(
-        items: &[mousetroke_core::schema::MenuItem],
-        target: &MenuTarget,
-        actions: &mut Vec<Action>,
-        depth: usize,
-        mtm: MainThreadMarker,
-    ) -> Retained<NSMenu> {
+/// 菜单项图标的边长（点）；图片按 Retina 的两倍像素画。
+const ICON: f64 = 16.0;
+
+/// 弹出菜单项的图标；内置图标交给系统按菜单文字的颜色着色。
+fn item_icon(icon: &MenuIcon, icons: &Icons, dark: bool) -> Option<Retained<NSImage>> {
+    if *icon == MenuIcon::None {
+        return None;
+    }
+    let art = mousetroke_labs::menu::icon_image(icon, icons, ICON as u32 * 2, dark)?;
+    let bitmap = crate::labs::image(&art.px, art.w as usize, art.h as usize)?;
+    let size = NSSize::new(ICON, ICON);
+    let image = NSImage::initWithCGImage_size(NSImage::alloc(), &bitmap, size);
+    let Some(text) = art.texts.into_iter().next() else {
+        image.setTemplate(mousetroke_labs::menu::is_line(icon, icons));
+        return Some(image);
+    };
+    // 首字色块：底色上再画字
+    let font = NSFont::boldSystemFontOfSize(text.size as f64 / 2.0);
+    let white = NSColor::whiteColor();
+    // 安全：两个属性名是 AppKit 的常量，值的类型与之对应。
+    let attributes = unsafe { NSDictionary::from_slices::<NSString>(&[NSFontAttributeName, NSForegroundColorAttributeName], &[font.as_ref(), white.as_ref()]) };
+    let letter = NSString::from_str(&text.text);
+    let drawing = RcBlock::new(move |rect: NSRect| -> Bool {
+        image.drawInRect(rect);
+        // 安全：属性字典如上。
+        unsafe {
+            let extent = letter.sizeWithAttributes(Some(&attributes));
+            letter.drawAtPoint_withAttributes(NSPoint::new((ICON - extent.width) / 2.0, (ICON - extent.height) / 2.0), Some(&attributes));
+        }
+        Bool::YES
+    });
+    Some(NSImage::imageWithSize_flipped_drawingHandler(size, false, &drawing))
+}
+
+/// 建好的弹出菜单；`target` 是弱引用，要留到菜单关闭。
+struct Popup {
+    menu: Retained<NSMenu>,
+    actions: Vec<Action>,
+    _target: Retained<MenuTarget>,
+}
+
+impl Popup {
+    fn new(items: &[MenuItem], dark: bool, mtm: MainThreadMarker) -> Self {
+        // 安全：NSObject 初始化，在主线程持有 MenuTarget 到菜单关闭。
+        let target: Retained<MenuTarget> = unsafe { msg_send![MenuTarget::alloc(mtm), init] };
+        let size = ICON as u32 * 2;
+        let icons = mousetroke_labs::menu::load_icons(Node::new(items.to_vec()).icons(), size, &menu_icon::site_dir(&crate::log::path()), |id| crate::panel::app_icon(id, size));
+        let mut actions = Vec::new();
+        let menu = Self::build(items, &target, &icons, dark, &mut actions, 0, mtm);
+        Self { menu, actions, _target: target }
+    }
+
+    fn build(items: &[MenuItem], target: &MenuTarget, icons: &Icons, dark: bool, actions: &mut Vec<Action>, depth: usize, mtm: MainThreadMarker) -> Retained<NSMenu> {
         let menu = NSMenu::new(mtm);
         menu.setAutoenablesItems(false);
         if depth > 16 {
             return menu;
         }
-        for item in items.iter().take(256) {
+        for (i, item) in items.iter().take(256).enumerate() {
             if actions.len() >= 256 {
                 break;
+            }
+            if item.divider && i > 0 {
+                menu.addItem(&NSMenuItem::separatorItem(mtm));
             }
             // 安全：action selector 在 MenuTarget 定义；target 保留至整个模态菜单返回。
             let entry = unsafe {
@@ -137,8 +183,18 @@ pub fn popup(
                     ns_string!(""),
                 )
             };
-            if let Action::Menu { items, .. } = &item.action {
-                entry.setSubmenu(Some(&build(items, target, actions, depth + 1, mtm)));
+            if let Some(image) = item_icon(&menu_icon::resolve(item), icons, dark) {
+                entry.setImage(Some(&image));
+                // macOS 27 起系统默认隐藏菜单项图标，要设为始终显示（NSMenuItemImageVisibilityVisible = 1）
+                if entry.respondsToSelector(sel!(setPreferredImageVisibility:)) {
+                    // 安全：上面已确认有这个方法，参数是 NSInteger 枚举。
+                    let _: () = unsafe { msg_send![&entry, setPreferredImageVisibility: 1isize] };
+                }
+            }
+            if !menu_icon::usable(&item.action) {
+                entry.setEnabled(false);
+            } else if let Action::Menu { items, .. } = &item.action {
+                entry.setSubmenu(Some(&Self::build(items, target, icons, dark, actions, depth + 1, mtm)));
             } else {
                 entry.setTag(actions.len() as isize);
                 unsafe { entry.setTarget(Some(target)) };
@@ -148,10 +204,11 @@ pub fn popup(
         }
         menu
     }
-    // 安全：NSObject 初始化，在主线程持有 MenuTarget 到菜单关闭。
-    let target: Retained<MenuTarget> = unsafe { msg_send![MenuTarget::alloc(mtm), init] };
-    let mut actions = Vec::new();
-    let menu = build(items, &target, &mut actions, 0, mtm);
+}
+
+/// 必须在 tap 返回后的主线程调用；模态跟踪仍泵送 common-mode tap 和计时器。
+pub fn popup(items: &[MenuItem], pos: (i32, i32), mtm: MainThreadMarker) -> Option<Action> {
+    let popup = Popup::new(items, crate::panel::dark(mtm), mtm);
     SELECTED.with(|s| s.set(None));
     let height = objc2_app_kit::NSScreen::screens(mtm)
         .iter()
@@ -160,12 +217,12 @@ pub fn popup(
         .size
         .height;
     let (x, y) = crate::helpers::menu_point(pos.0 as f64, pos.1 as f64, height);
-    if !menu.popUpMenuPositioningItem_atLocation_inView(None, NSPoint::new(x, y), None) {
+    if !popup.menu.popUpMenuPositioningItem_atLocation_inView(None, NSPoint::new(x, y), None) {
         return None;
     }
     SELECTED
         .with(|s| s.take())
-        .and_then(|i| actions.get(i).cloned())
+        .and_then(|i| popup.actions.get(i).cloned())
 }
 
 fn grant_permission(accessibility: bool) {
@@ -390,5 +447,43 @@ impl Menu {
 impl Drop for Menu {
     fn drop(&mut self) {
         NSStatusBar::systemStatusBar().removeStatusItem(&self.item);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 只建菜单、不弹出。`MOUSETROKE_SHOTS=<目录>` 时把各项图标存成图片，供人查看。
+    #[test]
+    fn popup_items_have_icons_dividers_and_disabled_state() {
+        let items: Vec<MenuItem> = serde_json::from_str(r##"[
+            {"label":"Copy","action":{"type":"key_sequence","keys":"#c"}},
+            {"label":"Site","divider":true,"action":{"type":"open_url","url_template":"https://site.example.invalid/"}},
+            {"label":"Finder","action":{"type":"launch_app","exe":"com.apple.finder"}},
+            {"label":"Unset","action":{"type":"key_sequence","keys":""}},
+            {"label":"Plain","icon":"none","action":{"type":"key_sequence","keys":"#v"}},
+            {"label":"More","action":{"type":"menu","columns":1,"items":[{"label":"a","action":{"type":"preset","id":"system.lock"}}]}}
+        ]"##).unwrap();
+        // 安全：只建对象、不显示；测试里没有别的线程碰它们。
+        let popup = Popup::new(&items, false, unsafe { MainThreadMarker::new_unchecked() });
+        let entries: Vec<_> = popup.menu.itemArray().iter().collect();
+        let titles: Vec<_> = entries.iter().map(|e| if e.isSeparatorItem() { "-".into() } else { e.title().to_string() }).collect();
+        assert_eq!(titles, ["Copy", "-", "Site", "Finder", "Unset", "Plain", "More"]);
+        assert_eq!(entries.iter().map(|e| e.isEnabled()).collect::<Vec<_>>()[2..], [true, true, false, true, true]);
+        let template = |i: usize| entries[i].image().map(|image| image.isTemplate());
+        assert_eq!([0, 2, 3, 4, 5, 6].map(template), [Some(true), Some(false), Some(false), Some(true), None, Some(true)]);
+        if entries[0].respondsToSelector(sel!(preferredImageVisibility)) {
+            let visibility = |i: usize| -> isize { unsafe { msg_send![&entries[i], preferredImageVisibility] } };
+            assert_eq!([0, 2, 5, 6].map(visibility), [1, 1, 0, 1]);
+        }
+        assert!(entries[6].submenu().is_some() && popup.actions.len() == 5);
+        if let Some(dir) = std::env::var_os("MOUSETROKE_SHOTS") {
+            for (i, entry) in entries.iter().enumerate() {
+                if let Some(tiff) = entry.image().and_then(|image| image.TIFFRepresentation()) {
+                    std::fs::write(std::path::Path::new(&dir).join(format!("mac-{i}.tiff")), tiff.to_vec()).unwrap();
+                }
+            }
+        }
     }
 }

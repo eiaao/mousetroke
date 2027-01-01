@@ -6,6 +6,7 @@ import { LANGS, t, useLang, type Lang, type LangSetting, type MsgKey } from "../
 import { modName, quoteJoin } from "../gesture";
 import { has, isMac } from "../platform";
 import { FeedbackSettings } from "./Feedback";
+import { MenuLook } from "./MenuLook";
 
 function Toggle({ label, help, checked, disabled, onChange }: { label: string; help?: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -372,6 +373,7 @@ export function Prefs({
         </div>
         <FeedbackSettings settings={s} onChange={onChange} />
         {has("fun") && <Toggle label={t("ui.prefs.scribble_bomb")} help={t("ui.prefs.scribble_bomb_help")} checked={s.scribble_bomb ?? true} onChange={(v) => onChange((x) => ({ ...x, scribble_bomb: v }))} />}
+        {has("menu_look") && <MenuLook settings={s} onChange={onChange} />}
       </div>
     </section>
   );

@@ -1,20 +1,25 @@
 //! 弹出菜单和手势列表面板的绘制：单独的线程里取系统配色、字体和程序图标，画成图片交给覆盖层。
 use std::sync::mpsc::{channel, Sender};
 
+use mousetroke_core::menu::{self, Node};
+use mousetroke_core::menu_icon::{self, MenuIcon};
+use mousetroke_core::menu_style::{Colors, Metrics, Style};
 use mousetroke_core::panel::{Panel, MARGIN};
-use mousetroke_labs::panel::{self as art, Align, AppInfo, Icon, Image, Text, ICON};
-use resvg::tiny_skia::{Pixmap, Stroke, Transform};
+use mousetroke_labs::panel::{self as art, AppInfo, Icon, Image, ICON};
+use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg;
 use zbus::blocking::Connection;
 use zbus::zvariant::OwnedValue;
 
 use crate::desktop;
-use crate::menu::{self, Node, ARROW_W, PAD, ROW_H, TEXT_X};
 use crate::text::Fonts;
 
-/// 菜单文字大小，与 Plasma 默认的 10 磅相当。
-const FONT_SIZE: f32 = 13.33;
-const RADIUS: f32 = 6.0;
+/// 菜单的样式与尺寸。
+#[derive(Clone, Copy)]
+pub struct Look {
+    pub style: &'static Style,
+    pub metrics: Metrics,
+}
 
 /// 一张画好的卡片，含四周的阴影。
 pub struct Card {
@@ -28,12 +33,12 @@ pub struct Card {
 
 pub enum View {
     Panel(Box<Panel>),
-    Menu(Vec<menu::Card>),
+    Menu(Vec<menu::Card>, Look),
 }
 
 pub enum Request {
     /// 打开菜单前先量好文字宽度；同时重新读取系统配色。
-    Measure(Node),
+    Measure(Node, Metrics),
     /// `fresh` 表示刚打开，重新读取系统配色。
     Draw { view: View, scale: f64, fresh: bool },
 }
@@ -78,6 +83,21 @@ impl Default for Theme {
     }
 }
 
+impl Theme {
+    fn menu_colors(&self) -> Colors {
+        let Self { dark, background, text, accent } = *self;
+        let mix = |over: u32, share: f32| {
+            let part = |shift: u32| {
+                let (a, b) = ((background >> shift & 255) as f32, (over >> shift & 255) as f32);
+                ((a + (b - a) * share).round() as u32) << shift
+            };
+            part(16) | part(8) | part(0)
+        };
+        let dim = mix(text, 0.7);
+        Colors { background, border: mix(text, 0.19), text, dim, disabled: mix(text, 0.5), divider: mix(text, 0.12), icon: mix(text, 0.85), hover: mix(accent, if dark { 0.35 } else { 0.3 }), hover_text: text, hover_dim: text }
+    }
+}
+
 #[derive(Default)]
 struct Painter {
     bus: Option<Connection>,
@@ -86,14 +106,19 @@ struct Painter {
     bold: Fonts,
     /// 最近一次的程序：标识、图标像素边长、信息。
     app: Option<(String, u32, AppInfo)>,
+    /// 这次打开的菜单里的图标，按第一次绘制时的缩放取；换到别的缩放时重取。
+    icons: (u32, mousetroke_labs::menu::Icons),
+    wanted: Vec<MenuIcon>,
 }
 
 impl Painter {
     fn handle(&mut self, request: Request) -> Reply {
         match request {
-            Request::Measure(mut node) => {
+            Request::Measure(mut node, metrics) => {
                 self.refresh();
-                node.measure(&mut |label| self.regular.width(label, FONT_SIZE) as f64);
+                node.measure(&metrics, &mut |label| self.regular.width(label, metrics.font) as f64);
+                self.wanted = node.icons().into_iter().cloned().collect();
+                self.icons.0 = 0;
                 Reply::Measured(node)
             }
             Request::Draw { view, scale, fresh } => {
@@ -102,7 +127,7 @@ impl Painter {
                 }
                 Reply::Drawn(match view {
                     View::Panel(panel) => vec![self.panel(&panel)],
-                    View::Menu(cards) => cards.iter().map(|c| self.menu(c, scale as f32)).collect(),
+                    View::Menu(cards, look) => cards.iter().map(|c| self.menu(c, look, scale as f32)).collect(),
                 })
             }
         }
@@ -161,49 +186,14 @@ impl Painter {
         Card { x: panel.origin.0 as f64 + margin, y: panel.origin.1 as f64 + margin, width: w as f64 - margin * 2.0, height: h as f64 - margin * 2.0, image }
     }
 
-    fn menu(&mut self, card: &menu::Card, s: f32) -> Card {
-        let Theme { background, text, accent, dark } = self.theme;
-        let (w, h) = (card.width as f32, card.height as f32);
-        let pixels = |v: f32| ((v + MARGIN * 2.0) * s).ceil() as u32;
-        let mut pm = Pixmap::new(pixels(w), pixels(h)).expect("card size is never zero");
-        // 左上角对准整像素，边框才清晰
-        let (left, tr) = ((MARGIN * s).round() / s, Transform::from_scale(s, s));
-        let hair = s.round().max(1.0) / s;
-        art::shadow(&mut pm, (left, left, w, h), RADIUS, tr);
-        art::fill(&mut pm, art::rounded(left, left, w, h, RADIUS), background, 255, tr);
-        let outline = |pm: &mut Pixmap, (x, y, w, h): (f32, f32, f32, f32), r: f32, color: u32, alpha: u8| {
-            if let Some(path) = art::rounded(x + hair / 2.0, y + hair / 2.0, w - hair, h - hair, r - hair / 2.0) {
-                pm.stroke_path(&path, &art::paint(color, alpha), &Stroke { width: hair, ..Default::default() }, tr, None);
-            }
-        };
-        outline(&mut pm, (left, left, w, h), RADIUS, text, 48);
-        let mut texts = Vec::new();
-        for (i, row) in card.rows.iter().enumerate() {
-            // 行的上下边落在整像素上，每行的高亮一样高
-            let edge = |i: usize| ((left + PAD as f32 + i as f32 * ROW_H as f32) * s).round() / s;
-            let (top, bottom) = (edge(i), edge(i + 1));
-            let mid = (top + bottom) / 2.0;
-            if row.selected {
-                let area = (left + PAD as f32, top, w - PAD as f32 * 2.0, bottom - top);
-                art::fill(&mut pm, art::rounded(area.0, area.1, area.2, area.3, 4.0), accent, if dark { 90 } else { 76 }, tr);
-                outline(&mut pm, area, 4.0, accent, 255);
-            }
-            let mut width = w - TEXT_X as f32 * 2.0;
-            if row.sub {
-                width -= ARROW_W as f32;
-                let x = left + w - TEXT_X as f32 - 4.0;
-                art::line(&mut pm, &[(x, mid - 4.0), (x + 4.0, mid), (x, mid + 4.0)], text, 200, 1.4, tr);
-            }
-            texts.push(Text { text: row.label.clone(), x: (left + TEXT_X as f32) * s, y: mid * s, w: width * s, size: FONT_SIZE * s, color: text, align: Align::Left, bold: false });
+    fn menu(&mut self, card: &menu::Card, look: Look, s: f32) -> Card {
+        let size = (look.metrics.icon as f32 * s).round() as u32;
+        if self.icons.0 != size {
+            let app = |id: &str| icon(&desktop::icon_path(&desktop::find(id)?.icon)?, size);
+            self.icons = (size, mousetroke_labs::menu::load_icons(&self.wanted, size, &menu_icon::site_dir(&crate::system::log_path()), app));
         }
-        let (scroll, total) = card.scroll;
-        if total > card.rows.len() {
-            let (body, shown) = (card.rows.len() as f32 * ROW_H as f32, card.rows.len());
-            let thumb = (body * shown as f32 / total as f32).max(16.0);
-            let y = left + PAD as f32 + (body - thumb) * scroll as f32 / (total - shown) as f32;
-            art::fill(&mut pm, art::rounded(left + w - 4.0, y, 3.0, thumb, 1.5), text, 90, tr);
-        }
-        let mut image = art::image(&pm, texts);
+        let colors = if look.style.follows_desktop { self.theme.menu_colors() } else { *look.style.colors(self.theme.dark) };
+        let mut image = mousetroke_labs::menu::render(card, &look.metrics, &colors, &self.icons.1, s);
         self.texts(&mut image);
         Card { x: card.x, y: card.y, width: card.width, height: card.height, image }
     }
@@ -212,18 +202,12 @@ impl Painter {
 /// 图标文件画成 `size` 见方；认不出的格式返回 None。
 fn icon(path: &std::path::Path, size: u32) -> Option<Icon> {
     let data = std::fs::read(path).ok()?;
-    let mut target = Pixmap::new(size, size)?;
-    let fit = |w: f32, h: f32| {
-        let k = size as f32 / w.max(h);
-        Transform::from_row(k, 0.0, 0.0, k, (size as f32 - w * k) / 2.0, (size as f32 - h * k) / 2.0)
-    };
     if path.extension().is_some_and(|e| e == "svg") {
         let tree = usvg::Tree::from_data(&data, &usvg::Options::default(), &Default::default()).ok()?;
-        resvg::render(&tree, fit(tree.size().width(), tree.size().height()), &mut target.as_mut());
-    } else {
-        let image = Pixmap::decode_png(&data).ok()?;
-        let paint = resvg::tiny_skia::PixmapPaint { quality: resvg::tiny_skia::FilterQuality::Bicubic, ..Default::default() };
-        target.draw_pixmap(0, 0, image.as_ref(), &paint, fit(image.width() as f32, image.height() as f32), None);
+        let (mut target, w, h) = (Pixmap::new(size, size)?, tree.size().width(), tree.size().height());
+        let k = size as f32 / w.max(h);
+        resvg::render(&tree, Transform::from_row(k, 0.0, 0.0, k, (size as f32 - w * k) / 2.0, (size as f32 - h * k) / 2.0), &mut target.as_mut());
+        return Some(Icon { size, px: art::image(&target, Vec::new()).px });
     }
-    Some(Icon { size, px: art::image(&target, Vec::new()).px })
+    mousetroke_labs::menu::resize(&Pixmap::decode_png(&data).ok()?, size)
 }

@@ -3212,7 +3212,7 @@ fn cheatsheet_without_gestures_shows_a_toast_instead_of_a_panel() {
 fn cheatsheet_inside_a_menu_opens_when_the_platform_asks() {
     let mut cfg = cheatsheet_config();
     let list = cfg.scopes[0].bindings.iter_mut().find(|b| b.name == "list").unwrap();
-    let menu = Action::Menu { columns: 1, items: vec![mousetroke_core::schema::MenuItem { label: "x".into(), action: list.action.clone() }] };
+    let menu = Action::Menu { columns: 1, items: vec![mousetroke_core::schema::MenuItem::new("x", list.action.clone())] };
     list.action = menu.clone();
     let mut t = T::with_config(cfg);
     t.open_list();

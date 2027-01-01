@@ -164,7 +164,7 @@ pub(crate) unsafe fn file_description(path: &[u16]) -> Option<String> {
 }
 
 /// exe 的图标，按 `size` 像素取（系统按需缩放）。
-unsafe fn icon(path: &[u16], size: u32) -> Option<Icon> {
+pub(crate) unsafe fn icon(path: &[u16], size: u32) -> Option<Icon> {
     let mut hicon = HICON::default();
     SHDefExtractIconW(PCWSTR(path.as_ptr()), 0, 0, Some(&mut hicon), None, size).ok().ok()?;
     if hicon.is_invalid() {
@@ -202,23 +202,30 @@ unsafe fn draw(hwnd: HWND, panel: &Panel) {
     let size = (ICON * panel.area.scale).ceil() as u32;
     let app = panel.app.as_deref().map_or(AppInfo { name: None, icon: None }, |exe| app_info(exe, size));
     let img = render(panel, dark(), &app);
+    if present(hwnd, &img, panel.origin, draw_texts) {
+        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
+    }
+}
+
+/// 用 `text` 补上文字，更新分层窗口的内容和位置；失败时记日志并返回 false。弹出菜单也用它。
+pub(crate) unsafe fn present(hwnd: HWND, img: &Image, origin: (i32, i32), text: unsafe fn(&mut Dib, &Image, &str) -> bool) -> bool {
     let Some(mut dib) = Dib::new(img.w, img.h) else {
-        crate::log!("手势列表面板：创建位图失败");
-        return;
+        crate::log!("浮层：创建位图失败");
+        return false;
     };
     dib.px().copy_from_slice(&img.px);
-    if !draw_texts(&mut dib, &img, mousetroke_core::i18n::ui_font(mousetroke_core::i18n::lang())) {
-        crate::log!("手势列表面板：创建文字位图失败");
+    if !text(&mut dib, img, mousetroke_core::i18n::ui_font(mousetroke_core::i18n::lang())) {
+        crate::log!("浮层：创建文字位图失败");
     }
     let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
-    let dest = POINT { x: panel.origin.0, y: panel.origin.1 };
+    let dest = POINT { x: origin.0, y: origin.1 };
     let size = SIZE { cx: img.w as i32, cy: img.h as i32 };
     if let Err(e) = UpdateLayeredWindow(hwnd, None, Some(&dest), Some(&size), Some(dib.dc), Some(&POINT::default()), COLORREF(0), Some(&blend), ULW_ALPHA) {
-        crate::log!("手势列表面板：更新分层窗口失败 {e}");
-        return;
+        crate::log!("浮层：更新分层窗口失败 {e}");
+        return false;
     }
-    let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-    let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
+    true
 }
 
 /// 用 GDI 灰度抗锯齿把文字画进遮罩，再按颜色混合到预乘像素上（TextOut 直接画会破坏 alpha）。

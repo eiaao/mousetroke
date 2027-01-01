@@ -9,6 +9,7 @@
 //! 只发布一个主程序，但界面仍是独立进程——常驻的引擎进程里没有 WebView。
 
 mod diagnostics;
+mod site_icons;
 mod watchdog;
 mod platform;
 #[cfg(target_os = "macos")]
@@ -774,6 +775,12 @@ fn group_templates() -> Vec<GroupTemplateInfo> {
         .collect()
 }
 
+/// 弹出菜单的样式（#328）：设置界面的选项和预览都由这份数据生成。
+#[tauri::command]
+fn menu_styles() -> &'static [mousetroke_core::menu_style::Style] {
+    mousetroke_core::menu_style::STYLES
+}
+
 /// 程序（Windows exe 名或路径、Mac bundle id）在这台电脑上是否找得到。
 /// 新建分组的推荐、首次引导和首次生成的默认配置都按它判断，结果一致。
 pub fn app_installed(identity: &str) -> bool {
@@ -1390,6 +1397,10 @@ pub fn run(config: Option<PathBuf>) {
         resolve_app,
         preset_apps,
         group_templates,
+        menu_styles,
+        site_icons::site_icons,
+        site_icons::fetch_site_icon,
+        site_icons::save_site_icon,
         apps_installed,
         app_info,
         check_update,

@@ -14,6 +14,7 @@ pub mod keycapture;
 mod menu;
 pub mod picker;
 
+pub use mousetroke_mac::site_icon;
 pub use mousetroke_mac::log::path as log_path;
 pub use mousetroke_mac::{default_config_path, system_langs};
 

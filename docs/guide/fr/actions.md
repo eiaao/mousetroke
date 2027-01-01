@@ -75,6 +75,8 @@ Sous Windows, la luminosité s’ajuste par défaut de 10 points de pourcentage 
 
 Cliquez sur **+ Ajouter un élément**, saisissez le **Nom de l’élément**, puis choisissez une action dans chaque élément. Cliquez sur la flèche devant un élément, ou sur l’action sous son nom, pour le déplier ou le replier ; les nouveaux éléments se déplient automatiquement. Utilisez **Monter**, **Descendre** et **Supprimer l’élément** pour l’organiser. Le menu apparaît à la position du geste. L’éditeur n’expose pas de champ de nombre de colonnes et n’offre pas d’autre type de menu dans un élément. Mac et Linux prennent en charge une seule colonne ; les réglages multi-colonnes sont signalés comme non pris en charge.
 
+Cliquez sur l’icône d’un élément pour la changer ou la masquer. Utilisez des séparateurs pour regrouper les éléments. Ceux sans action sont grisés. Sous Windows et Linux, réglez le style et la taille dans les préférences. Sur Mac, le menu système est utilisé. À l’ouverture des réglages, l’application demande les icônes manquantes ou périmées aux sites en utilisant uniquement le domaine de chaque URL. Le site peut voir votre adresse IP et l’heure de la requête.
+
 ## Script Lua
 
 Collez un script complet définissant `ms_action`. L’éditeur pointe vers les [bases de Lua](lua-basics.md), la [référence de l’API](lua-api.md) et les [exemples](lua-examples.md). La zone de texte accepte la tabulation comme deux espaces.

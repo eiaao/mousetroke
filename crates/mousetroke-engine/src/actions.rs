@@ -48,7 +48,7 @@ mod tests {
             assert!(prepare_action(Action::Unknown(Default::default()), platform, Lang::EnUs).is_none());
         }
         assert!(prepare_action(preset("window.toggle_topmost"), Platform::Macos, Lang::EnUs).is_none());
-        let menu = Action::Menu { columns: 1, items: vec![mousetroke_core::schema::MenuItem { label: "Copy".into(), action: preset("edit.copy") }] };
+        let menu = Action::Menu { columns: 1, items: vec![mousetroke_core::schema::MenuItem::new("Copy", preset("edit.copy"))] };
         let Some(PreparedAction::Advanced(Action::Menu { items, .. })) = prepare_action(menu, Platform::Macos, Lang::EnUs) else { panic!() };
         assert!(matches!(prepare_action(items[0].action.clone(), Platform::Macos, Lang::EnUs), Some(PreparedAction::Advanced(Action::KeySequence { keys, .. })) if keys == "#c"));
     }

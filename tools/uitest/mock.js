@@ -144,6 +144,11 @@
         case "desktop_scope": return { id: "desktop", name: "桌面", name_key: "builtin.scope.desktop", kind: "special", special: "desktop", bindings: [
           { name: "新建文件夹", name_key: "builtin.gesture.new_folder", pattern: [{ type: "press", key: "mouse:right" }, { type: "trace", points: [0, 0, 50, 0, 50, 50] }], action: { type: "key_sequence", keys: "^+n" }, execute_on_match: false, hide_label: false, secured: false },
         ] };
+        case "menu_styles": return [
+          { id: "system", name_key: "menu_style.system", light: { background: 0xfcfcfc, border: 0xd4d4d4, text: 0x1b1b1b, dim: 0x5d5d5d, disabled: 0x8a8a8a, divider: 0xe3e3e3, icon: 0x3d3d3d, hover: 0xe9e9e9, hover_text: 0x1b1b1b, hover_dim: 0x5d5d5d }, dark: { background: 0x2b2b2b, border: 0x454545, text: 0xf3f3f3, dim: 0xb8b8b8, disabled: 0x858585, divider: 0x434343, icon: 0xd8d8d8, hover: 0x404040, hover_text: 0xffffff, hover_dim: 0xc8c8c8 } },
+          { id: "light_blue", name_key: "menu_style.light_blue", light: { background: 0xf2f6fc, border: 0xc9d5e3, text: 0x15263b, dim: 0x5b6b80, disabled: 0x738397, divider: 0xd8e1ec, icon: 0x0a6c9f, hover: 0xcce3f2, hover_text: 0x15263b, hover_dim: 0x4a5a6e }, dark: { background: 0x172439, border: 0x33445e, text: 0xffffff, dim: 0x9fb3cc, disabled: 0x75889f, divider: 0x2c3c55, icon: 0x7ad8ff, hover: 0x174b69, hover_text: 0xffffff, hover_dim: 0xc4d3e4 } },
+        ];
+        case "site_icons": return Object.fromEntries(args.hosts.map((h) => [h, { url: window.__siteIcons?.[h] ?? null, stale: false }]));
         case "group_templates": return [
           { id: "browsers", name: "浏览器", name_key: "builtin.group.browsers", icon: "browser", members: [{ exe: "chrome.exe", installed: true }, { exe: "msedge.exe", installed: true }, { exe: "firefox.exe", installed: false }] },
           { id: "code", name: "代码编辑器", name_key: "builtin.group.code", icon: "code", members: [{ exe: "Code.exe", installed: true }, { exe: "idea64.exe", installed: false }] },

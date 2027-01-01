@@ -2,7 +2,7 @@
 #![cfg(target_os = "linux")]
 #![deny(unsafe_op_in_unsafe_fn)]
 
-pub use mousetroke_engine::curl::webdav;
+pub use mousetroke_engine::curl::{site_icon, webdav};
 /// 供导出的 `log!` 宏引用，调用方无需直接依赖引擎 crate。
 #[doc(hidden)]
 pub use mousetroke_engine as __engine;
@@ -20,7 +20,6 @@ pub mod kwin;
 pub mod launch;
 pub mod llm;
 mod ocr;
-mod menu;
 mod overlay;
 mod popup;
 mod presence;

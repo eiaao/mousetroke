@@ -1862,6 +1862,76 @@ select.lang-select {
   min-width: 0;
 }
 
+/* 名称左边的图标按钮，与输入框一样高 */
+.menu-icon-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.menu-icon-btn:hover {
+  background: var(--panel-2);
+}
+
+.menu-icon-btn.none {
+  border-style: dashed;
+  color: var(--faint);
+}
+
+.site-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 22%;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ico-img {
+  object-fit: contain;
+}
+
+/* 分隔线：标签两侧各一段线，按钮与菜单项的对齐 */
+.menu-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 9px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.menu-divider::before,
+.menu-divider > span:first-child::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+}
+
+.menu-divider::before {
+  flex: 0 0 24px;
+}
+
+.menu-divider > span:first-child {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+}
+
+.menu-divider > span:first-child::after {
+  flex: 1;
+}
+
 .menu-item-arrow {
   flex: none;
   color: var(--ink);
@@ -1880,7 +1950,7 @@ select.lang-select {
   display: block;
   width: 100%;
   margin-top: 2px;
-  padding: 4px 6px 4px 34px;
+  padding: 4px 6px 4px 72px;
   border: 0;
   border-radius: var(--radius-s);
   background: none;
@@ -1971,6 +2041,77 @@ select.lang-select {
 
 .pref-control {
   width: 280px;
+}
+
+/* 弹出菜单样式：每种一张卡片，浅色、深色各一个小预览 */
+.menu-style-row {
+  align-items: flex-start;
+  padding: 12px 0;
+}
+
+.menu-styles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.menu-styles button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  font-size: 13px;
+}
+
+.menu-styles button:hover {
+  background: var(--panel-2);
+}
+
+.menu-styles button.on {
+  border-color: var(--trail);
+  box-shadow: 0 0 0 1px var(--trail);
+  font-weight: 600;
+}
+
+.menu-previews {
+  display: flex;
+  gap: 5px;
+}
+
+.menu-preview {
+  display: block;
+  width: 92px;
+  padding: 3px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 19px;
+  text-align: left;
+}
+
+.menu-preview i {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -1.5px;
+}
+
+.menu-preview i svg {
+  display: block;
+}
+
+.menu-preview span {
+  display: block;
+  padding: 0 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .permissions-group {
@@ -5873,6 +6014,65 @@ button.stats-bar:hover {
   outline: none;
 }
 
+/* 菜单项的图标弹窗：上面四种来源和搜索框固定，只有内置图标滚动 */
+.menu-icon-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: min(520px, 70vh);
+}
+
+.menu-icon-picker > .search {
+  flex: none;
+}
+
+.icon-sources {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  flex: none;
+  gap: 8px;
+}
+
+.icon-sources button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.icon-sources button:hover {
+  background: var(--panel-2);
+}
+
+.icon-sources button.on {
+  border-color: var(--trail);
+  background: var(--trail-soft);
+  box-shadow: 0 0 0 1px var(--trail);
+}
+
+.menu-icon-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.menu-icon-list .icon-grid {
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+}
+
+.menu-icon-list .icon-cell {
+  width: 100%;
+}
+
 .icon-picker-body {
   max-height: min(560px, 70vh);
   overflow-y: auto;
@@ -6265,6 +6465,23 @@ button.stats-bar:hover {
 .ico-img {
   border-radius: 3px;
   object-fit: contain;
+}
+
+/* 深色界面里偏暗的网站图标：垫浅色底，与实际菜单相同 */
+.dark-icon {
+  border-radius: 22%;
+}
+
+:root[data-theme="dark"] .dark-icon {
+  padding: 2px;
+  background: #f2f4f7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .dark-icon {
+    padding: 2px;
+    background: #f2f4f7;
+  }
 }
 
 .checker {

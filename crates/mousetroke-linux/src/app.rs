@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use mousetroke_core::i18n::{keys, t};
 use mousetroke_core::keymap::evdev_to_vk;
 use mousetroke_core::matcher;
+use mousetroke_core::menu::{Menu, Node, Outcome};
 use mousetroke_core::panel::{Panel, MARGIN};
 use mousetroke_core::schema::{Action, Config, MouseButton};
 use mousetroke_core::vars::Vars;
@@ -19,9 +20,8 @@ use mousetroke_engine::{push_toast, Canvas, Engine, Host, InputEvent, Reload, Ta
 use crate::actions::{Job, Request, Runner};
 use crate::guard::{Button, Client, FromGuard, Inject, Notice};
 use crate::kwin::{self, Bridge, Event, Handedness, Screen, Window};
-use crate::menu::{Menu, Node, Outcome};
 use crate::overlay::{Handle, Input, Overlay};
-use crate::popup::{self, View};
+use crate::popup::{self, Look, View};
 use crate::session::{Guarded, Port, Session};
 use crate::text::{self, Mask};
 use crate::tray::{self, State};
@@ -52,6 +52,11 @@ enum Message {
     Done,
     /// 浮层绘制线程的结果，编号见 [`Popup::session`] 和 [`Popup::waiting`]。
     Popup(u32, popup::Reply),
+}
+
+fn menu_look(engine: &Engine) -> Look {
+    let s = &engine.config().settings;
+    Look { style: mousetroke_core::menu_style::style(&s.menu_style), metrics: s.menu_size.metrics() }
 }
 
 /// 弹出菜单，以及选中的动作要用的目标和变量。
@@ -688,7 +693,7 @@ impl App {
                 (Some(OpenMenu { menu, .. }), _) => {
                     let cards = menu.cards();
                     let at = (cards[0].x as i32, cards[0].y as i32);
-                    (View::Menu(cards), at)
+                    (View::Menu(cards, menu_look(&self.engine)), at)
                 }
                 (None, Some(panel)) => (View::Panel(Box::new(panel.clone())), (panel.origin.0 + MARGIN as i32, panel.origin.1 + MARGIN as i32)),
                 (None, None) => return,
@@ -825,7 +830,7 @@ impl App {
                 let Some((_, context)) = self.popup.waiting.take_if(|w| w.0 == number) else { return };
                 let Some(work) = self.shared.overlay.borrow().screen_at(context.pos.0, context.pos.1).map(|s| s.work) else { return };
                 self.popup.pointer = (context.pos.0 as f64, context.pos.1 as f64); // 指针可能一直不进菜单
-                self.menu = Some(OpenMenu { menu: Menu::new(node, (context.pos.0 as f64, context.pos.1 as f64), work), context });
+                self.menu = Some(OpenMenu { menu: Menu::new(node, menu_look(&self.engine).metrics, (context.pos.0 as f64, context.pos.1 as f64), work), context });
                 self.popup.changed = true;
             }
             Message::Popup(session, popup::Reply::Drawn(cards)) => {
@@ -883,7 +888,7 @@ impl App {
                     self.close_popup();
                     self.popup.requests = self.popup.requests.wrapping_add(1);
                     self.popup.waiting = Some((self.popup.requests, Context { target, vars, pos }));
-                    let _ = self.popup.painter.send((self.popup.requests, popup::Request::Measure(Node::new(items))));
+                    let _ = self.popup.painter.send((self.popup.requests, popup::Request::Measure(Node::new(items), menu_look(&self.engine).metrics)));
                 }
             }
         }

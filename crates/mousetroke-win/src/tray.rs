@@ -14,6 +14,7 @@ use windows::core::PCWSTR;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{CreateBitmap, CreateDIBSection, DeleteObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::RemoteDesktop::{WTSRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN,
 };
@@ -25,7 +26,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, PostMessageW, PostQuitMessage, RegisterClassW, RegisterWindowMessageW, SetForegroundWindow,
     SetTimer, TrackPopupMenuEx, HICON, ICONINFO, MF_CHECKED, MF_SEPARATOR, MF_STRING, TPM_BOTTOMALIGN,
     TPM_RIGHTBUTTON, WM_APP, WM_COMMAND, WM_CONTEXTMENU, WM_DISPLAYCHANGE, WM_HOTKEY, WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP,
-    WM_TIMER, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
+    WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 
 use crate::engine::with_engine;
@@ -206,6 +207,8 @@ impl Tray {
                 })
             });
             register_pause_hotkey(hwnd, pause_hotkey);
+            // 锁屏、切换用户时关闭弹出菜单
+            let _ = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
             if show_icon && !shell_icon(NIM_ADD, false) {
                 crate::log!("托盘图标创建失败（继续无图标运行）");
             }
@@ -386,6 +389,7 @@ fn poll_config(hwnd: HWND) {
             }
             with_engine(|e| crate::labs::configure(e.config(), cfg_path()));
             if let Some(cfg) = with_engine(|e| e.config().clone()) {
+                crate::popup::configure(&cfg);
                 crate::floater::configure(&cfg, cfg_path());
             }
             if !quiet {
@@ -524,7 +528,12 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
         WM_DISPLAYCHANGE => {
             let _stage = crate::watchdog::enter(crate::watchdog::Stage::DisplayChange, 0);
             with_engine(|e| e.on_display_change());
+            crate::popup::dismiss();
             DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        WM_WTSSESSION_CHANGE => {
+            crate::popup::dismiss();
+            LRESULT(0)
         }
         _ if STATE.with(|s| s.borrow().as_ref().is_some_and(|st| st.taskbar_created == msg)) => {
             // Explorer 重启：重新添加图标

@@ -377,7 +377,7 @@ fn convert_command(c: &LegacyCommand) -> Action {
             columns: *columns,
             items: commands
                 .iter()
-                .map(|m| MenuItem { label: m.name.clone(), action: convert_command(&m.command) })
+                .map(|m| MenuItem::new(m.name.clone(), convert_command(&m.command)))
                 .collect(),
         },
         LegacyCommand::RunApp { fields } => Action::LaunchApp {

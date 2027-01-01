@@ -75,6 +75,8 @@ Windows brightness adjusts by 10 percentage points by default using DDC/CI with 
 
 Click **+ Add a menu item**, enter **Menu item name**, then choose an action inside each item. Click the arrow in front of an item, or the action below its name, to expand or collapse it; new items open automatically. Use **Move up**, **Move down** and **Delete the menu item** to organize it. The menu appears at the gesture position. The editor does not expose a column-count field and does not offer another menu type within an item. Mac and Linux support a single column; multi-column settings are flagged as unsupported.
 
+Click an item’s icon to change or hide it. Add dividers to group items. Items without an action appear dimmed. On Windows and Linux, choose a menu style and size in Preferences. Mac uses the system menu. When you open Settings, the app fetches missing or outdated website icons using only the domain from each URL. The site can see your IP address and the request time.
+
 ## Lua script
 
 Paste a complete script defining `ms_action`. The editor links to [Lua basics](lua-basics.md), the [API reference](lua-api.md) and [examples](lua-examples.md). The text area accepts Tab as two spaces.

@@ -1,6 +1,6 @@
 //! 发一次 HTTP 请求（WinHTTP）：WebDAV 同步和大模型接口共用。只在后台线程调用。
 //!
-//! 与更新下载的 `update/http.rs` 一致：自身句柄 RAII、自动代理、不跟随重定向（免得把认证头带到别的主机）、
+//! 与更新下载的 `update/http.rs` 一致：自身句柄 RAII、自动代理、默认不跟随重定向（免得把认证头带到别的主机）、
 //! 禁用自动登录。请求头和正文不进日志。明文 http 只用于本机。
 
 use mousetroke_core::update::parse_url;
@@ -68,6 +68,8 @@ pub(crate) struct Request<'a> {
     pub(crate) cap: usize,
     /// 等响应、读正文各自的上限。
     pub(crate) timeout: Duration,
+    /// 最多跟随几次跳转（只跟到 https）；带认证头的请求必须为 0。
+    pub(crate) redirects: u32,
 }
 
 fn wide(s: &str) -> Vec<u16> {
@@ -98,11 +100,16 @@ unsafe fn send_inner(r: &Request, cancel: &Cancel) -> Result<Response, Error> {
     let flags = if parsed.secure { WINHTTP_FLAG_SECURE } else { WINHTTP_OPEN_REQUEST_FLAGS(0) };
     let request = Handle::new(WinHttpOpenRequest(connection.0, PCWSTR(verb.as_ptr()), PCWSTR(path.as_ptr()), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), flags))?;
     let h = request.0;
-    WinHttpSetOption(Some(h), WINHTTP_OPTION_REDIRECT_POLICY, Some(&WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes()))?;
+    let policy = if r.redirects > 0 { WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP } else { WINHTTP_OPTION_REDIRECT_POLICY_NEVER };
+    WinHttpSetOption(Some(h), WINHTTP_OPTION_REDIRECT_POLICY, Some(&policy.to_ne_bytes()))?;
+    if r.redirects > 0 {
+        WinHttpSetOption(Some(h), WINHTTP_OPTION_MAX_HTTP_AUTOMATIC_REDIRECTS, Some(&r.redirects.to_ne_bytes()))?;
+    }
     // 禁止用 Windows 登录凭据自动认证：只认用户填的凭据。
     WinHttpSetOption(Some(h), WINHTTP_OPTION_AUTOLOGON_POLICY, Some(&WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH.to_ne_bytes()))?;
     cancel.check()?;
-    WinHttpSendRequest(h, Some(&headers), None, 0, r.body.len() as u32, 0)?;
+    // 空切片的指针是悬空的，WinHTTP 仍会去读
+    WinHttpSendRequest(h, Some(headers.as_slice()).filter(|h| !h.is_empty()), None, 0, r.body.len() as u32, 0)?;
     // 正文可能远超单次发送的上限，分块写。
     for chunk in r.body.chunks(64 * 1024) {
         cancel.check()?;

@@ -43,6 +43,11 @@ fn app_info(identity: &str, size: u32) -> AppInfo {
     })
 }
 
+/// 程序图标（弹出菜单也用）。
+pub(crate) fn app_icon(identity: &str, size: u32) -> Option<Icon> {
+    app_info(identity, size).icon
+}
+
 /// NSImage → size×size 的预乘 ARGB 像素（小端内存为 BGRA，与面板图像同格式）。
 fn icon(image: &NSImage, size: u32) -> Option<Icon> {
     let mut rect = CGRect::new(CGPoint::new(0., 0.), CGSize::new(size as f64, size as f64));
@@ -86,7 +91,7 @@ pub(crate) fn tick(mtm: MainThreadMarker) {
 }
 
 /// 系统是否为深色外观。
-fn dark(mtm: MainThreadMarker) -> bool {
+pub(crate) fn dark(mtm: MainThreadMarker) -> bool {
     let app = NSApplication::sharedApplication(mtm);
     // 安全：effectiveAppearance 与 name 都是无参只读属性，返回非空对象。
     let name: Retained<NSString> = unsafe {

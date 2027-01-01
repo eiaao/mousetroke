@@ -13,7 +13,7 @@ pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap:
         Method::Propfind => ("PROPFIND", "Depth: 0\r\n", &[][..]),
     };
     let headers = format!("Authorization: {authorization}\r\n{extra}");
-    http::send(&http::Request { verb, url, headers: &headers, body, cap, timeout: Duration::from_secs(60) }, &http::Cancel::default()).map_err(|e| match e {
+    http::send(&http::Request { verb, url, headers: &headers, body, cap, timeout: Duration::from_secs(60), redirects: 0 }, &http::Cancel::default()).map_err(|e| match e {
         http::Error::Invalid => Error::Invalid,
         http::Error::TooLarge => Error::TooLarge,
         _ => Error::Network,

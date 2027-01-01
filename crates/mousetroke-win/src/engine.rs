@@ -178,8 +178,7 @@ impl Host for SystemHost {
     fn panel_area(&self, x: i32, y: i32) -> mousetroke_core::panel::Area {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Screens, 0);
         // 物理像素坐标：逻辑像素乘显示器缩放即屏幕坐标，也是绘制像素
-        let screens = crate::labs::window::screens();
-        let screen = screens.iter().find(|s| s.contains([x, y])).or_else(|| screens.iter().find(|s| s.primary)).unwrap_or(&screens[0]);
+        let screen = crate::labs::window::screen_at(x, y).unwrap_or_else(|| crate::labs::window::screens().remove(0));
         let [l, t, r, b] = screen.area;
         mousetroke_core::panel::Area { work: (l, t, r - l, b - t), unit: screen.scale, scale: screen.scale }
     }
@@ -364,10 +363,10 @@ fn execute(action: Action, target: Option<targeting::Target>, vars: Vars, pos: (
             );
         }
         Action::Menu { items, .. } => {
-            // 模态菜单须在专用线程（不能阻塞钩子，也不占引擎线程）
+            // 菜单关闭前不返回，须在专用线程（不能阻塞钩子，也不占引擎线程）
             std::thread::spawn(move || {
-                if let Some(item) = input::show_context_menu(&items, pos.0, pos.1) {
-                    execute(item.action, target, vars, pos);
+                if let Some(action) = crate::popup::show(items, pos) {
+                    execute(action, target, vars, pos);
                 }
             });
         }

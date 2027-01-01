@@ -111,6 +111,10 @@ export interface ActionCatalog {
 export interface MenuItem {
   label: string;
   action: Action;
+  /** 图标：内置图标名、"app:<程序身份>"、PNG 图片数据，或 "none" 不显示；不写为自动（见 menuIcon.ts）。 */
+  icon?: string;
+  /** 上方有分隔线。 */
+  divider?: boolean;
 }
 
 export interface Binding {
@@ -234,6 +238,10 @@ export interface Settings {
   update_notify?: boolean;
   /** 彩蛋：乱画到手势超长时扔一颗炸弹。缺省 = true */
   scribble_bomb?: boolean;
+  /** 弹出菜单的样式标识，缺省 = 第一种；不认识的也按第一种显示 */
+  menu_style?: string;
+  /** 缺省 = standard */
+  menu_size?: "compact" | "standard" | "large";
   /** auto | zh-CN | en-US */
   language?: string;
   /** 缺省 = system */
@@ -370,6 +378,11 @@ export interface RunningApp {
   exe: string;
   title: string;
 }
+
+/** 弹出菜单样式的颜色（0xRRGGBB 整数）。 */
+export interface MenuColors { background: number; border: number; text: number; dim: number; disabled: number; divider: number; icon: number; hover: number; hover_text: number; hover_dim: number }
+/** 弹出菜单的样式（后端 menu_styles）。 */
+export interface MenuStyle { id: string; name_key: string; light: MenuColors; dark: MenuColors }
 
 /** 新建分组的推荐模板（后端 group_templates）。 */
 export interface GroupTemplate {

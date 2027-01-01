@@ -1,5 +1,5 @@
 import { currentPlatform, example, has, isMac, unsupportedAction, supportedAction } from "../platform";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { Action, ActionPreset, AdvancedAction, MenuItem, PresetAction } from "../types";
 import { isAdvancedAction, isPresetAction } from "../types";
 import { actionKeys, presetCanExpand, presetDefinition, presetName, presetKeys, presetDescription, presetParamDisplay, presetParamValues, visibleParams } from "../actions";
@@ -9,6 +9,8 @@ import { api, errText } from "../api";
 import { Caps, KeysInput } from "./KeysInput";
 import { ActionPicker } from "./ActionPicker";
 import { LaunchAppPicker } from "./Dialogs";
+import { MenuIconButton } from "./MenuIcons";
+import { dividerSlot, moveItem, removeItem, withDividers } from "../menuIcon";
 
 const VARS: { v: string; key: "ui.var.selected_text" | "ui.var.clipboard" | "ui.var.app_name" | "ui.var.pid" | "ui.var.win_title" }[] = [
   { v: "%MS_SELECTED_TEXT%", key: "ui.var.selected_text" },
@@ -410,26 +412,33 @@ function MenuFields({ action, onChange, depth }: { action: Extract<Action, { typ
   const [opened, setOpened] = useState<number[]>(() => (action.items.length <= 2 ? action.items.map(idOf) : []));
   const toggle = (id: number) => setOpened((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   const setItems = (items: MenuItem[], c?: string) => onChange({ ...action, items }, c);
+  /** 换成新对象的项沿用原来的编号；`from` 是它们改之前的样子，顺序与 `items` 相同。 */
+  const keepIds = (items: MenuItem[], from: MenuItem[]) => {
+    items.forEach((it, i) => it !== from[i] && ids.current.set(it, idOf(from[i])));
+    return items;
+  };
   const update = (i: number, patch: Partial<MenuItem>, c?: string) => {
     const next = { ...action.items[i], ...patch };
-    ids.current.set(next, idOf(action.items[i]));
-    setItems(action.items.map((x, j) => (j === i ? next : x)), c);
+    setItems(keepIds(action.items.map((x, j) => (j === i ? next : x)), action.items), c);
   };
+  const setDividers = (dividers: boolean[]) => setItems(keepIds(withDividers(action.items, dividers), action.items));
+  const dividers = action.items.map((it, i) => i > 0 && !!it.divider);
+  const moveDivider = (i: number, d: number) => setDividers(dividers.map((on, j) => (j === i ? false : j === i + d ? true : on)));
+  const slot = dividerSlot(action.items);
   const add = () => {
     const item: MenuItem = { label: t("ui.action.menu_item", { n: action.items.length + 1 }), action: defaultAction("key_sequence") };
     setOpened([...opened, idOf(item)]);
     setItems([...action.items, item]);
   };
   const move = (i: number, d: number) => {
-    const items = [...action.items];
-    const [x] = items.splice(i, 1);
-    items.splice(i + d, 0, x);
-    setItems(items);
+    const from = [...action.items];
+    [from[i], from[i + d]] = [from[i + d], from[i]];
+    setItems(keepIds(moveItem(action.items, i, d), from));
   };
   /** 被删的项连同按钮一起消失：焦点先移到下一项的删除按钮，键盘可以接着操作。 */
   const remove = (i: number, el: HTMLElement) => {
-    el.closest(".menu-item")?.nextElementSibling?.querySelector<HTMLElement>(".danger")?.focus();
-    setItems(action.items.filter((_, j) => j !== i));
+    [...(el.closest(".menu-fields")?.querySelectorAll(":scope > .menu-item") ?? [])][i + 1]?.querySelector<HTMLElement>(".danger")?.focus();
+    setItems(keepIds(removeItem(action.items, i), action.items.filter((_, j) => j !== i)));
   };
   return (
     <div className="fields menu-fields">
@@ -438,12 +447,30 @@ function MenuFields({ action, onChange, depth }: { action: Extract<Action, { typ
         const id = idOf(it);
         const open = opened.includes(id);
         return (
-          <div key={id} className="menu-item">
+          <Fragment key={id}>
+          {dividers[i] && (
+            <div className="menu-divider" role="group" aria-label={t("ui.action.divider")}>
+              <span>{t("ui.action.divider")}</span>
+              <span className="menu-item-tools">
+                <button type="button" className="icon-btn" aria-label={t("ui.action.move_up")} disabled={i === 1 || dividers[i - 1]} onClick={() => moveDivider(i, -1)}>
+                  ↑
+                </button>
+                <button type="button" className="icon-btn" aria-label={t("ui.action.move_down")} disabled={i === action.items.length - 1 || dividers[i + 1]} onClick={() => moveDivider(i, 1)}>
+                  ↓
+                </button>
+                <button type="button" className="icon-btn danger" aria-label={t("ui.action.delete_divider")} onClick={() => setDividers(dividers.map((on, j) => on && j !== i))}>
+                  ×
+                </button>
+              </span>
+            </div>
+          )}
+          <div className="menu-item">
             <div className="menu-item-head">
               {/* 箭头只给鼠标用；键盘和读屏用下面的动作行，免得同一件事停两次 */}
               <button type="button" className="icon-btn menu-item-arrow" tabIndex={-1} aria-hidden="true" onClick={() => toggle(id)}>
                 <svg className={open ? "open" : ""} width="14" height="14" viewBox="0 0 16 16"><path className="ico-line" d="m6 3 5 5-5 5" /></svg>
               </button>
+              <MenuIconButton item={it} onChange={(icon) => update(i, { icon })} />
               <input
                 value={it.label}
                 placeholder={t("ui.action.menu_item_ph")}
@@ -469,11 +496,17 @@ function MenuFields({ action, onChange, depth }: { action: Extract<Action, { typ
               <ActionEditor action={it.action} depth={depth + 1} onChange={(a, c) => update(i, { action: a }, c && `menu-${i}-${c}`)} />
             </div>
           </div>
+          </Fragment>
         );
       })}
-      <button type="button" className="btn small" onClick={add}>
-        {t("ui.action.add_menu_item")}
-      </button>
+      <div className="btn-row">
+        <button type="button" className="btn small" onClick={add}>
+          {t("ui.action.add_menu_item")}
+        </button>
+        <button type="button" className="btn small" disabled={slot < 0} onClick={() => setDividers(dividers.map((on, j) => on || j === slot))}>
+          {t("ui.action.add_divider")}
+        </button>
+      </div>
     </div>
   );
 }

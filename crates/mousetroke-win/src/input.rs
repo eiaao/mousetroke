@@ -16,7 +16,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     DestroyMenu, GetForegroundWindow, GetWindowTextW, IsIconic, PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
-    HWND_NOTOPMOST, HWND_TOPMOST, MF_POPUP, MF_STRING, SW_SHOWNORMAL, SW_HIDE, SW_MAXIMIZE,
+    HWND_NOTOPMOST, HWND_TOPMOST, MF_GRAYED, MF_POPUP, MF_SEPARATOR, MF_STRING, SW_SHOWNORMAL, SW_HIDE, SW_MAXIMIZE,
     SW_MINIMIZE, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_CLOSE, WS_EX_TOOLWINDOW,
     WS_OVERLAPPED,
 };
@@ -943,8 +943,13 @@ unsafe extern "system" fn menu_wndproc(
 }
 
 unsafe fn build_menu(menu: HMENU_W, items: &[MenuItem], collected: &mut Vec<MenuItem>) {
-    for item in items {
-        if let mousetroke_core::schema::Action::Menu { items: sub, .. } = &item.action {
+    for (i, item) in items.iter().enumerate() {
+        if item.divider && i > 0 {
+            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
+        }
+        if !mousetroke_core::menu_icon::usable(&item.action) {
+            let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, windows::core::PCWSTR(wide(&item.label).as_ptr()));
+        } else if let mousetroke_core::schema::Action::Menu { items: sub, .. } = &item.action {
             let sub_menu = windows::Win32::UI::WindowsAndMessaging::CreatePopupMenu().unwrap_or_default();
             build_menu(sub_menu, sub, collected);
             let mut label = wide(&item.label);
