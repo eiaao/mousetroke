@@ -8,7 +8,7 @@ use std::sync::{
 };
 use std::time::Duration;
 
-use gdk_pixbuf::{InterpType, Pixbuf};
+use gdk_pixbuf::{prelude::PixbufLoaderExt, InterpType, Pixbuf, PixbufLoader};
 use mousetroke_core::i18n::{keys, lang, t, tf, Lang};
 use mousetroke_core::ocr::{self, OcrEngine};
 use mousetroke_core::presets::native::{NativeAction, ReadPanel, SnipSelection};
@@ -97,6 +97,15 @@ fn crop(frame: &Pixbuf, desktop: Rect, area: Rect) -> Pixbuf {
     frame.new_subpixbuf(x(area.x), y(area.y), x(area.right()) - x(area.x), y(area.bottom()) - y(area.y))
 }
 
+/// 把标注合成的 PNG（`board.png()`）解码回图像。失败直接报错，不退回原图：盖住的内容不能再被识别。
+fn decode(png: &[u8]) -> Result<Pixbuf, String> {
+    let failed = || tf(keys::SNIP_FAILED, &[("error", "PNG")]);
+    let loader = PixbufLoader::new();
+    loader.write(png).map_err(|_| failed())?;
+    loader.close().map_err(|_| failed())?;
+    loader.pixbuf().ok_or_else(failed)
+}
+
 fn gesture(vars: &Vars) -> Option<Rect> {
     let num = |k: &str| vars.get(k)?.parse().ok();
     Some(Rect::from_points((num("MS_GESTURE_LEFT")?, num("MS_GESTURE_TOP")?), (num("MS_GESTURE_RIGHT")?, num("MS_GESTURE_BOTTOM")?)))
@@ -141,16 +150,16 @@ impl Session {
         let s = &self.screen;
         let bounds = Rect::new(s.x as i32, s.y as i32, s.width as i32, s.height as i32);
         let stroke = gesture(&vars).and_then(|r| r.intersect(&bounds)).filter(|r| r.w >= 10 && r.h >= 10);
-        let area = match stroke.filter(|_| selection == SnipSelection::GestureCopy) {
+        let (area, marked) = match stroke.filter(|_| selection == SnipSelection::GestureCopy) {
             Some(r) if matches!(action, NativeAction::Snip { .. }) => {
                 let png = crop(&frame, desktop, r).save_to_bufferv("png", &[]).map_err(|_| failed())?;
                 return panel::copy_png(png);
             }
-            Some(r) => r,
+            Some(r) => (r, None),
             None => {
                 let initial = stroke.filter(|_| selection == SnipSelection::Gesture);
-                let Some(r) = self.select(crop(&frame, desktop, bounds), bounds, initial, &action)? else { return Ok(()) };
-                // 标注工具条的识字按钮用原图、本机识别并复制。
+                let Some((r, marked)) = self.select(crop(&frame, desktop, bounds), bounds, initial, &action)? else { return Ok(()) };
+                // 标注工具条的识字按钮：本机识别标注后的画面并复制。
                 if matches!(action, NativeAction::Snip { .. }) {
                     if let Some(text) = missing() {
                         return self
@@ -158,13 +167,17 @@ impl Session {
                     }
                     action = NativeAction::Ocr { selection, engine: OcrEngine::System, panel: None };
                 }
-                r
+                (r, marked)
             }
         };
         if !self.active() {
             return Ok(());
         }
-        let image = crop(&frame, desktop, area);
+        // 有标注时识别标注后的画面；合成或解码失败直接报错，不退回原图。
+        let image = match marked {
+            Some(png) => decode(&png)?,
+            None => crop(&frame, desktop, area),
+        };
         let (w, h) = (image.width(), image.height());
         let scale = if model {
             (64. / w.min(h) as f64).max(1.).min(2560. / w.max(h) as f64)

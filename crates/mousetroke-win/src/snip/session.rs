@@ -216,7 +216,7 @@ impl Session {
         !bar.is_some_and(|b| b.rect.contains(self.cursor)) && (busy || self.magnifier)
     }
 
-    /// 最终图像：有标注用标注后的画布，否则直接裁选区。
+    /// 交给复制、保存、识别文字和大模型的画面：有标注时是标注后的，盖住的内容不会被识别，也不会传出去。
     pub(super) fn image(&self) -> Option<sk::Pixmap> {
         self.canvas.as_ref().map(|c| c.committed.clone()).or_else(|| self.original())
     }
@@ -225,14 +225,6 @@ impl Session {
     pub(super) fn original(&self) -> Option<sk::Pixmap> {
         let sel = self.sel?;
         draw::crop(&self.shot, self.vr.w, Rect::new(sel.x - self.vr.x, sel.y - self.vr.y, sel.w, sel.h))
-    }
-
-    /// 交给动作处理的画面。发给大模型的是标注后的：打了码的内容不能传出去；本机识别用原图，标注不碍事。
-    pub(super) fn to_read(&self) -> Option<sk::Pixmap> {
-        match &self.job {
-            Some(Job::Ask { .. } | Job::Read { engine: OcrEngine::Llm, .. }) => self.image(),
-            _ => self.original(),
-        }
     }
 
     /// 快速保存的文件夹：动作里设置的，或“图片\Mousetroke”。

@@ -31,7 +31,8 @@ fn windows() -> Vec<Rect> {
 }
 
 impl Session {
-    pub(in crate::ocr) fn select(&self, image: Pixbuf, bounds: Rect, initial: Option<Rect>, action: &NativeAction) -> Result<Option<Rect>, String> {
+    /// 框选或标注。返回选区，识字按钮在有标注时同时带回合成的标注图（PNG 字节），盖住的文字不被识别。
+    pub(in crate::ocr) fn select(&self, image: Pixbuf, bounds: Rect, initial: Option<Rect>, action: &NativeAction) -> Result<Option<(Rect, Option<Vec<u8>>)>, String> {
         let mut display = Display::connect(Default::default(), Default::default()).map_err(err)?;
         let mut pixels = Vec::with_capacity((image.width() * image.height() * 4) as usize);
         for row in image.read_pixel_bytes().chunks(image.rowstride() as usize) {
@@ -105,7 +106,10 @@ impl Session {
                     *LAST.lock().unwrap() = Some(area);
                 }
                 match button {
-                    Button::Ocr => return Ok(Some(area)),
+                    Button::Ocr => {
+                        let marked = if board.edit.marks.items.is_empty() { None } else { Some(board.png()?) };
+                        return Ok(Some((area, marked)));
+                    }
                     Button::Copy => {
                         copy_png(board.png()?)?;
                         return Ok(None);

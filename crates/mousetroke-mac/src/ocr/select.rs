@@ -876,4 +876,61 @@ mod tests {
         assert_ne!(image.px[30 * 120 + 60], 0xff000000);
         assert_eq!(image.px[30 * 120 + 100], 0xff000000);
     }
+
+    /// 两行清晰文字的图：`top` 在上、`bottom` 在下，黑字白底。
+    fn lines(top: &str, bottom: &str) -> (Rect, Frozen) {
+        use super::super::coords::Display;
+        use objc2_app_kit::{NSBitmapImageRep, NSColor, NSDeviceRGBColorSpace, NSFont, NSGraphicsContext, NSRectFill, NSStringDrawing};
+        use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+        use objc2_foundation::{NSDictionary, NSString};
+        let area = Rect::new(0, 0, 480, 140);
+        let picture = unsafe {
+            let rep = NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
+                NSBitmapImageRep::alloc(), std::ptr::null_mut(), 480, 140, 8, 4, true, false, NSDeviceRGBColorSpace, 0, 0,
+            )
+            .unwrap();
+            let context = NSGraphicsContext::graphicsContextWithBitmapImageRep(&rep).unwrap();
+            NSGraphicsContext::setCurrentContext(Some(&context));
+            NSColor::whiteColor().setFill();
+            NSRectFill(CGRect::new(CGPoint::new(0., 0.), CGSize::new(480., 140.)));
+            let attributes = NSDictionary::from_slices(&[objc2_app_kit::NSFontAttributeName], &[NSFont::systemFontOfSize(28.).as_ref()]);
+            NSString::from_str(top).drawAtPoint_withAttributes(CGPoint::new(12., 102.), Some(&attributes));
+            NSString::from_str(bottom).drawAtPoint_withAttributes(CGPoint::new(12., 24.), Some(&attributes));
+            NSGraphicsContext::setCurrentContext(None);
+            Picture(rep.CGImage().map(Into::into).unwrap())
+        };
+        (area, Frozen(vec![(Display { frame: area, scale: 1.0 }, picture)]))
+    }
+
+    fn read(image: &Image) -> String {
+        let picture = crate::labs::image(&image.px, image.w, image.h).unwrap();
+        super::super::vision::read(&picture).unwrap().to_lowercase()
+    }
+
+    /// 打码盖住的文字不被识别，没盖住的照常识别；钉图识别取的也是标注后的画面。
+    #[test]
+    #[ignore = "第一次运行要等系统编译识别模型"]
+    fn local_ocr_reads_the_marked_up_picture() {
+        use super::super::coords::Display;
+        let (area, frozen) = lines("Fresh bread and water", "Secret code 481516");
+        // 没有标注时和原来一样：两行都认得
+        let plain = frozen.crop(area).unwrap();
+        let text = read(&plain);
+        assert!(text.contains("fresh") && text.contains("secret"), "无标注：{text:?}");
+        // 马赛克盖住下面一行
+        let mut edit = Edit { tool: Some(Tool::Mosaic), size: Size(2), ..Edit::default() };
+        edit.down((8, 99), area, draw::text_rect);
+        edit.update((472, 99), false, area);
+        edit.up();
+        let marked = draw::render(&frozen, area, &edit).unwrap().unwrap();
+        let text = read(&marked);
+        assert!(text.contains("fresh"), "盖住的行不影响另一行：{text:?}");
+        assert!(!text.contains("secret") && !text.contains("481516"), "盖住的字也认出来了：{text:?}");
+        // 钉图钉的是标注后的画面，识别再取它一遍
+        let picture = Picture(crate::labs::image(&marked.px, marked.w, marked.h).unwrap());
+        let view = Rect::new(0, 0, marked.w as i32, marked.h as i32);
+        let pinned = Frozen(vec![(Display { frame: view, scale: 1.0 }, picture)]);
+        let text = read(&pinned.crop(view).unwrap());
+        assert!(text.contains("fresh") && !text.contains("secret"), "钉图：{text:?}");
+    }
 }

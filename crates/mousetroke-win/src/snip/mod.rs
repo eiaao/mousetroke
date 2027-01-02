@@ -105,7 +105,7 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
         if let Some(image) = draw::crop(&shot, vr.w, Rect::new(sel.x - vr.x, sel.y - vr.y, sel.w, sel.h)) {
             crate::log!("自定义截图：按手势范围直接{} {}×{}", if pin { "钉住" } else if job.is_some() { "识别" } else { "复制" }, sel.w, sel.h);
             match job {
-                _ if pin => pin::pin(image.clone(), image, (sel.x, sel.y)),
+                _ if pin => pin::pin(image, (sel.x, sel.y)),
                 Some(job) => output_text(image, job, sel),
                 None => output(&image, None),
             }
@@ -145,14 +145,14 @@ unsafe fn run(folder: Option<String>, selection: SnipSelection, stroke: Option<R
         let _ = ShowWindow(hwnd, SW_HIDE);
         if finish == Finish::Pin {
             // 钉的是标注后的画面，放在选区原来的位置
-            if let Some(((image, original), sel)) = with(|s| s.image().zip(s.original()).zip(s.sel)).flatten() {
-                pin::pin(image, original, (sel.x, sel.y));
+            if let Some((image, sel)) = with(|s| s.image().zip(s.sel)).flatten() {
+                pin::pin(image, (sel.x, sel.y));
                 remember(sel);
             }
             break;
         }
         if finish == Finish::Ocr {
-            if let Some((image, sel)) = with(|s| s.to_read().zip(s.sel)).flatten() {
+            if let Some((image, sel)) = with(|s| s.image().zip(s.sel)).flatten() {
                 // 工具条上的“识别文字”：自动选引擎，直接复制
                 output_text(image, with(|s| s.job.take()).flatten().unwrap_or(Job::Read { engine: OcrEngine::Auto, panel: None }), sel);
                 remember(sel);

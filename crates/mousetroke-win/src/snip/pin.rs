@@ -7,9 +7,8 @@
 use super::*;
 
 struct Pin {
+    /// 钉在屏幕上的画面：有标注时是标注后的，识别、复制和保存都取它。
     image: sk::Pixmap,
-    /// 不含标注的原图，识别文字用。
-    original: sk::Pixmap,
     dib: Dib,
     view: PinView,
     alpha: u8,
@@ -34,10 +33,10 @@ thread_local! {
     static PIN: RefCell<Option<Pin>> = const { RefCell::new(None) };
 }
 
-/// 把 `image`（BGRA，含标注）钉在屏幕上，左上角在 `at`（物理像素）；`original` 是不含标注的原图。
-pub(super) fn pin(image: sk::Pixmap, original: sk::Pixmap, at: (i32, i32)) {
+/// 把 `image`（BGRA，有标注时含标注）钉在屏幕上，左上角在 `at`（物理像素）。
+pub(super) fn pin(image: sk::Pixmap, at: (i32, i32)) {
     let spawned = std::thread::Builder::new().name("snip-pin".into()).spawn(move || {
-        if let Err(e) = unsafe { run(image, original, at) } {
+        if let Err(e) = unsafe { run(image, at) } {
             crate::log!("钉图失败：{e}");
         }
     });
@@ -46,8 +45,8 @@ pub(super) fn pin(image: sk::Pixmap, original: sk::Pixmap, at: (i32, i32)) {
     }
 }
 
-unsafe fn run(image: sk::Pixmap, original: sk::Pixmap, at: (i32, i32)) -> Result<(), String> {
-    let hwnd = create(image, original, at)?;
+unsafe fn run(image: sk::Pixmap, at: (i32, i32)) -> Result<(), String> {
+    let hwnd = create(image, at)?;
     let _ = ShowWindow(hwnd, SW_SHOW);
     // 按手势范围直接钉时本程序不在前台，直接切换会被系统拦下，Esc、Ctrl+C 就用不了
     activate(hwnd);
@@ -60,7 +59,7 @@ unsafe fn run(image: sk::Pixmap, original: sk::Pixmap, at: (i32, i32)) -> Result
     Ok(())
 }
 
-unsafe fn create(image: sk::Pixmap, original: sk::Pixmap, (x, y): (i32, i32)) -> Result<HWND, String> {
+unsafe fn create(image: sk::Pixmap, (x, y): (i32, i32)) -> Result<HWND, String> {
     let (w, h) = (image.width(), image.height());
     let mut dib = Dib::new(w, h).ok_or("Create pin buffer")?;
     for (d, s) in dib.px().iter_mut().zip(image.data().chunks_exact(4)) {
@@ -74,7 +73,7 @@ unsafe fn create(image: sk::Pixmap, original: sk::Pixmap, (x, y): (i32, i32)) ->
     let hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_LAYERED, class, w!("Mousetroke"), WS_POPUP, win.x, win.y, win.w, win.h, None, None, Some(instance), None)
         .map_err(|e| format!("Create pin window: {e}"))?;
     let view = PinView::new(win.w, win.h);
-    PIN.with(|p| *p.borrow_mut() = Some(Pin { image, original, dib, view, alpha: 255, adjusting: false, drag: None }));
+    PIN.with(|p| *p.borrow_mut() = Some(Pin { image, dib, view, alpha: 255, adjusting: false, drag: None }));
     apply(hwnd, (view, win));
     Ok(hwnd)
 }
@@ -84,12 +83,12 @@ fn with<R>(f: impl FnOnce(&mut Pin) -> R) -> Option<R> {
     PIN.with(|p| p.borrow_mut().as_mut().map(f))
 }
 
-/// 露出的部分，原始清晰度；`original` 取不含标注的。
-fn visible(original: bool) -> Option<sk::Pixmap> {
+/// 露出的部分，原始清晰度。识别、复制和保存都取它（有标注时含标注）。
+fn visible() -> Option<sk::Pixmap> {
     with(|p| {
         let v = p.view.view;
         let area = sk::IntRect::from_xywh(v.x, v.y, v.w as u32, v.h as u32)?;
-        if original { &p.original } else { &p.image }.as_ref().clone_rect(area)
+        p.image.as_ref().clone_rect(area)
     })
     .flatten()
 }
@@ -244,14 +243,14 @@ unsafe fn menu(hwnd: HWND, (x, y): (i32, i32)) {
     match chosen {
         COPY => copy(),
         SAVE => {
-            let (Some(image), Some(dir)) = (visible(false), pictures_dir().map(|p| format!("{p}\\Mousetroke"))) else { return };
+            let (Some(image), Some(dir)) = (visible(), pictures_dir().map(|p| format!("{p}\\Mousetroke"))) else { return };
             if let Some(path) = save_dialog(hwnd, &dir, &model::file_name(crate::preset_datetime::local_now())) {
                 output(&image, Some(&path));
             }
         }
         OCR => {
-            if let Some(original) = visible(true) {
-                output_text(original, Job::Read { engine: OcrEngine::Auto, panel: None }, Rect::default());
+            if let Some(image) = visible() {
+                output_text(image, Job::Read { engine: OcrEngine::Auto, panel: None }, Rect::default());
             }
         }
         ACTUAL => apply(hwnd, view.zoom_at(&window_rect(hwnd), 1.0, (x, y))),
@@ -269,7 +268,7 @@ unsafe fn menu(hwnd: HWND, (x, y): (i32, i32)) {
 }
 
 fn copy() {
-    if let Some(image) = visible(false) {
+    if let Some(image) = visible() {
         output(&image, None);
     }
 }
