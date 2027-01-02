@@ -522,7 +522,8 @@ function MenuFields({
     setItems(keepIds(next, raw));
   };
 
-  // Pointer Events 拖拽排序（与 BindingList 一致，避免 WebView2 文件拖入拦截）
+  // Pointer Events 拖拽排序（避免 WebView2 文件拖入拦截）。按下就捕获指针：
+  // 快速斜拖会先一步离开手柄，等挪动 4px 激活时再捕获就跟丢、拖不动了。
   const listRef = useRef<HTMLDivElement>(null);
   const canDrag = action.items.length > 1;
   const drag = useRef<{ from: number; y: number; active: boolean } | null>(null);
@@ -548,6 +549,7 @@ function MenuFields({
             if (e.button !== 0) return;
             e.stopPropagation();
             drag.current = { from: i, y: e.clientY, active: false };
+            try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
           },
           onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
             const d = drag.current;
@@ -560,7 +562,6 @@ function MenuFields({
             if (!d.active) {
               if (Math.abs(e.clientY - d.y) < 4) return;
               d.active = true;
-              try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch {}
             }
             const to = dropTarget(e.clientY);
             const cur = draggingRef.current;
