@@ -162,8 +162,8 @@ pub(crate) fn draw(text: &str) -> Result<CFRetained<CGImage>, String> {
     }
 }
 
-/// 识别一张图。
-fn read(image: &CGImage) -> Result<String, String> {
+/// 识别一张图。框选的标注测试也直接用它验证盖住的文字不被识别。
+pub(super) fn read(image: &CGImage) -> Result<String, String> {
     let request = VNRecognizeTextRequest::new();
     request.setRecognitionLevel(VNRequestTextRecognitionLevel::Accurate);
     // 日、韩、俄、德、法和繁体也能认出来：由系统自己判断语言

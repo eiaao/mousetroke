@@ -259,9 +259,9 @@ fn run(selection: SnipSelection, mut operation: Operation, stroke: Option<Rect>,
     let mut access = ScreenRecording::check_fresh()?;
     let circled = stroke.filter(|_| selection == SnipSelection::GestureCopy);
 
-    let (area, image, marked, output) = if let Some(area) = circled {
+    let (area, image, output) = if let Some(area) = circled {
         let Some(image) = allowed(&mut access, task, || capture::region(area, task))? else { return access::guide(access, task, guidance) };
-        (area, image, None, None)
+        (area, image, None)
     } else {
         let before = Prompts::before_capture();
         let Some(frozen) = allowed(&mut access, task, || capture::freeze(task))? else { return access::guide(access, task, guidance) };
@@ -280,16 +280,15 @@ fn run(selection: SnipSelection, mut operation: Operation, stroke: Option<Rect>,
         };
         let options = select::Options { label, folder, instant };
         let Some(select::Selection { area, marked, output }) = choose(&frozen, screens, stroke, &before, task, options)? else { return Ok(()) };
-        // 钉图保留原图以供本机识别。复制、保存和明确选用的大模型只取标注后的画面。
+        // 有标注就取标注后的画面：复制、保存、识别和大模型都用它，盖住的内容不被识别，也不传出去。
         let crop = || frozen.crop(area).map_err(|e| format!("{e:?}"));
         match output {
             select::Finish::Pin => {
                 operation = Operation::Pin;
-                (area, crop()?, marked, None)
+                (area, marked.map_or_else(crop, Ok)?, None)
             }
-            select::Finish::Read if matches!(operation, Operation::System(_) | Operation::Snip(_)) => (area, crop()?, None, None),
-            select::Finish::Read => (area, marked.map_or_else(crop, Ok)?, None, None),
-            select::Finish::Export(out) => (area, marked.map_or_else(crop, Ok)?, None, Some(out)),
+            select::Finish::Read => (area, marked.map_or_else(crop, Ok)?, None),
+            select::Finish::Export(out) => (area, marked.map_or_else(crop, Ok)?, Some(out)),
         }
     };
     task.live()?;
@@ -299,7 +298,7 @@ fn run(selection: SnipSelection, mut operation: Operation, stroke: Option<Rect>,
         return output::send(&image, output, task);
     }
     match operation {
-        Operation::Pin => tell(task, move || pin::show(area, image, marked)),
+        Operation::Pin => tell(task, move || pin::show(area, image)),
         Operation::Snip(_) if circled.is_some() => output::send(&image, output::Output::Copy, task),
         Operation::Snip(_) => recognize(image, None, area, task),
         Operation::System(links) => recognize(image, links, area, task),

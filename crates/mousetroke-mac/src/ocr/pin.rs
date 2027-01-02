@@ -1,5 +1,5 @@
 //! 钉图。每个面板独立持有画面和显示范围，新截图不会关掉旧的钉图。
-//! PinView 用屏幕逻辑点，导出时再让 Frozen 从原图取对应的物理像素。
+//! PinView 用屏幕逻辑点，导出时再让 Frozen 从钉住的画面取对应的物理像素。
 use super::capture::{Frozen, Image, Picture};
 use super::coords::Display;
 use super::output::{self, Output};
@@ -45,8 +45,8 @@ pub(crate) fn contains(p: Point) -> bool {
 
 struct Pin {
     window: Retained<KeyPanel>,
-    original: Frozen,
-    marked: Option<Frozen>,
+    /// 钉在屏幕上的画面：有标注时是标注后的，识别、复制和保存都取它。
+    image: Frozen,
     state: Cell<(PinView, Rect)>,
     adjusting: Cell<bool>,
     drag: Cell<Option<Drag>>,
@@ -75,10 +75,9 @@ fn picture(image: Image, area: Rect) -> Result<Frozen, String> {
     Ok(Frozen(vec![(display, Picture(picture))]))
 }
 
-pub(super) fn show(area: Rect, image: Image, marked: Option<Image>) -> Result<(), String> {
+pub(super) fn show(area: Rect, image: Image) -> Result<(), String> {
     let mtm = super::main_thread();
-    let original = picture(image, area)?;
-    let marked = marked.map(|m| picture(m, area)).transpose()?;
+    let image = picture(image, area)?;
     let pin = Rc::new_cyclic(|weak: &Weak<Pin>| {
         // 注册表持有钉图，钉图持有面板，面板回调只弱引用钉图。
         let weak = weak.clone();
@@ -99,8 +98,8 @@ pub(super) fn show(area: Rect, image: Image, marked: Option<Image>) -> Result<()
         root.setMasksToBounds(true);
         root.setCornerRadius(8.);
         let photo = CALayer::layer();
-        let image = &marked.as_ref().unwrap_or(&original).0[0].1;
-        super::select::contents(&photo, Some(&image.0));
+        let picture = &image.0[0].1;
+        super::select::contents(&photo, Some(&picture.0));
         root.addSublayer(&photo);
         let handles = (0..8).map(|_| {
             let layer = CALayer::layer();
@@ -121,7 +120,7 @@ pub(super) fn show(area: Rect, image: Image, marked: Option<Image>) -> Result<()
         percent.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(12., 0.)));
         percent.setTextColor(Some(&NSColor::secondaryLabelColor()));
         Pin {
-            window, original, marked, state: Cell::new((PinView::new(area.w, area.h), area)), adjusting: Cell::new(false),
+            window, image, state: Cell::new((PinView::new(area.w, area.h), area)), adjusting: Cell::new(false),
             drag: Cell::new(None), root, photo, handles, slider, percent,
         }
     });
@@ -308,12 +307,13 @@ impl Pin {
         }
     }
 
-    /// 只取露出的部分，缩放、透明度和边框都不影响输出。本机识别取不带标注的原图。
+    /// 只取露出的部分（有标注时含标注），缩放、透明度和边框都不影响输出。
     fn export(&self, out: Option<Output>) {
         let (view, win) = self.state.get();
-        let (source, task) = match out {
-            Some(_) => (self.marked.as_ref().unwrap_or(&self.original).clone(), Task::default()),
-            None => (self.original.clone(), super::accept().0),
+        let source = self.image.clone();
+        let task = match out {
+            Some(_) => Task::default(),
+            None => super::accept().0,
         };
         std::thread::spawn(move || {
             let image = match source.crop(view.view) {
