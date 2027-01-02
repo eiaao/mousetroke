@@ -186,10 +186,10 @@ impl Session {
             return Ok(());
         }
         let ask = matches!(action, NativeAction::Ask { .. });
-        let result = self.wait(t(if ask { keys::ASK_GENERATING } else { keys::READ_RECOGNIZING }), move || {
+        let result = self.wait(t(if ask { keys::ASK_GENERATING } else { keys::READ_RECOGNIZING }), move |live| {
             let (text, title, links, translate) = match (action, settings) {
                 (NativeAction::Ask { ask, .. }, Some(settings)) => {
-                    let answer = llm::ask(&settings, &bytes, &ask).map_err(|e| e.message())?;
+                    let answer = llm::ask(&settings, &bytes, &ask, live).map_err(|e| e.message())?;
                     let mut title = tf(keys::ASK_TITLE, &[("name", &ask.name)]);
                     if answer.cut {
                         title += &format!(" · {}", t(keys::ASK_CUT));
@@ -197,7 +197,7 @@ impl Session {
                     (answer.raw.unwrap_or(answer.text), title, None, false)
                 }
                 (NativeAction::Ocr { panel, .. }, Some(settings)) => {
-                    (llm::recognize(&settings, &bytes).map_err(|e| e.message())?, t(keys::READ_SOURCE_LLM).into(), panel, !settings.ocr_only)
+                    (llm::recognize(&settings, &bytes, live).map_err(|e| e.message())?, t(keys::READ_SOURCE_LLM).into(), panel, !settings.ocr_only)
                 }
                 (NativeAction::Ocr { panel, .. }, None) => (local(&bytes)?, "Tesseract".into(), panel, false),
                 _ => unreachable!(),
