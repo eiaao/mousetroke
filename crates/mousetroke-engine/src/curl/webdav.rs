@@ -1,10 +1,10 @@
 //! WebDAV 请求（系统 curl）。认证头经 stdin 的 curl 配置传入，密码不出现在命令行参数里。
 //!
 //! 与检查更新一致：禁用 curl 配置文件、不跟随重定向、限制协议与超时。
-//! 明文 http 只允许回环地址，供本机测试服务器使用。
+//! 明文 http 默认只允许回环地址，局域网和用户确认过的公网地址由调用方用 [`Plain`] 放行。
 
 use mousetroke_core::update::parse_url;
-use mousetroke_core::webdav::{Error, Method, Response};
+use mousetroke_core::webdav::{Error, Method, Plain, Response};
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -66,11 +66,10 @@ fn request_config(method: Method, url: &str, authorization: &str, body_file: Opt
     config
 }
 
-pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap: usize) -> Result<Response, Error> {
+pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap: usize, plain: Plain) -> Result<Response, Error> {
     let parsed = parse_url(url).ok_or(Error::Invalid)?;
-    // 明文只用于本机测试；正式同步必须 https。
-    let plain_local = !parsed.secure && (parsed.host == "127.0.0.1" || parsed.host == "localhost");
-    if !parsed.secure && !plain_local {
+    let local = parsed.host == "127.0.0.1" || parsed.host == "localhost";
+    if !parsed.secure && !local && plain == Plain::Loopback {
         return Err(Error::Invalid);
     }
     let body_file = match method {
@@ -78,7 +77,7 @@ pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap:
         Method::Get | Method::Propfind => None,
     };
     let config = request_config(method, url, authorization, body_file.as_ref().map(|f| f.0.as_path()));
-    let proto = if plain_local { "=https,=http" } else { "=https" };
+    let proto = if parsed.secure { "=https" } else { "=https,=http" };
     // 超过上限时 curl 以 63 退出，状态码为空；这是文件太大，不是网络问题。
     let mut command = Command::new("/usr/bin/curl");
     command
@@ -108,6 +107,10 @@ pub fn request(method: Method, url: &str, authorization: &str, body: &[u8], cap:
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
+    // 局域网直连，不走 http_proxy 之类的环境变量
+    if !parsed.secure && plain == Plain::Lan {
+        command.args(["--noproxy", "*"]);
+    }
     let mut child = command.spawn().map_err(|_| Error::Network)?;
     if let Some(mut stdin) = child.stdin.take() {
         // 配置很小，写入后立即关闭，curl 才开始发请求。
@@ -169,7 +172,7 @@ mod tests {
 
     #[test]
     fn plain_http_is_refused_off_loopback() {
-        assert_eq!(request(Method::Get, "http://example.com/x", "Basic Og==", &[], 16), Err(Error::Invalid));
-        assert_eq!(request(Method::Get, "not a url", "Basic Og==", &[], 16), Err(Error::Invalid));
+        assert_eq!(request(Method::Get, "http://example.com/x", "Basic Og==", &[], 16, Plain::Loopback), Err(Error::Invalid));
+        assert_eq!(request(Method::Get, "not a url", "Basic Og==", &[], 16, Plain::Public), Err(Error::Invalid));
     }
 }

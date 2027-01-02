@@ -1130,8 +1130,18 @@ fn path_has_dot_segment(path: &str) -> bool {
 
 /// 显式操作都带上界面里正在编辑的值：测试连接不需要先保存账号或打开同步开关。
 /// 平台层只负责发一次请求，状态码到错误的映射在 core。
-fn sync_request(method: mousetroke_core::webdav::Method, url: &str, authorization: &str, body: &[u8]) -> SyncResult<mousetroke_core::webdav::Response> {
-    platform::webdav::request(method, url, authorization, body, mousetroke_core::webdav::CAP)
+fn sync_request(method: mousetroke_core::webdav::Method, url: &str, authorization: &str, body: &[u8], plain: mousetroke_core::webdav::Plain) -> SyncResult<mousetroke_core::webdav::Response> {
+    platform::webdav::request(method, url, authorization, body, mousetroke_core::webdav::CAP, plain)
+}
+
+/// 每次操作在发出请求前判断一次地址。公网 http 没确认过就返回 `ui.sync.http.ask`，
+/// 界面弹框确认后把 `host` 存进 `http_ok` 再重试。
+fn sync_plain(webdav: &WebDav) -> MsgResult<mousetroke_core::webdav::Plain> {
+    use std::net::ToSocketAddrs;
+    mousetroke_core::webdav::plain(&webdav.url, webdav.http_ok.as_deref(), |host, port| {
+        (host, port).to_socket_addrs().map(|a| a.map(|a| a.ip()).collect()).unwrap_or_default()
+    })
+    .map_err(|host| Msg::new(keys::UI_SYNC_HTTP_ASK, &[("host", host)]))
 }
 
 /// 测试连接：用 PROPFIND（`Depth: 0`）访问服务器根目录与目标文件夹。
@@ -1148,8 +1158,9 @@ async fn webdav_test(webdav: WebDav) -> MsgResult<()> {
         }
         let auth = webdav::authorization(&webdav.username, &webdav.password);
         let root = webdav::root(&webdav.url).map_err(sync_msg)?;
+        let plain = sync_plain(&webdav)?;
         // 目录不能 GET：坚果云对 GET 目录返回 403，PROPFIND 返回 207；PROPFIND 是 WebDAV 查目录的标准方法。
-        match sync_request(webdav::Method::Propfind, &root, &auth, &[]).map_err(sync_msg)?.take() {
+        match sync_request(webdav::Method::Propfind, &root, &auth, &[], plain).map_err(sync_msg)?.take() {
             Ok(_) => {}
             // 测试读的是服务器根目录而非配置路径：404 说明地址或根目录不对，不能说“文件不存在”。
             Err(webdav::Error::NotFound) => return Err(Msg::new(keys::UI_SYNC_TEST_NOT_FOUND, &[])),
@@ -1159,7 +1170,7 @@ async fn webdav_test(webdav: WebDav) -> MsgResult<()> {
         let Some(folder) = webdav::parent(&webdav.path) else { return Ok(()) };
         // 目录地址带结尾 `/`，避免服务器对无斜杠目录回 301（curl 不跟随重定向）。
         let folder_url = format!("{}/", webdav::target(&webdav.url, &folder).map_err(sync_msg)?);
-        match sync_request(webdav::Method::Propfind, &folder_url, &auth, &[]).map_err(sync_msg)?.take() {
+        match sync_request(webdav::Method::Propfind, &folder_url, &auth, &[], plain).map_err(sync_msg)?.take() {
             Ok(_) => Ok(()),
             Err(webdav::Error::NotFound | webdav::Error::Conflict) => Err(Msg::new(keys::UI_SYNC_ERROR_MISSING_FOLDER, &[("folder", folder)])),
             Err(e) => Err(sync_msg(e)),
@@ -1185,7 +1196,8 @@ async fn webdav_upload(mut config: Config, webdav: WebDav) -> MsgResult<()> {
             return Err(sync_msg(webdav::Error::Invalid));
         }
         let target = webdav::target(&webdav.url, &webdav.path).map_err(sync_msg)?;
-        sync_request(webdav::Method::Put, &target, &webdav::authorization(&webdav.username, &webdav.password), body.as_bytes())
+        let plain = sync_plain(&webdav)?;
+        sync_request(webdav::Method::Put, &target, &webdav::authorization(&webdav.username, &webdav.password), body.as_bytes(), plain)
             .map_err(sync_msg)?
             .take()
             .map(|_| ())
@@ -1210,7 +1222,8 @@ async fn webdav_download(webdav: WebDav) -> MsgResult<Config> {
             return Err(Msg::new(keys::UI_SYNC_ERROR_INVALID, &[]));
         }
         let target = webdav::target(&webdav.url, &webdav.path).map_err(sync_msg)?;
-        let body = sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[]).map_err(sync_msg)?.take().map_err(sync_msg)?;
+        let plain = sync_plain(&webdav)?;
+        let body = sync_request(webdav::Method::Get, &target, &webdav::authorization(&webdav.username, &webdav.password), &[], plain).map_err(sync_msg)?.take().map_err(sync_msg)?;
         let text = String::from_utf8(body).map_err(|_| sync_msg(webdav::Error::InvalidContent))?;
         // 服务端可能回 200 但内容不是配置：Config 会给缺失字段补默认值，只靠解析会得到一份空配置
         // 并清空本机设置，所以先核对顶层结构。
@@ -1699,7 +1712,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("export.json");
         let mut config = Config::builtin();
-        config.settings.webdav = WebDav { enabled: true, url: "https://dav.example.com/dav/".into(), username: "alice@example.com".into(), password: "app-pass-1234".into(), path: "a/b.json".into() };
+        config.settings.webdav = WebDav { enabled: true, url: "https://dav.example.com/dav/".into(), username: "alice@example.com".into(), password: "app-pass-1234".into(), path: "a/b.json".into(), http_ok: Some("dav.example.com:80".into()) };
         export_config(path.to_string_lossy().into(), config).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         // 导出文件常被转发或贴进 issue：账号与应用密码不能出现。

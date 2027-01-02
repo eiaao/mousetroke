@@ -1,10 +1,10 @@
 //! 发一次 HTTP 请求（WinHTTP）：WebDAV 同步和大模型接口共用。只在后台线程调用。
 //!
 //! 与更新下载的 `update/http.rs` 一致：自身句柄 RAII、自动代理、默认不跟随重定向（免得把认证头带到别的主机）、
-//! 禁用自动登录。请求头和正文不进日志。明文 http 只用于本机。
+//! 禁用自动登录。请求头和正文不进日志。明文 http 默认只用于本机，WebDAV 可以放宽（见 [`Plain`]）。
 
 use mousetroke_core::update::parse_url;
-use mousetroke_core::webdav::Response;
+use mousetroke_core::webdav::{Plain, Response};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -70,6 +70,8 @@ pub(crate) struct Request<'a> {
     pub(crate) timeout: Duration,
     /// 最多跟随几次跳转（只跟到 https）；带认证头的请求必须为 0。
     pub(crate) redirects: u32,
+    /// 明文 http 放行到哪一步。
+    pub(crate) plain: Plain,
 }
 
 fn wide(s: &str) -> Vec<u16> {
@@ -85,15 +87,15 @@ pub(crate) fn send(r: &Request, cancel: &Cancel) -> Result<Response, Error> {
 unsafe fn send_inner(r: &Request, cancel: &Cancel) -> Result<Response, Error> {
     let parsed = parse_url(r.url).ok_or(Error::Invalid)?;
     let local = parsed.host == "127.0.0.1" || parsed.host.eq_ignore_ascii_case("localhost");
-    if !parsed.secure && !local {
+    if !parsed.secure && !local && r.plain == Plain::Loopback {
         return Err(Error::Invalid);
     }
     let agent = wide(concat!("Mousetroke/", env!("CARGO_PKG_VERSION")));
     let (host, path, verb) = (wide(parsed.host), wide(parsed.path), wide(r.verb));
     // WinHttpSendRequest 的头部长度按 WCHAR 计，末尾的 NUL 不计入。
     let headers: Vec<u16> = r.headers.encode_utf16().collect();
-    // 与系统浏览器一致地走代理；本机地址直连
-    let access = if local { WINHTTP_ACCESS_TYPE_NO_PROXY } else { WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY };
+    // 与系统浏览器一致地走代理；本机和局域网 http 直连
+    let access = if local || (!parsed.secure && r.plain == Plain::Lan) { WINHTTP_ACCESS_TYPE_NO_PROXY } else { WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY };
     let session = Handle::new(WinHttpOpen(PCWSTR(agent.as_ptr()), access, PCWSTR::null(), PCWSTR::null(), 0))?;
     WinHttpSetTimeouts(session.0, 10_000, 10_000, 10_000, r.timeout.as_millis() as i32)?;
     let connection = Handle::new(WinHttpConnect(session.0, PCWSTR(host.as_ptr()), parsed.port, 0))?;

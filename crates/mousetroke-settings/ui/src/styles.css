@@ -3277,6 +3277,18 @@ input.menu-item-name:focus {
   padding: 12px 20px 16px;
 }
 
+.http-confirm p,
+.http-confirm ul {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.http-confirm ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 20px;
+}
+
 /* 可输入匹配的下拉框 */
 .combo {
   display: flex;

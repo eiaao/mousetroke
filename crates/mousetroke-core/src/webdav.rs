@@ -5,6 +5,7 @@
 
 use crate::i18n::keys;
 use crate::update::parse_url;
+use std::net::{IpAddr, Ipv4Addr};
 
 /// 配置文件的读取上限；正常配置远小于此值，超出即视为错误响应。
 pub const CAP: usize = 4 * 1024 * 1024;
@@ -63,6 +64,50 @@ pub fn root(url: &str) -> Result<String, Error> {
         return Err(Error::Invalid);
     }
     Ok(format!("{base}/"))
+}
+
+/// 明文 http 放行到哪一步；对 https 没有影响。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Plain {
+    /// 只放行本机。大模型等其他联网功能一律用这个。
+    Loopback,
+    /// 局域网地址，直连不走代理。
+    Lan,
+    /// 用户确认过的公网地址。
+    Public,
+}
+
+/// 判断这个地址能不能用明文 http。公网或拿不准、又没确认过时返回 `Err(主机名:端口)`，由界面去问用户。
+/// `confirmed` 是上次确认的地址；`resolve` 查域名的全部 IP，查不到返回空。
+pub fn plain(url: &str, confirmed: Option<&str>, resolve: impl FnOnce(&str, u16) -> Vec<IpAddr>) -> Result<Plain, String> {
+    let Some(parsed) = parse_url(url.trim()).filter(|u| !u.secure) else { return Ok(Plain::Loopback) };
+    let host = parsed.host.to_ascii_lowercase();
+    // 不含点但以数字开头的名字（3221226032、0xC0000230）是 IPv4 的整数写法，网络栈会还原成 IP，
+    // 不能当短名放行，也走 resolve 查出真实地址再判断；查不到按拿不准去问。
+    // 其余不带点的名字与 .local、.lan 只在局域网里用。不查 DNS：它们常同时带设备的公网 IPv6，查了反而误判
+    let lan = if !host.contains('.') && !host.starts_with(|c: char| c.is_ascii_digit())
+        || host.ends_with(".local") || host.ends_with(".lan")
+    {
+        true
+    } else if let Ok(ip) = host.parse::<Ipv4Addr>() {
+        is_lan(ip.into())
+    } else {
+        let ips = resolve(&host, parsed.port);
+        !ips.is_empty() && ips.into_iter().all(is_lan)
+    };
+    if lan {
+        return Ok(Plain::Lan);
+    }
+    let address = format!("{host}:{}", parsed.port);
+    if confirmed == Some(address.as_str()) { Ok(Plain::Public) } else { Err(address) }
+}
+
+/// 本机、内网、链路本地地址，以及 Tailscale 用的 100.64/10（它的 IPv6 在 fc00::/7 里）。
+fn is_lan(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local() || (ip.octets()[0] == 100 && ip.octets()[1] & 0xC0 == 64),
+        IpAddr::V6(ip) => ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local(),
+    }
 }
 
 /// 把状态码归到词条。200/201/204 之外的 2xx 也接受（代理偶尔重写状态码）。
@@ -186,6 +231,48 @@ mod tests {
         // 引号会破坏 curl 配置里的 url = "…"，必须拒绝，否则 PUT 可能发到别的路径。
         assert_eq!(root(r#"https://example.com/dav/a"b/"#), Err(Error::Invalid));
         assert_eq!(target(r#"https://example.com/dav/a"b/"#, "x.json"), Err(Error::Invalid));
+    }
+
+    #[test]
+    fn plain_http_is_allowed_on_lan_or_after_confirmation() {
+        let never = |_: &str, _: u16| -> Vec<IpAddr> { panic!("不该查 DNS") };
+        for url in ["https://dav.example.com/", "not a url"] {
+            assert_eq!(plain(url, None, never), Ok(Plain::Loopback), "{url}");
+        }
+        for host in ["localhost", "127.0.0.1", "10.0.0.2", "172.16.0.1", "172.31.9.9", "192.168.1.20", "169.254.3.4", "100.64.0.1", "100.127.1.1", "nas", "NAS.local", "nas.lan"] {
+            assert_eq!(plain(&format!("http://{host}:5005/dav"), None, never), Ok(Plain::Lan), "{host}");
+        }
+        for host in ["8.8.8.8", "172.32.0.1", "100.128.0.1", "198.18.0.5"] {
+            assert_eq!(plain(&format!("http://{host}/dav"), None, never), Err(format!("{host}:80")), "{host}");
+        }
+        // 整数写法的 IPv4（系统把 3221226032、0xC0000230 解析成 192.0.2.48）：不含点但以数字开头，
+        // 不能当短名直接算局域网，交给 resolve 还原真实地址再判断——公网要问、内网照常放行、查不到也去问
+        let numeric = |host: &str, ips: &[&str]| {
+            let ips: Vec<IpAddr> = ips.iter().map(|ip| ip.parse().unwrap()).collect();
+            plain(&format!("http://{host}/dav"), None, |h, port| {
+                assert_eq!((h, port), (host, 80));
+                ips
+            })
+        };
+        for host in ["3221226032", "0xc0000230"] {
+            assert_eq!(numeric(host, &["192.0.2.48"]), Err(format!("{host}:80")), "{host}");
+            assert_eq!(numeric(host, &["192.168.1.20"]), Ok(Plain::Lan), "{host}");
+            assert_eq!(numeric(host, &[]), Err(format!("{host}:80")), "{host}");
+        }
+
+        let dns = |ips: &[&str]| {
+            let ips: Vec<IpAddr> = ips.iter().map(|ip| ip.parse().unwrap()).collect();
+            plain("http://Dav.Example.com:8080/", Some("dav.example.com:80"), |host, port| {
+                assert_eq!((host, port), ("dav.example.com", 8080));
+                ips
+            })
+        };
+        assert_eq!(dns(&["192.168.1.20", "fd7a:115c:a1e0::1", "fe80::1"]), Ok(Plain::Lan));
+        // 有一个公网地址、代理软件的假 IP、查不到：都去问用户
+        for ips in [&["192.168.1.20", "2001:db8::1"][..], &["198.18.0.5"], &[]] {
+            assert_eq!(dns(ips), Err("dav.example.com:8080".into()), "{ips:?}");
+        }
+        assert_eq!(plain("http://Dav.Example.com:8080/", Some("dav.example.com:8080"), |_, _| Vec::new()), Ok(Plain::Public));
     }
 
     #[test]

@@ -8,7 +8,7 @@ use mousetroke_core::i18n::Lang;
 use mousetroke_core::llm::vendors::{vendor, Model};
 use mousetroke_core::llm::{answer, check, origin, reply, Answer, Error, Settings, Store, CAP};
 use mousetroke_core::presets::native::Ask;
-use mousetroke_core::webdav::Response;
+use mousetroke_core::webdav::{Plain, Response};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use windows::Win32::Foundation::{LocalFree, HLOCAL};
@@ -66,7 +66,7 @@ pub fn save_to(path: &Path, store: &Store) -> Result<(), String> {
 }
 
 fn request(verb: &str, url: &str, headers: &str, body: &[u8], cap: usize, timeout: Duration, cancel: &http::Cancel) -> Result<Response, Error> {
-    http::send(&http::Request { verb, url, headers, body, cap, timeout, redirects: 0 }, cancel).map_err(|e| match e {
+    http::send(&http::Request { verb, url, headers, body, cap, timeout, redirects: 0, plain: Plain::Loopback }, cancel).map_err(|e| match e {
         http::Error::Invalid => Error::Url,
         http::Error::Network => Error::Network,
         http::Error::Timeout => Error::Timeout,

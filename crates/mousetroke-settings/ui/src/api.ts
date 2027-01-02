@@ -127,6 +127,12 @@ export function msgText(m: Msg): string {
   return t(m.key as MsgKey, values);
 }
 
+/** 公网 http 还没确认过（后端没有发出请求）：返回要问用户的“主机名:端口”，其他错误返回 null。 */
+export function httpToConfirm(e: unknown): string | null {
+  const m = e as Partial<Msg> | null;
+  return m?.key === "ui.sync.http.ask" ? m.params!.host : null;
+}
+
 /** 后端错误 → 可显示文本：先识别 Msg 结构，再兼容旧的纯字符串。 */
 export function errText(e: unknown): string {
   if (typeof e === "string") return e;
