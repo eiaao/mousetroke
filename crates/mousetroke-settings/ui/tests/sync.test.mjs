@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createServer } from "vite";
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { JSDOM } from "jsdom";
 
 const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
@@ -275,4 +275,92 @@ test("sync test shows the missing folder name in the error", async () => {
     assert.match(err.textContent, /我的坚果云/);
     assert.ok(!err.textContent.includes("{folder}"));
   } finally { await view.close(); }
+});
+
+test("public http asks once, defaults to cancel, and retries with the address remembered", async () => {
+  const http = { ...baseConf().settings.webdav, url: "http://dav.example.com/dav/" };
+  let state = { settings: { ...baseConf().settings, webdav: http }, revision: 3 };
+  const host = "dav.example.com:80";
+  const calls = [];
+  const gate = (name) => async (w) => { calls.push([name, w.http_ok]); if (w.http_ok !== host) throw { key: "ui.sync.http.ask", params: { host } }; return baseConf(); };
+  api.webdavTest = gate("test");
+  api.webdavUpload = (_c, w) => gate("upload")(w);
+  api.webdavDownload = gate("download");
+  const sent = [];
+  // 与 App 一样：改设置会让修订号加一并重新渲染
+  const Host = () => {
+    const [s, set] = useState(state);
+    state = s;
+    return createElement(DataPage, { ...dataBase(), config: { ...baseConf(), settings: s.settings }, revision: s.revision,
+      onChangeSettings: (f) => set((x) => ({ settings: f(x.settings), revision: x.revision + 1 })),
+      onReplaceDownloaded: async (_c, d) => { sent.push([d.revision, state.revision]); return true; } });
+  };
+  const click = (root, key) => act(async () => [...root.querySelectorAll("button")].find((el) => el.textContent === t(key)).click());
+  const dialog = () => document.querySelector('[role="dialog"]');
+  for (const name of ["test", "upload", "download"]) {
+    state = { settings: { ...baseConf().settings, webdav: http }, revision: 3 };
+    calls.length = 0;
+    const view = await mount(createElement(Host));
+    const start = async () => { await click(view.el, `ui.sync.${name}`); if (name === "download") await click(dialog(), "ui.sync.download"); };
+    try {
+      assert.ok(view.el.textContent.includes(t("ui.sync.http.note")));
+      await start();
+      assert.ok(dialog().textContent.includes(host));
+      assert.equal(document.activeElement.textContent, t("common.cancel"));
+      await click(dialog(), "common.cancel");
+      assert.deepEqual([calls, state.settings.webdav.http_ok], [[[name, undefined]], undefined]);
+      await start();
+      await click(dialog(), "ui.sync.http.continue");
+      assert.equal(dialog(), null);
+      assert.equal(state.settings.webdav.http_ok, host);
+      await start();
+      assert.deepEqual(calls, [[name, undefined], [name, undefined], [name, host], [name, host]]);
+    } finally { await view.close(); }
+  }
+  assert.deepEqual(sent, [[4, 4], [4, 4]], "the retried download must not look stale");
+});
+
+test("an http ask that arrives after the address changed is dropped, not retried", async () => {
+  // 等后端判断 A 期间把地址换掉：回来的公网询问不能弹框，也不能拿新设置重试；这次操作作废，再点一次按当前地址重新发起。
+  const host = "a.test:80";
+  for (const name of ["upload", "download"]) {
+    let state = { settings: { ...baseConf().settings, webdav: { enabled: true, url: "http://a.test/dav/", username: "u", password: "p", path: "a/b.json" } }, revision: 3 };
+    const calls = [];
+    let rejectAsk;
+    const gate = (w) => new Promise((_, reject) => { calls.push(w.url); rejectAsk = () => reject({ key: "ui.sync.http.ask", params: { host } }); });
+    api.webdavUpload = (_c, w) => gate(w);
+    api.webdavDownload = gate;
+    // 与 App 一样：改设置会让修订号加一并重新渲染
+    const Host = () => {
+      const [s, set] = useState(state);
+      state = s;
+      return createElement(DataPage, { ...dataBase(), config: { ...baseConf(), settings: s.settings }, revision: s.revision,
+        onChangeSettings: (f) => set((x) => ({ settings: f(x.settings), revision: x.revision + 1 })),
+        onReplaceDownloaded: async () => true });
+    };
+    const click = (root, key) => act(async () => [...root.querySelectorAll("button")].find((el) => el.textContent === t(key)).click());
+    const dialog = () => document.querySelector('[role="dialog"]');
+    const view = await mount(createElement(Host));
+    try {
+      await click(view.el, `ui.sync.${name}`);
+      if (name === "download") await click(dialog(), "ui.sync.download");
+      assert.deepEqual(calls, ["http://a.test/dav/"]);
+      // 等待期间把地址换成局域网 B
+      const url = [...view.el.querySelectorAll("input")].find((el) => el.getAttribute("aria-label") === t("ui.sync.url"));
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value").set.call(url, "http://192.168.1.5/dav/");
+        url.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+      });
+      assert.equal(state.revision, 4);
+      await act(async () => rejectAsk());
+      // 失败断言的 actual 不能是挂载中的元素（生成错误消息会遍历 React 挂上去的内部对象），用布尔值比较
+      assert.equal(!!dialog(), false, "the ask must not open a dialog after the address changed");
+      assert.equal(state.settings.webdav.http_ok, undefined);
+      assert.deepEqual(calls, ["http://a.test/dav/"], "the stale operation must not retry with the new address");
+      // 作废后用户再点一次：按当前地址重新发起
+      await click(view.el, `ui.sync.${name}`);
+      if (name === "download") await click(dialog(), "ui.sync.download");
+      assert.deepEqual(calls, ["http://a.test/dav/", "http://192.168.1.5/dav/"]);
+    } finally { await view.close(); }
+  }
 });

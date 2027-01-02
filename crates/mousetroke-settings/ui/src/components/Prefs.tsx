@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, errText } from "../api";
+import { api, errText, httpToConfirm } from "../api";
 import type { EngineStatus, PermissionName, PermissionPage, PermissionStatus, Settings, WebDav } from "../types";
 import { KeysInput } from "./KeysInput";
 import { LANGS, t, useLang, type Lang, type LangSetting, type MsgKey } from "../i18n";
@@ -390,8 +390,9 @@ export const DEFAULT_WEBDAV: WebDav = {
 };
 
 /** 同步设置。测试连接总是用输入框里的值，不要求先保存。 */
-/** `actions`：上传、下载按钮，和测试连接排在同一行（测试在左，同步操作靠右）。 */
-export function WebDavSettings({ webdav, onChange, actions }: { webdav: WebDav; onChange: (f: (s: Settings) => Settings, coalesce?: string) => void; actions?: ReactNode }) {
+/** `actions`：上传、下载按钮，和测试连接排在同一行（测试在左，同步操作靠右）。
+    `onConfirmHttp`：公网 http 地址需要用户确认，确认后用新的设置重试。 */
+export function WebDavSettings({ webdav, onChange, actions, onConfirmHttp }: { webdav: WebDav; onChange: (f: (s: Settings) => Settings, coalesce?: string) => void; actions?: ReactNode; onConfirmHttp: (host: string, retry: (w: WebDav) => void) => void }) {
   const [testing, setTesting] = useState(false);
   const [ok, setOk] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -405,7 +406,7 @@ export function WebDavSettings({ webdav, onChange, actions }: { webdav: WebDav; 
     onChange((x) => ({ ...x, webdav: { ...DEFAULT_WEBDAV, ...x.webdav, ...p } }), coalesce);
   };
   const complete = webdav.url.trim() !== "" && webdav.username.trim() !== "" && webdav.password !== "";
-  const test = async () => {
+  const test = async (w = webdav) => {
     if (!complete) {
       setOk(null);
       setError(t("ui.sync.incomplete"));
@@ -416,11 +417,14 @@ export function WebDavSettings({ webdav, onChange, actions }: { webdav: WebDav; 
     setOk(null);
     setError(null);
     try {
-      await api.webdavTest(webdav);
+      await api.webdavTest(w);
       // 期间字段被改过就丢弃这次结果（结果已过期）。
       if (myGen === gen.current) setOk(t("ui.sync.test_ok"));
     } catch (e) {
-      if (myGen === gen.current) setError(errText(e));
+      if (myGen !== gen.current) return;
+      const host = httpToConfirm(e);
+      if (host) onConfirmHttp(host, test);
+      else setError(errText(e));
     } finally {
       if (myGen === gen.current) setTesting(false);
     }
@@ -436,6 +440,7 @@ export function WebDavSettings({ webdav, onChange, actions }: { webdav: WebDav; 
           <input type="text" aria-label={t("ui.sync.url")} className="mono-input" value={webdav.url} spellCheck={false} onChange={(e) => patch({ url: e.target.value }, "sync-url")} />
         </span>
       </div>
+      {webdav.url.trim().startsWith("http://") && <p className="field-warn sync-path-help">{t("ui.sync.http.note")}</p>}
       <div className="pref-row">
         <span className="pref-label">{t("ui.sync.username")}</span>
         <span className="pref-control">
@@ -459,7 +464,7 @@ export function WebDavSettings({ webdav, onChange, actions }: { webdav: WebDav; 
       </div>
       <p className="field-help sync-path-help">{t("ui.sync.path_help")}</p>
       <div className="btn-row sync-actions">
-        <button type="button" className="btn" disabled={testing} onClick={test}>
+        <button type="button" className="btn" disabled={testing} onClick={() => test()}>
           {t("ui.sync.test")}
         </button>
         {actions && <span className="sync-actions-main">{actions}</span>}

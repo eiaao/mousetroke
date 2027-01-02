@@ -1,13 +1,13 @@
 import { appIdentity, appsHaveNames, has } from "../platform";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { AppIcon, GroupIcon, NavIcon } from "./Icons";
-import type { Config, ConfigImportPreview, PresetApp, RunningApp, Scope, Settings, SpPlan } from "../types";
+import type { Config, ConfigImportPreview, PresetApp, RunningApp, Scope, Settings, SpPlan, WebDav } from "../types";
 import { DEFAULT_WEBDAV, WebDavSettings } from "./Prefs";
 import type { DownloadSent } from "../sync";
 import { SpImportPage } from "./SpImportPage";
 import { ConfigImportPage } from "./ConfigImportPage";
-import { api, errText } from "../api";
+import { api, errText, httpToConfirm } from "../api";
 import { fileName, quoteJoin } from "../gesture";
 import { displayName, t } from "../i18n";
 import { mergeLibraries } from "../library";
@@ -28,8 +28,8 @@ export function Modal({ title, onClose, children, wide, className, head, onEscap
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
-    // 优先聚焦输入框（关闭按钮排在前面，但打开后多半是要输入）
-    ((box.current?.querySelector("input:not([hidden])") ?? box.current?.querySelector("button")) as HTMLElement | null)?.focus();
+    // 优先聚焦标了 data-focus 的，其次输入框（关闭按钮排在前面，但打开后多半是要输入）
+    ((box.current?.querySelector("[data-focus]") ?? box.current?.querySelector("input:not([hidden])") ?? box.current?.querySelector("button")) as HTMLElement | null)?.focus();
   }, []);
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -367,6 +367,37 @@ export function DataPage({
     }
   };
 
+  /** 公网 http 地址第一次使用时的确认；`retry` 接着做刚才的操作。 */
+  const [confirmHttp, setConfirmHttp] = useState<{ host: string; retry: (w: WebDav) => void } | null>(null);
+  const acceptHttp = () => {
+    const { host, retry } = confirmHttp!;
+    const next = { ...sync!, http_ok: host };
+    // 立即生效：下载重试要用记住地址之后的修订号，否则结果会被当成过期
+    flushSync(() => {
+      onChangeSettings((s) => ({ ...s, webdav: next }));
+      setConfirmHttp(null);
+    });
+    retry(next);
+  };
+  const latestRevision = useRef(revision);
+  latestRevision.current = revision;
+  // 发起时记下修订号：等后端判断公网 http 期间改了地址或账号，收到的询问就作废，不弹框、不重试，
+  // 用户再点一次即可。确认框弹出后挡住了编辑，不需要在“仍然使用”时再核对；
+  // 确认后的重试重新发起、记新的修订号，acceptHttp 写入 http_ok 引起的变化不会把它误判成过期。
+  const runSync = (w: WebDav, f: (w: WebDav) => Promise<void>) => {
+    const started = latestRevision.current;
+    return run(async () => {
+      try {
+        await f(w);
+      } catch (e) {
+        const host = httpToConfirm(e);
+        if (!host) throw e;
+        if (latestRevision.current !== started) return;
+        setConfirmHttp({ host, retry: (next) => void runSync(next, f) });
+      }
+    });
+  };
+
   /** StrokesPlus.net：先分析出导入计划，预览勾选后再写入（#72）。 */
   const [preview, setPreview] = useState<{ plan: SpPlan; filename: string } | null>(null);
   const pickStrokesPlus = () =>
@@ -476,14 +507,15 @@ export function DataPage({
         <WebDavSettings
           webdav={sync ?? DEFAULT_WEBDAV}
           onChange={onChangeSettings}
+          onConfirmHttp={(host, retry) => setConfirmHttp({ host, retry })}
           actions={
             <>
               <button
                 type="button"
                 className="btn primary"
                 disabled={busy || !syncReady}
-                onClick={() => run(async () => {
-                  await api.webdavUpload(config, sync!);
+                onClick={() => runSync(sync!, async (w) => {
+                  await api.webdavUpload(config, w);
                   notify(t("ui.sync.uploaded"));
                 })}
               >
@@ -535,15 +567,37 @@ export function DataPage({
                   notify(t("ui.sync.need_finish"));
                   return;
                 }
-                // 记下发起下载那一刻的修订号与账号；结果回来时由上层核对是否仍是最新状态。
-                const sent: DownloadSent = { revision, webdav: sync };
-                void run(async () => {
+                void runSync(sync, async (webdav) => {
+                  // 记下发起下载那一刻的修订号与账号；结果回来时由上层核对是否仍是最新状态。
+                  const sent: DownloadSent = { revision: latestRevision.current, webdav };
                   const c = await api.webdavDownload(sent.webdav);
                   await onReplaceDownloaded(c, sent);
                 });
               }}
             >
               {t("ui.sync.download")}
+            </button>
+          </footer>
+        </Modal>,
+        document.body,
+      )}
+
+      {confirmHttp && createPortal(
+        <Modal title={t("ui.sync.http.title")} className="http-confirm" onClose={() => setConfirmHttp(null)}>
+          <div className="modal-body">
+            <p>{t("ui.sync.http.ask", { host: confirmHttp.host })}</p>
+            <ul>
+              <li>{t("ui.sync.http.risk_password")}</li>
+              <li>{t("ui.sync.http.risk_config")}</li>
+            </ul>
+            <p>{t("ui.sync.http.advice")}</p>
+          </div>
+          <footer className="modal-foot btn-row">
+            <button type="button" className="btn primary" data-focus onClick={() => setConfirmHttp(null)}>
+              {t("common.cancel")}
+            </button>
+            <button type="button" className="btn" onClick={acceptHttp}>
+              {t("ui.sync.http.continue")}
             </button>
           </footer>
         </Modal>,

@@ -272,6 +272,8 @@ export interface WebDav {
   username: string;
   password: string;
   path: string;
+  /** 确认过可以用明文 http 连接的公网地址（主机名:端口）。 */
+  http_ok?: string;
 }
 
 /** 手势库中的一个手势：可被多个程序的绑定共享。 */

@@ -745,6 +745,9 @@ pub struct WebDav {
     pub password: String,
     /// 相对服务器根地址的文件路径。
     pub path: String,
+    /// 用户确认过可以用明文 http 连接的公网地址（`主机名:端口`），只记最近一个。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub http_ok: Option<String>,
 }
 
 impl WebDav {
@@ -762,6 +765,7 @@ impl Default for WebDav {
             password: String::new(),
             // 坚果云根目录不能直接放文件，必须放在同步文件夹里；这是服务器上的实际目录名。
             path: "我的坚果云/mousetroke-config.json".into(), // i18n:allow 坚果云同步文件夹名，不翻译
+            http_ok: None,
         }
     }
 }
