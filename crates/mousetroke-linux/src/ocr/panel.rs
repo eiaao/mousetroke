@@ -25,7 +25,10 @@ use mousetroke_core::{
 };
 use mousetroke_labs::panel::Image;
 use pango::Layout;
-use std::sync::mpsc;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    mpsc, Arc,
+};
 
 #[link(name = "pangocairo-1.0")]
 unsafe extern "C" {
@@ -290,11 +293,12 @@ impl Session {
         Ok(display.take_inputs())
     }
 
-    pub(super) fn wait<T: Send + 'static>(&self, title: &str, job: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<Option<T>, String> {
-        let (tx, rx) = mpsc::channel();
-        std::thread::spawn(move || {
-            let _ = tx.send(job());
-        });
+    /// 显示等待窗口，在后台做 `job`。窗口退出（包括显示出错）或会话结束后，传给 `job` 的函数返回假，不应再发请求。
+    pub(super) fn wait<T: Send + 'static>(
+        &self,
+        title: &str,
+        job: impl FnOnce(&dyn Fn() -> bool) -> Result<T, String> + Send + 'static,
+    ) -> Result<Option<T>, String> {
         let mut display = Display::connect(Default::default(), Default::default()).map_err(err)?;
         let area = self.center(300, 66);
         let card = self.card(area, |ctx| {
@@ -304,14 +308,34 @@ impl Session {
             Ok(())
         })?;
         display.capture(&self.screen, vec![card]);
+        // 窗口能显示了才开始，出错时什么都不发
+        if self.inputs(&mut display, 60)?.is_none() {
+            return Ok(None);
+        }
+        let (tx, rx) = mpsc::channel();
+        // 只管这一次等待：翻译时窗口出错，外面的结果面板还要重新打开，不能结束整个会话
+        let waiting = Arc::new(AtomicBool::new(true));
+        let (session, window) = (self.live.clone(), waiting.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(job(&|| session.load(Ordering::Acquire) && window.load(Ordering::Acquire)));
+        });
         loop {
-            match rx.try_recv() {
+            let done = rx.try_recv();
+            // 会话已结束，后台返回的“已取消”不算出错
+            if !self.active() {
+                return Ok(None);
+            }
+            match done {
                 Ok(result) => return result.map(Some),
                 Err(mpsc::TryRecvError::Disconnected) => return Err(t(keys::OCR_INTERRUPTED).into()),
                 Err(mpsc::TryRecvError::Empty) => {}
             }
-            if self.inputs(&mut display, 60)?.is_none() {
-                return Ok(None);
+            match self.inputs(&mut display, 60) {
+                Ok(Some(_)) => {}
+                ended => {
+                    waiting.store(false, Ordering::Release);
+                    return ended.map(|_| None);
+                }
             }
         }
     }
@@ -434,7 +458,7 @@ impl Session {
                                 let settings = llm::load().and_then(|store| store.settings().map_err(|e| e.message()));
                                 let (text, lang) = (result.text.clone(), links.language);
                                 drop(display);
-                                match self.wait(t(keys::READ_TRANSLATING), move || llm::translate(&settings?, &text, lang).map_err(|e| e.message())) {
+                                match self.wait(t(keys::READ_TRANSLATING), move |live| llm::translate(&settings?, &text, lang, live).map_err(|e| e.message())) {
                                     Ok(Some(text)) => translation = Some(text),
                                     Ok(None) => return Ok(()),
                                     Err(reason) => failure = Some(reason),
