@@ -240,11 +240,14 @@ export function BindingList({
           onPointerDown: (e: React.PointerEvent<HTMLLIElement>) => {
             if (e.button !== 0 || (e.target as Element).closest("button, input, a")) return;
             drag.current = { from: i, y: e.clientY, active: false };
+            // 按下就捕获指针：快速拖动会一步离开这一行（甚至整段列表），
+            // 等挪动 4px 激活时再捕获就跟丢、拖不动了
+            e.currentTarget.setPointerCapture(e.pointerId);
           },
           onPointerMove: (e: React.PointerEvent<HTMLLIElement>) => {
             const d = drag.current;
             if (!d) return;
-            // 在行外松开时这一行收不到 pointerup（还没捕获指针）：左键已松开就放弃这次拖动
+            // 左键已不在按着（异常时序）就放弃这次拖动
             if (!(e.buttons & 1)) {
               drag.current = null;
               setDragging(null);
@@ -253,7 +256,6 @@ export function BindingList({
             if (!d.active) {
               if (Math.abs(e.clientY - d.y) < 4) return;
               d.active = true;
-              e.currentTarget.setPointerCapture(e.pointerId);
             }
             const to = dropTarget(e.clientY);
             const cur = draggingRef.current;

@@ -30,7 +30,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
   When you open Settings, Mousetroke requests missing or outdated website icons in the background.
   Only the domain from each menu URL is used to request `/favicon.ico`. The site can see your IP
   address and the time of the request. Opening a menu uses cached icons only.
-- Screenshots (Windows, macOS 14 or later, Linux): select a region or window, annotate, pick colors, copy or save. Pinning is available on Windows.
+- Screenshots (Windows, macOS 14 or later, Linux): select a region or window, annotate, pick colors, copy or save. Pinning is available on Windows and macOS.
 - Screenshot to text (Windows, macOS 14+, Linux): circle text to copy, translate or search it, using the
   built-in OCR (Tesseract on Linux), an AI model or, on Windows, the OCR in your installed WeChat
 - Circle to ask AI (Windows, macOS 14+, Linux): circle anything on screen and have an AI model explain, summarize,
